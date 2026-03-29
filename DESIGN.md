@@ -20,6 +20,7 @@
 | 0.9 | 2026-03-29 | Promoted class diagram to primary domain model (section 3.1), moved ERD to Appendix A |
 | 0.10 | 2026-03-29 | Added OpenAPI/Swagger to API design principles, documented MCP access scope decision (read-only with future options) |
 | 0.11 | 2026-03-29 | Redesigned file storage with phased architecture (local disk → S3), IFileStorageService abstraction, and Hetzner-friendly MVP approach |
+| 0.12 | 2026-03-29 | Selected MudBlazor as the component library for all Blazor UI, documented comparison with Radzen |
 
 ---
 
@@ -34,6 +35,7 @@
 - [2. Technology Recommendations](#2-technology-recommendations)
   - [2.1 Backend API](#21-backend-api)
   - [2.2 Owner Web App](#22-owner-web-app)
+    - [Component Library Decision — MudBlazor](#component-library-decision--mudblazor)
   - [2.3 Finder Page](#23-finder-page)
   - [2.4 Database](#24-database)
   - [2.5 File Storage](#25-file-storage)
@@ -150,7 +152,7 @@
 | ImageSharp | SixLabors.ImageSharp | A pure .NET library for image processing (resize, compress, format conversion) with no native dependencies |
 | Kestrel | Kestrel | The built-in, cross-platform web server for ASP.NET Core applications |
 | MailKit | MailKit | A cross-platform .NET library for sending and receiving email via SMTP, IMAP, and POP3 |
-| MudBlazor | MudBlazor | A Material Design component library for Blazor, providing pre-built UI components |
+| MudBlazor | MudBlazor | A free, open-source Blazor component library based on Material Design, providing 50+ UI components for building modern web applications |
 | Nanoid.Net | Nanoid.Net | A .NET port of the NanoID library for generating short, unique, URL-safe identifiers |
 | NuGet | NuGet | The package manager for .NET, used to install and manage third-party libraries |
 | OpenAPI | OpenAPI Specification (formerly Swagger) | A standard format for describing REST APIs so that other systems and developers can discover, understand, and consume them programmatically |
@@ -280,8 +282,35 @@ For MVP, a simple deployment:
 | Option | Recommendation | Rationale |
 |--------|---------------|-----------|
 | **Framework** | Blazor Server | Server-side rendering with real-time UI updates over SignalR. Built-in internationalisation (i18n) support via .resx resources. Responsive by default with modern Cascading Style Sheets (CSS). |
-| **UI Library** | MudBlazor or Radzen component library | Rich, pre-built Blazor components for rapid, responsive design. Material Design (MudBlazor) or Bootstrap-based (Radzen) styling out of the box. |
+| **UI Library** | MudBlazor component library | Material Design component library for Blazor with 50+ pre-built components. Consumer-friendly design language, large community (10k+ GitHub stars, 21M+ NuGet downloads), and natural fits for FoundIt's UI patterns (chips for categories, snackbars for notifications, dialogs for confirmations). |
 | **Real-time** | SignalR | Built-in real-time communication for live notifications, scan alerts, and dashboard updates. Replaces the need for separate polling or state management libraries. |
+
+#### Component Library Decision — MudBlazor
+[Back to Table of Contents](#table-of-contents)
+
+MudBlazor was selected as the sole component library for all Blazor UI (owner dashboard, admin panel). A comparison was conducted against Radzen Blazor.
+
+| Aspect | MudBlazor | Radzen |
+|--------|-----------|--------|
+| Components | 50+ | 100+ |
+| GitHub stars | ~10,000 | ~2,400 |
+| NuGet downloads | 21M+ | 3M+ |
+| Licence | MIT (fully free) | Free for commercial use |
+| Design language | Material Design | Material Design + Fluent UI |
+| .NET 10 support | Yes (v9.2) | Yes (v9.0) |
+| Community | Larger, more active | Smaller but well-supported |
+
+**Decision**: MudBlazor for all Blazor UI.
+
+**Rationale**:
+- FoundIt is a consumer product, not a back-office data app. MudBlazor's Material Design feels friendlier and more polished — closer to what parents expect from a modern web app
+- Larger community (4x GitHub stars, 7x NuGet downloads) means more examples and support
+- Material Design language aligns with the clean, approachable FoundIt brand
+- MudChip/MudChipSet is a natural fit for the category system
+- MudSnackbar and MudDialog components are more refined for consumer-facing interactions
+- .NET 10 project template available
+
+Where Radzen is stronger (data grid, charts, file upload) matters more for admin panels, but MudBlazor's equivalents are sufficient for FoundIt's needs.
 
 ### 2.3 Finder Page
 [Back to Table of Contents](#table-of-contents)
@@ -1486,6 +1515,7 @@ User uploads photo
 | **Reward data on item table** | Inline on items | Separate lost_items table | Simpler queries. Reward is a transient state of the item, not a separate entity. Avoids joins on every finder page load. |
 | **Payment provider abstraction** | C# interface + DI | Direct integration | South Africa needs PayFast/Yoco; international needs Stripe. C# interfaces with ASP.NET Core dependency injection make the abstraction layer clean. Providers can be swapped without touching business logic. |
 | **MCP from day one** | Yes | Add later | Founder's priority. Serves as primary analytics tool, reducing need for custom dashboards. Low implementation cost if API is well-structured. |
+| **MudBlazor over Radzen** | MudBlazor | Radzen Blazor | Consumer-friendly Material Design, larger community (4x stars, 7x downloads), better chip/dialog/notification components. Radzen's data grid advantage is not critical for FoundIt's needs. |
 
 ---
 

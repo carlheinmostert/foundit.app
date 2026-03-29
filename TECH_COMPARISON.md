@@ -405,7 +405,7 @@ The full system built on .NET:
 | Component | Technology |
 |-----------|-----------|
 | Backend API | ASP.NET Core 10 Minimal API or Controllers (.NET 10 LTS — supported until November 2028) |
-| Owner Dashboard | Blazor Server (stays in C#, real-time via SignalR) |
+| Owner Dashboard | Blazor Server + MudBlazor component library (stays in C#, real-time via SignalR) |
 | Finder Page | ASP.NET Core Razor Pages (lightweight, SSR) |
 | Database | PostgreSQL + Entity Framework Core |
 | Auth | ASP.NET Core Identity + OAuth providers |
