@@ -1,6 +1,6 @@
 # FoundIt — Requirements Specification
 
-> **Status**: Requirements Discovery Complete
+> **Status**: Draft
 
 ---
 
@@ -12,6 +12,8 @@
 | 0.1 | 2026-03-29 | Initial requirements discovery — core product, business model, finder experience |
 | 0.2 | 2026-03-29 | Resolved open questions, added dashboard requirements, price catalogue, T&C template |
 | 0.3 | 2026-03-29 | Added version history, table of contents, and navigation back-links |
+| 0.4 | 2026-03-29 | Set document status to Draft |
+| 0.5 | 2026-03-29 | Updated TOC to include all heading levels including #### subheadings |
 
 ---
 
@@ -34,6 +36,10 @@
   - [3.7 Fulfillment Management (Admin)](#37-fulfillment-management-admin)
   - [3.8 Lost Item Declaration](#38-lost-item-declaration)
   - [3.9 Finder Experience (Scan Page)](#39-finder-experience-scan-page)
+    - [3.9.1 Scan Page — Item NOT Marked as Lost](#391-scan-page--item-not-marked-as-lost)
+    - [3.9.2 Scan Page — Item Marked as Lost](#392-scan-page--item-marked-as-lost)
+    - [3.9.3 Scan Page — Submission Form](#393-scan-page--submission-form)
+    - [3.9.4 Scan Page — Deleted Account](#394-scan-page--deleted-account)
   - [3.10 Owner Dashboard](#310-owner-dashboard)
   - [3.11 Scan Events & Notifications](#311-scan-events--notifications)
   - [3.12 Abuse Prevention](#312-abuse-prevention)
@@ -210,6 +216,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-04 | **Every page load is recorded as a scan event** regardless of whether the finder submits |
 
 #### 3.9.1 Scan Page — Item NOT Marked as Lost
+[Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
@@ -218,6 +225,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-07 | "I Found This" button leads to submission form |
 
 #### 3.9.2 Scan Page — Item Marked as Lost
+[Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
@@ -227,6 +235,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-11 | If reward is set: finder contact details (email or phone) become required |
 
 #### 3.9.3 Scan Page — Submission Form
+[Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
@@ -239,6 +248,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-18 | Thank you confirmation screen after submission |
 
 #### 3.9.4 Scan Page — Deleted Account
+[Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
