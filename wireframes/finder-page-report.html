@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Report Found Item</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+            --reward-gold: #FFC700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: var(--navy);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .checkmark { color: var(--lime); font-size: 28px; line-height: 1; }
+        .header .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; color: var(--white); }
+        .header .tagline {
+            font-size: 10px; letter-spacing: 2px;
+            color: var(--grey); text-transform: uppercase;
+        }
+        .header .back-link { margin-left: auto; color: var(--grey); text-decoration: none; font-size: 14px; }
+
+        /* Form Context */
+        .form-context {
+            background: var(--white);
+            margin: 20px;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(13, 31, 60, 0.08);
+        }
+        .item-summary {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 16px;
+        }
+        .item-thumb {
+            width: 56px; height: 56px;
+            background: var(--cream); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--grey); flex-shrink: 0;
+        }
+        .item-thumb svg { width: 24px; height: 24px; opacity: 0.4; }
+        .summary-name { font-family: 'Fraunces', serif; font-weight: 700; font-size: 16px; color: var(--navy); }
+        .summary-owner { font-size: 13px; color: var(--grey); }
+        .form-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; margin-bottom: 4px; }
+        .form-subtitle { font-size: 14px; color: var(--grey); line-height: 1.5; }
+
+        /* Form */
+        .report-form { padding: 0 20px 20px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; font-size: 14px; font-weight: 500;
+            color: var(--navy); margin-bottom: 6px;
+        }
+        .form-group label .required { color: var(--red); margin-left: 2px; }
+        .form-group label .optional { color: var(--grey); font-weight: 400; font-size: 12px; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 14px;
+            border: 2px solid #e0ddd8; border-radius: 10px;
+            font-family: 'DM Sans', sans-serif; font-size: 15px;
+            color: var(--navy); background: var(--white);
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--lime3);
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-group .help-text { font-size: 12px; color: var(--grey); margin-top: 4px; }
+
+        /* Reward reminder */
+        .reward-reminder {
+            background: linear-gradient(135deg, var(--reward-gold), #ffdb4d);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 18px; font-size: 13px; color: var(--navy);
+        }
+
+        /* Submit */
+        .btn-submit {
+            display: block; width: 100%; padding: 18px;
+            background: var(--lime); color: var(--navy);
+            border: none; border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 18px; font-weight: 600;
+            cursor: pointer; text-align: center;
+            transition: background 0.2s; margin-top: 8px;
+        }
+        .btn-submit:hover { background: var(--lime3); }
+        .btn-submit:active { transform: scale(0.98); }
+
+        /* =============================================
+           PROGRESSIVE DISCLOSURE — Optional Details
+           Uses <details>/<summary> — pure HTML, no JS.
+           ============================================= */
+        .optional-section {
+            border: none;
+            margin-bottom: 18px;
+        }
+
+        .optional-section summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            background: var(--white);
+            border: 2px solid #e0ddd8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--navy);
+            list-style: none; /* Remove default triangle */
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .optional-section summary::-webkit-details-marker { display: none; }
+
+        .optional-section summary:hover {
+            border-color: var(--lime3);
+            background: rgba(127, 255, 79, 0.05);
+        }
+
+        .optional-section summary .chevron {
+            margin-left: auto;
+            transition: transform 0.3s;
+            color: var(--grey);
+            font-size: 18px;
+        }
+
+        .optional-section[open] summary .chevron {
+            transform: rotate(180deg);
+        }
+
+        .optional-section[open] summary {
+            border-color: var(--lime3);
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .optional-fields {
+            background: var(--white);
+            border: 2px solid var(--lime3);
+            border-top: none;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            padding: 18px 16px;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .optional-fields .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .summary-icon {
+            font-size: 18px;
+        }
+
+        .summary-text small {
+            display: block;
+            font-weight: 400;
+            font-size: 12px;
+            color: var(--grey);
+            margin-top: 2px;
+        }
+
+        /* Photo Upload */
+        .photo-upload {
+            border: 2px dashed #d0cdc8;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .photo-upload:hover {
+            border-color: var(--lime3);
+            background: rgba(127, 255, 79, 0.05);
+        }
+        .photo-upload svg { width: 28px; height: 28px; color: var(--grey); margin-bottom: 6px; }
+        .photo-upload .upload-text { font-size: 13px; color: var(--grey); }
+        .photo-upload .upload-text strong { color: var(--navy); }
+
+        /* GPS */
+        .gps-section {
+            background: var(--cream); border-radius: 10px;
+            padding: 14px; display: flex; align-items: center; gap: 12px;
+        }
+        .gps-icon { font-size: 20px; }
+        .gps-text { font-size: 13px; color: var(--navy); flex: 1; }
+        .gps-text small { display: block; color: var(--grey); font-size: 11px; margin-top: 2px; }
+        .btn-gps {
+            padding: 8px 14px; background: var(--navy); color: var(--white);
+            border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+            font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+        }
+
+        /* Divider */
+        .form-divider {
+            height: 1px;
+            background: #e0ddd8;
+            margin: 4px 0 18px;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: auto; padding: 20px; text-align: center;
+        }
+        .footer .privacy-note {
+            font-size: 11px; color: var(--grey); line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (min-width: 480px) {
+            body { background: var(--navy); }
+            .page-wrapper {
+                max-width: 420px; margin: 20px auto;
+                background: var(--cream); border-radius: 20px;
+                overflow: hidden; min-height: calc(100vh - 40px);
+                display: flex; flex-direction: column;
+                box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Header -->
+        <div class="header">
+            <span class="checkmark">&#10004;</span>
+            <span class="brand">FoundIt</span>
+            <span class="tagline">Lost &middot; Found &middot; Returned</span>
+            <a href="finder-page-lost.html" class="back-link">&larr; Back</a>
+        </div>
+
+        <!-- Item Summary + Form Title -->
+        <div class="form-context">
+            <div class="item-summary">
+                <div class="item-thumb" style="overflow:hidden; padding:0;">
+                    <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=120&h=120&fit=crop&crop=center" alt="Blue Nike Backpack" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
+                </div>
+                <div class="item-summary-text">
+                    <div class="summary-name">Blue Nike Backpack</div>
+                    <div class="summary-owner">Belongs to Johnny</div>
+                </div>
+            </div>
+            <div class="form-title">You're doing a good thing.</div>
+            <div class="form-subtitle">
+                Just tell the owner where the item is. That's all you need to do.
+            </div>
+        </div>
+
+        <!-- Report Form -->
+        <form class="report-form" action="finder-page-thankyou.html" method="GET">
+
+            <!-- Reward banner (visible immediately, motivates but doesn't force) -->
+            <div class="reward-reminder">
+                <span style="font-size:18px">&#127873;</span>
+                <span>The owner is offering <strong>R 500.00</strong> — leave your contact details below so they can reach you.</span>
+            </div>
+
+            <!-- ===== ESSENTIAL SECTION — just one field ===== -->
+
+            <!-- Where is the item? (REQUIRED — the only required field) -->
+            <div class="form-group">
+                <label>
+                    Where is the item right now?
+                    <span class="required">*</span>
+                </label>
+                <textarea
+                    name="location_text"
+                    placeholder="e.g., Front office at Lincoln Elementary, on the counter"
+                    required
+                ></textarea>
+                <div class="help-text">Be as specific as possible — building, room, desk, etc.</div>
+            </div>
+
+            <!-- ===== SUBMIT BUTTON (above optional details) ===== -->
+            <button type="submit" class="btn-submit">
+                Send Report
+            </button>
+
+            <div class="form-divider"></div>
+
+            <!-- ===== OPTIONAL SECTION — Progressive Disclosure ===== -->
+            <details class="optional-section">
+                <summary>
+                    <span class="summary-icon">&#9998;</span>
+                    <span class="summary-text">
+                        Contact details
+                        <small>Name, email or phone, photo, message</small>
+                    </span>
+                    <span class="chevron">&#9660;</span>
+                </summary>
+
+                <div class="optional-fields">
+                    <!-- Your Name -->
+                    <div class="form-group">
+                        <label>
+                            Your name
+                            <span class="optional">(optional)</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="finder_name"
+                            placeholder="How should the owner address you?"
+                        >
+                    </div>
+
+                    <!-- Contact -->
+                    <div class="form-group">
+                        <label>
+                            Your email or phone number
+                            <span class="optional">(optional)</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="finder_contact"
+                            placeholder="email@example.com or 082 123 4567"
+                        >
+                        <div class="help-text">Only shared with the item's owner.</div>
+                    </div>
+
+                    <!-- Message -->
+                    <div class="form-group">
+                        <label>
+                            Additional message
+                            <span class="optional">(optional)</span>
+                        </label>
+                        <textarea
+                            name="message"
+                            placeholder="Anything else the owner should know?"
+                        ></textarea>
+                    </div>
+
+                    <!-- Photo Upload -->
+                    <div class="form-group">
+                        <label>
+                            Photo
+                            <span class="optional">(optional)</span>
+                        </label>
+                        <div class="photo-upload">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <div class="upload-text">
+                                <strong>Tap to add a photo</strong><br>
+                                Show where the item is, or its condition
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GPS Location -->
+                    <div class="form-group">
+                        <div class="gps-section">
+                            <span class="gps-icon">&#128205;</span>
+                            <div class="gps-text">
+                                Share your location
+                                <small>Helps the owner find the item</small>
+                            </div>
+                            <button type="button" class="btn-gps">Share</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+        </form>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="privacy-note">
+                Your details are shared only with the item's owner. FoundIt does not store your information beyond this report.
+                FoundIt does not facilitate or guarantee any reward offered.
+            </div>
+        </div>
+    </div>
+</body>
+</html>

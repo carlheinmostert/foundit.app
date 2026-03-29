@@ -15,6 +15,7 @@
 | 0.4 | 2026-03-29 | Set document status to Draft |
 | 0.5 | 2026-03-29 | Updated TOC to include all heading levels including #### subheadings |
 | 0.6 | 2026-03-29 | Renamed organisational tags to categories to avoid confusion with QR tags |
+| 0.7 | 2026-03-29 | Contact details always optional (FIND-11, FIND-14). Added free tier: 5 self-print tags per new account (PAY-14) |
 
 ---
 
@@ -170,6 +171,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | PAY-07 | Architecture must support adding regional payment providers later |
 | PAY-08 | Multi-currency aware — launching with ZAR, expandable internationally |
 | PAY-09 | No recurring fees / subscriptions (one-time purchase model) |
+| PAY-14 | Every new account receives 5 free self-print QR tags (no credit card required). This is the primary acquisition hook. |
 
 ### 3.6 Physical Print Orders
 [Back to Table of Contents](#table-of-contents)
@@ -233,7 +235,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-08 | Shows item photo(s) and description with heightened urgency messaging |
 | FIND-09 | Shows family member display name (as configured by owner): "[Display name] is missing this!" |
 | FIND-10 | If reward is set: prominently displays reward amount |
-| FIND-11 | If reward is set: finder contact details (email or phone) become required |
+| FIND-11 | If reward is set: reward amount motivates the finder to leave contact details, but contact is never required |
 
 #### 3.9.3 Scan Page — Submission Form
 [Back to Table of Contents](#table-of-contents)
@@ -242,7 +244,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 |----|-------------|
 | FIND-12 | Required field: "Where is the item?" (free text) |
 | FIND-13 | Optional: finder name |
-| FIND-14 | Optional: finder contact (email or phone) — required if reward is active |
+| FIND-14 | Optional: finder contact (email or phone) — always optional, reward serves as motivation |
 | FIND-15 | Optional: photo upload |
 | FIND-16 | Optional: GPS location (progressive enhancement, requires JS + user permission) |
 | FIND-17 | Submission must be resilient on flaky connections (queue and retry) |

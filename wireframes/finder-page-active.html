@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Item Found</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: var(--navy);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header .checkmark {
+            color: var(--lime);
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .header .brand {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: var(--white);
+        }
+
+        .header .tagline {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--grey);
+            text-transform: uppercase;
+        }
+
+        /* Status Banner */
+        .status-banner {
+            background: var(--navy2);
+            color: var(--cream);
+            padding: 14px 20px;
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .status-banner strong {
+            color: var(--lime);
+        }
+
+        /* Item Card */
+        .item-card {
+            background: var(--white);
+            margin: 20px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(13, 31, 60, 0.08);
+        }
+
+        .item-photo {
+            width: 100%;
+            height: 240px;
+            background: linear-gradient(135deg, #e0e0e0 0%, #c8c8c8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--grey);
+            font-size: 14px;
+            position: relative;
+        }
+
+        .item-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .item-photo .placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .item-photo .placeholder svg {
+            width: 48px;
+            height: 48px;
+            opacity: 0.4;
+        }
+
+        .item-details {
+            padding: 20px;
+        }
+
+        .item-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: var(--navy);
+            margin-bottom: 6px;
+        }
+
+        .item-owner {
+            font-size: 15px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+
+        .item-owner strong {
+            color: var(--navy);
+        }
+
+        .item-description {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.6;
+            padding: 12px;
+            background: var(--cream);
+            border-radius: 8px;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: 0 20px 20px;
+        }
+
+        .cta-message {
+            text-align: center;
+            padding: 16px;
+            font-size: 15px;
+            color: var(--navy);
+            line-height: 1.5;
+        }
+
+        .cta-message .emoji {
+            font-size: 24px;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--lime3);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: auto;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .footer .powered-by {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        .footer .powered-by a {
+            color: var(--navy);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer .privacy-note {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (min-width: 480px) {
+            body {
+                background: var(--navy);
+            }
+
+            .page-wrapper {
+                max-width: 420px;
+                margin: 20px auto;
+                background: var(--cream);
+                border-radius: 20px;
+                overflow: hidden;
+                min-height: calc(100vh - 40px);
+                display: flex;
+                flex-direction: column;
+                box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        /* State label */
+        .state-label {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--navy);
+            color: var(--cream);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Header -->
+        <div class="header">
+            <span class="checkmark">&#10004;</span>
+            <span class="brand">FoundIt</span>
+            <span class="tagline">Lost &middot; Found &middot; Returned</span>
+        </div>
+
+        <!-- Status Banner — item NOT marked as lost -->
+        <div class="status-banner">
+            The owner <strong>may not know</strong> this item is missing.<br>
+            You can help reunite them.
+        </div>
+
+        <!-- Item Card -->
+        <div class="item-card">
+            <div class="item-photo">
+                <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&h=480&fit=crop&crop=center" alt="Blue Nike Backpack" style="width:100%; height:100%; object-fit:cover;">
+                <span class="state-label">Registered Item</span>
+            </div>
+
+            <div class="item-details">
+                <div class="item-name">Blue Nike Backpack</div>
+                <div class="item-owner">Belongs to <strong>Johnny</strong></div>
+                <div class="item-description">
+                    Medium size blue backpack with a small keychain attached to the front zipper. Has a name label inside.
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="cta-section">
+            <div class="cta-message">
+                If you've found this item, tap below to let the owner know. It only takes a moment.
+            </div>
+            <a href="finder-page-report.html" class="btn-primary">
+                I Found This
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="powered-by">
+                Powered by <a href="#">FoundIt</a> &mdash; reuniting people with their belongings
+            </div>
+            <div class="privacy-note">
+                Your privacy is protected. We only share what you choose to provide.
+            </div>
+        </div>
+    </div>
+</body>
+</html>

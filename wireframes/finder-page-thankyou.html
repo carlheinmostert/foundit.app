@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Thank You</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: var(--navy);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .checkmark { color: var(--lime); font-size: 28px; line-height: 1; }
+        .header .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; color: var(--white); }
+        .header .tagline {
+            font-size: 10px; letter-spacing: 2px;
+            color: var(--grey); text-transform: uppercase;
+        }
+
+        /* Success Section */
+        .success-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 96px;
+            height: 96px;
+            background: var(--lime);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: var(--navy);
+            margin-bottom: 24px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .success-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 28px;
+            color: var(--navy);
+            margin-bottom: 12px;
+        }
+
+        .success-message {
+            font-size: 16px;
+            color: #555;
+            line-height: 1.6;
+            max-width: 320px;
+            margin-bottom: 32px;
+        }
+
+        /* Summary Card */
+        .summary-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 2px 12px rgba(13, 31, 60, 0.08);
+            text-align: left;
+            margin-bottom: 32px;
+        }
+
+        .summary-card .card-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        .summary-row:not(:last-child) {
+            border-bottom: 1px solid #f0ede8;
+        }
+
+        .summary-row .row-icon {
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .summary-row .row-label {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        .summary-row .row-value {
+            font-size: 14px;
+            color: var(--navy);
+            line-height: 1.4;
+        }
+
+        /* What happens next */
+        .next-steps {
+            background: var(--navy2);
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+            color: var(--cream);
+            text-align: left;
+        }
+
+        .next-steps .steps-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 14px;
+            color: var(--white);
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .step:last-child {
+            margin-bottom: 0;
+        }
+
+        .step-number {
+            width: 24px;
+            height: 24px;
+            background: var(--lime);
+            color: var(--navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .step-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--cream);
+        }
+
+        /* Footer */
+        .footer {
+            padding: 24px 20px;
+            text-align: center;
+        }
+
+        .footer .powered-by {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        .footer .powered-by a {
+            color: var(--navy);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (min-width: 480px) {
+            body { background: var(--navy); }
+            .page-wrapper {
+                max-width: 420px; margin: 20px auto;
+                background: var(--cream); border-radius: 20px;
+                overflow: hidden; min-height: calc(100vh - 40px);
+                display: flex; flex-direction: column;
+                box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Header -->
+        <div class="header">
+            <span class="checkmark">&#10004;</span>
+            <span class="brand">FoundIt</span>
+            <span class="tagline">Lost &middot; Found &middot; Returned</span>
+        </div>
+
+        <!-- Success Content -->
+        <div class="success-section">
+            <div class="success-icon">&#10004;</div>
+
+            <div class="success-title">Thank you!</div>
+            <div class="success-message">
+                The owner has been notified. You've made someone's day a little better.
+            </div>
+
+            <!-- What was submitted -->
+            <div class="summary-card">
+                <div class="card-title">Your report</div>
+                <div class="summary-row">
+                    <span class="row-icon">&#128206;</span>
+                    <div>
+                        <div class="row-label">Item</div>
+                        <div class="row-value">Blue Nike Backpack</div>
+                    </div>
+                </div>
+                <div class="summary-row">
+                    <span class="row-icon">&#128205;</span>
+                    <div>
+                        <div class="row-label">Location</div>
+                        <div class="row-value">Front office at Lincoln Elementary, on the counter</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- What happens next -->
+            <div class="next-steps">
+                <div class="steps-title">What happens now?</div>
+                <div class="step">
+                    <span class="step-number">1</span>
+                    <span class="step-text">The owner receives a notification with your report.</span>
+                </div>
+                <div class="step">
+                    <span class="step-number">2</span>
+                    <span class="step-text">They'll arrange to collect the item from the location you described.</span>
+                </div>
+                <div class="step">
+                    <span class="step-number">3</span>
+                    <span class="step-text">If you left your contact details, they may reach out to say thanks.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="powered-by">
+                Powered by <a href="#">FoundIt</a> &mdash; reuniting people with their belongings
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+/* FoundIt — Brand Design Tokens
+   Extracted from the brand system guide.
+   Use these variables across all wireframes and eventually in production. */
+
+:root {
+    /* Primary Palette */
+    --navy: #0d1f3c;         /* Primary background, headers, text */
+    --navy2: #162440;        /* Secondary dark surfaces */
+    --black: #080f1e;        /* Deepest dark, high contrast */
+
+    /* Accent */
+    --lime: #7fff4f;         /* Primary accent — buttons, CTAs, checkmark, highlights */
+    --lime2: #aaff3e;        /* Secondary lime — hover states, gradients */
+    --lime3: #5dde20;        /* Tertiary lime — active/pressed states */
+
+    /* Neutrals */
+    --cream: #f5f0e8;        /* Warm background — page body, card backgrounds */
+    --white: #ffffff;        /* Clean white — cards, inputs, light surfaces */
+    --grey: #8a8f9a;         /* Secondary text, captions, placeholders */
+
+    /* Status */
+    --red: #ff5555;          /* Error, missing/lost indicator */
+    --reward-gold: #FFC700;  /* Reward banner background */
+
+    /* Typography */
+    /* Headings, brand name, display text: 'Fraunces', serif (700, 600 italic) */
+    /* Body text, UI elements, forms: 'DM Sans', sans-serif (300, 400, 500, 600) */
+
+    /* Google Fonts import:
+       https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap */
+}

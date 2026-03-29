@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Your child's stuff, always findable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            color: var(--navy);
+            background: var(--cream);
+        }
+
+        /* ===== NAV ===== */
+        .nav {
+            background: var(--navy);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav .checkmark { color: var(--lime); font-size: 28px; line-height: 1; }
+        .nav .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; color: var(--white); }
+        .nav .tagline {
+            font-size: 10px; letter-spacing: 2px;
+            color: var(--grey); text-transform: uppercase;
+        }
+
+        .nav-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .nav .btn-login {
+            color: var(--cream);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 8px 16px;
+        }
+
+        .nav .btn-signup {
+            background: var(--lime);
+            color: var(--navy);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .nav .btn-signup:hover { background: var(--lime3); }
+
+        /* ===== HERO ===== */
+        .hero {
+            background: var(--navy);
+            padding: 60px 24px 80px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--cream);
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: rgba(127, 255, 79, 0.15);
+            color: var(--lime);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 16px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 42px;
+            color: var(--white);
+            line-height: 1.2;
+            margin-bottom: 16px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero h1 .highlight {
+            color: var(--lime);
+        }
+
+        .hero .subtitle {
+            font-size: 18px;
+            color: var(--grey);
+            line-height: 1.6;
+            max-width: 500px;
+            margin: 0 auto 32px;
+        }
+
+        .hero-cta {
+            display: inline-flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-hero-primary {
+            background: var(--lime);
+            color: var(--navy);
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 16px 32px;
+            border-radius: 12px;
+            transition: background 0.2s;
+        }
+
+        .btn-hero-primary:hover { background: var(--lime3); }
+
+        .btn-hero-secondary {
+            background: transparent;
+            color: var(--cream);
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: 500;
+            padding: 16px 32px;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: border-color 0.2s;
+        }
+
+        .btn-hero-secondary:hover { border-color: var(--lime); }
+
+        /* ===== HOW IT WORKS ===== */
+        .section {
+            padding: 60px 24px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--lime3);
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .section-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--navy);
+        }
+
+        /* Free tier banner */
+        .free-banner {
+            background: var(--navy);
+            border-radius: 16px;
+            padding: 28px 32px;
+            text-align: center;
+            margin-bottom: 32px;
+            box-shadow: 0 4px 20px rgba(13, 31, 60, 0.15);
+        }
+
+        .free-banner .free-badge {
+            display: inline-block;
+            background: var(--lime);
+            color: var(--navy);
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 26px;
+            padding: 12px 28px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .free-banner .free-text {
+            font-size: 15px;
+            color: var(--cream);
+            line-height: 1.6;
+        }
+
+        .free-banner .free-subtext {
+            font-size: 13px;
+            color: var(--lime2);
+            font-weight: 500;
+            margin-top: 6px;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .steps {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .steps {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .step-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(13, 31, 60, 0.06);
+            position: relative;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: var(--lime);
+            color: var(--navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 18px;
+            margin: 0 auto 16px;
+        }
+
+        .step-icon {
+            margin-bottom: 12px;
+            color: var(--navy);
+        }
+
+        .step-icon svg {
+            width: 40px;
+            height: 40px;
+            stroke: var(--navy);
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .feature-card .feature-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--navy);
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .step-card h3 {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: var(--navy);
+        }
+
+        .step-card p {
+            font-size: 14px;
+            color: var(--grey);
+            line-height: 1.5;
+        }
+
+        /* ===== PRICING TEASER ===== */
+        .pricing-section {
+            background: var(--navy);
+            padding: 60px 24px;
+        }
+
+        .pricing-inner {
+            max-width: 700px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .pricing-section .section-label { color: var(--lime); }
+
+        .pricing-section .section-title {
+            color: var(--white);
+            margin-bottom: 16px;
+        }
+
+        .pricing-subtitle {
+            font-size: 16px;
+            color: var(--grey);
+            line-height: 1.6;
+            margin-bottom: 36px;
+        }
+
+        .pricing-highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 36px;
+        }
+
+        .pricing-highlight {
+            background: var(--navy2);
+            border-radius: 12px;
+            padding: 24px 20px;
+            text-align: center;
+        }
+
+        .pricing-highlight .ph-icon {
+            margin-bottom: 10px;
+        }
+
+        .pricing-highlight .ph-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--lime);
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .pricing-highlight h4 {
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            color: var(--white);
+            margin-bottom: 6px;
+        }
+
+        .pricing-highlight p {
+            font-size: 13px;
+            color: var(--grey);
+            line-height: 1.5;
+        }
+
+        .pricing-highlight .accent {
+            color: var(--lime);
+            font-weight: 600;
+        }
+
+        .btn-pricing {
+            display: inline-block;
+            background: var(--lime);
+            color: var(--navy);
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 14px 32px;
+            border-radius: 10px;
+            transition: background 0.2s;
+        }
+
+        .btn-pricing:hover { background: var(--lime3); }
+
+        /* ===== WHY FOUNDIT ===== */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 2px 12px rgba(13, 31, 60, 0.06);
+        }
+
+        .feature-card .feature-icon {
+            margin-bottom: 12px;
+        }
+
+        .feature-card h3 {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 17px;
+            margin-bottom: 6px;
+            color: var(--navy);
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            color: var(--grey);
+            line-height: 1.5;
+        }
+
+        /* ===== SOCIAL PROOF ===== */
+        .testimonials-section {
+            background: var(--white);
+            padding: 60px 24px;
+        }
+
+        .testimonials-inner {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .testimonials {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+        }
+
+        .testimonial-card {
+            background: var(--cream);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .testimonial-stars {
+            color: #FFC700;
+            font-size: 16px;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+        }
+
+        .testimonial-text {
+            font-size: 15px;
+            color: var(--navy);
+            line-height: 1.6;
+            margin-bottom: 16px;
+            font-style: italic;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .author-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--lime);
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .author-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--navy);
+        }
+
+        .author-role {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        /* ===== FINAL CTA ===== */
+        .final-cta {
+            background: var(--navy);
+            padding: 60px 24px;
+            text-align: center;
+        }
+
+        .final-cta h2 {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 32px;
+            color: var(--white);
+            margin-bottom: 12px;
+        }
+
+        .final-cta h2 .highlight { color: var(--lime); }
+
+        .final-cta p {
+            font-size: 16px;
+            color: var(--grey);
+            margin-bottom: 28px;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+        }
+
+        .final-cta .btn-hero-primary {
+            display: inline-block;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            background: var(--black);
+            padding: 40px 24px;
+        }
+
+        .footer-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: space-between;
+        }
+
+        .footer-brand {
+            max-width: 250px;
+        }
+
+        .footer-brand .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .footer-brand .checkmark { color: var(--lime); font-size: 22px; }
+        .footer-brand .brand-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--white);
+        }
+
+        .footer-brand p {
+            font-size: 13px;
+            color: var(--grey);
+            line-height: 1.5;
+        }
+
+        .footer-links h4 {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--cream);
+            text-decoration: none;
+            font-size: 14px;
+            padding: 4px 0;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover { color: var(--lime); }
+
+        .footer-bottom {
+            max-width: 900px;
+            margin: 24px auto 0;
+            padding-top: 24px;
+            border-top: 1px solid var(--navy2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .footer-bottom p {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        .footer-bottom .flag {
+            font-size: 14px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 30px; }
+            .hero .subtitle { font-size: 16px; }
+            .section-title { font-size: 26px; }
+            .hero-cta { flex-direction: column; align-items: center; }
+            .btn-hero-primary, .btn-hero-secondary { width: 100%; text-align: center; }
+            .nav .tagline { display: none; }
+            .final-cta h2 { font-size: 26px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <span class="checkmark">&#10004;</span>
+        <span class="brand">FoundIt</span>
+        <span class="tagline">Lost &middot; Found &middot; Returned</span>
+        <div class="nav-actions">
+            <a href="#" class="btn-login">Log in</a>
+            <a href="#" class="btn-signup">Get started</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-badge">For parents who are done losing things</div>
+        <h1>Your child's stuff, <span class="highlight">always findable.</span></h1>
+        <p class="subtitle">
+            Tag your family's belongings with a smart QR code. When someone finds a lost item, they scan it and you get notified instantly. No app required for the finder.
+        </p>
+        <div class="hero-cta">
+            <a href="#" class="btn-hero-primary">Start tagging your stuff</a>
+            <a href="#how" class="btn-hero-secondary">See how it works</a>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section" id="how">
+        <div class="section-label">How It Works</div>
+        <h2 class="section-title">Four simple steps to never lose anything again</h2>
+        <div class="free-banner">
+            <div class="free-badge">First 5 items FREE FOR LIFE</div>
+            <div class="free-text">Every new account gets 5 free self-print QR tags. No credit card needed.</div>
+            <div class="free-subtext">Tags work for the lifetime of the item. No subscription ever.</div>
+        </div>
+
+        <div class="steps">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+                <h3>Register your items</h3>
+                <p>Add your child's belongings — backpacks, jackets, water bottles, laptops. Add a photo and description.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <div class="step-icon"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg></div>
+                <h3>Tag your items</h3>
+                <p>Each item gets a unique QR code. Print it yourself or order stickers and iron-on labels from us.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="12" y1="4" x2="12" y2="20"/><path d="M7 15l2-2 2 2"/></svg></div>
+                <h3>Someone finds your item</h3>
+                <p>A teacher, janitor, or parent scans the QR code with their phone camera. No app needed — it just works.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">4</div>
+                <div class="step-icon"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/><line x1="12" y1="2" x2="12" y2="4"/></svg></div>
+                <h3>You get notified</h3>
+                <p>You receive a notification telling you where your item is. Go pick it up. Reunion complete.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why FoundIt -->
+    <section class="section">
+        <div class="section-label">Why FoundIt</div>
+        <h2 class="section-title">Designed for families who lose things</h2>
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+                <h3>Privacy first</h3>
+                <p>The finder never sees your name, email, or phone number. You control what's displayed on the scan page.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+                <h3>One account, whole family</h3>
+                <p>Register your kids, your spouse, yourself. Assign items to each family member and manage everything from one dashboard.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                <h3>No app for the finder</h3>
+                <p>The person who finds your child's jacket doesn't need to download anything. They scan, tap, done. Works on any phone.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></div>
+                <h3>Offer a reward</h3>
+                <p>Motivate finders by offering a reward. It's optional, and it's between you and them — FoundIt doesn't get involved.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+                <h3>Know when it's scanned</h3>
+                <p>Every scan is logged — even if the finder doesn't submit a report. You'll know someone has your item.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
+                <h3>Works everywhere</h3>
+                <p>At school, on the bus, at soccer practice, at grandma's house. If someone can scan a QR code, they can help.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Teaser -->
+    <section class="pricing-section" id="pricing">
+        <div class="pricing-inner">
+            <div class="section-label">Simple Pricing</div>
+            <h2 class="section-title">Pay once. Tagged for life.</h2>
+            <p class="pricing-subtitle">
+                No subscriptions. No monthly fees. No hidden costs.<br>
+                Buy a tag, and it works for as long as you own the item.
+            </p>
+
+            <div class="pricing-highlights">
+                <div class="pricing-highlight">
+                    <div class="ph-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+                    <h4>No subscription</h4>
+                    <p>One-time payment per tag. <span class="accent">Forever active.</span></p>
+                </div>
+                <div class="pricing-highlight">
+                    <div class="ph-icon"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+                    <h4>DIY or delivered</h4>
+                    <p>Download and print your QR code for free, or order <span class="accent">stickers &amp; iron-ons</span> from us.</p>
+                </div>
+                <div class="pricing-highlight">
+                    <div class="ph-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+                    <h4>Family bundles</h4>
+                    <p>Tag 10, 20, or more items at a <span class="accent">discounted price</span>. Built for families.</p>
+                </div>
+            </div>
+
+            <a href="#" class="btn-pricing">See pricing &amp; get started</a>
+        </div>
+    </section>
+
+    <!-- Social Proof -->
+    <section class="testimonials-section">
+        <div class="testimonials-inner">
+            <div class="section-label">What Parents Say</div>
+            <h2 class="section-title">Trusted by families across South Africa</h2>
+            <div class="testimonials">
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <div class="testimonial-text">
+                        "My son lost his school blazer three times last term. Since tagging it with FoundIt, it's come back every single time. The janitor just scans and I get a message."
+                    </div>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">S</div>
+                        <div>
+                            <div class="author-name">Sarah M.</div>
+                            <div class="author-role">Mom of two, Johannesburg</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <div class="testimonial-text">
+                        "I tagged everything — lunch boxes, water bottles, cricket kit. The iron-on labels survive the wash. Best R200 I've spent this year."
+                    </div>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">J</div>
+                        <div>
+                            <div class="author-name">James P.</div>
+                            <div class="author-role">Dad of three, Cape Town</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                    <div class="testimonial-text">
+                        "As a school admin, I love that I don't need an app. I just scan the code on a lost jersey and the parent gets notified. So simple."
+                    </div>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">L</div>
+                        <div>
+                            <div class="author-name">Lindiwe K.</div>
+                            <div class="author-role">School administrator, Pretoria</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="final-cta">
+        <h2>Stop losing. <span class="highlight">Start finding.</span></h2>
+        <p>Register for free. Tag your first item in minutes. No credit card required to get started.</p>
+        <a href="#" class="btn-hero-primary">Get started — it's free to register</a>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <div class="brand-row">
+                    <span class="checkmark">&#10004;</span>
+                    <span class="brand-name">FoundIt</span>
+                </div>
+                <p>Reuniting families with their belongings, one QR code at a time.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Product</h4>
+                <a href="#how">How it works</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#">FAQs</a>
+            </div>
+            <div class="footer-links">
+                <h4>Company</h4>
+                <a href="#">About</a>
+                <a href="#">Contact</a>
+            </div>
+            <div class="footer-links">
+                <h4>Legal</h4>
+                <a href="#">Terms &amp; conditions</a>
+                <a href="#">Privacy policy</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 FoundIt. All rights reserved.</p>
+            <p><span class="flag">&#127487;&#127462;</span> Made in South Africa</p>
+        </div>
+    </footer>
+
+</body>
+</html>
