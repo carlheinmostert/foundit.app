@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Set up your family</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .onboarding-container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        /* Progress */
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .progress-step {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--navy2);
+        }
+
+        .progress-step.active {
+            background: var(--lime);
+        }
+
+        .progress-step.done {
+            background: var(--lime3);
+        }
+
+        /* Card */
+        .onboarding-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 32px 28px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .step-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--lime3);
+            margin-bottom: 4px;
+        }
+
+        .card-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: var(--grey);
+            line-height: 1.5;
+            margin-bottom: 24px;
+        }
+
+        /* Member list */
+        .member-list {
+            margin-bottom: 20px;
+        }
+
+        .member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--cream);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .member-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--lime);
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .member-info {
+            flex: 1;
+        }
+
+        .member-name {
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--navy);
+        }
+
+        .member-display {
+            font-size: 12px;
+            color: var(--grey);
+        }
+
+        .member-remove {
+            background: none;
+            border: none;
+            color: var(--grey);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+        }
+
+        .member-remove:hover { color: var(--navy); }
+
+        /* Add member form */
+        .add-member-form {
+            border: 2px dashed #d0cdc8;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .add-member-form .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .add-member-form .form-group {
+            margin-bottom: 0;
+        }
+
+        .add-member-form label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .add-member-form input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0ddd8;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--navy);
+        }
+
+        .add-member-form input:focus {
+            outline: none;
+            border-color: var(--lime3);
+        }
+
+        .add-member-form .help-text {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 4px;
+        }
+
+        .btn-add-member {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 10px;
+            background: var(--cream);
+            color: var(--navy);
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-add-member:hover { background: #ebe6dc; }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-continue {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .btn-continue:hover { background: var(--lime3); }
+
+        .btn-skip {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: none;
+            color: var(--grey);
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .btn-skip:hover { color: var(--navy); }
+
+        @media (max-width: 480px) {
+            .add-member-form .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="onboarding-container">
+        <!-- Progress bar: step 1 of 3 -->
+        <div class="progress-bar">
+            <div class="progress-step done"></div>
+            <div class="progress-step active"></div>
+            <div class="progress-step"></div>
+        </div>
+
+        <div class="onboarding-card">
+            <div class="step-label">Step 1 of 2</div>
+            <div class="card-title">Set up your family</div>
+            <div class="card-subtitle">
+                Add the people whose belongings you'll be tagging. You can always add more later.
+            </div>
+
+            <!-- Example members already added -->
+            <div class="member-list">
+                <div class="member-item">
+                    <div class="member-avatar">J</div>
+                    <div class="member-info">
+                        <div class="member-name">Johnny Smith</div>
+                        <div class="member-display">Displayed as "Johnny" to finders</div>
+                    </div>
+                    <button class="member-remove">&times;</button>
+                </div>
+                <div class="member-item">
+                    <div class="member-avatar">S</div>
+                    <div class="member-info">
+                        <div class="member-name">Sarah Smith</div>
+                        <div class="member-display">Displayed as "Sarah" to finders</div>
+                    </div>
+                    <button class="member-remove">&times;</button>
+                </div>
+            </div>
+
+            <!-- Add another member -->
+            <div class="add-member-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full name</label>
+                        <input type="text" placeholder="e.g., Michael Smith">
+                    </div>
+                    <div class="form-group">
+                        <label>Display name</label>
+                        <input type="text" placeholder="e.g., Mike">
+                    </div>
+                </div>
+                <div class="help-text" style="font-size:11px; color:#8a8f9a; margin-bottom:10px;">
+                    The display name is what a finder sees when they scan an item. Use a first name or nickname — never a surname.
+                </div>
+                <button type="button" class="btn-add-member">+ Add family member</button>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions">
+                <a href="onboarding-first-item.html" class="btn-continue">Continue</a>
+                <a href="onboarding-first-item.html" class="btn-skip">Skip — I'll do this later</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

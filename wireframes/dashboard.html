@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+            --reward-gold: #FFC700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: var(--navy);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header .checkmark { color: var(--lime); font-size: 24px; line-height: 1; }
+        .header .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; color: var(--white); }
+        .header .tagline {
+            font-size: 9px; letter-spacing: 1.5px;
+            color: var(--grey); text-transform: uppercase;
+        }
+
+        .header-nav {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-nav a {
+            color: var(--grey);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: color 0.2s, background 0.2s;
+        }
+
+        .header-nav a:hover {
+            color: var(--white);
+            background: var(--navy2);
+        }
+
+        .nav-sep {
+            color: var(--navy2);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .btn-notification {
+            position: relative;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            margin-left: 8px;
+        }
+
+        .btn-notification svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--grey);
+            fill: none;
+            stroke-width: 1.5;
+        }
+
+        .btn-notification:hover svg { stroke: var(--white); }
+
+        .btn-notification .notif-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 16px;
+            height: 16px;
+            background: var(--red);
+            color: var(--white);
+            border-radius: 50%;
+            font-size: 9px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--navy);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .user-menu:hover { background: var(--navy2); }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            background: var(--lime);
+            color: var(--navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .user-name {
+            font-size: 13px;
+            color: var(--white);
+            font-weight: 500;
+        }
+
+        .user-chevron {
+            color: var(--grey);
+            font-size: 10px;
+        }
+
+        /* ===== STICKY TOOLBAR ===== */
+        .credit-bar-sticky {
+            position: sticky;
+            top: 52px;
+            z-index: 95;
+        }
+
+        .toolbar {
+            background: var(--white);
+            border-bottom: 1px solid #e8e5e0;
+            padding: 14px 24px;
+            position: sticky;
+            top: 96px;
+            z-index: 90;
+        }
+
+        /* Filters */
+        .filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .filter-chips {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 5px 12px;
+            background: var(--cream);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            color: var(--navy);
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .filter-chip:hover { border-color: var(--lime3); }
+
+        .filter-chip.active {
+            background: var(--lime);
+            border-color: var(--lime);
+            font-weight: 600;
+        }
+
+        .filter-chip.attention {
+            background: var(--navy);
+            color: var(--white);
+            border-color: var(--navy);
+            font-weight: 600;
+        }
+
+        .filter-chip .chip-count {
+            font-size: 10px;
+            margin-left: 3px;
+            opacity: 0.7;
+        }
+
+        .filter-chip .chip-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background: var(--red);
+            border-radius: 50%;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: #e0ddd8;
+        }
+
+        /* ===== CONTENT ===== */
+        .content {
+            padding: 20px 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Free tags reminder */
+        .free-reminder-bar {
+            background: var(--navy);
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .free-reminder-bar .badge {
+            background: var(--lime);
+            color: var(--navy);
+            font-weight: 700;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .free-reminder-bar .reminder-text {
+            font-size: 13px;
+            color: var(--cream);
+        }
+
+        .free-reminder-bar .reminder-text strong {
+            color: var(--lime);
+        }
+
+        .btn-add-more {
+            padding: 7px 14px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .btn-buy-credits {
+            margin-left: auto;
+            padding: 7px 14px;
+            background: transparent;
+            color: var(--cream);
+            border: 2px solid var(--lime);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn-buy-credits:hover {
+            background: var(--lime);
+            color: var(--navy);
+        }
+
+        /* ===== ITEM CARDS ===== */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 16px;
+        }
+
+        .item-card {
+            background: var(--white);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(13, 31, 60, 0.06);
+            cursor: pointer;
+            transition: box-shadow 0.2s, transform 0.15s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .item-card:hover {
+            box-shadow: 0 4px 16px rgba(13, 31, 60, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .item-card.lost {
+            border: 2px solid var(--red);
+        }
+
+        .item-card.attention-item {
+            border-left: 4px solid var(--lime);
+        }
+
+        .card-photo {
+            height: 130px;
+            background: var(--cream);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-photo .placeholder-initial {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--navy);
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 48px;
+            color: var(--lime);
+            opacity: 0.9;
+        }
+
+        .card-status {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: var(--navy);
+            color: var(--white);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-reward {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: var(--reward-gold);
+            color: var(--navy);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .card-unread {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 12px;
+            height: 12px;
+            background: var(--lime);
+            border-radius: 50%;
+            border: 2px solid var(--white);
+        }
+
+        .card-body {
+            padding: 12px 14px;
+        }
+
+        .card-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 2px;
+            color: var(--navy);
+        }
+
+        .card-owner {
+            font-size: 11px;
+            color: var(--grey);
+            margin-bottom: 6px;
+        }
+
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            color: var(--grey);
+        }
+
+        .card-meta .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .card-meta svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.5;
+        }
+
+        .card-meta .has-new {
+            color: var(--lime3);
+            font-weight: 600;
+        }
+
+        .card-categories {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .card-chip {
+            font-size: 10px;
+            padding: 2px 7px;
+            background: var(--cream);
+            border-radius: 10px;
+            color: var(--grey);
+        }
+
+        /* Draft card styling */
+        .item-card.draft {
+            opacity: 0.8;
+        }
+
+        .item-card.draft .card-body {
+            background: repeating-linear-gradient(
+                -45deg,
+                transparent,
+                transparent 10px,
+                rgba(245,240,232,0.5) 10px,
+                rgba(245,240,232,0.5) 20px
+            );
+        }
+
+        .btn-get-tag {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--grey);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--grey);
+            fill: none;
+            stroke-width: 1;
+            opacity: 0.4;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state small {
+            font-size: 13px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .header .tagline { display: none; }
+            .user-name { display: none; }
+            .filters-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+            .filter-divider { display: none; }
+            .items-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .items-grid { grid-template-columns: 1fr; }
+            .toolbar-top { flex-wrap: wrap; }
+            .btn-add-item { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <span class="checkmark">&#10004;</span>
+        <span class="brand">FoundIt</span>
+        <span class="tagline">Lost &middot; Found &middot; Returned</span>
+
+        <nav class="header-nav">
+            <a href="#">Family</a>
+            <span class="nav-sep">|</span>
+            <a href="#">Orders</a>
+            <span class="nav-sep">|</span>
+            <a href="#">Settings</a>
+
+            <button class="btn-notification">
+                <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                <span class="notif-badge">3</span>
+            </button>
+
+            <div class="user-menu">
+                <div class="user-avatar">JS</div>
+                <span class="user-name">Jane</span>
+                <span class="user-chevron">&#9660;</span>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Sticky Credit Bar -->
+    <div class="credit-bar-sticky">
+        <div class="free-reminder-bar" style="border-radius:0; margin-bottom:0;">
+            <a href="onboarding-first-item.html" class="btn-add-more" style="margin-left:0; margin-right:12px;">+ Add Item</a>
+            <span class="reminder-text">You have <strong>3 free tags</strong> remaining</span>
+            <a href="#" class="btn-buy-credits">Buy Credits</a>
+        </div>
+    </div>
+
+    <!-- Sticky Toolbar: Filters -->
+    <div class="toolbar">
+        <div class="filters-bar">
+            <div class="filter-group">
+                <span class="filter-label">Status:</span>
+                <div class="filter-chips">
+                    <button class="filter-chip attention">Attention<span class="chip-count">4</span><span class="chip-dot"></span></button>
+                    <button class="filter-chip">All<span class="chip-count">12</span></button>
+                    <button class="filter-chip">Active<span class="chip-count">8</span></button>
+                    <button class="filter-chip">Lost<span class="chip-count">2</span></button>
+                    <button class="filter-chip">Draft<span class="chip-count">2</span></button>
+                </div>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Family:</span>
+                <div class="filter-chips">
+                    <button class="filter-chip active">All</button>
+                    <button class="filter-chip">Johnny<span class="chip-count">5</span></button>
+                    <button class="filter-chip">Sarah<span class="chip-count">4</span></button>
+                    <button class="filter-chip">Mike<span class="chip-count">2</span></button>
+                    <button class="filter-chip">Me<span class="chip-count">1</span></button>
+                </div>
+            </div>
+            <div class="filter-divider"></div>
+            <div class="filter-group">
+                <span class="filter-label">Category:</span>
+                <div class="filter-chips">
+                    <button class="filter-chip active">All</button>
+                    <button class="filter-chip">School<span class="chip-count">6</span></button>
+                    <button class="filter-chip">Sports<span class="chip-count">3</span></button>
+                    <button class="filter-chip">Clothing<span class="chip-count">2</span></button>
+                    <button class="filter-chip">Electronics<span class="chip-count">1</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+        <!-- Items Grid (Attention filter active — shows lost + items with activity) -->
+        <div class="items-grid">
+
+            <!-- Lost item with reward + unread report -->
+            <a href="item-detail.html" class="item-card lost attention-item">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=280&fit=crop&crop=center" alt="Backpack">
+                    <span class="card-status" style="background:var(--red)">Lost</span>
+                    <span class="card-reward">R 500</span>
+                    <span class="card-unread"></span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Blue Nike Backpack</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item has-new">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            3 scans &middot; 1 new report
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                        <span class="card-chip">Bags</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Lost item, no reward, no scans -->
+            <a href="#" class="item-card lost">
+                <div class="card-photo">
+                    <div class="placeholder-initial">R</div>
+                    <span class="card-status" style="background:var(--red)">Lost</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Red Water Bottle</div>
+                    <div class="card-owner">Sarah's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans yet
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item with new unread scans -->
+            <a href="#" class="item-card attention-item">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=280&fit=crop&crop=center" alt="Jacket">
+                    <span class="card-status">Active</span>
+                    <span class="card-unread"></span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">School Blazer</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item has-new">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            2 new scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                        <span class="card-chip">Clothing</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item with unread report -->
+            <a href="#" class="item-card attention-item">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&h=280&fit=crop&crop=center" alt="Water bottle">
+                    <span class="card-status">Active</span>
+                    <span class="card-unread"></span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Green Water Bottle</div>
+                    <div class="card-owner">Sarah's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item has-new">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            1 new report
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item, no activity -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=280&fit=crop&crop=center" alt="Blazer">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">School Blazer</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                        <span class="card-chip">Clothing</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=400&h=280&fit=crop&crop=center" alt="Laptop">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">MacBook Air</div>
+                    <div class="card-owner">Mike's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">Electronics</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&h=280&fit=crop&crop=center" alt="Soccer boots">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Soccer Boots</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            1 scan
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">Sports</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item, no photo -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <div class="placeholder-initial">L</div>
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Lunch Box (Paw Patrol)</div>
+                    <div class="card-owner">Sarah's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=280&fit=crop&crop=center" alt="Hoodie">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Grey Hoodie</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">Clothing</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Draft item -->
+            <a href="#" class="item-card draft">
+                <div class="card-photo">
+                    <div class="placeholder-initial">C</div>
+                    <span class="card-status" style="background:var(--grey)">Draft</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Cricket Bat</div>
+                    <div class="card-owner">Johnny's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item" style="color:var(--grey)">
+                            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                            Not tagged yet
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">Sports</span>
+                    </div>
+                    <button class="btn-get-tag">Allocate credit</button>
+                </div>
+            </a>
+
+            <!-- Draft item -->
+            <a href="#" class="item-card draft">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1585916420730-d7f95e942d43?w=400&h=280&fit=crop&crop=center" alt="Pencil case">
+                    <span class="card-status" style="background:var(--grey)">Draft</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Pencil Case</div>
+                    <div class="card-owner">Sarah's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item" style="color:var(--grey)">
+                            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                            Not tagged yet
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                    </div>
+                    <button class="btn-get-tag">Allocate credit</button>
+                </div>
+            </a>
+
+            <!-- Active item -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1509281373149-e957c6296406?w=400&h=280&fit=crop&crop=center" alt="Cap">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">Red Cap</div>
+                    <div class="card-owner">Mike's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">Clothing</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Active item -->
+            <a href="#" class="item-card">
+                <div class="card-photo">
+                    <img src="https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&h=280&fit=crop&crop=center" alt="Umbrella">
+                    <span class="card-status">Active</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-name">School Umbrella</div>
+                    <div class="card-owner">Sarah's item</div>
+                    <div class="card-meta">
+                        <span class="meta-item">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            No scans
+                        </span>
+                    </div>
+                    <div class="card-categories">
+                        <span class="card-chip">School</span>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </div>
+
+</body>
+</html>

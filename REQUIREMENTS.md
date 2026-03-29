@@ -133,7 +133,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | ITEM-02 | Optional multiple photos per item (not required). Maximum 5 photos per item, auto-compressed on upload |
 | ITEM-03 | User-defined categories for organisation (e.g., "shirts", "school", "sports") — clickable filters |
 | ITEM-04 | Card-based UI with photo thumbnails for browsing items |
-| ITEM-05 | Searchable item list with category-based filtering |
+| ITEM-05 | Searchable item list with additive filtering by family member and category (e.g., "Johnny" + "School" shows only Johnny's school items) |
 | ITEM-06 | Bulk registration flow — streamlined rapid-add mode (name, photo, assign, next) |
 | ITEM-07 | Newly registered items are in "Draft" status until a tag is purchased |
 | ITEM-08 | Item details are **fully locked** after tag activation (not editable) |
@@ -269,6 +269,11 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | DASH-05 | Scans show: timestamp, approximate location (IP-based) |
 | DASH-06 | Reports show: timestamp, location description, finder contact (if provided), message, photo (if provided) |
 | DASH-07 | Chronological activity list per item — multiple scans and reports visible |
+| DASH-08 | Scan events and reports have a read/unread status per item. Viewing the item detail marks activity as read. |
+| DASH-09 | "Attention" filter on dashboard — auto-selected on login if items need attention. Shows items that are: lost, have unread scans, or have unread reports. |
+| DASH-10 | Items in the Attention filter sort to the top of the item grid automatically |
+| DASH-11 | No sidebar navigation — flat single-page layout with sticky header containing text links (Family, Orders, Settings), search, filters, and user profile |
+| DASH-12 | Search and filter bar remains sticky/visible when scrolling the item grid |
 
 ### 3.11 Scan Events & Notifications
 [Back to Table of Contents](#table-of-contents)

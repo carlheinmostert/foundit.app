@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — You're all set!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy);
+            color: var(--navy);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .done-container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        /* Progress - all done */
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .progress-step {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--lime3);
+        }
+
+        /* Card */
+        .done-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 40px 28px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--lime);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: var(--navy);
+            margin: 0 auto 20px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .card-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 15px;
+            color: var(--grey);
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        /* QR Preview */
+        .qr-preview {
+            background: var(--cream);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .qr-preview .preview-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+
+        .qr-code-box {
+            width: 140px;
+            height: 140px;
+            background: var(--white);
+            border-radius: 12px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(13, 31, 60, 0.08);
+        }
+
+        .qr-code-box svg {
+            width: 100px;
+            height: 100px;
+            stroke: var(--navy);
+            fill: none;
+            stroke-width: 1.5;
+        }
+
+        .qr-item-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .qr-item-owner {
+            font-size: 13px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+
+        .qr-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn-qr {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+            border: none;
+        }
+
+        .btn-qr-download {
+            background: var(--navy);
+            color: var(--white);
+        }
+
+        .btn-qr-download:hover { background: var(--navy2); }
+
+        .btn-qr-print {
+            background: var(--white);
+            color: var(--navy);
+            border: 2px solid #e0ddd8;
+        }
+
+        .btn-qr-print:hover { border-color: var(--navy); }
+
+        /* What's next */
+        .next-steps {
+            text-align: left;
+            margin-bottom: 24px;
+        }
+
+        .next-steps .steps-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--grey);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .next-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+        }
+
+        .next-item:not(:last-child) {
+            border-bottom: 1px solid #f0ede8;
+        }
+
+        .next-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .next-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--navy);
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .next-item p {
+            font-size: 14px;
+            color: var(--navy);
+            line-height: 1.5;
+        }
+
+        .next-item p strong {
+            font-weight: 600;
+        }
+
+        .next-item p .remaining {
+            color: var(--lime3);
+            font-weight: 600;
+        }
+
+        /* CTA */
+        .btn-dashboard {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            border-radius: 12px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .btn-dashboard:hover { background: var(--lime3); }
+    </style>
+</head>
+<body>
+    <div class="done-container">
+        <!-- Progress - complete -->
+        <div class="progress-bar">
+            <div class="progress-step"></div>
+            <div class="progress-step"></div>
+            <div class="progress-step"></div>
+        </div>
+
+        <div class="done-card">
+            <div class="success-icon">&#10004;</div>
+
+            <div class="card-title">You're all set!</div>
+            <div class="card-subtitle">
+                Your first item is registered and tagged. Here's your QR code — print it and stick it on.
+            </div>
+
+            <!-- QR Code Preview -->
+            <div class="qr-preview">
+                <div class="preview-label">Your first QR tag</div>
+                <div class="qr-code-box">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="2" y="2" width="6" height="6"/>
+                        <rect x="16" y="2" width="6" height="6"/>
+                        <rect x="2" y="16" width="6" height="6"/>
+                        <rect x="16" y="16" width="4" height="4"/>
+                        <line x1="12" y1="2" x2="12" y2="8"/>
+                        <line x1="2" y1="12" x2="8" y2="12"/>
+                        <line x1="16" y1="12" x2="22" y2="12"/>
+                        <line x1="12" y1="16" x2="12" y2="22"/>
+                        <rect x="10" y="10" width="4" height="4"/>
+                    </svg>
+                </div>
+                <div class="qr-item-name">Blue Nike Backpack</div>
+                <div class="qr-item-owner">Johnny's item</div>
+                <div class="qr-actions">
+                    <button class="btn-qr btn-qr-download">Download QR</button>
+                    <button class="btn-qr btn-qr-print">Order print</button>
+                </div>
+            </div>
+
+            <!-- What's next -->
+            <div class="next-steps">
+                <div class="steps-title">What to do next</div>
+                <div class="next-item">
+                    <div class="next-icon"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+                    <p><strong>Print or stick</strong> the QR code onto the item. Tape, sticker, or iron-on — whatever works.</p>
+                </div>
+                <div class="next-item">
+                    <div class="next-icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+                    <p><strong>Register more items.</strong> You have <span class="remaining">4 free tags</span> remaining.</p>
+                </div>
+                <div class="next-item">
+                    <div class="next-icon"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+                    <p><strong>Relax.</strong> If someone finds it, you'll get a notification.</p>
+                </div>
+            </div>
+
+            <a href="#" class="btn-dashboard">Go to my dashboard</a>
+        </div>
+    </div>
+</body>
+</html>
