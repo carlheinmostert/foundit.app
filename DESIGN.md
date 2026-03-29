@@ -13,6 +13,13 @@
 | 0.2 | 2026-03-29 | Added glossary and expanded acronyms for non-technical readability |
 | 0.3 | 2026-03-29 | Updated TOC to include all heading levels including #### subheadings |
 | 0.4 | 2026-03-29 | Updated all technology recommendations from Node.js/TypeScript to C#/.NET 10 stack |
+| 0.5 | 2026-03-29 | Renamed user_tags to categories to avoid confusion with QR tags |
+| 0.6 | 2026-03-29 | Added tag_orders entity, redrawn ER diagram to show all foreign key relationships |
+| 0.7 | 2026-03-29 | Expanded background job strategy with phased approach (IHostedService → Hangfire) and detailed notification dispatch flow |
+| 0.8 | 2026-03-29 | Replaced ASCII ER diagram with Mermaid diagram showing all entities, columns, and 20 relationships |
+| 0.9 | 2026-03-29 | Promoted class diagram to primary domain model (section 3.1), moved ERD to Appendix A |
+| 0.10 | 2026-03-29 | Added OpenAPI/Swagger to API design principles, documented MCP access scope decision (read-only with future options) |
+| 0.11 | 2026-03-29 | Redesigned file storage with phased architecture (local disk → S3), IFileStorageService abstraction, and Hetzner-friendly MVP approach |
 
 ---
 
@@ -34,20 +41,21 @@
   - [2.7 Payments](#27-payments)
   - [2.8 QR Code Generation](#28-qr-code-generation)
 - [3. Data Model](#3-data-model)
-  - [3.1 Entity Relationship Overview](#31-entity-relationship-overview)
+  - [3.1 Domain Model (Class Diagram)](#31-domain-model-class-diagram)
   - [3.2 Table Definitions](#32-table-definitions)
     - [accounts](#accounts)
     - [auth_providers](#auth_providers)
     - [family_members](#family_members)
     - [items](#items)
     - [item_photos](#item_photos)
-    - [user_tags (labels for organisation)](#user_tags-labels-for-organisation)
-    - [item_user_tags (join table)](#item_user_tags-join-table)
+    - [categories (labels for organisation)](#categories-labels-for-organisation)
+    - [item_categories (join table)](#item_categories-join-table)
     - [tags (QR tags — the core product)](#tags-qr-tags--the-core-product)
     - [scan_events](#scan_events)
     - [orders](#orders)
     - [order_items](#order_items)
     - [print_orders](#print_orders)
+    - [tag_orders](#tag_orders)
     - [price_catalogue](#price_catalogue)
     - [notifications](#notifications)
   - [3.3 Enumerations](#33-enumerations)
@@ -64,6 +72,7 @@
   - [4.9 Notification Endpoints](#49-notification-endpoints)
   - [4.10 Admin Endpoints](#410-admin-endpoints)
   - [4.11 MCP Interface](#411-mcp-interface)
+    - [MCP Access Scope — Design Decision](#mcp-access-scope--design-decision)
 - [5. Finder Page Architecture](#5-finder-page-architecture)
   - [5.1 Request Flow](#51-request-flow)
   - [5.2 Page States](#52-page-states)
@@ -74,9 +83,18 @@
   - [6.3 Rate Limiting](#63-rate-limiting)
   - [6.4 Data Privacy](#64-data-privacy)
 - [7. Notification Architecture](#7-notification-architecture)
+  - [Background Job Strategy](#background-job-strategy)
+    - [Phased Approach](#phased-approach)
+    - [When to Migrate from IHostedService to Hangfire](#when-to-migrate-from-ihostedservice-to-hangfire)
+  - [Notification Dispatch Flow](#notification-dispatch-flow)
 - [8. File Storage & Image Processing](#8-file-storage--image-processing)
+  - [8.1 Storage Abstraction](#81-storage-abstraction)
+  - [8.2 Phased Storage Architecture](#82-phased-storage-architecture)
+  - [8.3 Image Processing Pipeline](#83-image-processing-pipeline)
+  - [8.4 Constraints](#84-constraints)
 - [9. Internationalisation](#9-internationalisation)
 - [10. Design Decisions & Trade-offs](#10-design-decisions--trade-offs)
+- [Appendix A: Entity Relationship Diagram](#appendix-a-entity-relationship-diagram)
 
 ---
 
@@ -135,6 +153,8 @@
 | MudBlazor | MudBlazor | A Material Design component library for Blazor, providing pre-built UI components |
 | Nanoid.Net | Nanoid.Net | A .NET port of the NanoID library for generating short, unique, URL-safe identifiers |
 | NuGet | NuGet | The package manager for .NET, used to install and manage third-party libraries |
+| OpenAPI | OpenAPI Specification (formerly Swagger) | A standard format for describing REST APIs so that other systems and developers can discover, understand, and consume them programmatically |
+| ProblemDetails | Problem Details (RFC 7807) | A standard format for returning structured error information from an API |
 | QRCoder | QRCoder | A pure .NET library for generating QR codes in various formats (PNG, SVG, etc.) |
 | Razor Pages | Razor Pages | An ASP.NET Core page-based programming model for building server-rendered web UI with .cshtml templates |
 | SignalR | SignalR | A .NET library for adding real-time web functionality (live notifications, updates) via WebSockets or fallback transports |
@@ -329,115 +349,305 @@ For MVP, a simple deployment:
 ## 3. Data Model
 [Back to Table of Contents](#table-of-contents)
 
-### 3.1 Entity Relationship Overview
+### 3.1 Domain Model (Class Diagram)
 [Back to Table of Contents](#table-of-contents)
 
-```
-┌──────────────┐       ┌──────────────┐       ┌──────────────┐
-│   Account    │1─────*│ FamilyMember │1─────*│     Item     │
-│              │       │              │       │              │
-│ id           │       │ id           │       │ id           │
-│ email        │       │ account_id   │       │ member_id    │
-│ password_hash│       │ name         │       │ name         │
-│ status       │       │ display_name │       │ description  │
-│ created_at   │       │ created_at   │       │ status       │
-│ deleted_at   │       │              │       │ created_at   │
-└──────┬───────┘       └──────────────┘       │ locked_at    │
-       │                                       └──────┬───────┘
-       │                                              │
-       │1                                          1  │
-       │                                              │
-       ▼*                                          *  ▼
-┌──────────────┐                              ┌──────────────┐
-│ AuthProvider │                              │   ItemPhoto  │
-│              │                              │              │
-│ id           │                              │ id           │
-│ account_id   │                              │ item_id      │
-│ provider     │                              │ url          │
-│ provider_id  │                              │ thumbnail_url│
-│ created_at   │                              │ sort_order   │
-└──────────────┘                              └──────────────┘
+The domain model below represents the C# classes as they would be implemented in the codebase. These classes map directly to Entity Framework Core (EF Core) entities — the database schema is generated from them via migrations. Properties use C# types, nullable properties are marked with `?`, and navigation properties (e.g., `List~Item~ Items`) represent relationships between entities.
 
-┌──────────────┐       ┌──────────────┐       ┌──────────────┐
-│     Item     │1─────1│     Tag      │1─────*│  ScanEvent   │
-│              │       │              │       │              │
-│              │       │ id           │       │ id           │
-│              │       │ item_id      │       │ tag_id       │
-│              │       │ opaque_id    │       │ type (scan/  │
-│              │       │ account_id   │       │   report)    │
-│              │       │ status       │       │ ip_address   │
-│              │       │ created_at   │       │ geo_lat      │
-│              │       │ transferred_ │       │ geo_lon      │
-│              │       │   at         │       │ geo_city     │
-│              │       └──────────────┘       │ location_text│
-│              │                              │ finder_name  │
-│              │                              │ finder_contact│
-│              │                              │ finder_photo │
-│              │                              │ message      │
-│              │                              │ created_at   │
-│              │                              └──────────────┘
-│              │
-│              │*─────*  ItemTag (join)  *─────*┌──────────────┐
-│              │                               │  UserTag     │
-└──────────────┘                               │  (label)     │
-                                               │              │
-                                               │ id           │
-                                               │ account_id   │
-                                               │ name         │
-                                               └──────────────┘
+> For the database-level view (tables, foreign keys, column types), see [Appendix A: Entity Relationship Diagram](#appendix-a-entity-relationship-diagram).
 
-┌──────────────┐       ┌──────────────┐
-│    Order     │1─────*│  OrderItem   │
-│              │       │              │
-│ id           │       │ id           │
-│ account_id   │       │ order_id     │
-│ status       │       │ type (tag/   │
-│ total_amount │       │   print)     │
-│ currency     │       │ tag_id       │
-│ payment_ref  │       │ print_format │
-│ created_at   │       │ quantity     │
-│ paid_at      │       │ unit_price   │
-└──────────────┘       │ is_reprint   │
-                       └──────────────┘
+```mermaid
+classDiagram
+    direction TB
 
-┌──────────────┐       ┌──────────────┐
-│ PrintOrder   │       │ PriceCatalog │
-│              │       │              │
-│ id           │       │ id           │
-│ order_item_id│       │ type (tag/   │
-│ tag_id       │       │   print/     │
-│ format       │       │   bundle)    │
-│ status       │       │ name         │
-│ tracking_num │       │ price        │
-│ dispatched_at│       │ currency     │
-│ created_at   │       │ bundle_size  │
-│              │       │ print_format │
-└──────────────┘       │ is_reprint   │
-                       │ active       │
-                       │ created_at   │
-┌──────────────┐       └──────────────┘
-│ Notification │
-│              │
-│ id           │
-│ account_id   │
-│ type         │
-│ title        │
-│ body         │
-│ data (JSON)  │
-│ read         │
-│ created_at   │
-└──────────────┘
+    class Account {
+        +Guid Id
+        +string Email
+        +string? PasswordHash
+        +string DisplayName
+        +AccountStatus Status
+        +DateTime TermsAcceptedAt
+        +DateTime PrivacyAcceptedAt
+        +JsonDocument? NotificationPrefs
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +DateTime? DeletedAt
+        +List~AuthProvider~ AuthProviders
+        +List~FamilyMember~ FamilyMembers
+        +List~Item~ Items
+        +List~Category~ Categories
+        +List~Order~ Orders
+        +List~Tag~ Tags
+        +List~Notification~ Notifications
+    }
 
-┌──────────────┐
-│  LostItem    │
-│  (extension) │
-│              │
-│ item_id (FK) │
-│ reward_amount│
-│ reward_curr  │
-│ lost_at      │
-│ found_at     │
-└──────────────┘
+    class AuthProvider {
+        +Guid Id
+        +Guid AccountId
+        +string Provider
+        +string ProviderAccountId
+        +DateTime CreatedAt
+        +Account Account
+    }
+
+    class FamilyMember {
+        +Guid Id
+        +Guid AccountId
+        +string Name
+        +string DisplayName
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +Account Account
+        +List~Item~ Items
+    }
+
+    class Item {
+        +Guid Id
+        +Guid AccountId
+        +Guid? FamilyMemberId
+        +string Name
+        +string? Description
+        +ItemStatus Status
+        +bool IsPinned
+        +decimal? RewardAmount
+        +string? RewardCurrency
+        +DateTime? LostAt
+        +DateTime? FoundAt
+        +DateTime? LockedAt
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +Account Account
+        +FamilyMember? FamilyMember
+        +Tag? Tag
+        +List~ItemPhoto~ Photos
+        +List~Category~ Categories
+        +List~OrderItem~ OrderItems
+    }
+
+    class ItemPhoto {
+        +Guid Id
+        +Guid ItemId
+        +string Url
+        +string ThumbnailUrl
+        +int SortOrder
+        +DateTime CreatedAt
+        +Item Item
+    }
+
+    class Category {
+        +Guid Id
+        +Guid AccountId
+        +string Name
+        +DateTime CreatedAt
+        +Account Account
+        +List~Item~ Items
+    }
+
+    class Tag {
+        +Guid Id
+        +string OpaqueId
+        +Guid ItemId
+        +Guid AccountId
+        +TagStatus Status
+        +string? QrCodeUrl
+        +DateTime? TransferredAt
+        +DateTime CreatedAt
+        +Item Item
+        +Account Account
+        +List~ScanEvent~ ScanEvents
+        +List~OrderItem~ OrderItems
+        +List~PrintOrder~ PrintOrders
+        +List~TagOrder~ TagOrders
+    }
+
+    class ScanEvent {
+        +Guid Id
+        +Guid TagId
+        +ScanEventType Type
+        +string? IpAddress
+        +decimal? GeoLatitude
+        +decimal? GeoLongitude
+        +string? GeoCity
+        +string? GeoCountry
+        +string? LocationText
+        +string? FinderName
+        +string? FinderContact
+        +string? FinderPhotoUrl
+        +string? Message
+        +DateTime CreatedAt
+        +Tag Tag
+    }
+
+    class Order {
+        +Guid Id
+        +Guid AccountId
+        +OrderStatus Status
+        +decimal TotalAmount
+        +string Currency
+        +string? PaymentProvider
+        +string? PaymentReference
+        +DateTime CreatedAt
+        +DateTime? PaidAt
+        +Account Account
+        +List~OrderItem~ OrderItems
+    }
+
+    class OrderItem {
+        +Guid Id
+        +Guid OrderId
+        +OrderItemType Type
+        +Guid? ItemId
+        +Guid? TagId
+        +string? PrintFormat
+        +int Quantity
+        +decimal UnitPrice
+        +bool IsReprint
+        +DateTime CreatedAt
+        +Order Order
+        +Item? Item
+        +Tag? Tag
+        +PrintOrder? PrintOrder
+        +TagOrder? TagOrder
+    }
+
+    class PrintOrder {
+        +Guid Id
+        +Guid OrderItemId
+        +Guid TagId
+        +string Format
+        +PrintOrderStatus Status
+        +string? TrackingNumber
+        +DateTime? DispatchedAt
+        +DateTime? DeliveredAt
+        +DateTime CreatedAt
+        +OrderItem OrderItem
+        +Tag Tag
+    }
+
+    class TagOrder {
+        +Guid Id
+        +Guid OrderItemId
+        +Guid TagId
+        +TagOrderStatus Status
+        +DateTime? QrCodeGeneratedAt
+        +DateTime CreatedAt
+        +OrderItem OrderItem
+        +Tag Tag
+    }
+
+    class Notification {
+        +Guid Id
+        +Guid AccountId
+        +string Type
+        +string Title
+        +string Body
+        +JsonDocument? Data
+        +bool IsRead
+        +DateTime CreatedAt
+        +Account Account
+    }
+
+    class PriceCatalogue {
+        +Guid Id
+        +PriceCatalogueType Type
+        +string Name
+        +string? Description
+        +decimal Price
+        +string Currency
+        +int? BundleSize
+        +string? PrintFormat
+        +bool IsActive
+        +int SortOrder
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+    }
+
+    class AccountStatus {
+        <<enumeration>>
+        Active
+        Deleted
+    }
+
+    class ItemStatus {
+        <<enumeration>>
+        Draft
+        Active
+        Lost
+        Found
+    }
+
+    class TagStatus {
+        <<enumeration>>
+        Active
+        Deactivated
+    }
+
+    class ScanEventType {
+        <<enumeration>>
+        Scan
+        Report
+    }
+
+    class OrderStatus {
+        <<enumeration>>
+        Pending
+        Paid
+        Failed
+        Refunded
+    }
+
+    class OrderItemType {
+        <<enumeration>>
+        Tag
+        Print
+    }
+
+    class PrintOrderStatus {
+        <<enumeration>>
+        Queued
+        Printing
+        Shipped
+        Delivered
+    }
+
+    class TagOrderStatus {
+        <<enumeration>>
+        Completed
+        Failed
+    }
+
+    class PriceCatalogueType {
+        <<enumeration>>
+        Tag
+        Print
+        Bundle
+        Reprint
+    }
+
+    Account "1" --> "*" AuthProvider : has
+    Account "1" --> "*" FamilyMember : has
+    Account "1" --> "*" Item : owns
+    Account "1" --> "*" Category : creates
+    Account "1" --> "*" Order : places
+    Account "1" --> "*" Tag : holds
+    Account "1" --> "*" Notification : receives
+
+    FamilyMember "1" --> "*" Item : assigned to
+
+    Item "1" --> "*" ItemPhoto : has
+    Item "1" --> "0..1" Tag : activated by
+    Item "*" --> "*" Category : labelled with
+
+    Tag "1" --> "*" ScanEvent : scanned
+    Tag "1" --> "*" PrintOrder : printed as
+    Tag "1" --> "*" TagOrder : created via
+
+    Order "1" --> "*" OrderItem : contains
+
+    OrderItem "1" --> "0..1" PrintOrder : fulfilled by
+    OrderItem "1" --> "0..1" TagOrder : fulfilled by
+    OrderItem "*" --> "0..1" Item : purchases
+    OrderItem "*" --> "0..1" Tag : references
 ```
 
 ### 3.2 Table Definitions
@@ -516,7 +726,7 @@ For MVP, a simple deployment:
 | sort_order | INTEGER | NOT NULL, DEFAULT 0 | Display ordering |
 | created_at | TIMESTAMP | NOT NULL | |
 
-#### user_tags (labels for organisation)
+#### categories (labels for organisation)
 [Back to Table of Contents](#table-of-contents)
 
 | Column | Type | Constraints | Notes |
@@ -524,17 +734,17 @@ For MVP, a simple deployment:
 | id | UUID | PK | |
 | account_id | UUID | FK → accounts, NOT NULL | |
 | name | VARCHAR(50) | NOT NULL | e.g., "school", "sports" |
-| | | UNIQUE(account_id, name) | No duplicate tag names per account |
+| | | UNIQUE(account_id, name) | No duplicate category names per account |
 | created_at | TIMESTAMP | NOT NULL | |
 
-#### item_user_tags (join table)
+#### item_categories (join table)
 [Back to Table of Contents](#table-of-contents)
 
 | Column | Type | Constraints | Notes |
 |--------|------|-------------|-------|
 | item_id | UUID | FK → items | |
-| user_tag_id | UUID | FK → user_tags | |
-| | | PK(item_id, user_tag_id) | |
+| category_id | UUID | FK → categories | |
+| | | PK(item_id, category_id) | |
 
 #### tags (QR tags — the core product)
 [Back to Table of Contents](#table-of-contents)
@@ -616,6 +826,18 @@ For MVP, a simple deployment:
 | delivered_at | TIMESTAMP | NULLABLE | |
 | created_at | TIMESTAMP | NOT NULL | |
 
+#### tag_orders
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| id | UUID | PK | |
+| order_item_id | UUID | FK → order_items, NOT NULL | |
+| tag_id | UUID | FK → tags, NOT NULL | Which tag was purchased |
+| status | ENUM | NOT NULL, DEFAULT 'completed' | completed, failed |
+| qr_code_generated_at | TIMESTAMP | NULLABLE | When QR code was generated |
+| created_at | TIMESTAMP | NOT NULL | |
+
 #### price_catalogue
 [Back to Table of Contents](#table-of-contents)
 
@@ -658,6 +880,7 @@ TagStatus:        active | deactivated
 ScanEventType:    scan | report
 OrderStatus:      pending | paid | failed | refunded
 PrintOrderStatus: queued | printing | shipped | delivered
+TagOrderStatus:   completed | failed
 PriceCatalogType: tag | print | bundle | reprint
 AuthProvider:     email | google | facebook | apple | twitter
 PrintFormat:      sticker | iron_on | sewn_in  (extensible)
@@ -689,10 +912,11 @@ NotificationType: scan | report | order_update | system
 - **Base URL**: `https://api.foundit.app/v1`
 - **Format**: JSON request/response (System.Text.Json serialisation)
 - **Auth**: Bearer token (JWT) in `Authorization` header for authenticated endpoints (ASP.NET Core JWT bearer middleware)
-- **Errors**: Consistent error envelope: `{ "error": { "code": "...", "message": "..." } }` via custom middleware or `ProblemDetails`
+- **Errors**: Consistent error envelope using `ProblemDetails` (RFC 7807) — the ASP.NET Core standard for structured error responses
 - **Pagination**: Cursor-based for lists: `?cursor=xxx&limit=20`
 - **Versioning**: URL path versioning (`/v1/`) using ASP.NET Core route groups or Asp.Versioning NuGet package
 - **i18n**: `Accept-Language` header for localised error messages (via ASP.NET Core request localisation middleware)
+- **API Documentation**: OpenAPI (Swagger) specification auto-generated from controllers/endpoints using ASP.NET Core's built-in `Microsoft.AspNetCore.OpenApi`. Swagger UI available at `/swagger` for interactive API exploration and testing. The OpenAPI spec enables third-party systems and developers to discover and consume the API programmatically.
 
 ### 4.2 Authentication Endpoints
 [Back to Table of Contents](#table-of-contents)
@@ -725,7 +949,7 @@ DELETE /v1/family-members/:id          Remove a family member
 [Back to Table of Contents](#table-of-contents)
 
 ```
-GET    /v1/items                       List items (filterable by status, family_member, user_tag)
+GET    /v1/items                       List items (filterable by status, family_member, category)
 POST   /v1/items                       Create item (draft status)
 POST   /v1/items/bulk                  Bulk create items (rapid-add flow)
 GET    /v1/items/:id                   Get item detail with photos, tags, activity
@@ -747,13 +971,13 @@ PATCH  /v1/items/:id/reassign          Reassign to different family member
 GET    /v1/items/:id/activity          Get scan events + reports (paginated)
 ```
 
-**User Tags (labels for organisation):**
+**Categories (labels for organisation):**
 ```
-GET    /v1/user-tags                   List all user tags
-POST   /v1/user-tags                   Create a user tag
-DELETE /v1/user-tags/:id               Delete a user tag
-POST   /v1/items/:id/user-tags         Assign user tags to item
-DELETE /v1/items/:id/user-tags/:tagId  Remove user tag from item
+GET    /v1/categories                  List all categories
+POST   /v1/categories                  Create a category
+DELETE /v1/categories/:id              Delete a category
+POST   /v1/items/:id/categories        Assign categories to item
+DELETE /v1/items/:id/categories/:categoryId  Remove category from item
 ```
 
 ### 4.5 Tag Endpoints
@@ -897,6 +1121,27 @@ foundit://notifications
 ```
 
 The MCP server authenticates using the same JWT tokens, so it respects account boundaries — an owner can only query their own data.
+
+#### MCP Access Scope — Design Decision
+[Back to Table of Contents](#table-of-contents)
+
+The MCP interface deliberately exposes only **read-only query tools**. It does not cover writes, cart operations, or admin functions. Three options were evaluated:
+
+| Option | Scope | Risk | Example |
+|--------|-------|------|---------|
+| **A — Read-only analytics (chosen)** | Queries only — items, scans, orders, notifications, family members | None — no data can be modified via AI tools | "How many scans did Johnny's backpack get this week?" |
+| **B — Full API access** | All endpoints including writes, payments, account deletion | High — an AI tool could accidentally delete items, place orders, or modify account data | "Register these 5 items and assign them to Sarah" |
+| **C — Tiered access** | Read tools + safe writes (mark lost/found, update reward, pin items) but excluding payments, deletion, and transfers | Low — only non-destructive writes exposed | "Mark Johnny's backpack as lost with a R200 reward" |
+
+**Decision: Option A — read-only analytics layer.**
+
+**Rationale:**
+- The original intent of the MCP interface is to serve as the primary analytics tool, replacing the need for custom dashboards in the early phases
+- Read-only access eliminates any risk of AI tools modifying data unintentionally
+- The owner dashboard handles all write operations through a controlled, validated UI
+- This is the simplest and safest starting point
+
+**Future consideration:** Option C (tiered access) is a natural evolution if owners want to manage items via AI assistants. The API endpoints already exist — adding safe write tools to MCP would be a matter of curating which operations are exposed and adding confirmation flows. Option B (full access) is not recommended due to the risk of unintended financial or destructive operations.
 
 ---
 
@@ -1047,11 +1292,121 @@ Scan Event / Report Created
 └─────────────────────┘
 ```
 
-**Implementation approach**: Start with a simple synchronous notification on scan/report. Real-time delivery to connected clients via SignalR hub. As channels are added, move to an async background queue using `IHostedService` (built-in) or Hangfire (NuGet) to decouple notification dispatch from the request cycle. Email dispatch via MailKit or FluentEmail (NuGet packages).
+### Background Job Strategy
+[Back to Table of Contents](#table-of-contents)
+
+The system needs background processing for tasks that shouldn't block the user's request. Two .NET technologies are available, and we phase them in as complexity grows:
+
+**IHostedService** (built-in to ASP.NET Core) — runs inside the application process with zero external dependencies. Suitable for simple fire-and-forget tasks.
+
+**Hangfire** (NuGet package) — a full job management framework with automatic retries, a monitoring dashboard, scheduled/recurring jobs, and persistence to the database. Jobs survive application restarts. Uses the existing PostgreSQL database as its job store — no Redis or additional infrastructure required.
+
+#### Phased Approach
+[Back to Table of Contents](#table-of-contents)
+
+| Phase | Jobs | Technology | Rationale |
+|-------|------|-----------|-----------|
+| **MVP** | Web notification after scan/report | IHostedService | Simple fire-and-forget. SignalR pushes to connected clients in real time. |
+| **MVP** | QR code generation after tag purchase | IHostedService | Quick, reliable, no retry needed. |
+| **MVP** | Image compression on upload | IHostedService | Runs inline or as a background task. |
+| **Phase 2** | Email notification dispatch | Hangfire | Email delivery can fail — needs automatic retries with backoff. Hangfire dashboard gives visibility into failed sends. |
+| **Future** | SMS / WhatsApp dispatch | Hangfire | External API calls need retry logic and monitoring. |
+| **Future** | Scheduled digest notifications | Hangfire | Recurring job support built-in. |
+
+#### When to Migrate from IHostedService to Hangfire
+[Back to Table of Contents](#table-of-contents)
+
+The trigger to introduce Hangfire is when **any** of these become true:
+- A job needs **automatic retries** (e.g., email sending)
+- You need **visibility** into failed jobs (a dashboard)
+- You need **scheduled or recurring** jobs
+- A job must **survive application restarts** (persist to database)
+
+For MVP, IHostedService is sufficient. When email notifications are added (Phase 2), introduce Hangfire and migrate all background jobs to it for consistency.
+
+### Notification Dispatch Flow
+[Back to Table of Contents](#table-of-contents)
+
+```
+Scan Event / Report Created
+         │
+         ▼
+┌──────────────────────────────────────────────┐
+│ Notification Service                         │
+│                                              │
+│ 1. Create notification record in database    │
+│    (web notification — always)               │
+│                                              │
+│ 2. Push to connected clients via SignalR     │
+│    (real-time, if owner is online)           │
+│                                              │
+│ 3. Check account notification preferences    │
+│                                              │
+│ 4. Queue background jobs for enabled         │
+│    channels:                                 │
+│    ┌──────────────────────────────────────┐  │
+│    │ Web (DB + SignalR)  ◄── Always (MVP) │  │
+│    │ Email (MailKit)     ◄── Phase 2      │  │
+│    │ SMS (Twilio)        ◄── Future       │  │
+│    │ WhatsApp (Twilio)   ◄── Future       │  │
+│    │ Push Notification   ◄── Future (app) │  │
+│    └──────────────────────────────────────┘  │
+│                                              │
+│ MVP: IHostedService (fire-and-forget)        │
+│ Phase 2+: Hangfire (retries, monitoring)     │
+└──────────────────────────────────────────────┘
+```
+
+**Email dispatch**: Via MailKit or FluentEmail (NuGet packages). Hangfire handles retry logic — if an email fails, it retries with exponential backoff before flagging as failed in the dashboard.
 
 ---
 
 ## 8. File Storage & Image Processing
+[Back to Table of Contents](#table-of-contents)
+
+### 8.1 Storage Abstraction
+[Back to Table of Contents](#table-of-contents)
+
+All file storage is accessed through an `IFileStorageService` interface. This allows the storage backend to be swapped without changing any business logic — only a configuration change is needed.
+
+```
+IFileStorageService
+├── SaveAsync(stream, fileName) → returns URL
+├── DeleteAsync(fileName)
+└── GetUrlAsync(fileName) → returns public URL
+
+Implementations:
+├── LocalFileStorageService    (MVP — files on disk)
+└── S3FileStorageService       (later — S3-compatible object storage)
+```
+
+### 8.2 Phased Storage Architecture
+[Back to Table of Contents](#table-of-contents)
+
+| Phase | Storage Backend | Image Serving | CDN | When to Migrate |
+|-------|----------------|---------------|-----|-----------------|
+| **MVP** | Local disk on Hetzner VPS | ASP.NET Core serves static files directly via Kestrel | None | Sufficient for low traffic and early users |
+| **Phase 2** | Local disk or Hetzner Object Storage (S3-compatible, ~€5/TB/month) | Cloudflare free tier in front of the server | Cloudflare (free) | When image load times impact finder page performance, or disk space becomes a concern |
+| **Phase 3** | S3-compatible storage (Hetzner, AWS S3, or Cloudflare R2) | Cloudflare CDN or AWS CloudFront | Full CDN | When scaling internationally or traffic demands dedicated image infrastructure |
+
+**MVP storage layout on the VPS:**
+```
+/var/foundit/uploads/
+├── items/
+│   ├── {item_id}/
+│   │   ├── full_1.webp
+│   │   ├── thumb_1.webp
+│   │   ├── full_2.webp
+│   │   └── thumb_2.webp
+│   └── ...
+└── reports/
+    └── {scan_event_id}/
+        └── photo.webp
+```
+
+ASP.NET Core serves these via `app.UseStaticFiles()` with a mapped path (e.g., `/uploads/items/...`). URLs stored in the database are relative paths, so when migrating to S3 the `IFileStorageService` implementation changes the URL prefix — no database migration needed.
+
+### 8.3 Image Processing Pipeline
 [Back to Table of Contents](#table-of-contents)
 
 ```
@@ -1072,23 +1427,30 @@ User uploads photo
 │       60% quality   │
 │     - Format: WebP  │
 │       (JPEG fallbk) │
-│  3. Upload to S3    │
+│  3. Save via        │
+│     IFileStorage-   │
+│     Service         │
 │  4. Store URLs in   │
 │     item_photos     │
 └─────────────────────┘
          │
          ▼
 ┌─────────────────────┐
-│  CDN (CloudFront /  │
-│  Cloudflare)        │
+│  MVP: Kestrel       │
+│  serves files       │
+│  directly           │
 │                     │
-│  Serves images with │
+│  Later: CDN         │
+│  (Cloudflare)       │
+│  serves images with │
 │  cache headers      │
 │  (long TTL)         │
 └─────────────────────┘
 ```
 
-**Constraints:**
+### 8.4 Constraints
+[Back to Table of Contents](#table-of-contents)
+
 - Max 5 photos per item
 - Max upload size: 10MB per photo (before compression)
 - Accepted formats: JPEG, PNG, WebP, High Efficiency Image Container (HEIC) (converted to WebP on upload)
@@ -1124,3 +1486,233 @@ User uploads photo
 | **Reward data on item table** | Inline on items | Separate lost_items table | Simpler queries. Reward is a transient state of the item, not a separate entity. Avoids joins on every finder page load. |
 | **Payment provider abstraction** | C# interface + DI | Direct integration | South Africa needs PayFast/Yoco; international needs Stripe. C# interfaces with ASP.NET Core dependency injection make the abstraction layer clean. Providers can be swapped without touching business logic. |
 | **MCP from day one** | Yes | Add later | Founder's priority. Serves as primary analytics tool, reducing need for custom dashboards. Low implementation cost if API is well-structured. |
+
+---
+
+## Appendix A: Entity Relationship Diagram
+[Back to Table of Contents](#table-of-contents)
+
+The ERD (Entity Relationship Diagram) below shows the same domain model as the class diagram in [Section 3.1](#31-domain-model-class-diagram), but from a database perspective — with database column types, primary keys (PK), and foreign keys (FK). This view is generated by EF Core migrations from the C# classes above.
+
+```mermaid
+erDiagram
+    accounts ||--o{ auth_providers : "has"
+    accounts ||--o{ family_members : "has"
+    accounts ||--o{ items : "owns"
+    accounts ||--o{ categories : "creates"
+    accounts ||--o{ orders : "places"
+    accounts ||--o{ notifications : "receives"
+    accounts ||--o{ tags : "holds"
+
+    family_members ||--o{ items : "assigned to"
+
+    items ||--o{ item_photos : "has"
+    items ||--o{ item_categories : "labelled with"
+    items ||--|| tags : "activated by"
+    items ||--o{ order_items : "purchased via"
+
+    categories ||--o{ item_categories : "applied to"
+
+    tags ||--o{ scan_events : "scanned"
+    tags ||--o{ order_items : "referenced by"
+    tags ||--o{ print_orders : "printed as"
+    tags ||--o{ tag_orders : "created via"
+
+    orders ||--o{ order_items : "contains"
+
+    order_items ||--o| print_orders : "fulfilled by"
+    order_items ||--o| tag_orders : "fulfilled by"
+
+    accounts {
+        uuid id PK
+        varchar email
+        varchar password_hash
+        varchar display_name
+        enum status
+        jsonb notification_prefs
+        timestamp terms_accepted_at
+        timestamp privacy_accepted_at
+        timestamp created_at
+        timestamp deleted_at
+    }
+
+    auth_providers {
+        uuid id PK
+        uuid account_id FK
+        varchar provider
+        varchar provider_account_id
+        timestamp created_at
+    }
+
+    family_members {
+        uuid id PK
+        uuid account_id FK
+        varchar name
+        varchar display_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    items {
+        uuid id PK
+        uuid account_id FK
+        uuid family_member_id FK
+        varchar name
+        text description
+        enum status
+        boolean is_pinned
+        decimal reward_amount
+        varchar reward_currency
+        timestamp lost_at
+        timestamp found_at
+        timestamp locked_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    item_photos {
+        uuid id PK
+        uuid item_id FK
+        varchar url
+        varchar thumbnail_url
+        integer sort_order
+        timestamp created_at
+    }
+
+    categories {
+        uuid id PK
+        uuid account_id FK
+        varchar name
+        timestamp created_at
+    }
+
+    item_categories {
+        uuid item_id FK
+        uuid category_id FK
+    }
+
+    tags {
+        uuid id PK
+        varchar opaque_id
+        uuid item_id FK
+        uuid account_id FK
+        enum status
+        varchar qr_code_url
+        timestamp transferred_at
+        timestamp created_at
+    }
+
+    scan_events {
+        uuid id PK
+        uuid tag_id FK
+        enum type
+        inet ip_address
+        decimal geo_latitude
+        decimal geo_longitude
+        varchar geo_city
+        varchar geo_country
+        text location_text
+        varchar finder_name
+        varchar finder_contact
+        varchar finder_photo_url
+        text message
+        timestamp created_at
+    }
+
+    orders {
+        uuid id PK
+        uuid account_id FK
+        enum status
+        decimal total_amount
+        varchar currency
+        varchar payment_provider
+        varchar payment_reference
+        timestamp created_at
+        timestamp paid_at
+    }
+
+    order_items {
+        uuid id PK
+        uuid order_id FK
+        enum type
+        uuid item_id FK
+        uuid tag_id FK
+        varchar print_format
+        integer quantity
+        decimal unit_price
+        boolean is_reprint
+        timestamp created_at
+    }
+
+    print_orders {
+        uuid id PK
+        uuid order_item_id FK
+        uuid tag_id FK
+        varchar format
+        enum status
+        varchar tracking_number
+        timestamp dispatched_at
+        timestamp delivered_at
+        timestamp created_at
+    }
+
+    tag_orders {
+        uuid id PK
+        uuid order_item_id FK
+        uuid tag_id FK
+        enum status
+        timestamp qr_code_generated_at
+        timestamp created_at
+    }
+
+    notifications {
+        uuid id PK
+        uuid account_id FK
+        varchar type
+        varchar title
+        text body
+        jsonb data
+        boolean is_read
+        timestamp created_at
+    }
+
+    price_catalogue {
+        uuid id PK
+        enum type
+        varchar name
+        text description
+        decimal price
+        varchar currency
+        integer bundle_size
+        varchar print_format
+        boolean is_active
+        integer sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+**Relationship Summary:**
+
+| From | To | Cardinality | Foreign Key |
+|------|-----|-------------|-------------|
+| accounts | auth_providers | one to many | auth_providers.account_id |
+| accounts | family_members | one to many | family_members.account_id |
+| accounts | items | one to many | items.account_id |
+| accounts | categories | one to many | categories.account_id |
+| accounts | orders | one to many | orders.account_id |
+| accounts | tags | one to many | tags.account_id |
+| accounts | notifications | one to many | notifications.account_id |
+| family_members | items | one to many | items.family_member_id |
+| items | item_photos | one to many | item_photos.item_id |
+| items | tags | one to one | tags.item_id (UNIQUE) |
+| items | item_categories | many to many | via item_categories join table |
+| items | order_items | one to many | order_items.item_id |
+| categories | item_categories | many to many | via item_categories join table |
+| tags | scan_events | one to many | scan_events.tag_id |
+| tags | order_items | one to many | order_items.tag_id |
+| tags | print_orders | one to many | print_orders.tag_id |
+| tags | tag_orders | one to many | tag_orders.tag_id |
+| orders | order_items | one to many | order_items.order_id |
+| order_items | print_orders | one to one (optional) | print_orders.order_item_id |
+| order_items | tag_orders | one to one (optional) | tag_orders.order_item_id |

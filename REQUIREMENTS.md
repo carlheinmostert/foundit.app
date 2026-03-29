@@ -14,6 +14,7 @@
 | 0.3 | 2026-03-29 | Added version history, table of contents, and navigation back-links |
 | 0.4 | 2026-03-29 | Set document status to Draft |
 | 0.5 | 2026-03-29 | Updated TOC to include all heading levels including #### subheadings |
+| 0.6 | 2026-03-29 | Renamed organisational tags to categories to avoid confusion with QR tags |
 
 ---
 
@@ -129,9 +130,9 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 |----|-------------|
 | ITEM-01 | Register items with: name/label, description (freeform), assigned family member |
 | ITEM-02 | Optional multiple photos per item (not required). Maximum 5 photos per item, auto-compressed on upload |
-| ITEM-03 | User-defined tags for organisation (e.g., "shirts", "school", "sports") — clickable filters |
+| ITEM-03 | User-defined categories for organisation (e.g., "shirts", "school", "sports") — clickable filters |
 | ITEM-04 | Card-based UI with photo thumbnails for browsing items |
-| ITEM-05 | Searchable item list with tag-based filtering |
+| ITEM-05 | Searchable item list with category-based filtering |
 | ITEM-06 | Bulk registration flow — streamlined rapid-add mode (name, photo, assign, next) |
 | ITEM-07 | Newly registered items are in "Draft" status until a tag is purchased |
 | ITEM-08 | Item details are **fully locked** after tag activation (not editable) |
