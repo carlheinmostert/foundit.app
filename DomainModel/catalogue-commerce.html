@@ -143,6 +143,10 @@
             opacity: 0.12;
         }
 
+        .entity.hidden-entity {
+            display: none;
+        }
+
         .entity-header {
             padding: 10px 14px 6px;
             border-bottom: 1px solid #eee;
@@ -290,6 +294,10 @@
             opacity: 0.08;
         }
 
+        svg.rels .rel.hidden-rel {
+            display: none;
+        }
+
         svg.rels .rel text {
             font-family: 'DM Sans', sans-serif;
             font-size: 9px;
@@ -433,182 +441,182 @@
         <!-- ===== SVG RELATIONSHIPS ===== -->
         <svg class="rels" viewBox="0 0 1600 1200">
 
-            <!-- R1: Item -> Category — right of Item to left of Category, horizontal -->
+            <!-- R1: Item -> Category — right of Item, across to left of Category -->
             <g class="rel" data-from="item" data-to="category" onclick="focusRel(this)">
-                <path d="M 600 235 L 760 235"/>
-                <text x="680" y="225" text-anchor="middle" class="role">belongs to</text>
-                <text x="610" y="253" class="mult">*</text>
-                <text x="748" y="253" class="mult">1</text>
+                <path d="M 570 160 L 610 160 L 610 310 L 650 310"/>
+                <text x="612" y="240" class="role">belongs to</text>
+                <text x="575" y="153" class="mult">*</text>
+                <text x="638" y="303" class="mult">1</text>
             </g>
 
             <!-- R2: Item -> Tag — bottom of Item to top of Tag, vertical -->
             <g class="rel" data-from="item" data-to="tag" onclick="focusRel(this)">
-                <path d="M 475 310 L 475 390"/>
-                <text x="488" y="355" class="role">activated by</text>
-                <text x="460" y="325" class="mult">1</text>
-                <text x="452" y="385" class="mult">0..1</text>
+                <path d="M 450 225 L 450 350"/>
+                <text x="463" y="292" class="role">activated by</text>
+                <text x="435" y="240" class="mult">1</text>
+                <text x="430" y="345" class="mult">0..1</text>
             </g>
 
             <!-- R3: Category self-reference — orthogonal loop from right side -->
             <g class="rel" data-from="category" data-to="category" onclick="focusRel(this)">
-                <path d="M 970 200 L 1010 200 L 1010 280 L 970 280" class="self-ref"/>
-                <text x="1020" y="245" class="role">parent / children</text>
-                <text x="975" y="195" class="mult">0..1</text>
-                <text x="975" y="295" class="mult">*</text>
+                <path d="M 860 310 L 900 310 L 900 380 L 860 380" class="self-ref"/>
+                <text x="910" y="350" class="role">parent / children</text>
+                <text x="865" y="305" class="mult">0..1</text>
+                <text x="865" y="395" class="mult">*</text>
             </g>
 
             <!-- R4: Category -> ProductCategory — bottom of Category to top of ProdCat, vertical -->
             <g class="rel" data-from="category" data-to="prodcat" onclick="focusRel(this)">
-                <path d="M 870 320 L 870 410"/>
-                <text x="883" y="370" class="role">available products</text>
-                <text x="855" y="335" class="mult">1</text>
-                <text x="855" y="405" class="mult">*</text>
+                <path d="M 760 410 L 760 480"/>
+                <text x="773" y="450" class="role">available products</text>
+                <text x="745" y="425" class="mult">1</text>
+                <text x="745" y="475" class="mult">*</text>
             </g>
 
-            <!-- R5: PrintProduct -> ProductCategory — top of PrintProduct to bottom of ProdCat, vertical -->
+            <!-- R5: PrintProduct -> ProductCategory — left of PrintProduct to right of ProdCat, horizontal -->
             <g class="rel" data-from="printproduct" data-to="prodcat" onclick="focusRel(this)">
-                <path d="M 870 600 L 870 500"/>
-                <text x="883" y="555" class="role">offered in categories</text>
-                <text x="855" y="595" class="mult">1</text>
-                <text x="855" y="515" class="mult">*</text>
+                <path d="M 960 340 L 920 340 L 920 510 L 870 510"/>
+                <text x="928" y="430" class="role">offered in categories</text>
+                <text x="948" y="333" class="mult">1</text>
+                <text x="878" y="503" class="mult">*</text>
             </g>
 
             <!-- R6: PrintProduct -> ProductTemplate — right of PrintProduct to left of ProdTemplate, horizontal -->
             <g class="rel" data-from="printproduct" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 1010 670 L 1130 670"/>
-                <text x="1070" y="660" text-anchor="middle" class="role">priced per size</text>
-                <text x="1018" y="688" class="mult">1</text>
-                <text x="1118" y="688" class="mult">*</text>
+                <path d="M 1210 340 L 1240 340 L 1240 410 L 1280 410"/>
+                <text x="1250" y="378" class="role">priced per size</text>
+                <text x="1215" y="333" class="mult">1</text>
+                <text x="1268" y="403" class="mult">*</text>
             </g>
 
             <!-- R7: PrintTemplate -> ProductTemplate — bottom of PrintTemplate to top of ProdTemplate, vertical -->
             <g class="rel" data-from="printtemplate" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 1260 350 L 1260 600"/>
-                <text x="1273" y="480" class="role">size option</text>
-                <text x="1245" y="365" class="mult">1</text>
-                <text x="1245" y="595" class="mult">*</text>
+                <path d="M 1400 240 L 1400 380"/>
+                <text x="1413" y="315" class="role">size option</text>
+                <text x="1385" y="255" class="mult">1</text>
+                <text x="1385" y="375" class="mult">*</text>
             </g>
 
-            <!-- R8: Order -> OrderItem — right of Order to left of OrderItem, horizontal -->
+            <!-- R8: Order -> OrderItem — bottom of Order to top of OrderItem, vertical -->
             <g class="rel" data-from="order" data-to="orderitem" onclick="focusRel(this)">
-                <path d="M 600 840 L 700 840"/>
-                <text x="650" y="830" text-anchor="middle" class="role">contains</text>
-                <text x="608" y="833" class="mult">1</text>
-                <text x="688" y="833" class="mult">*</text>
+                <path d="M 1080 700 L 1080 770"/>
+                <text x="1093" y="738" class="role">contains</text>
+                <text x="1065" y="715" class="mult">1</text>
+                <text x="1065" y="765" class="mult">*</text>
             </g>
 
-            <!-- R9: OrderItem -> PrintOrder — orthogonal: right from OrderItem, down, then right to PrintOrder -->
+            <!-- R9: OrderItem -> PrintOrder — right of OrderItem, around Order, to left of PrintOrder -->
             <g class="rel" data-from="orderitem" data-to="printorder" onclick="focusRel(this)">
-                <path d="M 940 840 L 1010 840 L 1010 1000 L 1130 1000"/>
-                <text x="1070" y="1015" class="role">fulfilled by</text>
-                <text x="948" y="833" class="mult">1</text>
-                <text x="1118" y="993" class="mult">0..1</text>
+                <path d="M 1200 860 L 1268 860 L 1268 710 L 1280 710"/>
+                <text x="1272" y="788" class="role">fulfilled by</text>
+                <text x="1208" y="853" class="mult">1</text>
+                <text x="1268" y="703" class="mult">0..1</text>
             </g>
 
-            <!-- R10: OrderItem -> Tag — top of OrderItem, left above Order, up to Tag bottom -->
+            <!-- R10: OrderItem -> Tag — left of OrderItem, below ScanEvent, up to Tag -->
             <g class="rel" data-from="orderitem" data-to="tag" onclick="focusRel(this)">
-                <path d="M 790 770 L 790 760 L 535 760 L 535 520"/>
-                <text x="530" y="640" class="role">for tag</text>
-                <text x="798" y="765" class="mult">*</text>
-                <text x="523" y="515" class="mult">1</text>
+                <path d="M 960 850 L 610 850 L 610 430 L 560 430"/>
+                <text x="618" y="640" class="role">for tag</text>
+                <text x="948" y="843" class="mult">*</text>
+                <text x="568" y="423" class="mult">1</text>
             </g>
 
-            <!-- R11: OrderItem -> ProductTemplate — orthogonal: right from OrderItem, up to ProdTemplate -->
+            <!-- R11: OrderItem -> ProductTemplate — right of OrderItem, up to ProdTemplate left -->
             <g class="rel" data-from="orderitem" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 820 770 L 820 750 L 1130 750"/>
-                <text x="960" y="743" text-anchor="middle" class="role">at price</text>
-                <text x="808" y="765" class="mult">*</text>
-                <text x="1118" y="743" class="mult">1</text>
+                <path d="M 1200 890 L 1265 890 L 1265 470 L 1280 470"/>
+                <text x="1273" y="680" class="role">at price</text>
+                <text x="1208" y="883" class="mult">*</text>
+                <text x="1268" y="463" class="mult">1</text>
             </g>
 
-            <!-- R12: OrderItem -> CreditBundle — top of OrderItem, left through gap to CreditBundle right -->
+            <!-- R12: OrderItem -> CreditBundle — left of OrderItem, below Notification, across to CreditBundle -->
             <g class="rel" data-from="orderitem" data-to="creditbundle" onclick="focusRel(this)">
-                <path d="M 730 770 L 730 745 L 530 745 L 530 670"/>
-                <text x="630" y="738" class="role">for bundle</text>
-                <text x="738" y="765" class="mult">0..*</text>
-                <text x="518" y="665" class="mult">1</text>
+                <path d="M 960 960 L 940 960 L 940 1050 L 580 1050 L 580 640 L 560 640"/>
+                <text x="760" y="1045" class="role">for bundle</text>
+                <text x="948" y="953" class="mult">0..*</text>
+                <text x="568" y="633" class="mult">1</text>
             </g>
 
-            <!-- R13: Order -> Invoice — bottom of Order to top of Invoice, vertical -->
+            <!-- R13: Order -> Invoice — right of Order, down to left of Invoice -->
             <g class="rel" data-from="order" data-to="invoice" onclick="focusRel(this)">
-                <path d="M 475 930 L 475 970"/>
-                <text x="488" y="955" class="role">generates</text>
-                <text x="460" y="942" class="mult">1</text>
-                <text x="460" y="968" class="mult">1</text>
+                <path d="M 1250 660 L 1270 660 L 1270 910 L 1280 910"/>
+                <text x="1278" y="788" class="role">generates</text>
+                <text x="1253" y="653" class="mult">1</text>
+                <text x="1268" y="903" class="mult">1</text>
             </g>
 
             <!-- R14: ProductTemplate -> PrintOrder — bottom of ProdTemplate to top of PrintOrder, vertical -->
             <g class="rel" data-from="prodtemplate" data-to="printorder" onclick="focusRel(this)">
-                <path d="M 1260 750 L 1260 950"/>
-                <text x="1273" y="855" class="role">ordered as</text>
-                <text x="1245" y="760" class="mult">1</text>
-                <text x="1245" y="948" class="mult">*</text>
+                <path d="M 1400 510 L 1400 650"/>
+                <text x="1413" y="585" class="role">ordered as</text>
+                <text x="1385" y="525" class="mult">1</text>
+                <text x="1385" y="645" class="mult">*</text>
             </g>
 
             <!-- ===== NEW RELATIONSHIPS ===== -->
 
             <!-- R15: Account -> Item — right of Account to left of Item, horizontal -->
             <g class="rel" data-from="account" data-to="item" onclick="focusRel(this)">
-                <path d="M 230 195 L 360 195"/>
-                <text x="295" y="185" text-anchor="middle" class="role">owns</text>
-                <text x="238" y="213" class="mult">1</text>
-                <text x="348" y="213" class="mult">*</text>
+                <path d="M 250 140 L 330 140"/>
+                <text x="290" y="130" text-anchor="middle" class="role">owns</text>
+                <text x="258" y="158" class="mult">1</text>
+                <text x="318" y="158" class="mult">*</text>
             </g>
 
             <!-- R16: Account -> FamilyMember — bottom of Account to top of FamilyMember, vertical -->
             <g class="rel" data-from="account" data-to="familymember" onclick="focusRel(this)">
-                <path d="M 120 280 L 120 370"/>
-                <text x="133" y="330" class="role">has</text>
-                <text x="105" y="295" class="mult">1</text>
-                <text x="105" y="365" class="mult">*</text>
+                <path d="M 145 195 L 145 320"/>
+                <text x="158" y="260" class="role">has</text>
+                <text x="130" y="210" class="mult">1</text>
+                <text x="130" y="315" class="mult">*</text>
             </g>
 
             <!-- R17: Account -> AuthProvider — left side route around FamilyMember -->
             <g class="rel" data-from="account" data-to="authprovider" onclick="focusRel(this)">
-                <path d="M 20 230 L 5 230 L 5 560 L 20 560"/>
-                <text x="12" y="400" class="role">signs in via</text>
-                <text x="12" y="225" class="mult">1</text>
-                <text x="12" y="555" class="mult">*</text>
+                <path d="M 40 195 L 20 195 L 20 550 L 40 550"/>
+                <text x="28" y="380" class="role">signs in via</text>
+                <text x="28" y="190" class="mult">1</text>
+                <text x="28" y="545" class="mult">*</text>
             </g>
 
-            <!-- R18: Account -> Order — bottom of Account, down left side to Order top (jump over R20 at y=400) -->
+            <!-- R18: Account -> Order — right of Account, down gap, right between Category/ProdCat rows, to Order -->
             <g class="rel" data-from="account" data-to="order" onclick="focusRel(this)">
-                <path d="M 130 280 L 130 340 L 270 340 L 270 394 A 6 6 0 0 1 270 406 L 270 790 L 310 790"/>
-                <text x="278" y="570" class="role">places</text>
-                <text x="118" y="330" class="mult">1</text>
-                <text x="298" y="783" class="mult">*</text>
+                <path d="M 250 170 L 290 170 L 290 463 L 935 463 L 935 600 L 960 600"/>
+                <text x="610" y="456" text-anchor="middle" class="role">places</text>
+                <text x="258" y="163" class="mult">1</text>
+                <text x="948" y="593" class="mult">*</text>
             </g>
 
-            <!-- R19: Account -> Notification — top route across, down gap (jumps over R21@y130, R1@y235, R22@y450) -->
+            <!-- R19: Account -> Notification — right of Account, across top, down right side to Notification -->
             <g class="rel" data-from="account" data-to="notification" onclick="focusRel(this)">
-                <path d="M 230 145 L 300 145 L 300 110 L 620 110 L 620 124 A 6 6 0 0 1 620 136 L 620 229 A 6 6 0 0 1 620 241 L 620 444 A 6 6 0 0 1 620 456 L 620 560"/>
-                <text x="460" y="103" text-anchor="middle" class="role">receives</text>
-                <text x="238" y="138" class="mult">1</text>
-                <text x="608" y="555" class="mult">*</text>
+                <path d="M 250 110 L 590 110 L 590 55 L 635 55 L 635 910 L 650 910"/>
+                <text x="420" y="48" text-anchor="middle" class="role">receives</text>
+                <text x="258" y="103" class="mult">1</text>
+                <text x="638" y="903" class="mult">*</text>
             </g>
 
-            <!-- R20: FamilyMember -> Item — right of FamilyMember, up and right to Item left side -->
+            <!-- R20: FamilyMember -> Item — right of FamilyMember, up to Item left side -->
             <g class="rel" data-from="familymember" data-to="item" onclick="focusRel(this)">
-                <path d="M 230 400 L 340 400 L 340 260 L 360 260"/>
-                <text x="285" y="393" text-anchor="middle" class="role">assigned to</text>
-                <text x="238" y="413" class="mult">1</text>
-                <text x="348" y="253" class="mult">*</text>
+                <path d="M 250 370 L 305 370 L 305 200 L 330 200"/>
+                <text x="312" y="290" class="role">assigned to</text>
+                <text x="258" y="363" class="mult">1</text>
+                <text x="318" y="193" class="mult">*</text>
             </g>
 
-            <!-- R21: Item -> ItemPhoto — top of Item across to ItemPhoto -->
+            <!-- R21: Item -> ItemPhoto — right of Item, across to left of ItemPhoto -->
             <g class="rel" data-from="item" data-to="itemphoto" onclick="focusRel(this)">
-                <path d="M 540 160 L 540 130 L 760 130"/>
-                <text x="650" y="123" text-anchor="middle" class="role">has</text>
-                <text x="548" y="153" class="mult">1</text>
-                <text x="748" y="123" class="mult">*</text>
+                <path d="M 570 120 L 650 120"/>
+                <text x="610" y="110" text-anchor="middle" class="role">has</text>
+                <text x="578" y="138" class="mult">1</text>
+                <text x="638" y="138" class="mult">*</text>
             </g>
 
-            <!-- R22: Tag -> ScanEvent — right of Tag to left of ScanEvent -->
+            <!-- R22: Tag -> ScanEvent — right of Tag, across to left of ScanEvent -->
             <g class="rel" data-from="tag" data-to="scanevent" onclick="focusRel(this)">
-                <path d="M 590 450 L 640 450"/>
-                <text x="615" y="440" text-anchor="middle" class="role">records</text>
-                <text x="598" y="468" class="mult">1</text>
-                <text x="628" y="468" class="mult">*</text>
+                <path d="M 560 420 L 600 420 L 600 700 L 650 700"/>
+                <text x="608" y="560" class="role">records</text>
+                <text x="568" y="413" class="mult">1</text>
+                <text x="638" y="693" class="mult">*</text>
             </g>
 
         </svg>
@@ -618,7 +626,7 @@
         <!-- ===== IDENTITY ZONE (left cluster) ===== -->
 
         <!-- ACCOUNT -->
-        <div class="entity identity" id="account" style="left:20px; top:130px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="account" style="left:40px; top:80px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Account</strong> — The owner/parent account. One login per account. Manages family members, items, and orders. Has a credit balance for tag activations.
             </div>
@@ -636,7 +644,7 @@
         </div>
 
         <!-- FAMILY MEMBER -->
-        <div class="entity identity" id="familymember" style="left:20px; top:370px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="familymember" style="left:40px; top:320px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>FamilyMember</strong> — A person within the account (child, spouse). Items are assigned to family members. DisplayName is what finders see (configurable for privacy).
             </div>
@@ -653,7 +661,7 @@
         </div>
 
         <!-- AUTH PROVIDER -->
-        <div class="entity identity" id="authprovider" style="left:20px; top:530px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="authprovider" style="left:40px; top:520px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>AuthProvider</strong> — OAuth login provider linked to an Account. Multiple providers can be linked to one account for flexible sign-in.
             </div>
@@ -672,7 +680,7 @@
         <!-- ===== CORE ZONE ===== -->
 
         <!-- ITEM -->
-        <div class="entity core" id="item" style="left:360px; top:160px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="item" style="left:330px; top:80px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Item</strong> — A physical belonging registered by the owner. Must be linked to a system Category (required). Gets activated when a tag credit is consumed.
                 <br><br><strong>Changed:</strong> CategoryId is now required and links to the system-managed hierarchy. Added ShowNameOnTag/ShowNameOnFinder privacy toggles. No longer locks after activation.
@@ -693,7 +701,7 @@
         </div>
 
         <!-- TAG -->
-        <div class="entity core" id="tag" style="left:360px; top:390px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="tag" style="left:330px; top:350px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Tag</strong> — The QR code entity. One per item, permanently bound. Created when a tag credit is consumed. Generates the branded QR image (lime on black, FoundIt logo).
             </div>
@@ -711,7 +719,7 @@
         </div>
 
         <!-- ITEM PHOTO -->
-        <div class="entity core" id="itemphoto" style="left:760px; top:90px; width:200px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="itemphoto" style="left:650px; top:80px; width:200px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ItemPhoto</strong> — A photo of an item. Up to 5 per item. Auto-compressed to WebP on upload. Used on finder page and in print assets.
             </div>
@@ -729,7 +737,7 @@
         </div>
 
         <!-- SCAN EVENT -->
-        <div class="entity core" id="scanevent" style="left:640px; top:390px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="scanevent" style="left:650px; top:650px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type 'Scan' = page view. Type 'Report' = finder submitted a found report with location/contact details.
             </div>
@@ -749,7 +757,7 @@
         </div>
 
         <!-- NOTIFICATION -->
-        <div class="entity core" id="notification" style="left:540px; top:560px; width:195px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="notification" style="left:650px; top:880px; width:195px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Notification</strong> — In-app notification sent to the owner. Triggered by scan events, reports, order updates. Pushed via SignalR in real-time.
             </div>
@@ -769,7 +777,7 @@
         <!-- ===== CATALOGUE ZONE ===== -->
 
         <!-- CATEGORY (self-referencing hierarchy) -->
-        <div class="entity catalogue" id="category" style="left:760px; top:190px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="category" style="left:650px; top:280px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Category</strong> — System-managed hierarchical classification. Self-referencing: ParentId points to the parent category (null = root/L1).
                 <br><br>Examples: L1 "Clothing" -> L2 "Blazer", "Shirt". L1 "Electronics" -> L2 "Laptop", "Phone".
@@ -790,7 +798,7 @@
         </div>
 
         <!-- PRODUCT CATEGORY (join) -->
-        <div class="entity catalogue" id="prodcat" style="left:760px; top:410px; width:220px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="prodcat" style="left:650px; top:480px; width:220px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ProductCategory</strong> — Join table linking Categories to PrintProducts. Determines which print formats are available for items in a given category.
                 <br><br>E.g. "Sewn-In Label" linked to "Clothing" but not "Electronics". Links at any category level — linking to L1 "Clothing" means ALL L2 children inherit it.
@@ -807,7 +815,7 @@
         </div>
 
         <!-- PRINT PRODUCT -->
-        <div class="entity catalogue" id="printproduct" style="left:760px; top:600px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="printproduct" style="left:960px; top:280px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>PrintProduct</strong> — A type of physical print. E.g. "Vinyl Sticker", "Iron-On Transfer", "Sewn-In Woven Label".
                 <br><br>Linked to categories (which items can use it) and to PrintTemplates via ProductTemplate (which sizes are available and at what price). Admin-managed.
@@ -829,7 +837,7 @@
         <!-- ===== PRINT ZONE ===== -->
 
         <!-- PRINT TEMPLATE -->
-        <div class="entity print" id="printtemplate" style="left:1130px; top:160px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity print" id="printtemplate" style="left:1280px; top:80px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>PrintTemplate</strong> — Physical dimensions and layout rules for a print. Defines width, height, shape, and which branding elements fit at that size.
                 <br><br>Small (20mm): QR only. Medium (40mm): QR + brand. Large (80mm+): QR + brand + tagline + name. System auto-generates a print-ready PDF for each template.
@@ -851,7 +859,7 @@
         </div>
 
         <!-- PRODUCT TEMPLATE (pricing junction) -->
-        <div class="entity print" id="prodtemplate" style="left:1130px; top:600px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity print" id="prodtemplate" style="left:1280px; top:380px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ProductTemplate</strong> — Pricing junction. A PrintProduct in a specific PrintTemplate size, with a price.
                 <br><br>E.g. "Vinyl Sticker" x "Small Square 20mm" = R15. "Vinyl Sticker" x "Large Square 60mm" = R35. This is the actual purchasable SKU.
@@ -871,7 +879,7 @@
         </div>
 
         <!-- PRINT ORDER -->
-        <div class="entity print" id="printorder" style="left:1130px; top:950px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity print" id="printorder" style="left:1280px; top:650px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>PrintOrder</strong> — A fulfilled print job. Created from an OrderItem (Print type). Links to ProductTemplate for format + size. Tracks production and shipping status.
             </div>
@@ -892,7 +900,7 @@
         <!-- ===== COMMERCE ZONE ===== -->
 
         <!-- CREDIT BUNDLE -->
-        <div class="entity commerce" id="creditbundle" style="left:300px; top:600px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="creditbundle" style="left:330px; top:570px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>CreditBundle</strong> — A purchasable pack of tag activation credits. E.g. "5-Pack" R49, "10-Pack" R89. Bought in a typical cart flow. Credits added to account balance on payment.
                 <br><br>The 5 free credits on signup are seeded directly, not via a bundle purchase. Credits are consumed when activating items (creating tags).
@@ -912,7 +920,7 @@
         </div>
 
         <!-- ORDER -->
-        <div class="entity commerce" id="order" style="left:310px; top:770px; width:290px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="order" style="left:960px; top:570px; width:290px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Order</strong> — A purchase transaction. Contains OrderItems which can be credit bundle purchases AND/OR print orders in the same cart. Processed via PayFast (ZAR) or Stripe (international, future).
                 <br><br>Two purchase flows feed into one Order via OrderItems: buying credits and buying prints. Credits are immediate. Prints go to fulfillment.
@@ -932,7 +940,7 @@
         </div>
 
         <!-- ORDER ITEM -->
-        <div class="entity commerce" id="orderitem" style="left:700px; top:770px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="orderitem" style="left:960px; top:770px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased: Print (links to Tag + ProductTemplate) or CreditBundle (links to CreditBundle). ItemId is denormalised for easy querying. UnitPrice is captured at time of purchase.
             </div>
@@ -955,7 +963,7 @@
         </div>
 
         <!-- INVOICE -->
-        <div class="entity commerce" id="invoice" style="left:310px; top:970px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="invoice" style="left:1280px; top:870px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Invoice</strong> — Generated automatically after payment in parallel with print asset generation. Contains billing details, line items, VAT, and a downloadable PDF. 1:1 with Order.
             </div>
@@ -1115,8 +1123,8 @@
             const allRels = document.querySelectorAll('.rel');
             const hint = document.getElementById('hint');
 
-            allEntities.forEach(e => e.classList.remove('dimmed'));
-            allRels.forEach(r => r.classList.remove('dimmed', 'active'));
+            allEntities.forEach(e => e.classList.remove('dimmed', 'hidden-entity'));
+            allRels.forEach(r => r.classList.remove('dimmed', 'active', 'hidden-rel'));
             hint.textContent = 'Click any entity or relationship line to focus on it';
         }
 
@@ -1161,24 +1169,21 @@
 
             const stepEntities = story.steps[activeStep].entities;
 
-            // Dim entities not in the step
+            // Hide entities not in the step (instead of dimming)
             allEntities.forEach(e => {
-                if (stepEntities.includes(e.id)) {
-                    e.classList.remove('dimmed');
-                } else {
-                    e.classList.add('dimmed');
+                e.classList.remove('dimmed', 'hidden-entity');
+                if (!stepEntities.includes(e.id)) {
+                    e.classList.add('hidden-entity');
                 }
             });
 
-            // Dim relationships where both ends are not in the step
+            // Hide relationships where both ends are not in the step
             allRels.forEach(r => {
-                r.classList.remove('active');
+                r.classList.remove('active', 'dimmed', 'hidden-rel');
                 const from = r.getAttribute('data-from');
                 const to = r.getAttribute('data-to');
-                if (stepEntities.includes(from) && stepEntities.includes(to)) {
-                    r.classList.remove('dimmed');
-                } else {
-                    r.classList.add('dimmed');
+                if (!(stepEntities.includes(from) && stepEntities.includes(to))) {
+                    r.classList.add('hidden-rel');
                 }
             });
 
@@ -1208,8 +1213,9 @@
             const from = relElement.getAttribute('data-from');
             const to = relElement.getAttribute('data-to');
 
-            // Dim all entities except connected ones
+            // In story mode, only dim among visible entities — keep hidden ones hidden
             allEntities.forEach(e => {
+                if (e.classList.contains('hidden-entity')) return;
                 if (e.id === from || e.id === to) {
                     e.classList.remove('dimmed');
                 } else {
@@ -1217,8 +1223,9 @@
                 }
             });
 
-            // Dim all rels except active one
+            // In story mode, only dim among visible rels — keep hidden ones hidden
             allRels.forEach(r => {
+                if (r.classList.contains('hidden-rel')) return;
                 if (r === relElement) {
                     r.classList.add('active');
                     r.classList.remove('dimmed');
@@ -1255,12 +1262,13 @@
             activeEntity = entityId;
             activeRel = null;
 
-            // Find all relationships connected to this entity
+            // Find all relationships connected to this entity (only among visible ones in story mode)
             const connectedRels = [];
             const connectedEntityIds = new Set();
             connectedEntityIds.add(entityId);
 
             allRels.forEach(r => {
+                if (r.classList.contains('hidden-rel')) return;
                 const from = r.getAttribute('data-from');
                 const to = r.getAttribute('data-to');
                 if (from === entityId || to === entityId) {
@@ -1270,8 +1278,9 @@
                 }
             });
 
-            // Highlight connected entities, dim the rest
+            // Highlight connected entities, dim the rest — keep hidden ones hidden
             allEntities.forEach(e => {
+                if (e.classList.contains('hidden-entity')) return;
                 if (connectedEntityIds.has(e.id)) {
                     e.classList.remove('dimmed');
                 } else {
@@ -1279,8 +1288,9 @@
                 }
             });
 
-            // Highlight connected relationships, dim the rest
+            // Highlight connected relationships, dim the rest — keep hidden ones hidden
             allRels.forEach(r => {
+                if (r.classList.contains('hidden-rel')) return;
                 if (connectedRels.includes(r)) {
                     r.classList.add('active');
                     r.classList.remove('dimmed');

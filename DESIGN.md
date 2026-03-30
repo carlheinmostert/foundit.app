@@ -22,6 +22,7 @@
 | 0.11 | 2026-03-29 | Redesigned file storage with phased architecture (local disk → S3), IFileStorageService abstraction, and Hetzner-friendly MVP approach |
 | 0.12 | 2026-03-29 | Selected MudBlazor as the component library for all Blazor UI, documented comparison with Radzen |
 | 0.13 | 2026-03-29 | Added interactive domain model diagram (DomainModel/catalogue-commerce.html) with multi-story walkthrough support (Buy Print Products, Buy Credit Bundle) |
+| 0.14 | 2026-03-29 | Demo feedback: removed LockedAt from Item, added ShowNameOnTag/ShowNameOnFinder/CategoryId to Item, updated Category to system-managed with hierarchy, deprecated PriceCatalogue/TagOrder, added new catalogue & commerce entities |
 
 ---
 
@@ -51,15 +52,20 @@
     - [family_members](#family_members)
     - [items](#items)
     - [item_photos](#item_photos)
-    - [categories (labels for organisation)](#categories-labels-for-organisation)
-    - [item_categories (join table)](#item_categories-join-table)
+    - [categories (system-managed hierarchy)](#categories-system-managed-hierarchy)
     - [tags (QR tags — the core product)](#tags-qr-tags--the-core-product)
     - [scan_events](#scan_events)
     - [orders](#orders)
     - [order_items](#order_items)
     - [print_orders](#print_orders)
-    - [tag_orders](#tag_orders)
-    - [price_catalogue](#price_catalogue)
+    - [tag_orders (DEPRECATED)](#tag_orders-deprecated)
+    - [price_catalogue (DEPRECATED)](#price_catalogue-deprecated)
+    - [print_products](#print_products)
+    - [product_categories (join table)](#product_categories-join-table)
+    - [print_templates](#print_templates)
+    - [product_templates (purchasable SKU)](#product_templates-purchasable-sku)
+    - [credit_bundles](#credit_bundles)
+    - [invoices](#invoices)
     - [notifications](#notifications)
   - [3.3 Enumerations](#33-enumerations)
   - [3.4 Key Constraints & Rules](#34-key-constraints--rules)
@@ -407,7 +413,6 @@ classDiagram
         +List~AuthProvider~ AuthProviders
         +List~FamilyMember~ FamilyMembers
         +List~Item~ Items
-        +List~Category~ Categories
         +List~Order~ Orders
         +List~Tag~ Tags
         +List~Notification~ Notifications
@@ -437,22 +442,24 @@ classDiagram
         +Guid Id
         +Guid AccountId
         +Guid? FamilyMemberId
+        +Guid CategoryId
         +string Name
         +string? Description
         +ItemStatus Status
         +bool IsPinned
+        +bool ShowNameOnTag
+        +bool ShowNameOnFinder
         +decimal? RewardAmount
         +string? RewardCurrency
         +DateTime? LostAt
         +DateTime? FoundAt
-        +DateTime? LockedAt
         +DateTime CreatedAt
         +DateTime UpdatedAt
         +Account Account
         +FamilyMember? FamilyMember
+        +Category Category
         +Tag? Tag
         +List~ItemPhoto~ Photos
-        +List~Category~ Categories
         +List~OrderItem~ OrderItems
     }
 
@@ -468,11 +475,15 @@ classDiagram
 
     class Category {
         +Guid Id
-        +Guid AccountId
+        +Guid? ParentId
         +string Name
+        +string? IconUrl
+        +int Depth
         +DateTime CreatedAt
-        +Account Account
+        +Category? Parent
+        +List~Category~ Children
         +List~Item~ Items
+        +List~ProductCategory~ ProductCategories
     }
 
     class Tag {
@@ -482,6 +493,7 @@ classDiagram
         +Guid AccountId
         +TagStatus Status
         +string? QrCodeUrl
+        +DateTime? ActivatedAt
         +DateTime? TransferredAt
         +DateTime CreatedAt
         +Item Item
@@ -489,7 +501,6 @@ classDiagram
         +List~ScanEvent~ ScanEvents
         +List~OrderItem~ OrderItems
         +List~PrintOrder~ PrintOrders
-        +List~TagOrder~ TagOrders
     }
 
     class ScanEvent {
@@ -556,17 +567,6 @@ classDiagram
         +Tag Tag
     }
 
-    class TagOrder {
-        +Guid Id
-        +Guid OrderItemId
-        +Guid TagId
-        +TagOrderStatus Status
-        +DateTime? QrCodeGeneratedAt
-        +DateTime CreatedAt
-        +OrderItem OrderItem
-        +Tag Tag
-    }
-
     class Notification {
         +Guid Id
         +Guid AccountId
@@ -580,6 +580,7 @@ classDiagram
     }
 
     class PriceCatalogue {
+        <<deprecated>>
         +Guid Id
         +PriceCatalogueType Type
         +string Name
@@ -592,6 +593,85 @@ classDiagram
         +int SortOrder
         +DateTime CreatedAt
         +DateTime UpdatedAt
+    }
+
+    class TagOrder {
+        <<deprecated>>
+        +Guid Id
+        +Guid OrderItemId
+        +Guid TagId
+        +TagOrderStatus Status
+        +DateTime? QrCodeGeneratedAt
+        +DateTime CreatedAt
+        +OrderItem OrderItem
+        +Tag Tag
+    }
+
+    class PrintProduct {
+        +Guid Id
+        +string Name
+        +string? Description
+        +bool IsActive
+        +int SortOrder
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +List~ProductCategory~ ProductCategories
+        +List~ProductTemplate~ ProductTemplates
+    }
+
+    class ProductCategory {
+        +Guid PrintProductId
+        +Guid CategoryId
+        +PrintProduct PrintProduct
+        +Category Category
+    }
+
+    class PrintTemplate {
+        +Guid Id
+        +string Name
+        +int WidthMm
+        +int HeightMm
+        +string Shape
+        +string LayoutRules
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +List~ProductTemplate~ ProductTemplates
+    }
+
+    class ProductTemplate {
+        +Guid Id
+        +Guid PrintProductId
+        +Guid PrintTemplateId
+        +decimal Price
+        +string Currency
+        +bool IsActive
+        +int SortOrder
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        +PrintProduct PrintProduct
+        +PrintTemplate PrintTemplate
+    }
+
+    class CreditBundle {
+        +Guid Id
+        +string Name
+        +string? Description
+        +int CreditCount
+        +decimal Price
+        +string Currency
+        +bool IsActive
+        +int SortOrder
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+    }
+
+    class Invoice {
+        +Guid Id
+        +Guid OrderId
+        +string InvoiceNumber
+        +string? PdfUrl
+        +DateTime GeneratedAt
+        +Order Order
     }
 
     class AccountStatus {
@@ -659,7 +739,6 @@ classDiagram
     Account "1" --> "*" AuthProvider : has
     Account "1" --> "*" FamilyMember : has
     Account "1" --> "*" Item : owns
-    Account "1" --> "*" Category : creates
     Account "1" --> "*" Order : places
     Account "1" --> "*" Tag : holds
     Account "1" --> "*" Notification : receives
@@ -668,18 +747,25 @@ classDiagram
 
     Item "1" --> "*" ItemPhoto : has
     Item "1" --> "0..1" Tag : activated by
-    Item "*" --> "*" Category : labelled with
+    Item "*" --> "1" Category : categorised as
+
+    Category "1" --> "*" Category : parent of
+    Category "1" --> "*" ProductCategory : linked via
 
     Tag "1" --> "*" ScanEvent : scanned
     Tag "1" --> "*" PrintOrder : printed as
-    Tag "1" --> "*" TagOrder : created via
 
     Order "1" --> "*" OrderItem : contains
+    Order "1" --> "0..1" Invoice : invoiced as
 
     OrderItem "1" --> "0..1" PrintOrder : fulfilled by
-    OrderItem "1" --> "0..1" TagOrder : fulfilled by
     OrderItem "*" --> "0..1" Item : purchases
     OrderItem "*" --> "0..1" Tag : references
+
+    PrintProduct "1" --> "*" ProductCategory : available for
+    PrintProduct "1" --> "*" ProductTemplate : priced via
+
+    ProductTemplate "*" --> "1" PrintTemplate : uses
 ```
 
 ### 3.2 Table Definitions
@@ -734,15 +820,17 @@ classDiagram
 | id | UUID | PK | |
 | account_id | UUID | FK → accounts, NOT NULL | |
 | family_member_id | UUID | FK → family_members, NULLABLE | Nullable for items not assigned to a person |
+| category_id | UUID | FK → categories, NOT NULL | Required — determines print product recommendations |
 | name | VARCHAR(255) | NOT NULL | e.g., "Blue Nike backpack" |
 | description | TEXT | NULLABLE | Freeform description |
 | status | ENUM | NOT NULL, DEFAULT 'draft' | draft, active, lost, found |
 | is_pinned | BOOLEAN | DEFAULT false | Pinned to dashboard |
+| show_name_on_tag | BOOLEAN | NOT NULL, DEFAULT true | Controls name visibility on QR image/print labels (PRIV-07) |
+| show_name_on_finder | BOOLEAN | NOT NULL, DEFAULT true | Controls name visibility on finder web page (PRIV-08) |
 | reward_amount | DECIMAL(10,2) | NULLABLE | Set when status = lost |
 | reward_currency | VARCHAR(3) | NULLABLE | e.g., "ZAR" |
 | lost_at | TIMESTAMP | NULLABLE | When marked lost |
 | found_at | TIMESTAMP | NULLABLE | When marked found |
-| locked_at | TIMESTAMP | NULLABLE | Set when tag purchased — details become immutable |
 | created_at | TIMESTAMP | NOT NULL | |
 | updated_at | TIMESTAMP | NOT NULL | |
 
@@ -758,25 +846,20 @@ classDiagram
 | sort_order | INTEGER | NOT NULL, DEFAULT 0 | Display ordering |
 | created_at | TIMESTAMP | NOT NULL | |
 
-#### categories (labels for organisation)
+#### categories (system-managed hierarchy)
 [Back to Table of Contents](#table-of-contents)
 
 | Column | Type | Constraints | Notes |
 |--------|------|-------------|-------|
 | id | UUID | PK | |
-| account_id | UUID | FK → accounts, NOT NULL | |
-| name | VARCHAR(50) | NOT NULL | e.g., "school", "sports" |
-| | | UNIQUE(account_id, name) | No duplicate category names per account |
+| parent_id | UUID | FK → categories, NULLABLE | Null for L1 categories. Self-referencing for L2+. |
+| name | VARCHAR(50) | NOT NULL | e.g., "Clothing" (L1), "Backpack" (L2) |
+| icon_url | VARCHAR(500) | NULLABLE | Monochrome line icon for L1 categories. L2 categories have no icon. |
+| depth | INTEGER | NOT NULL, DEFAULT 0 | Computed: 0 for L1, 1 for L2. Business logic limits to 2 levels. |
+| | | UNIQUE(parent_id, name) | No duplicate names within a parent |
 | created_at | TIMESTAMP | NOT NULL | |
 
-#### item_categories (join table)
-[Back to Table of Contents](#table-of-contents)
-
-| Column | Type | Constraints | Notes |
-|--------|------|-------------|-------|
-| item_id | UUID | FK → items | |
-| category_id | UUID | FK → categories | |
-| | | PK(item_id, category_id) | |
+> **Note**: Categories are no longer user-scoped. The `account_id` column has been removed. Categories are system-managed by admin. The `item_categories` join table has been removed — items now have a direct `category_id` FK to categories.
 
 #### tags (QR tags — the core product)
 [Back to Table of Contents](#table-of-contents)
@@ -789,6 +872,7 @@ classDiagram
 | account_id | UUID | FK → accounts, NOT NULL | Current owner (changes on transfer) |
 | status | ENUM | NOT NULL, DEFAULT 'active' | active, deactivated |
 | qr_code_url | VARCHAR(500) | NULLABLE | Pre-generated QR image URL |
+| activated_at | TIMESTAMP | NULLABLE | When the tag was activated (credit consumed). Replaces tag_orders entity. |
 | transferred_at | TIMESTAMP | NULLABLE | Last transfer date |
 | created_at | TIMESTAMP | NOT NULL | |
 
@@ -858,35 +942,94 @@ classDiagram
 | delivered_at | TIMESTAMP | NULLABLE | |
 | created_at | TIMESTAMP | NOT NULL | |
 
-#### tag_orders
+#### tag_orders (DEPRECATED)
+[Back to Table of Contents](#table-of-contents)
+
+> **Deprecated**: Replaced by `Tag.ActivatedAt`. Tag activation is now recorded directly on the tag entity.
+
+#### price_catalogue (DEPRECATED)
+[Back to Table of Contents](#table-of-contents)
+
+> **Deprecated**: Replaced by `CreditBundle` + `PrintProduct` + `ProductTemplate`. See new catalogue & commerce entities below.
+
+#### print_products
 [Back to Table of Contents](#table-of-contents)
 
 | Column | Type | Constraints | Notes |
 |--------|------|-------------|-------|
 | id | UUID | PK | |
-| order_item_id | UUID | FK → order_items, NOT NULL | |
-| tag_id | UUID | FK → tags, NOT NULL | Which tag was purchased |
-| status | ENUM | NOT NULL, DEFAULT 'completed' | completed, failed |
-| qr_code_generated_at | TIMESTAMP | NULLABLE | When QR code was generated |
-| created_at | TIMESTAMP | NOT NULL | |
-
-#### price_catalogue
-[Back to Table of Contents](#table-of-contents)
-
-| Column | Type | Constraints | Notes |
-|--------|------|-------------|-------|
-| id | UUID | PK | |
-| type | ENUM | NOT NULL | tag, print, bundle, reprint |
-| name | VARCHAR(100) | NOT NULL | e.g., "Single Tag", "10-Pack", "Sticker Print" |
+| name | VARCHAR(100) | NOT NULL | e.g., "Vinyl Sticker", "Iron-On", "Sewn-In Label" |
 | description | TEXT | NULLABLE | |
-| price | DECIMAL(10,2) | NOT NULL | |
-| currency | VARCHAR(3) | NOT NULL | |
-| bundle_size | INTEGER | NULLABLE | For bundles: how many tags included |
-| print_format | VARCHAR(50) | NULLABLE | For print items: which format |
-| is_active | BOOLEAN | NOT NULL, DEFAULT true | Can be disabled without deletion |
-| sort_order | INTEGER | NOT NULL, DEFAULT 0 | Display ordering |
+| is_active | BOOLEAN | NOT NULL, DEFAULT true | |
+| sort_order | INTEGER | NOT NULL, DEFAULT 0 | |
 | created_at | TIMESTAMP | NOT NULL | |
 | updated_at | TIMESTAMP | NOT NULL | |
+
+#### product_categories (join table)
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| print_product_id | UUID | FK → print_products | |
+| category_id | UUID | FK → categories | |
+| | | PK(print_product_id, category_id) | Links print products to categories they are available for |
+
+#### print_templates
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| id | UUID | PK | |
+| name | VARCHAR(100) | NOT NULL | e.g., "Small Square 25mm", "Large Rectangle 60x40mm" |
+| width_mm | INTEGER | NOT NULL | Physical width in millimetres |
+| height_mm | INTEGER | NOT NULL | Physical height in millimetres |
+| shape | VARCHAR(20) | NOT NULL | square, rectangle |
+| layout_rules | TEXT | NOT NULL | Which branding elements fit at this size (ASSET-03) |
+| created_at | TIMESTAMP | NOT NULL | |
+| updated_at | TIMESTAMP | NOT NULL | |
+
+#### product_templates (purchasable SKU)
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| id | UUID | PK | |
+| print_product_id | UUID | FK → print_products, NOT NULL | |
+| print_template_id | UUID | FK → print_templates, NOT NULL | |
+| price | DECIMAL(10,2) | NOT NULL | |
+| currency | VARCHAR(3) | NOT NULL | |
+| is_active | BOOLEAN | NOT NULL, DEFAULT true | |
+| sort_order | INTEGER | NOT NULL, DEFAULT 0 | |
+| created_at | TIMESTAMP | NOT NULL | |
+| updated_at | TIMESTAMP | NOT NULL | |
+| | | UNIQUE(print_product_id, print_template_id) | One price per product+template combination |
+
+#### credit_bundles
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| id | UUID | PK | |
+| name | VARCHAR(100) | NOT NULL | e.g., "5-Pack", "10-Pack" |
+| description | TEXT | NULLABLE | |
+| credit_count | INTEGER | NOT NULL | Number of tag credits in the bundle |
+| price | DECIMAL(10,2) | NOT NULL | |
+| currency | VARCHAR(3) | NOT NULL | |
+| is_active | BOOLEAN | NOT NULL, DEFAULT true | |
+| sort_order | INTEGER | NOT NULL, DEFAULT 0 | |
+| created_at | TIMESTAMP | NOT NULL | |
+| updated_at | TIMESTAMP | NOT NULL | |
+
+#### invoices
+[Back to Table of Contents](#table-of-contents)
+
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| id | UUID | PK | |
+| order_id | UUID | FK → orders, UNIQUE, NOT NULL | 1:1 with Order |
+| invoice_number | VARCHAR(50) | UNIQUE, NOT NULL | Sequential invoice number |
+| pdf_url | VARCHAR(500) | NULLABLE | URL to generated PDF |
+| generated_at | TIMESTAMP | NOT NULL | |
 
 #### notifications
 [Back to Table of Contents](#table-of-contents)
@@ -912,8 +1055,9 @@ TagStatus:        active | deactivated
 ScanEventType:    scan | report
 OrderStatus:      pending | paid | failed | refunded
 PrintOrderStatus: queued | printing | shipped | delivered
-TagOrderStatus:   completed | failed
-PriceCatalogType: tag | print | bundle | reprint
+TagOrderStatus:   completed | failed  (DEPRECATED — see Tag.ActivatedAt)
+PriceCatalogType: tag | print | bundle | reprint  (DEPRECATED — see CreditBundle, ProductTemplate)
+PrintShape:       square | rectangle
 AuthProvider:     email | google | facebook | apple | twitter
 PrintFormat:      sticker | iron_on | sewn_in  (extensible)
 NotificationType: scan | report | order_update | system
@@ -924,12 +1068,12 @@ NotificationType: scan | report | order_update | system
 
 | Rule | Enforcement | Req ID |
 |------|-------------|--------|
-| Item details immutable after `locked_at` is set | Application layer + DB trigger | ITEM-08 |
+| Items are fully editable after activation; only credit consumption is permanent | Application layer | ITEM-08 |
 | One tag per item, permanently bound | UNIQUE constraint on tags.item_id | TAG-02 |
 | Tag opaque_id is non-guessable | NanoID generation (21 chars) | TAG-07, ABUSE-02 |
 | Max 5 photos per item | Application layer check on insert | ITEM-02 |
 | Reward only settable when item status = lost | Application layer validation | LOST-02 |
-| Finder contact required when reward is active | Finder page form validation (server-side) | FIND-11, FIND-14 |
+| Finder contact always optional; reward serves as motivation | Finder page form validation (server-side) | FIND-11, FIND-14 |
 | Account deletion soft-deletes, deactivates all tags | Application layer cascade | AUTH-03 |
 | Tag transfer updates `account_id` on tag, not on item | Application layer | TAG-05 |
 
@@ -985,7 +1129,7 @@ GET    /v1/items                       List items (filterable by status, family_
 POST   /v1/items                       Create item (draft status)
 POST   /v1/items/bulk                  Bulk create items (rapid-add flow)
 GET    /v1/items/:id                   Get item detail with photos, tags, activity
-PATCH  /v1/items/:id                   Update item (blocked if locked_at is set)
+PATCH  /v1/items/:id                   Update item (always editable — name, description, photos, categories, privacy settings)
 DELETE /v1/items/:id                   Delete draft item (blocked if activated)
 
 POST   /v1/items/:id/photos            Upload photo(s)
@@ -1003,14 +1147,13 @@ PATCH  /v1/items/:id/reassign          Reassign to different family member
 GET    /v1/items/:id/activity          Get scan events + reports (paginated)
 ```
 
-**Categories (labels for organisation):**
+**Categories (system-managed, read-only for users):**
 ```
-GET    /v1/categories                  List all categories
-POST   /v1/categories                  Create a category
-DELETE /v1/categories/:id              Delete a category
-POST   /v1/items/:id/categories        Assign categories to item
-DELETE /v1/items/:id/categories/:categoryId  Remove category from item
+GET    /v1/categories                  List all categories (hierarchical, with L1 and L2)
+GET    /v1/categories/:id              Get category detail with children
 ```
+
+> **Note**: Categories are now system-managed by admin. User CRUD endpoints have been removed. Category assignment is part of item creation/update via `category_id` on PATCH/POST /v1/items. Admin category management endpoints are under `/v1/admin/categories`.
 
 ### 4.5 Tag Endpoints
 [Back to Table of Contents](#table-of-contents)
@@ -1078,13 +1221,13 @@ POST   /v1/finder/item/:opaqueId/photo  Upload a photo with report (multipart)
       "currency": "ZAR"
     },
     "reward_active": true,
-    "contact_required": true
+    "show_name": true
   },
   "account_deleted": false
 }
 ```
 
-Note: **No owner personal details** are included. Only display_name (configured by the account holder), item info, and reward info.
+Note: **No owner personal details** are included. Only display_name (if `show_name_on_finder` is true for the item), item info, and reward info. The `owner_display_name` field is null when the per-item `ShowNameOnFinder` toggle is disabled (PRIV-08).
 
 ### 4.9 Notification Endpoints
 [Back to Table of Contents](#table-of-contents)
@@ -1121,6 +1264,28 @@ GET    /v1/admin/print-formats         List all print formats
 POST   /v1/admin/print-formats         Add new print format
 PATCH  /v1/admin/print-formats/:id     Update print format
 DELETE /v1/admin/print-formats/:id     Deactivate print format
+
+# Categories (system-managed)
+GET    /v1/admin/categories            List all categories (including inactive)
+POST   /v1/admin/categories            Create category (L1 or L2)
+PATCH  /v1/admin/categories/:id        Update category (name, icon)
+DELETE /v1/admin/categories/:id        Deactivate category
+
+# Print Products & Templates
+GET    /v1/admin/print-products        List all print products
+POST   /v1/admin/print-products        Create print product
+PATCH  /v1/admin/print-products/:id    Update print product
+GET    /v1/admin/print-templates       List all print templates
+POST   /v1/admin/print-templates       Create print template
+PATCH  /v1/admin/print-templates/:id   Update print template
+GET    /v1/admin/product-templates     List all product templates (purchasable SKUs)
+POST   /v1/admin/product-templates     Create product template
+PATCH  /v1/admin/product-templates/:id Update product template
+
+# Credit Bundles
+GET    /v1/admin/credit-bundles        List all credit bundles
+POST   /v1/admin/credit-bundles        Create credit bundle
+PATCH  /v1/admin/credit-bundles/:id    Update credit bundle
 
 # Overview
 GET    /v1/admin/stats                 Dashboard stats (users, items, tags, orders, scans)
@@ -1229,7 +1394,7 @@ Phone Camera → QR Code → HTTPS GET foundit.app/item/x7Kq9m
 |-------|---------|---------|
 | **Active (not lost)** | Item status = active | Item info + "The owner may not know this is missing" + report form |
 | **Lost (no reward)** | Item status = lost, no reward | Item info + "[Name] is missing this!" + urgency styling + report form |
-| **Lost (with reward)** | Item status = lost, reward set | Same as above + reward banner + contact field required |
+| **Lost (with reward)** | Item status = lost, reward set | Same as above + reward banner + contact field optional (reward motivates) |
 | **Account deleted** | Account soft-deleted | "This item's account no longer exists" message, no report form |
 | **Invalid tag** | opaque_id not found | "This tag is not recognised" error page |
 
@@ -1534,7 +1699,7 @@ erDiagram
     accounts ||--o{ auth_providers : "has"
     accounts ||--o{ family_members : "has"
     accounts ||--o{ items : "owns"
-    accounts ||--o{ categories : "creates"
+    categories ||--o{ categories : "parent of"
     accounts ||--o{ orders : "places"
     accounts ||--o{ notifications : "receives"
     accounts ||--o{ tags : "holds"
@@ -1542,21 +1707,25 @@ erDiagram
     family_members ||--o{ items : "assigned to"
 
     items ||--o{ item_photos : "has"
-    items ||--o{ item_categories : "labelled with"
     items ||--|| tags : "activated by"
     items ||--o{ order_items : "purchased via"
 
-    categories ||--o{ item_categories : "applied to"
+    categories ||--o{ items : "contains"
+    categories ||--o{ categories : "parent of"
+    categories ||--o{ product_categories : "linked via"
+
+    print_products ||--o{ product_categories : "available for"
+    print_products ||--o{ product_templates : "priced via"
+    print_templates ||--o{ product_templates : "used by"
 
     tags ||--o{ scan_events : "scanned"
     tags ||--o{ order_items : "referenced by"
     tags ||--o{ print_orders : "printed as"
-    tags ||--o{ tag_orders : "created via"
+    orders ||--o| invoices : "invoiced as"
 
     orders ||--o{ order_items : "contains"
 
     order_items ||--o| print_orders : "fulfilled by"
-    order_items ||--o| tag_orders : "fulfilled by"
 
     accounts {
         uuid id PK
@@ -1592,15 +1761,17 @@ erDiagram
         uuid id PK
         uuid account_id FK
         uuid family_member_id FK
+        uuid category_id FK
         varchar name
         text description
         enum status
         boolean is_pinned
+        boolean show_name_on_tag
+        boolean show_name_on_finder
         decimal reward_amount
         varchar reward_currency
         timestamp lost_at
         timestamp found_at
-        timestamp locked_at
         timestamp created_at
         timestamp updated_at
     }
@@ -1616,14 +1787,11 @@ erDiagram
 
     categories {
         uuid id PK
-        uuid account_id FK
+        uuid parent_id FK
         varchar name
+        varchar icon_url
+        integer depth
         timestamp created_at
-    }
-
-    item_categories {
-        uuid item_id FK
-        uuid category_id FK
     }
 
     tags {
@@ -1633,6 +1801,7 @@ erDiagram
         uuid account_id FK
         enum status
         varchar qr_code_url
+        timestamp activated_at
         timestamp transferred_at
         timestamp created_at
     }
@@ -1691,15 +1860,6 @@ erDiagram
         timestamp created_at
     }
 
-    tag_orders {
-        uuid id PK
-        uuid order_item_id FK
-        uuid tag_id FK
-        enum status
-        timestamp qr_code_generated_at
-        timestamp created_at
-    }
-
     notifications {
         uuid id PK
         uuid account_id FK
@@ -1711,19 +1871,63 @@ erDiagram
         timestamp created_at
     }
 
-    price_catalogue {
+    print_products {
         uuid id PK
-        enum type
         varchar name
         text description
-        decimal price
-        varchar currency
-        integer bundle_size
-        varchar print_format
         boolean is_active
         integer sort_order
         timestamp created_at
         timestamp updated_at
+    }
+
+    product_categories {
+        uuid print_product_id FK
+        uuid category_id FK
+    }
+
+    print_templates {
+        uuid id PK
+        varchar name
+        integer width_mm
+        integer height_mm
+        varchar shape
+        text layout_rules
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    product_templates {
+        uuid id PK
+        uuid print_product_id FK
+        uuid print_template_id FK
+        decimal price
+        varchar currency
+        boolean is_active
+        integer sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    credit_bundles {
+        uuid id PK
+        varchar name
+        text description
+        integer credit_count
+        decimal price
+        varchar currency
+        boolean is_active
+        integer sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    invoices {
+        uuid id PK
+        uuid order_id FK
+        varchar invoice_number
+        varchar pdf_url
+        timestamp generated_at
     }
 ```
 
@@ -1734,20 +1938,22 @@ erDiagram
 | accounts | auth_providers | one to many | auth_providers.account_id |
 | accounts | family_members | one to many | family_members.account_id |
 | accounts | items | one to many | items.account_id |
-| accounts | categories | one to many | categories.account_id |
 | accounts | orders | one to many | orders.account_id |
 | accounts | tags | one to many | tags.account_id |
 | accounts | notifications | one to many | notifications.account_id |
 | family_members | items | one to many | items.family_member_id |
 | items | item_photos | one to many | item_photos.item_id |
 | items | tags | one to one | tags.item_id (UNIQUE) |
-| items | item_categories | many to many | via item_categories join table |
+| items | categories | many to one | items.category_id |
 | items | order_items | one to many | order_items.item_id |
-| categories | item_categories | many to many | via item_categories join table |
+| categories | categories | self-referencing (parent) | categories.parent_id |
+| categories | product_categories | one to many | product_categories.category_id |
 | tags | scan_events | one to many | scan_events.tag_id |
 | tags | order_items | one to many | order_items.tag_id |
 | tags | print_orders | one to many | print_orders.tag_id |
-| tags | tag_orders | one to many | tag_orders.tag_id |
 | orders | order_items | one to many | order_items.order_id |
+| orders | invoices | one to one | invoices.order_id (UNIQUE) |
 | order_items | print_orders | one to one (optional) | print_orders.order_item_id |
-| order_items | tag_orders | one to one (optional) | tag_orders.order_item_id |
+| print_products | product_categories | one to many | product_categories.print_product_id |
+| print_products | product_templates | one to many | product_templates.print_product_id |
+| print_templates | product_templates | one to many | product_templates.print_template_id |

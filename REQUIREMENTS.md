@@ -16,6 +16,7 @@
 | 0.5 | 2026-03-29 | Updated TOC to include all heading levels including #### subheadings |
 | 0.6 | 2026-03-29 | Renamed organisational tags to categories to avoid confusion with QR tags |
 | 0.7 | 2026-03-29 | Contact details always optional (FIND-11, FIND-14). Added free tier: 5 self-print tags per new account (PAY-14) |
+| 0.8 | 2026-03-29 | Demo feedback: removed item locking, added branded QR codes, per-item privacy toggles, hierarchical categories, catalogue & commerce model, print asset generation |
 
 ---
 
@@ -33,19 +34,25 @@
   - [3.2 Family Member Management](#32-family-member-management)
   - [3.3 Item Registration](#33-item-registration)
   - [3.4 Tag System](#34-tag-system)
+    - [3.4.1 Branded QR Codes](#341-branded-qr-codes)
   - [3.5 Cart & Checkout](#35-cart--checkout)
   - [3.6 Physical Print Orders](#36-physical-print-orders)
-  - [3.7 Fulfillment Management (Admin)](#37-fulfillment-management-admin)
-  - [3.8 Lost Item Declaration](#38-lost-item-declaration)
-  - [3.9 Finder Experience (Scan Page)](#39-finder-experience-scan-page)
-    - [3.9.1 Scan Page — Item NOT Marked as Lost](#391-scan-page--item-not-marked-as-lost)
-    - [3.9.2 Scan Page — Item Marked as Lost](#392-scan-page--item-marked-as-lost)
-    - [3.9.3 Scan Page — Submission Form](#393-scan-page--submission-form)
-    - [3.9.4 Scan Page — Deleted Account](#394-scan-page--deleted-account)
-  - [3.10 Owner Dashboard](#310-owner-dashboard)
-  - [3.11 Scan Events & Notifications](#311-scan-events--notifications)
-  - [3.12 Abuse Prevention](#312-abuse-prevention)
-  - [3.13 MCP API Interface](#313-mcp-api-interface)
+  - [3.7 Catalogue & Commerce](#37-catalogue--commerce)
+    - [3.7.1 Category Hierarchy](#371-category-hierarchy)
+    - [3.7.2 Print Products & Templates](#372-print-products--templates)
+    - [3.7.3 Credits & Purchasing](#373-credits--purchasing)
+    - [3.7.4 Print Asset Generation](#374-print-asset-generation)
+  - [3.8 Fulfillment Management (Admin)](#38-fulfillment-management-admin)
+  - [3.9 Lost Item Declaration](#39-lost-item-declaration)
+  - [3.10 Finder Experience (Scan Page)](#310-finder-experience-scan-page)
+    - [3.10.1 Scan Page — Item NOT Marked as Lost](#3101-scan-page--item-not-marked-as-lost)
+    - [3.10.2 Scan Page — Item Marked as Lost](#3102-scan-page--item-marked-as-lost)
+    - [3.10.3 Scan Page — Submission Form](#3103-scan-page--submission-form)
+    - [3.10.4 Scan Page — Deleted Account](#3104-scan-page--deleted-account)
+  - [3.11 Owner Dashboard](#311-owner-dashboard)
+  - [3.12 Scan Events & Notifications](#312-scan-events--notifications)
+  - [3.13 Abuse Prevention](#313-abuse-prevention)
+  - [3.14 MCP API Interface](#314-mcp-api-interface)
 - [4. Non-Functional Requirements](#4-non-functional-requirements)
   - [4.1 Architecture](#41-architecture)
   - [4.2 Performance](#42-performance)
@@ -131,12 +138,12 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 |----|-------------|
 | ITEM-01 | Register items with: name/label, description (freeform), assigned family member |
 | ITEM-02 | Optional multiple photos per item (not required). Maximum 5 photos per item, auto-compressed on upload |
-| ITEM-03 | User-defined categories for organisation (e.g., "shirts", "school", "sports") — clickable filters |
+| ITEM-03 | System-managed hierarchical categories. Two-level structure (L1/L2) maintained by admin. Self-referencing entity supports N levels, limited to 2 by business logic. Items must be assigned to a category at either level (required field). |
 | ITEM-04 | Card-based UI with photo thumbnails for browsing items |
 | ITEM-05 | Searchable item list with additive filtering by family member and category (e.g., "Johnny" + "School" shows only Johnny's school items) |
 | ITEM-06 | Bulk registration flow — streamlined rapid-add mode (name, photo, assign, next) |
 | ITEM-07 | Newly registered items are in "Draft" status until a tag is purchased |
-| ITEM-08 | Item details are **fully locked** after tag activation (not editable) |
+| ITEM-08 | Items are fully editable after activation. Only credit consumption is permanent. Name, description, photos, categories, and privacy settings can be changed at any time. |
 | ITEM-09 | Item statuses: Draft, Active, Lost, Found (archived) |
 
 ### 3.4 Tag System
@@ -153,6 +160,16 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | TAG-07 | QR code URL format: `foundit.com/item/{opaque_id}` — non-sequential, non-guessable |
 | TAG-08 | Tags remain active indefinitely — no expiry. This is a product promise. |
 
+#### 3.4.1 Branded QR Codes
+[Back to Table of Contents](#table-of-contents)
+
+| ID | Requirement |
+|----|-------------|
+| QR-BRAND-01 | QR codes use FoundIt brand colours — lime green (#7fff4f) modules on black (#000) background, with FoundIt checkmark logo centred (Level H error correction, 30% coverage tolerance). |
+| QR-BRAND-02 | "foundit.app" text in Fraunces 700 font below QR code, always shown. |
+| QR-BRAND-03 | "Lost · Found · Returned" tagline in DM Sans below brand name, always shown. |
+| QR-BRAND-04 | Optional family member display name below tagline, controlled by ShowNameOnTag per-item toggle. |
+
 ### 3.5 Cart & Checkout
 [Back to Table of Contents](#table-of-contents)
 
@@ -161,9 +178,9 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | PAY-01 | Cart can contain: new tag purchases + print orders (mixed) |
 | PAY-02 | Per-tag pricing supported |
 | PAY-03 | Bundle pricing supported (e.g., 10 tags for a discounted price) |
-| PAY-10 | Admin-configurable price catalogue — ability to create/edit/disable pricing tiers and bundles |
-| PAY-11 | Price catalogue supports: individual tag price, custom bundles (e.g., 10-pack, 20-pack) with configurable discounts |
-| PAY-12 | Print pricing configurable per physical format (sticker, iron-on, etc.) |
+| PAY-10 | Admin-configurable price catalogue — ability to create/edit/disable pricing tiers and bundles. *Superseded by CreditBundle + PrintProduct + ProductTemplate model (see 3.7).* |
+| PAY-11 | Price catalogue supports: individual tag price, custom bundles (e.g., 10-pack, 20-pack) with configurable discounts. *Now implemented via CreditBundle (CRED-01).* |
+| PAY-12 | Print pricing configurable per physical format (sticker, iron-on, etc.). *Now implemented via ProductTemplate (PRINT-TMPL-02).* |
 | PAY-13 | Reprint pricing configurable separately (reduced rate) |
 | PAY-04 | Physical prints priced separately from logical tags |
 | PAY-05 | Reprints available at reduced price |
@@ -185,7 +202,52 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | PRINT-05 | Bulk print orders — primary ordering mechanism |
 | PRINT-06 | Reprints can be ordered for any active tag in any available format |
 
-### 3.7 Fulfillment Management (Admin)
+### 3.7 Catalogue & Commerce
+[Back to Table of Contents](#table-of-contents)
+
+#### 3.7.1 Category Hierarchy
+[Back to Table of Contents](#table-of-contents)
+
+| ID | Requirement |
+|----|-------------|
+| CAT-01 | Categories are system-managed, not user-created. Admin maintains the hierarchy. |
+| CAT-02 | Category hierarchy is self-referencing (ParentId). L1 categories have no parent. L2 categories reference an L1 parent. |
+| CAT-03 | Items can be linked to any category level. Linking to L1 (e.g. "Clothing") means the item belongs to the broad category. Linking to L2 (e.g. "Backpack") is more specific. |
+| CAT-04 | Category assignment is required when creating an item. Without a category, print product recommendations cannot be made. |
+| CAT-05 | L1 categories have monochrome line icons (admin-configurable). L2 categories have no icons. |
+| CAT-06 | Category selector UI uses compact icon tiles for L1 with tooltip labels, and chip-style selectors for L2 (progressive disclosure). |
+
+#### 3.7.2 Print Products & Templates
+[Back to Table of Contents](#table-of-contents)
+
+| ID | Requirement |
+|----|-------------|
+| PRINT-PROD-01 | Print products (e.g. Vinyl Sticker, Iron-On, Sewn-In Label) are system-managed catalogue items linked to categories via ProductCategory. |
+| PRINT-PROD-02 | Category-to-product linking determines which print products are available for items in that category (e.g. sewn-in labels for Clothing, not Electronics). |
+| PRINT-TMPL-01 | Print templates define physical dimensions (width/height mm), shape (square/rectangle), and layout rules (which branding elements fit at that size). |
+| PRINT-TMPL-02 | Product templates link a print product to a print template with a specific price. This is the purchasable SKU. |
+
+#### 3.7.3 Credits & Purchasing
+[Back to Table of Contents](#table-of-contents)
+
+| ID | Requirement |
+|----|-------------|
+| CRED-01 | Tag credits are purchased as credit bundles (e.g. 5-Pack, 10-Pack) via the shopping cart. Credits activate items (create tags). |
+| CRED-02 | Print orders are purchased directly (not via credits) through a standard cart+checkout flow. |
+| INV-01 | Invoices are generated automatically after payment, in parallel with print asset generation. 1:1 with Order. PDF downloadable. |
+| ASSET-01 | Self-print download provides a ZIP of print-ready PDFs, one per available PrintTemplate size. Same assets used by our internal print shop. |
+
+#### 3.7.4 Print Asset Generation
+[Back to Table of Contents](#table-of-contents)
+
+| ID | Requirement |
+|----|-------------|
+| ASSET-02 | Print-ready PDFs contain vector art with bleed and crop marks. Generated from item's QR data + PrintTemplate dimensions + privacy settings. |
+| ASSET-03 | Layout adapts by size: Small (≤30mm) = QR + logo only. Medium (30-60mm) = QR + logo + brand text. Large (60mm+) = QR + logo + brand + tagline + optional name. |
+
+> **Deprecated**: The `PriceCatalogue` entity is replaced by `CreditBundle` + `PrintProduct` + `ProductTemplate`. The `TagOrder` entity is replaced by `Tag.ActivatedAt`.
+
+### 3.8 Fulfillment Management (Admin)
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -197,7 +259,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FULL-05 | In-house fulfillment (not third-party integrated) |
 | FULL-06 | Default turnaround SLA: 3-5 business days (South Africa) |
 
-### 3.8 Lost Item Declaration
+### 3.9 Lost Item Declaration
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -208,7 +270,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | LOST-04 | Owner can mark a lost item as "Found" — resets to Active, removes reward |
 | LOST-05 | Lost items can be archived if unrecovered for extended periods |
 
-### 3.9 Finder Experience (Scan Page)
+### 3.10 Finder Experience (Scan Page)
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -218,7 +280,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-03 | Server-side rendered with graceful fallbacks — core flow (view item, submit report) must work even if JavaScript fails to load. JS can be used freely but with fallback error handling for all critical paths |
 | FIND-04 | **Every page load is recorded as a scan event** regardless of whether the finder submits |
 
-#### 3.9.1 Scan Page — Item NOT Marked as Lost
+#### 3.10.1 Scan Page — Item NOT Marked as Lost
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -227,17 +289,17 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-06 | Message: the owner is unaware this item may be missing; please follow instructions |
 | FIND-07 | "I Found This" button leads to submission form |
 
-#### 3.9.2 Scan Page — Item Marked as Lost
+#### 3.10.2 Scan Page — Item Marked as Lost
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
 | FIND-08 | Shows item photo(s) and description with heightened urgency messaging |
-| FIND-09 | Shows family member display name (as configured by owner): "[Display name] is missing this!" |
+| FIND-09 | Shows family member display name (as configured by owner): "[Display name] is missing this!" — only shown if ShowNameOnFinder is enabled for the item (PRIV-08) |
 | FIND-10 | If reward is set: prominently displays reward amount |
 | FIND-11 | If reward is set: reward amount motivates the finder to leave contact details, but contact is never required |
 
-#### 3.9.3 Scan Page — Submission Form
+#### 3.10.3 Scan Page — Submission Form
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -250,14 +312,14 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | FIND-17 | Submission must be resilient on flaky connections (queue and retry) |
 | FIND-18 | Thank you confirmation screen after submission |
 
-#### 3.9.4 Scan Page — Deleted Account
+#### 3.10.4 Scan Page — Deleted Account
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
 |----|-------------|
 | FIND-19 | If the owner's account has been deleted, display a message stating the account no longer exists |
 
-### 3.10 Owner Dashboard
+### 3.11 Owner Dashboard
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -275,7 +337,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | DASH-11 | No sidebar navigation — flat single-page layout with sticky header containing text links (Family, Orders, Settings), search, filters, and user profile |
 | DASH-12 | Search and filter bar remains sticky/visible when scrolling the item grid |
 
-### 3.11 Scan Events & Notifications
+### 3.12 Scan Events & Notifications
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -290,7 +352,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 |  | 4. Push notifications (when native app exists) |
 | NOTIF-05 | Users can manage notification channel preferences |
 
-### 3.12 Abuse Prevention
+### 3.13 Abuse Prevention
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -298,7 +360,7 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | ABUSE-01 | Rate limiting on scan page submissions, particularly from the same IP |
 | ABUSE-02 | QR codes use opaque, non-guessable IDs to prevent enumeration |
 
-### 3.13 MCP API Interface
+### 3.14 MCP API Interface
 [Back to Table of Contents](#table-of-contents)
 
 | ID | Requirement |
@@ -345,6 +407,8 @@ FoundIt is a physical-to-digital lost-and-found system. Users register personal 
 | PRIV-04 | POPIA compliance to be addressed (South African data protection law) |
 | PRIV-05 | Terms & conditions and privacy policy acceptance at registration |
 | PRIV-06 | Opaque, non-guessable tag URLs |
+| PRIV-07 | Per-item toggle `ShowNameOnTag` (default: true) — controls whether family member display name appears on QR image and print labels. Always editable. |
+| PRIV-08 | Per-item toggle `ShowNameOnFinder` (default: true) — controls whether family member display name appears on finder web page. Always editable. Independent of ShowNameOnTag. |
 
 ### 4.4 Internationalisation
 [Back to Table of Contents](#table-of-contents)
