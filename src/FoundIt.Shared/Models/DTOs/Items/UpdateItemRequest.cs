@@ -12,4 +12,7 @@ public sealed class UpdateItemRequest
     public Guid? FamilyMemberId { get; init; }
 
     public List<Guid>? CategoryIds { get; init; }
+
+    public bool? ShowNameOnTag { get; init; }
+    public bool? ShowNameOnFinder { get; init; }
 }

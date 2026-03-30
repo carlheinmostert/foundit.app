@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using FoundIt.Api.Data;
 using FoundIt.Shared.Models.DTOs.Items;
 using FoundIt.Shared.Models.Entities;
@@ -11,7 +10,9 @@ public sealed class ItemService : IItemService
 {
     private readonly AppDbContext _db;
 
-    private static readonly Expression<Func<Item, ItemDto>> ProjectToDto = i => new ItemDto
+    private static ItemDto MapToDto(Item i)
+    {
+        return new ItemDto()
     {
         Id = i.Id,
         Name = i.Name,
@@ -22,9 +23,10 @@ public sealed class ItemService : IItemService
         RewardCurrency = i.RewardCurrency,
         LostAt = i.LostAt,
         FoundAt = i.FoundAt,
-        LockedAt = i.LockedAt,
+        ShowNameOnTag = i.ShowNameOnTag,
+        ShowNameOnFinder = i.ShowNameOnFinder,
         FamilyMemberId = i.FamilyMemberId,
-        FamilyMemberDisplayName = i.FamilyMember != null ? i.FamilyMember.DisplayName : null,
+        FamilyMemberDisplayName = i.FamilyMember?.DisplayName,
         Categories = i.Categories.Select(c => c.Name).ToList(),
         Photos = i.Photos
             .OrderBy(p => p.SortOrder)
@@ -36,13 +38,14 @@ public sealed class ItemService : IItemService
                 SortOrder = p.SortOrder,
             })
             .ToList(),
-        ScanCount = i.Tag != null ? i.Tag.ScanEvents.Count : 0,
-        UnreadScanCount = i.Tag != null ? i.Tag.ScanEvents.Count(e => !e.IsRead) : 0,
-        TagId = i.Tag != null ? i.Tag.Id : (Guid?)null,
-        TagOpaqueId = i.Tag != null ? i.Tag.OpaqueId : null,
+        ScanCount = i.Tag?.ScanEvents.Count ?? 0,
+        UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
+        TagId = i.Tag?.Id,
+        TagOpaqueId = i.Tag?.OpaqueId,
         CreatedAt = i.CreatedAt,
         UpdatedAt = i.UpdatedAt,
     };
+    }
 
     public ItemService(AppDbContext db)
     {
@@ -94,21 +97,32 @@ public sealed class ItemService : IItemService
 
         var limit = Math.Clamp(filter.Limit, 1, 100);
 
-        return await query
+        var items = await query
+            .Include(i => i.FamilyMember)
+            .Include(i => i.Categories)
+            .Include(i => i.Photos)
+            .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
             .OrderByDescending(i => i.IsPinned)
             .ThenByDescending(i => i.CreatedAt)
             .ThenBy(i => i.Id)
             .Take(limit)
-            .Select(ProjectToDto)
+            .AsSplitQuery()
             .ToListAsync();
+
+        return items.Select(MapToDto).ToList();
     }
 
     public async Task<ItemDto?> GetByIdAsync(Guid accountId, Guid itemId)
     {
-        return await _db.Items
-            .Where(i => i.AccountId == accountId && i.Id == itemId)
-            .Select(ProjectToDto)
-            .FirstOrDefaultAsync();
+        var item = await _db.Items
+            .Include(i => i.FamilyMember)
+            .Include(i => i.Categories)
+            .Include(i => i.Photos)
+            .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        return item is null ? null : MapToDto(item);
     }
 
     public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request)
@@ -123,6 +137,8 @@ public sealed class ItemService : IItemService
             Description = request.Description,
             FamilyMemberId = request.FamilyMemberId,
             Status = ItemStatus.Draft,
+            ShowNameOnTag = request.ShowNameOnTag,
+            ShowNameOnFinder = request.ShowNameOnFinder,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -170,6 +186,8 @@ public sealed class ItemService : IItemService
                 Description = req.Description,
                 FamilyMemberId = req.FamilyMemberId,
                 Status = ItemStatus.Draft,
+                ShowNameOnTag = req.ShowNameOnTag,
+                ShowNameOnFinder = req.ShowNameOnFinder,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -188,11 +206,17 @@ public sealed class ItemService : IItemService
 
         await _db.SaveChangesAsync();
 
-        return await _db.Items
+        var bulkItems = await _db.Items
+            .Include(i => i.FamilyMember)
+            .Include(i => i.Categories)
+            .Include(i => i.Photos)
+            .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
             .Where(i => i.AccountId == accountId && itemIds.Contains(i.Id))
             .OrderByDescending(i => i.CreatedAt)
-            .Select(ProjectToDto)
+            .AsSplitQuery()
             .ToListAsync();
+
+        return bulkItems.Select(MapToDto).ToList();
     }
 
     public async Task<ItemDto?> UpdateAsync(Guid accountId, Guid itemId, UpdateItemRequest request)
@@ -206,30 +230,29 @@ public sealed class ItemService : IItemService
             return null;
         }
 
-        // Locked items: only categories can be changed
-        if (item.LockedAt.HasValue)
+        if (request.Name is not null)
         {
-            if (request.Name is not null || request.Description is not null || request.FamilyMemberId.HasValue)
-            {
-                throw new ItemLockedException(itemId);
-            }
+            item.Name = request.Name;
         }
-        else
+
+        if (request.Description is not null)
         {
-            if (request.Name is not null)
-            {
-                item.Name = request.Name;
-            }
+            item.Description = request.Description;
+        }
 
-            if (request.Description is not null)
-            {
-                item.Description = request.Description;
-            }
+        if (request.FamilyMemberId.HasValue)
+        {
+            item.FamilyMemberId = request.FamilyMemberId.Value;
+        }
 
-            if (request.FamilyMemberId.HasValue)
-            {
-                item.FamilyMemberId = request.FamilyMemberId.Value;
-            }
+        if (request.ShowNameOnTag.HasValue)
+        {
+            item.ShowNameOnTag = request.ShowNameOnTag.Value;
+        }
+
+        if (request.ShowNameOnFinder.HasValue)
+        {
+            item.ShowNameOnFinder = request.ShowNameOnFinder.Value;
         }
 
         // Categories are always editable
@@ -404,18 +427,4 @@ public sealed class ItemService : IItemService
         return await GetByIdAsync(accountId, itemId);
     }
 
-}
-
-/// <summary>
-/// Thrown when an update is attempted on a locked item.
-/// </summary>
-public sealed class ItemLockedException : Exception
-{
-    public Guid ItemId { get; }
-
-    public ItemLockedException(Guid itemId)
-        : base($"Item '{itemId}' is locked and cannot be modified.")
-    {
-        ItemId = itemId;
-    }
 }

@@ -13,4 +13,7 @@ public sealed class CreateItemRequest
     public Guid? FamilyMemberId { get; init; }
 
     public List<Guid>? CategoryIds { get; init; }
+
+    public bool ShowNameOnTag { get; set; } = true;
+    public bool ShowNameOnFinder { get; set; } = true;
 }

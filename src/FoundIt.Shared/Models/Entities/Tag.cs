@@ -10,6 +10,7 @@ public class Tag
     public string OpaqueId { get; set; } = string.Empty;
     public TagStatus Status { get; set; }
     public string? QrCodeUrl { get; set; }
+    public DateTime? ActivatedAt { get; set; }
     public DateTime? TransferredAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

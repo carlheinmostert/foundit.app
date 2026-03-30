@@ -27,6 +27,12 @@ public class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.Property(i => i.RewardCurrency)
             .HasMaxLength(3);
 
+        builder.Property(i => i.ShowNameOnTag)
+            .HasDefaultValue(true);
+
+        builder.Property(i => i.ShowNameOnFinder)
+            .HasDefaultValue(true);
+
         builder.Property(i => i.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
     }

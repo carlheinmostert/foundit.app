@@ -178,7 +178,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageMod
                 .FirstOrDefault();
             PhotoUrl = firstPhoto;
 
-            if (tag.Item.FamilyMember is not null)
+            if (tag.Item.ShowNameOnFinder && tag.Item.FamilyMember is not null)
             {
                 FamilyMemberDisplayName = tag.Item.FamilyMember.DisplayName
                     ?? tag.Item.FamilyMember.Name;

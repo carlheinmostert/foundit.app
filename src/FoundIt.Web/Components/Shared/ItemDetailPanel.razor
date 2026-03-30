@@ -116,6 +116,22 @@
                         </div>
 
                         <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:8px;">Privacy</label>
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                    <input type="checkbox" @bind="_editShowNameOnTag" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                    Show name on QR tag
+                                    <span style="font-size:10px; color:var(--grey);">Family member name appears on printed labels</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                    <input type="checkbox" @bind="_editShowNameOnFinder" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                    Show name to finders
+                                    <span style="font-size:10px; color:var(--grey);">Family member name visible when someone scans the QR</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
                             <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Photos <span style="color:var(--grey); font-weight:400; font-size:12px;">(optional, up to 5)</span></label>
                             <label style="display:block; border:2px dashed #d0cdc8; border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:border-color 0.2s;">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="#8a8f9a" stroke-width="1.5" style="width:28px; height:28px; margin-bottom:6px;">
@@ -225,6 +241,23 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
                             Delete
                         </button>
+                    </div>
+
+                    @* Privacy toggles for active/lost items — auto-save on toggle *@
+                    <div class="item-info" style="border-top:1px solid #e8e5e0; padding-top:16px; margin:0 20px 16px;">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Privacy</div>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                <input type="checkbox" checked="@_editShowNameOnTag" @onchange="e => TogglePrivacy(true, (bool)e.Value!)" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                Show name on QR tag
+                                <span style="font-size:10px; color:var(--grey);">Printed labels</span>
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                <input type="checkbox" checked="@_editShowNameOnFinder" @onchange="e => TogglePrivacy(false, (bool)e.Value!)" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                Show name to finders
+                                <span style="font-size:10px; color:var(--grey);">When QR is scanned</span>
+                            </label>
+                        </div>
                     </div>
 
                     @if (_showDeleteConfirm)
@@ -445,6 +478,8 @@
     private List<FamilyMemberDto> _familyMembers = [];
     private List<CategoryDto> _categories = [];
     private bool _saving;
+    private bool _editShowNameOnTag = true;
+    private bool _editShowNameOnFinder = true;
     private List<DraftPhoto> _draftPhotos = [];
     private record DraftPhoto(string FileName, string ContentType, string PreviewUrl, byte[] RawBytes);
 
@@ -508,18 +543,24 @@
             _scanEvents = (await eventsTask) ?? [];
             _scanEvents = _scanEvents.OrderByDescending(e => e.CreatedAt).ToList();
 
-            // Populate draft edit fields
-            if (_item is not null && IsDraft)
+            // Populate edit fields
+            if (_item is not null)
             {
-                _editName = _item.Name;
-                _editDescription = _item.Description ?? string.Empty;
-                _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
-                await LoadEditData();
-                // Map category names to IDs
-                _editCategoryIds = _categories
-                    .Where(c => _item.Categories.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
-                    .Select(c => c.Id)
-                    .ToList();
+                _editShowNameOnTag = _item.ShowNameOnTag;
+                _editShowNameOnFinder = _item.ShowNameOnFinder;
+
+                if (IsDraft)
+                {
+                    _editName = _item.Name;
+                    _editDescription = _item.Description ?? string.Empty;
+                    _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
+                    await LoadEditData();
+                    // Map category names to IDs
+                    _editCategoryIds = _categories
+                        .Where(c => _item.Categories.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
+                        .Select(c => c.Id)
+                        .ToList();
+                }
             }
 
             // Mark scan events as read
@@ -802,7 +843,9 @@
                 Name = _editName.Trim(),
                 Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
                 FamilyMemberId = familyMemberId,
-                CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null
+                CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null,
+                ShowNameOnTag = _editShowNameOnTag,
+                ShowNameOnFinder = _editShowNameOnFinder
             };
             _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
             if (_draftPhotos.Count > 0)
@@ -819,16 +862,46 @@
         finally { _saving = false; }
     }
 
+    private async Task SavePrivacySettings()
+    {
+        // Replaced by TogglePrivacy (auto-save)
+    }
+
+    private async Task TogglePrivacy(bool isTagToggle, bool newValue)
+    {
+        if (_item is null) return;
+
+        if (isTagToggle)
+            _editShowNameOnTag = newValue;
+        else
+            _editShowNameOnFinder = newValue;
+
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                ShowNameOnTag = _editShowNameOnTag,
+                ShowNameOnFinder = _editShowNameOnFinder
+            };
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
+            Snackbar.Add(isTagToggle ? "Tag name visibility updated" : "Finder name visibility updated", Severity.Success);
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update privacy for item {ItemId}", ItemId);
+            Snackbar.Add($"Failed to update: {ex.Message}", Severity.Error);
+        }
+    }
+
     private async Task ActivateDraft()
     {
         if (_item is null) return;
 
-        var confirm = await DialogService.ShowMessageBox(
-            "Activate this item?",
-            (MarkupString)"Once activated, <strong>the item name, description, and photos cannot be changed</strong>. A QR tag will be generated and one credit will be used.<br><br>Make sure everything looks right before proceeding.",
-            yesText: "Activate", cancelText: "Go back and check");
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            "Activate this item?\n\nThis will use 1 tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
 
-        if (confirm != true) return;
+        if (!confirm) return;
 
         _saving = true;
         try

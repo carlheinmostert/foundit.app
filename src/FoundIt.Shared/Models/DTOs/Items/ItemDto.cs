@@ -2,24 +2,25 @@ namespace FoundIt.Shared.Models.DTOs.Items;
 
 public sealed class ItemDto
 {
-    public Guid Id { get; init; }
-    public string Name { get; init; } = string.Empty;
-    public string? Description { get; init; }
-    public string Status { get; init; } = string.Empty;
-    public bool IsPinned { get; init; }
-    public decimal? RewardAmount { get; init; }
-    public string? RewardCurrency { get; init; }
-    public DateTime? LostAt { get; init; }
-    public DateTime? FoundAt { get; init; }
-    public DateTime? LockedAt { get; init; }
-    public Guid? FamilyMemberId { get; init; }
-    public string? FamilyMemberDisplayName { get; init; }
-    public List<string> Categories { get; init; } = [];
-    public List<ItemPhotoDto> Photos { get; init; } = [];
-    public int ScanCount { get; init; }
-    public int UnreadScanCount { get; init; }
-    public Guid? TagId { get; init; }
-    public string? TagOpaqueId { get; init; }
-    public DateTime CreatedAt { get; init; }
-    public DateTime UpdatedAt { get; init; }
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public bool IsPinned { get; set; }
+    public decimal? RewardAmount { get; set; }
+    public string? RewardCurrency { get; set; }
+    public DateTime? LostAt { get; set; }
+    public DateTime? FoundAt { get; set; }
+    public bool ShowNameOnTag { get; set; }
+    public bool ShowNameOnFinder { get; set; }
+    public Guid? FamilyMemberId { get; set; }
+    public string? FamilyMemberDisplayName { get; set; }
+    public List<string> Categories { get; set; } = [];
+    public List<ItemPhotoDto> Photos { get; set; } = [];
+    public int ScanCount { get; set; }
+    public int UnreadScanCount { get; set; }
+    public Guid? TagId { get; set; }
+    public string? TagOpaqueId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }

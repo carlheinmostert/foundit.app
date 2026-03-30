@@ -111,7 +111,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
                 .Select(p => $"http://localhost:5100/uploads/{p.Url}")
                 .ToList();
 
-            if (tag.Item.FamilyMember is not null)
+            if (tag.Item.ShowNameOnFinder && tag.Item.FamilyMember is not null)
             {
                 FamilyMemberDisplayName = tag.Item.FamilyMember.DisplayName
                     ?? tag.Item.FamilyMember.Name;

@@ -53,6 +53,7 @@ public sealed class TagService : ITagService
                 ItemId = item.Id,
                 OpaqueId = opaqueId,
                 Status = TagStatus.Active,
+                ActivatedAt = now,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -60,7 +61,6 @@ public sealed class TagService : ITagService
             _db.Tags.Add(tag);
 
             item.Status = ItemStatus.Active;
-            item.LockedAt = now;
             item.UpdatedAt = now;
 
             account.FreeCreditsRemaining--;
@@ -150,9 +150,9 @@ public sealed class TagService : ITagService
 
         var url = $"https://foundit.app/item/{tag.OpaqueId}";
         var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
+        var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);
         var qrCode = new PngByteQRCode(qrCodeData);
-        var qrCodeBytes = qrCode.GetGraphic(10);
+        var qrCodeBytes = qrCode.GetGraphic(10, new byte[] { 127, 255, 79 }, new byte[] { 0, 0, 0 });
 
         return new QrCodeResult
         {
@@ -217,9 +217,9 @@ public sealed class TagService : ITagService
         var url = $"https://foundit.app/item/{opaqueId}";
 
         var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
+        var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);
         var qrCode = new PngByteQRCode(qrCodeData);
-        var qrCodeBytes = qrCode.GetGraphic(10);
+        byte[] qrCodeBytes = qrCode.GetGraphic(10, new byte[] { 127, 255, 79 }, new byte[] { 0, 0, 0 });
 
         using var stream = new MemoryStream(qrCodeBytes);
         var fileName = $"qr-codes/{tagId}.png";

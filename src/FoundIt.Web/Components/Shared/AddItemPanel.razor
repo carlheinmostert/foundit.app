@@ -5,6 +5,7 @@
 @inject HttpClient Http
 @inject IAuthService AuthService
 @inject ILogger<AddItemPanel> Logger
+@inject IJSRuntime JS
 
 @if (IsOpen)
 {
@@ -103,6 +104,22 @@
                 <div class="photo-limit">@_selectedPhotos.Count of 5 photos added</div>
             </div>
 
+            <div class="form-group" style="margin-bottom:16px;">
+                <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:8px;">Privacy</label>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                        <input type="checkbox" @bind="_showNameOnTag" style="width:18px; height:18px; accent-color:var(--lime);" />
+                        Show name on QR tag
+                        <span style="font-size:10px; color:var(--grey);">Family member name appears on printed labels</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                        <input type="checkbox" @bind="_showNameOnFinder" style="width:18px; height:18px; accent-color:var(--lime);" />
+                        Show name to finders
+                        <span style="font-size:10px; color:var(--grey);">Family member name visible when someone scans the QR</span>
+                    </label>
+                </div>
+            </div>
+
             <div class="form-group">
                 <label>Categories <span class="optional">(optional)</span></label>
                 <CategoryManagement Categories="_categories"
@@ -161,6 +178,8 @@
     private List<FamilyMemberDto> _familyMembers = [];
     private List<CategoryDto> _categories = [];
     private int _creditsRemaining;
+    private bool _showNameOnTag = true;
+    private bool _showNameOnFinder = true;
     private List<PhotoPreview> _selectedPhotos = [];
 
     private record PhotoPreview(string FileName, string ContentType, string PreviewUrl, byte[] RawBytes);
@@ -224,7 +243,9 @@
             Name = _name.Trim(),
             Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
             FamilyMemberId = _familyMemberId,
-            CategoryIds = _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null
+            CategoryIds = _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null,
+            ShowNameOnTag = _showNameOnTag,
+            ShowNameOnFinder = _showNameOnFinder
         };
 
         return await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
@@ -232,13 +253,10 @@
 
     private async Task SaveAndActivate()
     {
-        // Confirm — item details lock permanently after activation
-        var confirm = await DialogService.ShowMessageBox(
-            "Activate this item?",
-            (MarkupString)"Once activated, <strong>the item name, description, and photos cannot be changed</strong>. A QR tag will be generated and one credit will be used.<br><br>Make sure everything looks right before proceeding.",
-            yesText: "Activate", cancelText: "Go back and check");
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            "Activate this item?\n\nThis will use 1 tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
 
-        if (confirm != true) return;
+        if (!confirm) return;
 
         _saveMode = SaveMode.Activate;
         _isSaving = true;
@@ -394,6 +412,8 @@
         _familyMemberIdStr = string.Empty;
         _selectedCategoryIds = [];
         _selectedPhotos = [];
+        _showNameOnTag = true;
+        _showNameOnFinder = true;
     }
 
     private async Task Close()

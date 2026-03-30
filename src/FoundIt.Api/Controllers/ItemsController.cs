@@ -67,31 +67,19 @@ public sealed class ItemsController : ControllerBase
     {
         var accountId = GetAccountId();
 
-        try
-        {
-            var item = await _itemService.UpdateAsync(accountId, id, request);
+        var item = await _itemService.UpdateAsync(accountId, id, request);
 
-            if (item is null)
-            {
-                return NotFound(new ProblemDetails
-                {
-                    Title = "Item not found",
-                    Detail = $"No item with ID '{id}' was found.",
-                    Status = StatusCodes.Status404NotFound,
-                });
-            }
-
-            return Ok(item);
-        }
-        catch (ItemLockedException)
+        if (item is null)
         {
-            return Conflict(new ProblemDetails
+            return NotFound(new ProblemDetails
             {
-                Title = "Item is locked",
-                Detail = $"Item '{id}' is locked and cannot be modified. Unlock it first.",
-                Status = StatusCodes.Status409Conflict,
+                Title = "Item not found",
+                Detail = $"No item with ID '{id}' was found.",
+                Status = StatusCodes.Status404NotFound,
             });
         }
+
+        return Ok(item);
     }
 
     [HttpDelete("{id:guid}")]

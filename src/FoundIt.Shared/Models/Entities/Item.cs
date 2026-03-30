@@ -15,6 +15,9 @@ public class Item
     public string? RewardCurrency { get; set; }
     public DateTime? LostAt { get; set; }
     public DateTime? FoundAt { get; set; }
+    public bool ShowNameOnTag { get; set; } = true;
+    public bool ShowNameOnFinder { get; set; } = true;
+    [Obsolete("Kept for EF/DB compatibility. Items are no longer locked.")]
     public DateTime? LockedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

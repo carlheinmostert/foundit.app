@@ -27,5 +27,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // Explicit property mapping — .NET 10 preview workaround
+        modelBuilder.Entity<Item>(b =>
+        {
+            b.Property(i => i.ShowNameOnTag).HasDefaultValue(true);
+            b.Property(i => i.ShowNameOnFinder).HasDefaultValue(true);
+        });
     }
 }
