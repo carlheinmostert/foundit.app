@@ -125,16 +125,11 @@ else
         }
     </div>
 
-    @* Detail panel *@
-    <ItemDetailPanel ItemId="@_selectedItemId"
-                     OnClose="CloseItemDetail"
-                     OnItemChanged="ReloadItems" />
-
-    @* Add item panel *@
-    <AddItemPanel IsOpen="@_addPanelOpen"
-                  IsOpenChanged="@(() => { _addPanelOpen = false; StateHasChanged(); })"
-                  OnClose="@(() => { _addPanelOpen = false; StateHasChanged(); })"
-                  OnItemAdded="ReloadItems" />
+    @* Item modal (replaces detail panel + add panel) *@
+    <ItemModal ItemId="@_selectedItemId"
+               IsOpen="@_modalOpen"
+               OnClose="CloseModal"
+               OnItemChanged="ReloadItems" />
 }
 
 @code {
@@ -151,11 +146,9 @@ else
     private Guid? _selectedFamilyMemberId;
     private Guid? _selectedCategoryId;
 
-    // Detail panel state
+    // Modal state
     private Guid? _selectedItemId;
-
-    // Add panel state
-    private bool _addPanelOpen;
+    private bool _modalOpen;
 
     // Status filter definitions
     private Dictionary<string, StatusFilterDef> _statusFilters = new()
@@ -215,7 +208,8 @@ else
         {
             Layout.OnAddItemRequested += () => InvokeAsync(() =>
             {
-                _addPanelOpen = true;
+                _selectedItemId = null;
+                _modalOpen = true;
                 StateHasChanged();
             });
         }
@@ -293,10 +287,12 @@ else
     private void OpenItemDetail(ItemDto item)
     {
         _selectedItemId = item.Id;
+        _modalOpen = true;
     }
 
-    private async Task CloseItemDetail()
+    private async Task CloseModal()
     {
+        _modalOpen = false;
         _selectedItemId = null;
         await ReloadItems();
     }

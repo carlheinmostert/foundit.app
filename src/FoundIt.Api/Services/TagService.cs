@@ -11,11 +11,13 @@ public sealed class TagService : ITagService
 {
     private readonly AppDbContext _db;
     private readonly IFileStorageService _fileStorage;
+    private readonly string _finderBaseUrl;
 
-    public TagService(AppDbContext db, IFileStorageService fileStorage)
+    public TagService(AppDbContext db, IFileStorageService fileStorage, IConfiguration config)
     {
         _db = db;
         _fileStorage = fileStorage;
+        _finderBaseUrl = config["FinderBaseUrl"] ?? "https://foundit.app";
     }
 
     public async Task<TagDto> CreateAsync(Guid accountId, CreateTagRequest request)
@@ -148,7 +150,7 @@ public sealed class TagService : ITagService
             await _db.SaveChangesAsync();
         }
 
-        var url = $"https://foundit.app/item/{tag.OpaqueId}";
+        var url = $"{_finderBaseUrl}/item/{tag.OpaqueId}";
         var qrGenerator = new QRCodeGenerator();
         var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);
         var qrCode = new PngByteQRCode(qrCodeData);
@@ -214,7 +216,7 @@ public sealed class TagService : ITagService
 
     private async Task<string> GenerateAndSaveQrCodeAsync(string opaqueId, Guid tagId)
     {
-        var url = $"https://foundit.app/item/{opaqueId}";
+        var url = $"{_finderBaseUrl}/item/{opaqueId}";
 
         var qrGenerator = new QRCodeGenerator();
         var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);

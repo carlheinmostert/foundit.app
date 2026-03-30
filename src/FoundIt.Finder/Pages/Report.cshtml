@@ -269,7 +269,7 @@ else
             <div class="item-thumb">
                 @if (!string.IsNullOrEmpty(Model.PhotoUrl))
                 {
-                    <img src="@Model.PhotoUrl" alt="@Model.ItemName" />
+                    <img src="http://localhost:5100/uploads/@Model.PhotoUrl" alt="@Model.ItemName" />
                 }
                 else
                 {

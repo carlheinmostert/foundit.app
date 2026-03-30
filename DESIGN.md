@@ -23,6 +23,7 @@
 | 0.12 | 2026-03-29 | Selected MudBlazor as the component library for all Blazor UI, documented comparison with Radzen |
 | 0.13 | 2026-03-29 | Added interactive domain model diagram (DomainModel/catalogue-commerce.html) with multi-story walkthrough support (Buy Print Products, Buy Credit Bundle) |
 | 0.14 | 2026-03-29 | Demo feedback: removed LockedAt from Item, added ShowNameOnTag/ShowNameOnFinder/CategoryId to Item, updated Category to system-managed with hierarchy, deprecated PriceCatalogue/TagOrder, added new catalogue & commerce entities |
+| 0.15 | 2026-03-29 | Added Entity Form Design Standards — documents modal container, form layout, auto-save, toast notifications, delete/activation confirmation, spacing, and icon conventions derived from item modal implementation |
 
 ---
 
@@ -103,6 +104,16 @@
   - [8.4 Constraints](#84-constraints)
 - [9. Internationalisation](#9-internationalisation)
 - [10. Design Decisions & Trade-offs](#10-design-decisions--trade-offs)
+- [11. Entity Form Design Standards](#11-entity-form-design-standards)
+  - [11.1 Form Container](#111-form-container)
+  - [11.2 Form Layout (Section Order)](#112-form-layout-section-order)
+  - [11.3 Auto-Save Behaviour](#113-auto-save-behaviour)
+  - [11.4 Notification Pattern](#114-notification-pattern)
+  - [11.5 Delete Confirmation](#115-delete-confirmation)
+  - [11.6 Activation Confirmation](#116-activation-confirmation)
+  - [11.7 Section Spacing](#117-section-spacing)
+  - [11.8 Icon Style](#118-icon-style)
+  - [11.9 Applicability](#119-applicability)
 - [Appendix A: Entity Relationship Diagram](#appendix-a-entity-relationship-diagram)
 
 ---
@@ -1684,6 +1695,95 @@ User uploads photo
 | **Payment provider abstraction** | C# interface + DI | Direct integration | South Africa needs PayFast/Yoco; international needs Stripe. C# interfaces with ASP.NET Core dependency injection make the abstraction layer clean. Providers can be swapped without touching business logic. |
 | **MCP from day one** | Yes | Add later | Founder's priority. Serves as primary analytics tool, reducing need for custom dashboards. Low implementation cost if API is well-structured. |
 | **MudBlazor over Radzen** | MudBlazor | Radzen Blazor | Consumer-friendly Material Design, larger community (4x stars, 7x downloads), better chip/dialog/notification components. Radzen's data grid advantage is not critical for FoundIt's needs. |
+
+---
+
+## 11. Entity Form Design Standards
+[Back to Table of Contents](#table-of-contents)
+
+These standards govern all entity forms (view, edit, create) across the FoundIt application. They were established during the item modal implementation and apply to every entity form going forward.
+
+### 11.1 Form Container
+[Back to Table of Contents](#table-of-contents)
+
+- **Full-page modal overlay** — dark semi-transparent overlay (`rgba(13,31,60,0.6)`) covering the entire viewport
+- Centered white card, max-width **580px**, border-radius **16px**
+- Card height: `max-height: calc(100vh - 120px)` with internal scrolling (the card scrolls, the background does not)
+- Close via: **X button** (top-left), **Escape key**, or **click overlay** outside the card
+- On mobile (<640px): full-width, no border-radius
+- No slide-out panels — modals are the standard pattern for entity forms
+
+### 11.2 Form Layout (Section Order)
+[Back to Table of Contents](#table-of-contents)
+
+Every entity form follows this top-to-bottom section order:
+
+1. **Header** — navy bar with close button, entity name, and status badge
+2. **Hero photo** — 220px height, displays first photo or a placeholder with the entity's initial letter
+3. **Action buttons** — immediately below the photo (visible without scrolling): Mark Lost/Found, Pin, Reassign, Transfer, Delete
+4. **Details section** — inline editable fields (Name, Description, Owner + Tagged on same line, Category)
+5. **Photos section** — compact 56px thumbnails inline with a small "+" add button (same size as thumbnails). No large drop zone.
+6. **Privacy section** — two-column layout with checkboxes side by side. The click target is the checkbox only, not the whole row.
+7. **QR Tag section** — QR preview, URL with copy/download icons, Order Print button
+8. **Activity feed** — at the bottom, scrollable
+
+### 11.3 Auto-Save Behaviour
+[Back to Table of Contents](#table-of-contents)
+
+- **Field edits** (name, description): debounced **1.5 seconds** after the user stops typing, then auto-saved silently
+- **Privacy toggles**: save **immediately** on toggle
+- **No per-section save buttons** — everything auto-saves
+
+### 11.4 Notification Pattern
+[Back to Table of Contents](#table-of-contents)
+
+- Single inline toast notification at **top-center** of the screen
+- **Lime green background** (`#7fff4f`) with **navy text** (`#0d1f3c`) — on brand
+- **3-second** auto-dismiss
+- Error toasts use **red** background; warnings use **gold**
+- Toasts fire for actions only: copy, download, mark lost/found, delete, activate, privacy toggle
+- Field auto-saves show the same toast with a "Saved" message
+- Toast is rendered as a **custom HTML element** (not MudBlazor Snackbar) to avoid z-index conflicts with the modal overlay
+
+### 11.5 Delete Confirmation
+[Back to Table of Contents](#table-of-contents)
+
+- **Inline confirmation** inside the form (not a dialog or popup)
+- Red-bordered box with warning text and Yes/No buttons
+- For activated items: warns about QR deactivation and credit not being refunded
+- For drafts: simple "this cannot be undone"
+
+### 11.6 Activation Confirmation
+[Back to Table of Contents](#table-of-contents)
+
+- Native browser `confirm()` dialog (JS interop) — bypasses MudBlazor dialog z-index issues
+- Warns that the credit is non-refundable
+- No locking warnings (items are always editable after activation)
+
+### 11.7 Section Spacing
+[Back to Table of Contents](#table-of-contents)
+
+- All sections use uniform padding: **10px vertical**, **24px horizontal**
+- Section labels: **12px uppercase grey**, 6px margin-bottom
+- Field rows: **6px** margin-bottom
+- Consistent `border-bottom` (`#e8e5e0`) between sections
+
+### 11.8 Icon Style
+[Back to Table of Contents](#table-of-contents)
+
+- All icons are **monochrome SVG line icons** (stroke-based, no fill)
+- Single colour: navy or grey depending on context
+- No emoji, no skeuomorphic icons, no coloured glyphs
+
+### 11.9 Applicability
+[Back to Table of Contents](#table-of-contents)
+
+This pattern applies to all current and future entity forms:
+
+- Item view/edit modal
+- Item creation modal (same component, null `ItemId`)
+- Family member edit (future)
+- Order detail (future)
 
 ---
 

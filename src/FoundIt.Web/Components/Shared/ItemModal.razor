@@ -1,0 +1,1270 @@
+@* ItemModal — full-page modal overlay for viewing/editing/adding items *@
+@inject IApiClient Api
+@inject ISnackbar Snackbar
+@inject ILogger<ItemModal> Logger
+@inject IJSRuntime JS
+@inject HttpClient Http
+@inject IAuthService AuthService
+@inject IDialogService DialogService
+
+@implements IAsyncDisposable
+
+@if (IsOpen)
+{
+    <div class="item-modal-overlay" @onclick="HandleOverlayClick" @onclick:stopPropagation="true">
+
+        @* Inline toast — bypasses MudBlazor z-index issues *@
+        @if (_toastVisible)
+        {
+            <div class="modal-toast @(_toastSeverity)" @onclick:stopPropagation="true">
+                <span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : _toastSeverity == "error" ? "✕" : "ℹ")</span>
+                @_toastMessage
+            </div>
+        }
+
+        <div class="item-modal-card" @onclick:stopPropagation="true">
+
+            @* ── Header ── *@
+            <div class="item-modal-header">
+                <button class="item-modal-close" @onclick="Close" aria-label="Close modal">&times;</button>
+                <span class="item-modal-title">
+                    @if (IsAddMode)
+                    {
+                        <text>Add Item</text>
+                    }
+                    else if (_item is not null)
+                    {
+                        @_item.Name
+                    }
+                    else
+                    {
+                        <text>Item Detail</text>
+                    }
+                </span>
+                @if (_item is not null && !IsAddMode)
+                {
+                    <span class="item-modal-status @StatusBadgeClass">@_item.Status</span>
+                }
+            </div>
+
+            @* ── Body ── *@
+            <div class="item-modal-body">
+                @if (_loading)
+                {
+                    <div class="loading-center" style="min-height:300px;">
+                        <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                    </div>
+                }
+                else if (IsAddMode)
+                {
+                    @* ════════ ADD MODE ════════ *@
+                    <div class="item-modal-section">
+                        @if (_creditsRemaining > 0)
+                        {
+                            <div class="free-reminder">
+                                <span class="badge">FREE</span>
+                                <span>This uses 1 of your <strong>@_creditsRemaining free credit@(_creditsRemaining != 1 ? "s" : "")</strong>. No payment needed.</span>
+                            </div>
+                        }
+
+                        <div class="form-group">
+                            <label for="modal-item-name">What is it?</label>
+                            <input id="modal-item-name"
+                                   type="text"
+                                   placeholder="e.g., Blue Nike backpack, School blazer, Water bottle"
+                                   @bind="_editName"
+                                   @bind:event="oninput"
+                                   maxlength="255"
+                                   required
+                                   aria-required="true" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="modal-item-owner">Who does it belong to?</label>
+                            <select id="modal-item-owner" @bind="_editFamilyMemberIdStr" aria-label="Assign to family member">
+                                <option value="">Select a family member</option>
+                                @foreach (var member in _familyMembers)
+                                {
+                                    <option value="@member.Id">@member.DisplayName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="modal-item-desc">Description <span class="optional">(optional)</span></label>
+                            <textarea id="modal-item-desc"
+                                      placeholder="Any details to help identify it — colour, brand, markings, size..."
+                                      @bind="_editDescription"
+                                      @bind:event="oninput"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Photos <span class="optional">(optional, up to 5)</span></label>
+                            <label class="photo-upload" for="modal-photo-input" style="position:relative;display:block;cursor:pointer;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                <div class="upload-text">
+                                    <strong>Tap to add photos</strong><br/>
+                                    Helps identify the item if it's found
+                                </div>
+                            </label>
+                            <InputFile id="modal-photo-input" OnChange="OnPhotoSelected" accept="image/*" multiple
+                                       style="display:none;" />
+                            @if (_newPhotos.Count > 0)
+                            {
+                                <div class="photo-previews" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                                    @foreach (var photo in _newPhotos)
+                                    {
+                                        <div style="position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:var(--cream);">
+                                            <img src="@photo.PreviewUrl" style="width:100%;height:100%;object-fit:cover;" alt="Preview" />
+                                            <button type="button" @onclick="() => _newPhotos.Remove(photo)"
+                                                    style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                                                &times;
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <div class="photo-limit">@_newPhotos.Count of 5 photos added</div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:8px;">Privacy</label>
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                    <input type="checkbox" @bind="_editShowNameOnTag" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                    Show name on QR tag
+                                    <span style="font-size:10px; color:var(--grey);">Family member name appears on printed labels</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
+                                    <input type="checkbox" @bind="_editShowNameOnFinder" style="width:18px; height:18px; accent-color:var(--lime);" />
+                                    Show name to finders
+                                    <span style="font-size:10px; color:var(--grey);">Family member name visible when someone scans the QR</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Categories <span class="optional">(optional)</span></label>
+                            <CategoryManagement Categories="_categories"
+                                                SelectedCategoryIds="_editCategoryIds"
+                                                SelectedCategoryIdsChanged="ids => _editCategoryIds = ids"
+                                                OnCategoriesChanged="LoadCategories" />
+                        </div>
+                    </div>
+
+                    @* Footer *@
+                    <div class="item-modal-footer">
+                        <button class="btn-save"
+                                disabled="@(!IsFormValid || _saving)"
+                                @onclick="SaveAndActivate">
+                            @(_saving && _saveMode == SaveMode.Activate ? "Saving..." : "Save & allocate credit")
+                        </button>
+                        <button class="btn-save-another"
+                                disabled="@(!IsFormValid || _saving)"
+                                @onclick="SaveAndAddAnother">
+                            @(_saving && _saveMode == SaveMode.AddAnother ? "Saving..." : "Save & add another")
+                        </button>
+                    </div>
+                }
+                else if (_item is not null)
+                {
+                    @* ════════ VIEW/EDIT MODE ════════ *@
+
+                    @* Hero Photo *@
+                    <div class="item-modal-hero">
+                        @if (_item.Photos.Count > 0)
+                        {
+                            <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
+                        }
+                        else
+                        {
+                            <div class="placeholder-initial-lg">@_item.Name[..1].ToUpper()</div>
+                        }
+
+                        @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
+                        {
+                            <div class="hero-reward">@CurrencySymbol @_item.RewardAmount.Value.ToString("N0")</div>
+                        }
+                    </div>
+
+                    @* Action buttons — immediately below photo *@
+                    <div class="item-modal-actions">
+                        @if (IsDraft)
+                        {
+                            <button class="btn-action" style="background:var(--lime); color:var(--navy); border-color:var(--lime);"
+                                    @onclick="ActivateDraft" disabled="@_saving">
+                                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+                                Activate
+                            </button>
+                        }
+                        else if (IsLost)
+                        {
+                            <button class="btn-action is-lost" @onclick="MarkAsFound">
+                                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                                Mark as Found
+                            </button>
+                        }
+                        else if (IsActive)
+                        {
+                            <button class="btn-action danger" @onclick="MarkAsLost">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                Mark as Lost
+                            </button>
+                        }
+
+                        <button class="btn-action" @onclick="TogglePin">
+                            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+                            @(_item.IsPinned ? "Pinned" : "Pin")
+                        </button>
+
+                        <button class="btn-action">
+                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            Reassign
+                        </button>
+
+                        <button class="btn-action">
+                            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                            Transfer
+                        </button>
+
+                        <button class="btn-action danger" @onclick="DeleteItem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                            Delete
+                        </button>
+                    </div>
+
+                    @* Delete confirmation *@
+                    @if (_showDeleteConfirm)
+                    {
+                        <div class="item-modal-section" style="padding:0 24px 16px;">
+                            <div style="background:#fff0f0; border:2px solid var(--red); border-radius:12px; padding:16px;">
+                                <div style="font-weight:600; color:var(--red); margin-bottom:8px; font-size:14px;">Delete this item?</div>
+                                @if (_item.TagId.HasValue)
+                                {
+                                    <p style="font-size:13px; color:#555; line-height:1.5; margin-bottom:12px;">
+                                        This will <strong>deactivate the QR tag</strong> — anyone scanning it will see "Tag not recognised". The <strong>credit used to activate this item is not refunded</strong>. Consider transferring instead. This cannot be undone.
+                                    </p>
+                                }
+                                else
+                                {
+                                    <p style="font-size:13px; color:#555; margin-bottom:12px;">This will permanently remove the item. This cannot be undone.</p>
+                                }
+                                <div style="display:flex; gap:8px;">
+                                    <button @onclick="ConfirmDelete"
+                                            style="flex:1; padding:10px; background:var(--red); color:white; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                                        Yes, Delete
+                                    </button>
+                                    <button @onclick="CancelDelete"
+                                            style="flex:1; padding:10px; background:var(--cream); color:var(--navy); border:2px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    @* Item Details (inline editable) *@
+                    <div class="item-modal-section">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Item Details</div>
+
+                        <div class="item-modal-field-row">
+                            <span class="field-label">Name</span>
+                            <input type="text" class="field-value-editable" value="@_editName"
+                                   @oninput="e => OnFieldEdit(nameof(_editName), e.Value?.ToString())" />
+                        </div>
+
+                        <div class="item-modal-field-row">
+                            <span class="field-label">Description</span>
+                            <textarea class="field-value-editable" rows="2"
+                                      @oninput="e => OnFieldEdit(nameof(_editDescription), e.Value?.ToString())">@_editDescription</textarea>
+                        </div>
+
+                        <div style="display:flex; gap:16px;">
+                            <div class="item-modal-field-row" style="flex:1;">
+                                <span class="field-label">Owner</span>
+                                <span class="field-value">@(_item.FamilyMemberDisplayName ?? "—")</span>
+                            </div>
+                            <div class="item-modal-field-row" style="flex:1;">
+                                <span class="field-label">Tagged</span>
+                                <span class="field-value">@_item.CreatedAt.ToString("dd MMM yyyy")</span>
+                            </div>
+                        </div>
+
+                        @if (_item.Categories.Count > 0)
+                        {
+                            <div class="item-modal-field-row">
+                                <span class="field-label">Categories</span>
+                                <div class="field-value" style="display:flex; gap:4px; flex-wrap:wrap;">
+                                    @foreach (var cat in _item.Categories)
+                                    {
+                                        <span class="item-chip">@cat</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @* Photos *@
+                    <div class="item-modal-section">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Photos <span style="font-weight:400; text-transform:none; letter-spacing:0;">(@(_item.Photos.Count + _newPhotos.Count)/5)</span></div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            @foreach (var photo in _item.Photos)
+                            {
+                                var photoId = photo.Id;
+                                <div style="position:relative; width:56px; height:56px; border-radius:8px; overflow:hidden; background:var(--cream);">
+                                    <img src="@ApiPhotoUrl(photo.ThumbnailUrl)" style="width:100%; height:100%; object-fit:cover;" alt="Photo" />
+                                    <button type="button" @onclick="() => RemoveExistingPhoto(photoId)"
+                                            style="position:absolute; top:1px; right:1px; background:rgba(0,0,0,0.6); color:white; border:none; border-radius:50%; width:16px; height:16px; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                                        &times;
+                                    </button>
+                                </div>
+                            }
+                            @foreach (var photo in _newPhotos)
+                            {
+                                <div style="position:relative; width:56px; height:56px; border-radius:8px; overflow:hidden; background:var(--cream); border:2px solid var(--lime);">
+                                    <img src="@photo.PreviewUrl" style="width:100%; height:100%; object-fit:cover;" alt="New" />
+                                    <button type="button" @onclick="() => _newPhotos.Remove(photo)"
+                                            style="position:absolute; top:1px; right:1px; background:rgba(0,0,0,0.6); color:white; border:none; border-radius:50%; width:16px; height:16px; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                                        &times;
+                                    </button>
+                                </div>
+                            }
+                            @if ((_item.Photos.Count + _newPhotos.Count) < 5)
+                            {
+                                <label style="width:56px; height:56px; border:2px dashed #d0cdc8; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--grey); font-size:20px;">
+                                    +
+                                    <InputFile OnChange="OnPhotoSelected" accept="image/*" multiple style="display:none;" />
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    @* Privacy toggles *@
+                    <div class="item-modal-section">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Privacy</div>
+                        <div style="display:flex; gap:16px;">
+                            <div style="flex:1; display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" checked="@_editShowNameOnTag"
+                                       @onchange="e => TogglePrivacy(true, (bool)e.Value!)"
+                                       style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                                <div>
+                                    <div style="font-size:12px; color:var(--navy);">Name on QR tag</div>
+                                    <div style="font-size:9px; color:var(--grey);">Printed labels</div>
+                                </div>
+                            </div>
+                            <div style="flex:1; display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" checked="@_editShowNameOnFinder"
+                                       @onchange="e => TogglePrivacy(false, (bool)e.Value!)"
+                                       style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                                <div>
+                                    <div style="font-size:12px; color:var(--navy);">Name to finders</div>
+                                    <div style="font-size:9px; color:var(--grey);">When QR is scanned</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* QR Tag section *@
+                    <div class="item-modal-section">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">QR Tag</div>
+                        <div class="qr-section" style="padding:0; border:none;">
+                            @if (_item.TagId.HasValue)
+                            {
+                                <div class="qr-mini">
+                                    @if (_qrImageUrl is not null)
+                                    {
+                                        <img src="@_qrImageUrl" alt="QR Code" />
+                                    }
+                                    else
+                                    {
+                                        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
+                                    }
+                                </div>
+                                <div class="qr-info" style="flex:1;">
+                                    <div class="qr-label">QR Tag</div>
+                                    <div class="qr-url" style="display:flex; align-items:center; gap:6px;">
+                                        <span>foundit.app/item/@_item.TagOpaqueId</span>
+                                        <button onclick="window.doCopy('http://localhost:5200/item/@_item.TagOpaqueId')" title="Copy link" style="background:none; border:none; cursor:pointer; padding:2px;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
+                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                            </svg>
+                                        </button>
+                                        <button @onclick="DownloadQr" title="Download QR" style="background:none; border:none; cursor:pointer; padding:2px;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
+                                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="qr-mini">
+                                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                                </div>
+                                <div class="qr-info">
+                                    <div class="qr-label">QR Tag</div>
+                                    <div class="qr-url" style="color:var(--grey);">No tag linked to this item</div>
+                                </div>
+                            }
+                        </div>
+                        @if (_item.TagId.HasValue)
+                        {
+                            <button style="width:100%; margin-top:10px; padding:10px 16px; background:transparent; color:var(--lime3); border:2px solid var(--lime); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:background 0.2s, color 0.2s;"
+                                    onmouseover="this.style.background='var(--lime)';this.style.color='var(--navy)'" onmouseout="this.style.background='transparent';this.style.color='var(--lime3)'">
+                                Order Print
+                            </button>
+                        }
+                    </div>
+
+                    @* Activity feed *@
+                    <div class="item-modal-section" style="border-bottom:none;">
+                        <div class="activity-header">
+                            <h3>Activity</h3>
+                            @if (_scanEvents.Count > 0)
+                            {
+                                var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
+                                var reportCount = _scanEvents.Count(e => IsReportEvent(e));
+                                <span class="activity-count">
+                                    @scanCount scan@(scanCount != 1 ? "s" : "")
+                                    @if (reportCount > 0)
+                                    {
+                                        <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
+                                    }
+                                </span>
+                            }
+                        </div>
+
+                        @if (_scanEvents.Count == 0)
+                        {
+                            <div class="empty-activity">
+                                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <p style="font-size:14px;">No activity yet</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="activity-feed">
+                                @foreach (var evt in _scanEvents)
+                                {
+                                    var isReport = IsReportEvent(evt);
+                                    <div class="activity-item @(!evt.IsRead ? "unread" : "")">
+                                        <div class="activity-icon @(isReport ? "report" : "scan")">
+                                            @if (isReport)
+                                            {
+                                                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                                            }
+                                            else
+                                            {
+                                                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            }
+                                        </div>
+
+                                        <div class="activity-content">
+                                            <div class="activity-type @(isReport ? "report-type" : "scan-type")">
+                                                @(isReport ? "Report" : "Scan")
+                                            </div>
+                                            <div class="activity-detail">
+                                                @if (isReport)
+                                                {
+                                                    <text>Someone submitted a found report for this item.</text>
+                                                }
+                                                else
+                                                {
+                                                    <text>Item scanned — no report submitted.</text>
+                                                }
+                                            </div>
+
+                                            @if (!string.IsNullOrEmpty(evt.LocationText))
+                                            {
+                                                <div class="activity-location">
+                                                    <div class="loc-label">Location</div>
+                                                    @evt.LocationText
+                                                </div>
+                                            }
+
+                                            @if (isReport && !string.IsNullOrEmpty(evt.FinderContact))
+                                            {
+                                                <div class="activity-contact">Contact: @evt.FinderContact</div>
+                                            }
+
+                                            @if (isReport && !string.IsNullOrEmpty(evt.Message))
+                                            {
+                                                <div class="activity-detail" style="font-style:italic; color:var(--grey); margin-top:4px;">
+                                                    "@evt.Message"
+                                                </div>
+                                            }
+
+                                            <div class="activity-meta">
+                                                <span class="meta-item">@evt.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                                                @if (!string.IsNullOrEmpty(evt.GeoCity))
+                                                {
+                                                    <span class="meta-item">@evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")</span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        @if (!evt.IsRead)
+                                        {
+                                            <div class="unread-dot"></div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid? ItemId { get; set; }
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnItemChanged { get; set; }
+
+    // State
+    private bool _loading;
+
+    // Inline toast (bypasses MudBlazor z-index)
+    private bool _toastVisible;
+    private string _toastMessage = "";
+    private string _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    private void ShowToast(string message, string severity = "success")
+    {
+        _toastMessage = message;
+        _toastSeverity = severity;
+        _toastVisible = true;
+        StateHasChanged();
+
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() =>
+            {
+                _toastVisible = false;
+                StateHasChanged();
+            });
+        }, null, 3000, Timeout.Infinite);
+    }
+    private bool _saving;
+    private SaveMode _saveMode;
+    private ItemDto? _item;
+    private List<ScanEventDto> _scanEvents = [];
+    private string? _qrImageUrl;
+    private bool _showDeleteConfirm;
+    private bool _showSavedIndicator;
+
+    // Edit fields
+    private string _editName = string.Empty;
+    private string _editDescription = string.Empty;
+    private string _editFamilyMemberIdStr = string.Empty;
+    private List<Guid> _editCategoryIds = [];
+    private bool _editShowNameOnTag = true;
+    private bool _editShowNameOnFinder = true;
+
+    // Reference data
+    private List<FamilyMemberDto> _familyMembers = [];
+    private List<CategoryDto> _categories = [];
+    private int _creditsRemaining;
+
+    // Photos
+    private List<PhotoPreview> _newPhotos = [];
+    private record PhotoPreview(string FileName, string ContentType, string PreviewUrl, byte[] RawBytes);
+
+    // Debounce
+    private System.Threading.Timer? _debounceTimer;
+    private const int DebounceMs = 1500;
+
+    // Escape key handler
+    private IJSObjectReference? _escapeHandlerRef;
+    private bool _dataLoaded;
+
+    private bool IsAddMode => !ItemId.HasValue;
+    private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsFormValid => !string.IsNullOrWhiteSpace(_editName);
+
+    private static string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+
+    private string CurrencySymbol => _item?.RewardCurrency switch
+    {
+        "ZAR" => "R",
+        "USD" => "$",
+        "EUR" => "\u20AC",
+        "GBP" => "\u00A3",
+        _ => "R"
+    };
+
+    private string StatusBadgeClass => _item?.Status?.ToLowerInvariant() switch
+    {
+        "active" => "active",
+        "draft" => "draft",
+        _ => ""
+    };
+
+    private bool IsReportEvent(ScanEventDto evt) =>
+        evt.Type?.Equals("Report", StringComparison.OrdinalIgnoreCase) == true;
+
+    private Guid? ParsedFamilyMemberId =>
+        Guid.TryParse(_editFamilyMemberIdStr, out var id) ? id : null;
+
+    // ── Lifecycle ──
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_dataLoaded)
+        {
+            _dataLoaded = true;
+            _showDeleteConfirm = false;
+            await RegisterEscapeKey();
+
+            if (IsAddMode)
+            {
+                ClearForm();
+                await LoadReferenceData();
+            }
+            else
+            {
+                await LoadItemDetails();
+            }
+        }
+        else if (!IsOpen && _dataLoaded)
+        {
+            _dataLoaded = false;
+            await UnregisterEscapeKey();
+        }
+    }
+
+    private async Task RegisterEscapeKey()
+    {
+        try
+        {
+            var dotnetRef = DotNetObjectReference.Create(this);
+            _escapeHandlerRef = await JS.InvokeAsync<IJSObjectReference>("registerEscapeHandler", dotnetRef);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to register escape key handler");
+        }
+    }
+
+    private async Task UnregisterEscapeKey()
+    {
+        try
+        {
+            if (_escapeHandlerRef is not null)
+            {
+                await JS.InvokeVoidAsync("unregisterEscapeHandler", _escapeHandlerRef);
+                _escapeHandlerRef = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to unregister escape key handler");
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnEscapePressed()
+    {
+        if (IsOpen)
+        {
+            await Close();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _debounceTimer?.Dispose();
+        await UnregisterEscapeKey();
+    }
+
+    // ── Data Loading ──
+
+    private async Task LoadReferenceData()
+    {
+        try
+        {
+            var membersTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+            var categoriesTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var accountTask = Api.GetAsync<AccountDto>("/v1/auth/me");
+
+            await Task.WhenAll(membersTask, categoriesTask, accountTask);
+
+            _familyMembers = await membersTask ?? [];
+            _categories = await categoriesTask ?? [];
+            var account = await accountTask;
+            _creditsRemaining = account?.FreeCreditsRemaining ?? 0;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load reference data");
+            ShowToast($"Failed to load data: {ex.Message}", "error");
+        }
+    }
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            _categories = await Api.GetAsync<List<CategoryDto>>("/v1/categories") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to reload categories");
+        }
+    }
+
+    private async Task LoadItemDetails()
+    {
+        if (!ItemId.HasValue) return;
+
+        _loading = true;
+        StateHasChanged();
+
+        try
+        {
+            var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{ItemId.Value}");
+            var eventsTask = Api.GetAsync<List<ScanEventDto>>($"/v1/items/{ItemId.Value}/scan-events");
+            var fmTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+            var catTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+
+            await Task.WhenAll(itemTask, eventsTask, fmTask, catTask);
+
+            _item = await itemTask;
+            _scanEvents = ((await eventsTask) ?? []).OrderByDescending(e => e.CreatedAt).ToList();
+            _familyMembers = await fmTask ?? [];
+            _categories = await catTask ?? [];
+
+            if (_item is not null)
+            {
+                _editName = _item.Name;
+                _editDescription = _item.Description ?? string.Empty;
+                _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
+                _editShowNameOnTag = _item.ShowNameOnTag;
+                _editShowNameOnFinder = _item.ShowNameOnFinder;
+                _editCategoryIds = _categories
+                    .Where(c => _item.Categories.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
+                    .Select(c => c.Id)
+                    .ToList();
+            }
+
+            // Mark scan events as read
+            if (_scanEvents.Any(e => !e.IsRead))
+            {
+                _ = Api.PostAsync($"/v1/items/{ItemId.Value}/scan-events/mark-read");
+            }
+
+            // Load QR image
+            if (_item?.TagId.HasValue == true)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var qrBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/qr");
+                        if (qrBytes is not null)
+                        {
+                            _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+                            await InvokeAsync(StateHasChanged);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarning(ex, "Failed to load QR image");
+                    }
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load item details for {ItemId}", ItemId);
+            ShowToast($"Failed to load item: {ex.Message}", "error");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // ── Debounced Field Editing ──
+
+    private void OnFieldEdit(string field, string? value)
+    {
+        if (field == nameof(_editName))
+            _editName = value ?? string.Empty;
+        else if (field == nameof(_editDescription))
+            _editDescription = value ?? string.Empty;
+
+        _debounceTimer?.Dispose();
+        _debounceTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await AutoSaveFields();
+                StateHasChanged();
+            });
+        }, null, DebounceMs, System.Threading.Timeout.Infinite);
+    }
+
+    private async Task AutoSaveFields()
+    {
+        if (_item is null || IsAddMode) return;
+
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                Name = string.IsNullOrWhiteSpace(_editName) ? null : _editName.Trim(),
+                Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim()
+            };
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
+            ShowToast("Saved");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Auto-save failed for item {ItemId}", ItemId);
+        }
+    }
+
+    private async Task ShowSavedIndicator()
+    {
+        _showSavedIndicator = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _showSavedIndicator = false;
+        StateHasChanged();
+    }
+
+    // ── Privacy Toggles (immediate save) ──
+
+    private async Task TogglePrivacy(bool isTagToggle, bool newValue)
+    {
+        if (_item is null) return;
+
+        if (isTagToggle)
+            _editShowNameOnTag = newValue;
+        else
+            _editShowNameOnFinder = newValue;
+
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                ShowNameOnTag = _editShowNameOnTag,
+                ShowNameOnFinder = _editShowNameOnFinder
+            };
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
+            ShowToast(isTagToggle ? "Tag name visibility updated" : "Finder name visibility updated");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update privacy for item {ItemId}", ItemId);
+            ShowToast($"Failed to update: {ex.Message}", "error");
+        }
+    }
+
+    // ── Actions ──
+
+    private async Task MarkAsLost()
+    {
+        var dialog = await DialogService.ShowAsync<MarkLostDialog>("Mark as Lost",
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is null || result.Canceled) return;
+
+        var data = (MarkLostResult)result.Data!;
+
+        try
+        {
+            var body = new { rewardAmount = data.RewardAmount, rewardCurrency = data.Currency };
+            _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/lost", body);
+            ShowToast("Item marked as lost", "warning");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to mark item as lost");
+            ShowToast($"Failed to mark as lost: {ex.Message}", "error");
+        }
+    }
+
+    private async Task MarkAsFound()
+    {
+        try
+        {
+            _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/found", new { });
+            ShowToast("Item marked as found!");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to mark item as found");
+            ShowToast($"Failed to mark as found: {ex.Message}", "error");
+        }
+    }
+
+    private async Task TogglePin()
+    {
+        try
+        {
+            if (_item!.IsPinned)
+                await Api.DeleteAsync($"/v1/items/{ItemId!.Value}/pin");
+            else
+                await Api.PostAsync($"/v1/items/{ItemId!.Value}/pin");
+
+            _item = await Api.GetAsync<ItemDto>($"/v1/items/{ItemId!.Value}");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to toggle pin");
+            ShowToast($"Failed to update pin: {ex.Message}", "error");
+        }
+    }
+
+    private void DeleteItem() => _showDeleteConfirm = true;
+    private void CancelDelete() => _showDeleteConfirm = false;
+
+    private async Task ConfirmDelete()
+    {
+        _showDeleteConfirm = false;
+        try
+        {
+            var deleted = await Api.DeleteAsync($"/v1/items/{ItemId!.Value}");
+            if (deleted)
+            {
+                ShowToast("Item deleted");
+                await OnItemChanged.InvokeAsync();
+                await Close();
+            }
+            else
+            {
+                ShowToast("Failed to delete item.", "warning");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete item");
+            ShowToast($"Failed to delete: {ex.Message}", "error");
+        }
+    }
+
+    private async Task ActivateDraft()
+    {
+        if (_item is null) return;
+
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            "Activate this item?\n\nThis will use 1 tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
+
+        if (!confirm) return;
+
+        _saving = true;
+        try
+        {
+            // Save any pending edits first
+            if (_editName.Trim() != _item.Name || (_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
+            {
+                var updateReq = new UpdateItemRequest
+                {
+                    Name = _editName.Trim(),
+                    Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim()
+                };
+                _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", updateReq);
+            }
+
+            if (_newPhotos.Count > 0)
+                await UploadPhotos(_item.Id);
+
+            var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = _item.Id });
+            if (tag is not null)
+            {
+                ShowToast($"\"{_item.Name}\" activated with tag");
+                await LoadItemDetails();
+                await OnItemChanged.InvokeAsync();
+            }
+            else
+            {
+                ShowToast("Failed to activate -- check you have credits remaining.", "warning");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to activate draft");
+            ShowToast($"Failed to activate: {ex.Message}", "error");
+        }
+        finally { _saving = false; }
+    }
+
+    // ── QR ──
+
+    private async Task CopyQrUrl()
+    {
+        if (_item?.TagOpaqueId is null) return;
+        var url = $"http://found.it/item/{_item.TagOpaqueId}";
+        try
+        {
+            var success = await JS.InvokeAsync<bool>("copyToClipboard", url);
+            if (success)
+                ShowToast("Link copied to clipboard");
+            else
+                ShowToast("Could not copy — link: " + url, "warning");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Clipboard copy failed");
+            ShowToast("Could not copy — link: " + url, "warning");
+        }
+    }
+
+    private async Task DownloadQr()
+    {
+        if (_item?.TagId is null) return;
+        try
+        {
+            var qrBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/qr");
+            if (qrBytes is not null)
+            {
+                var base64 = Convert.ToBase64String(qrBytes);
+                var fileName = $"FoundIt-QR-{_item.Name.Replace(" ", "-")}.png";
+                ShowToast($"Downloading QR for {_item.Name}...", "info");
+                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "image/png");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to download QR");
+            ShowToast($"Download failed: {ex.Message}", "error");
+        }
+    }
+
+    // ── Photos ──
+
+    private async Task OnPhotoSelected(InputFileChangeEventArgs e)
+    {
+        var existing = _item?.Photos.Count ?? 0;
+        var remaining = 5 - existing - _newPhotos.Count;
+        if (remaining <= 0) return;
+
+        foreach (var file in e.GetMultipleFiles(remaining))
+        {
+            if (!file.ContentType.StartsWith("image/")) continue;
+
+            var converted = await file.RequestImageFileAsync("image/jpeg", 1200, 1200);
+            var uploadBuffer = new byte[converted.Size];
+            await using var uploadStream = converted.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await uploadStream.ReadExactlyAsync(uploadBuffer);
+
+            var preview = await file.RequestImageFileAsync("image/jpeg", 300, 300);
+            var previewBuffer = new byte[preview.Size];
+            await using var previewStream = preview.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await previewStream.ReadExactlyAsync(previewBuffer);
+            var dataUrl = $"data:image/jpeg;base64,{Convert.ToBase64String(previewBuffer)}";
+
+            var uploadName = Path.ChangeExtension(file.Name, ".jpg");
+            _newPhotos.Add(new PhotoPreview(uploadName, "image/jpeg", dataUrl, uploadBuffer));
+        }
+
+        // In view/edit mode, upload immediately
+        if (!IsAddMode && _item is not null && _newPhotos.Count > 0)
+        {
+            await UploadPhotos(_item.Id);
+            _newPhotos.Clear();
+            await LoadItemDetails();
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task RemoveExistingPhoto(Guid photoId)
+    {
+        try
+        {
+            var deleted = await Api.DeleteAsync($"/v1/items/{ItemId!.Value}/photos/{photoId}");
+            if (deleted)
+            {
+                await LoadItemDetails();
+            }
+            else
+            {
+                ShowToast("Failed to remove photo", "warning");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove photo");
+            ShowToast($"Failed to remove photo: {ex.Message}", "error");
+        }
+    }
+
+    private async Task UploadPhotos(Guid itemId)
+    {
+        var token = AuthService.GetToken();
+        foreach (var photo in _newPhotos)
+        {
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                var byteContent = new ByteArrayContent(photo.RawBytes);
+                byteContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(photo.ContentType);
+                content.Add(byteContent, "file", photo.FileName);
+
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/items/{itemId}/photos");
+                request.Content = content;
+                if (token is not null)
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+                var response = await Http.SendAsync(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var body = await response.Content.ReadAsStringAsync();
+                    Logger.LogWarning("Photo upload failed {StatusCode}: {Body}", (int)response.StatusCode, body);
+                    ShowToast($"Photo upload failed: {response.StatusCode}", "warning");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Failed to upload photo {FileName}", photo.FileName);
+                ShowToast($"Photo upload error: {ex.Message}", "warning");
+            }
+        }
+    }
+
+    // ── Add Mode Save ──
+
+    private async Task<ItemDto?> CreateItem()
+    {
+        var request = new CreateItemRequest
+        {
+            Name = _editName.Trim(),
+            Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
+            FamilyMemberId = ParsedFamilyMemberId,
+            CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null,
+            ShowNameOnTag = _editShowNameOnTag,
+            ShowNameOnFinder = _editShowNameOnFinder
+        };
+
+        return await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
+    }
+
+    private async Task SaveAndActivate()
+    {
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            "Activate this item?\n\nThis will use 1 tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
+
+        if (!confirm) return;
+
+        _saveMode = SaveMode.Activate;
+        _saving = true;
+
+        try
+        {
+            var item = await CreateItem();
+            if (item is not null)
+            {
+                if (_newPhotos.Count > 0)
+                    await UploadPhotos(item.Id);
+
+                var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = item.Id });
+                if (tag is not null)
+                {
+                    _creditsRemaining--;
+                    ShowToast($"\"{item.Name}\" activated with tag");
+                }
+                else
+                {
+                    ShowToast($"\"{item.Name}\" saved but tag creation failed", "warning");
+                }
+
+                await OnItemChanged.InvokeAsync();
+                await Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save and activate item");
+            ShowToast($"Failed to save item: {ex.Message}", "error");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveAndAddAnother()
+    {
+        _saveMode = SaveMode.AddAnother;
+        _saving = true;
+
+        try
+        {
+            var item = await CreateItem();
+            if (item is not null)
+            {
+                if (_newPhotos.Count > 0)
+                    await UploadPhotos(item.Id);
+
+                ShowToast($"\"{item.Name}\" saved");
+                await OnItemChanged.InvokeAsync();
+                ClearForm();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save item");
+            ShowToast($"Failed to save item: {ex.Message}", "error");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    // ── Helpers ──
+
+    private void ClearForm()
+    {
+        _editName = string.Empty;
+        _editDescription = string.Empty;
+        _editFamilyMemberIdStr = string.Empty;
+        _editCategoryIds = [];
+        _newPhotos = [];
+        _editShowNameOnTag = true;
+        _editShowNameOnFinder = true;
+        _item = null;
+        _scanEvents = [];
+        _qrImageUrl = null;
+        _showDeleteConfirm = false;
+        _showSavedIndicator = false;
+    }
+
+    private void HandleOverlayClick()
+    {
+        _ = Close();
+    }
+
+    private async Task Close()
+    {
+        _debounceTimer?.Dispose();
+        _debounceTimer = null;
+        ClearForm();
+        _dataLoaded = false;
+        await UnregisterEscapeKey();
+        await OnClose.InvokeAsync();
+    }
+
+    private enum SaveMode { Draft, Activate, AddAnother }
+}

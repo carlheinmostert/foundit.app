@@ -174,7 +174,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageMod
 
             var firstPhoto = tag.Item.Photos
                 .OrderBy(p => p.SortOrder)
-                .Select(p => $"http://localhost:5100/uploads/{p.Url}")
+                .Select(p => p.Url)
                 .FirstOrDefault();
             PhotoUrl = firstPhoto;
 
