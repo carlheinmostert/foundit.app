@@ -4,6 +4,7 @@
 @inject IDialogService DialogService
 @inject HttpClient Http
 @inject IAuthService AuthService
+@inject ILogger<AddItemPanel> Logger
 
 @if (IsOpen)
 {
@@ -198,6 +199,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to load add-item panel data");
             Snackbar.Add($"Failed to load data: {ex.Message}", Severity.Error);
         }
     }
@@ -210,6 +212,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to reload categories");
             Snackbar.Add($"Failed to reload categories: {ex.Message}", Severity.Error);
         }
     }
@@ -245,8 +248,12 @@
             var item = await CreateItem();
             if (item is not null)
             {
+                Logger.LogInformation("SaveAndActivate: Item {ItemId} created, {PhotoCount} photos to upload", item.Id, _selectedPhotos.Count);
                 if (_selectedPhotos.Count > 0)
+                {
                     await UploadPhotosForItem(item.Id);
+                    Logger.LogInformation("SaveAndActivate: Photo upload completed for {ItemId}", item.Id);
+                }
 
                 var tagRequest = new CreateTagRequest { ItemId = item.Id };
                 var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", tagRequest);
@@ -267,6 +274,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to save and activate item");
             Snackbar.Add($"Failed to save item: {ex.Message}", Severity.Error);
         }
         finally
@@ -295,6 +303,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to save item and add another");
             Snackbar.Add($"Failed to save item: {ex.Message}", Severity.Error);
         }
         finally
@@ -312,20 +321,21 @@
         {
             if (!file.ContentType.StartsWith("image/")) continue;
 
-            // Read full original bytes for upload
-            await using var originalStream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            using var ms = new MemoryStream();
-            await originalStream.CopyToAsync(ms);
-            var rawBytes = ms.ToArray();
+            // Convert to JPEG at full resolution for upload (handles AVIF, HEIC, etc.)
+            var converted = await file.RequestImageFileAsync("image/jpeg", 1200, 1200);
+            var uploadBuffer = new byte[converted.Size];
+            await using var uploadStream = converted.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await uploadStream.ReadExactlyAsync(uploadBuffer);
 
             // Small preview for UI
-            var resized = await file.RequestImageFileAsync("image/jpeg", 300, 300);
-            var previewBuffer = new byte[resized.Size];
-            await using var previewStream = resized.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            var preview = await file.RequestImageFileAsync("image/jpeg", 300, 300);
+            var previewBuffer = new byte[preview.Size];
+            await using var previewStream = preview.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
             await previewStream.ReadExactlyAsync(previewBuffer);
             var dataUrl = $"data:image/jpeg;base64,{Convert.ToBase64String(previewBuffer)}";
 
-            _selectedPhotos.Add(new PhotoPreview(file.Name, file.ContentType, dataUrl, rawBytes));
+            var uploadName = Path.ChangeExtension(file.Name, ".jpg");
+            _selectedPhotos.Add(new PhotoPreview(uploadName, "image/jpeg", dataUrl, uploadBuffer));
         }
         StateHasChanged();
     }
@@ -342,9 +352,12 @@
 
     private async Task UploadPhotosForItem(Guid itemId)
     {
+        Logger.LogInformation("UploadPhotosForItem: Starting upload of {Count} photos for item {ItemId}", _selectedPhotos.Count, itemId);
         var token = AuthService.GetToken();
+        Logger.LogInformation("UploadPhotosForItem: Token present: {HasToken}", token is not null);
         foreach (var photo in _selectedPhotos)
         {
+            Logger.LogInformation("UploadPhotosForItem: Uploading {FileName} ({Size} bytes, type={ContentType})", photo.FileName, photo.RawBytes.Length, photo.ContentType);
             try
             {
                 using var content = new MultipartFormDataContent();
@@ -358,14 +371,17 @@
                     request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
                 var response = await Http.SendAsync(request);
+                Logger.LogInformation("UploadPhotosForItem: Response {StatusCode} for {FileName}", (int)response.StatusCode, photo.FileName);
                 if (!response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadAsStringAsync();
+                    Logger.LogWarning("UploadPhotosForItem: FAILED {StatusCode}: {Body}", (int)response.StatusCode, body);
                     Snackbar.Add($"Photo upload failed: {response.StatusCode} — {body}", Severity.Warning);
                 }
             }
             catch (Exception ex)
             {
+                Logger.LogWarning(ex, "Failed to upload photo {FileName} for item {ItemId}", photo.FileName, itemId);
                 Snackbar.Add($"Photo upload error: {ex.Message}", Severity.Warning);
             }
         }

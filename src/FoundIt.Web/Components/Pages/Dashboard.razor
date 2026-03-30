@@ -3,6 +3,8 @@
 @inject IApiClient Api
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject ILogger<Dashboard> Logger
+@inject IJSRuntime JS
 
 <PageTitle>Dashboard - FoundIt</PageTitle>
 
@@ -241,6 +243,7 @@ else
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to load dashboard data");
             Snackbar.Add($"Failed to load dashboard: {ex.Message}", Severity.Error);
         }
         finally
@@ -300,18 +303,24 @@ else
 
     private async Task HandleAllocateCredit(ItemDto item)
     {
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            $"Activate \"{item.Name}\"?\n\nThis will use 1 tag credit. Once activated:\n• The item name, description, and photos cannot be changed\n• A QR tag will be generated\n• The credit cannot be refunded\n\nContinue?");
+
+        if (!confirm) return;
+
         try
         {
             var tagRequest = new CreateTagRequest { ItemId = item.Id };
             var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", tagRequest);
             if (tag is not null)
             {
-                Snackbar.Add($"Credit allocated to \"{item.Name}\"", Severity.Success);
+                Snackbar.Add($"\"{item.Name}\" activated with QR tag", Severity.Success);
                 await ReloadItems();
             }
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to allocate credit for item {ItemId}", item.Id);
             Snackbar.Add($"Failed to allocate credit: {ex.Message}", Severity.Error);
         }
     }
@@ -326,6 +335,7 @@ else
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to refresh dashboard items");
             Snackbar.Add($"Failed to refresh items: {ex.Message}", Severity.Error);
         }
     }

@@ -16,7 +16,7 @@ public class ApiClient(HttpClient http, IAuthService auth) : IApiClient
     {
         SetAuth();
         var response = await http.GetAsync(url);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccess(response);
         return await response.Content.ReadFromJsonAsync<T>();
     }
 
@@ -24,7 +24,7 @@ public class ApiClient(HttpClient http, IAuthService auth) : IApiClient
     {
         SetAuth();
         var response = await http.PostAsJsonAsync(url, body);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccess(response);
         return await response.Content.ReadFromJsonAsync<TResponse>();
     }
 
@@ -39,7 +39,7 @@ public class ApiClient(HttpClient http, IAuthService auth) : IApiClient
     {
         SetAuth();
         var response = await http.PatchAsJsonAsync(url, body);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccess(response);
         return await response.Content.ReadFromJsonAsync<TResponse>();
     }
 
@@ -47,14 +47,38 @@ public class ApiClient(HttpClient http, IAuthService auth) : IApiClient
     {
         SetAuth();
         var response = await http.DeleteAsync(url);
-        return response.IsSuccessStatusCode;
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            // Log but don't throw — callers check the bool return
+            return false;
+        }
+        return true;
     }
 
     public async Task<byte[]?> GetBytesAsync(string url)
     {
         SetAuth();
         var response = await http.GetAsync(url);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccess(response);
         return await response.Content.ReadAsByteArrayAsync();
+    }
+
+    private static async Task EnsureSuccess(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+
+        var body = await response.Content.ReadAsStringAsync();
+        try
+        {
+            var problem = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(body);
+            var title = problem.TryGetProperty("title", out var t) ? t.GetString() ?? "Error" : "Error";
+            var detail = problem.TryGetProperty("detail", out var d) ? d.GetString() : null;
+            throw new ApiException((int)response.StatusCode, title, detail);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new ApiException((int)response.StatusCode, $"HTTP {(int)response.StatusCode}", body);
+        }
     }
 }

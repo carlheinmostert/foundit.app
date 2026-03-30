@@ -5,6 +5,7 @@
 @inject IApiClient Api
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
+@inject ILogger<Family> Logger
 
 <PageTitle>Family Members - FoundIt</PageTitle>
 
@@ -148,6 +149,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to load family members");
             Snackbar.Add($"Failed to load family members: {ex.Message}", Severity.Error);
         }
         finally
@@ -227,6 +229,7 @@
             }
             catch (Exception ex)
             {
+                Logger.LogError(ex, "Failed to delete family member {MemberId}", member.Id);
                 Snackbar.Add($"Failed to delete: {ex.Message}", Severity.Error);
             }
         }

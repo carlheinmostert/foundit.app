@@ -10,10 +10,12 @@ namespace FoundIt.Api.Services;
 public sealed class TokenService : ITokenService
 {
     private readonly IConfiguration _configuration;
+    private readonly ILogger<TokenService> _logger;
 
-    public TokenService(IConfiguration configuration)
+    public TokenService(IConfiguration configuration, ILogger<TokenService> logger)
     {
         _configuration = configuration;
+        _logger = logger;
     }
 
     public string GenerateAccessToken(Account account, IList<string> roles)
@@ -88,8 +90,9 @@ public sealed class TokenService : ITokenService
 
             return principal;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Failed to validate expired token");
             return null;
         }
     }

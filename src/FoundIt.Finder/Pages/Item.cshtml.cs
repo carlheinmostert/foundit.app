@@ -108,7 +108,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
             RewardCurrency = tag.Item.RewardCurrency;
             PhotoUrls = tag.Item.Photos
                 .OrderBy(p => p.SortOrder)
-                .Select(p => p.Url)
+                .Select(p => $"http://localhost:5100/uploads/{p.Url}")
                 .ToList();
 
             if (tag.Item.FamilyMember is not null)

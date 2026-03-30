@@ -3,6 +3,9 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject HttpClient Http
+@inject IAuthService AuthService
+@inject ILogger<ItemDetailPanel> Logger
 
 @if (_isOpen)
 {
@@ -74,42 +77,183 @@
                 </div>
 
                 @* Action Buttons *@
-                <div class="actions-bar">
-                    @if (IsLost)
-                    {
-                        <button class="btn-action is-lost" @onclick="MarkAsFound">
-                            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                            Mark as Found
+                @if (IsDraft)
+                {
+                    @* Draft: edit fields + photos + activate *@
+                    <div class="item-info" style="border-top:1px solid #e8e5e0; padding-top:20px;">
+                        <div style="font-family:'Fraunces',serif; font-weight:700; font-size:16px; color:var(--navy); margin-bottom:16px;">Edit Item</div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Name</label>
+                            <input type="text" @bind="_editName" @bind:event="oninput"
+                                   style="width:100%; padding:12px 14px; border:2px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; color:var(--navy); transition:border-color 0.2s;" />
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Description</label>
+                            <textarea @bind="_editDescription" @bind:event="oninput"
+                                      style="width:100%; padding:12px 14px; border:2px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; color:var(--navy); min-height:80px; resize:vertical; transition:border-color 0.2s;"></textarea>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Family Member</label>
+                            <select @bind="_editFamilyMemberIdStr"
+                                    style="width:100%; padding:12px 14px; border:2px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; color:var(--navy); background:white;">
+                                <option value="">None</option>
+                                @foreach (var fm in _familyMembers)
+                                {
+                                    <option value="@fm.Id">@fm.DisplayName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Categories</label>
+                            <CategoryManagement Categories="_categories"
+                                                SelectedCategoryIds="_editCategoryIds"
+                                                SelectedCategoryIdsChanged="ids => _editCategoryIds = ids"
+                                                OnCategoriesChanged="LoadEditData" />
+                        </div>
+
+                        <div class="form-group" style="margin-bottom:16px;">
+                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Photos <span style="color:var(--grey); font-weight:400; font-size:12px;">(optional, up to 5)</span></label>
+                            <label style="display:block; border:2px dashed #d0cdc8; border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:border-color 0.2s;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#8a8f9a" stroke-width="1.5" style="width:28px; height:28px; margin-bottom:6px;">
+                                    <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                <div style="font-size:13px; color:var(--grey);"><strong style="color:var(--navy);">Tap to add photos</strong><br/>Helps identify the item if found</div>
+                                <InputFile OnChange="OnDraftPhotoSelected" accept="image/*" multiple
+                                           style="display:none;" />
+                            </label>
+                            @if (_item.Photos.Count > 0 || _draftPhotos.Count > 0)
+                            {
+                                <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                                    @* Existing saved photos *@
+                                    @foreach (var photo in _item.Photos)
+                                    {
+                                        var photoId = photo.Id;
+                                        <div style="position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden; background:var(--cream);">
+                                            <img src="@ApiPhotoUrl(photo.ThumbnailUrl)" style="width:100%; height:100%; object-fit:cover;" alt="Saved photo" />
+                                            <button type="button" @onclick="() => RemoveExistingPhoto(photoId)"
+                                                    style="position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.6); color:white; border:none; border-radius:50%; width:20px; height:20px; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                                                &times;
+                                            </button>
+                                        </div>
+                                    }
+                                    @* Newly selected photos (not yet saved) *@
+                                    @foreach (var photo in _draftPhotos)
+                                    {
+                                        <div style="position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden; background:var(--cream); border:2px solid var(--lime);">
+                                            <img src="@photo.PreviewUrl" style="width:100%; height:100%; object-fit:cover;" alt="New photo" />
+                                            <button type="button" @onclick="() => _draftPhotos.Remove(photo)"
+                                                    style="position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.6); color:white; border:none; border-radius:50%; width:20px; height:20px; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                                                &times;
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <div style="font-size:12px; color:var(--grey); margin-top:6px;">@(_item.Photos.Count + _draftPhotos.Count) of 5 photos</div>
+                        </div>
+
+                        <button style="width:100%; padding:14px; background:var(--navy); color:white; border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; margin-bottom:10px;"
+                                @onclick="SaveDraftEdits" disabled="@_saving">
+                            @(_saving ? "Saving..." : "Save Changes")
                         </button>
-                    }
-                    else if (IsActive)
-                    {
-                        <button class="btn-action danger" @onclick="MarkAsLost">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            Mark as Lost
+
+                        <button style="width:100%; padding:14px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:16px; font-weight:600; cursor:pointer;"
+                                @onclick="ActivateDraft" disabled="@_saving">
+                            Activate — allocate credit
                         </button>
+
+                        <div style="margin-top:16px;">
+                            @if (!_showDeleteConfirm)
+                            {
+                                <button class="btn-action danger" @onclick="DeleteItem" style="width:100%;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                                    Delete Item
+                                </button>
+                            }
+                            else
+                            {
+                                <div style="background:#fff0f0; border:2px solid var(--red); border-radius:12px; padding:14px;">
+                                    <div style="font-weight:600; color:var(--red); margin-bottom:8px; font-size:14px;">Delete this item?</div>
+                                    <p style="font-size:12px; color:#555; margin-bottom:10px;">This cannot be undone.</p>
+                                    <div style="display:flex; gap:8px;">
+                                        <button @onclick="ConfirmDelete" style="flex:1; padding:8px; background:var(--red); color:white; border:none; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">Yes, Delete</button>
+                                        <button @onclick="CancelDelete" style="flex:1; padding:8px; background:var(--cream); color:var(--navy); border:2px solid #e0ddd8; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;">Cancel</button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="actions-bar">
+                        @if (IsLost)
+                        {
+                            <button class="btn-action is-lost" @onclick="MarkAsFound">
+                                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                                Mark as Found
+                            </button>
+                        }
+                        else if (IsActive)
+                        {
+                            <button class="btn-action danger" @onclick="MarkAsLost">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                Mark as Lost
+                            </button>
+                        }
+
+                        <button class="btn-action" @onclick="TogglePin">
+                            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+                            @(_item.IsPinned ? "Pinned" : "Pin")
+                        </button>
+
+                        <button class="btn-action">
+                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            Reassign
+                        </button>
+
+                        <button class="btn-action">
+                            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                            Transfer
+                        </button>
+
+                        <button class="btn-action danger" @onclick="DeleteItem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                            Delete
+                        </button>
+                    </div>
+
+                    @if (_showDeleteConfirm)
+                    {
+                        <div style="background:#fff0f0; border:2px solid var(--red); border-radius:12px; padding:16px; margin:0 20px 16px;">
+                            <div style="font-weight:600; color:var(--red); margin-bottom:8px;">Delete this item?</div>
+                            @if (_item?.TagId.HasValue == true)
+                            {
+                                <p style="font-size:13px; color:#555; line-height:1.5; margin-bottom:12px;">
+                                    This will <strong>deactivate the QR tag</strong> — anyone scanning it will see "Tag not recognised". The <strong>credit used to activate this item is not refunded</strong>. Consider transferring instead. This cannot be undone.
+                                </p>
+                            }
+                            else
+                            {
+                                <p style="font-size:13px; color:#555; margin-bottom:12px;">This will permanently remove the item. This cannot be undone.</p>
+                            }
+                            <div style="display:flex; gap:8px;">
+                                <button @onclick="ConfirmDelete"
+                                        style="flex:1; padding:10px; background:var(--red); color:white; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                                    Yes, Delete
+                                </button>
+                                <button @onclick="CancelDelete"
+                                        style="flex:1; padding:10px; background:var(--cream); color:var(--navy); border:2px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
                     }
-
-                    <button class="btn-action" @onclick="TogglePin">
-                        <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
-                        @(_item.IsPinned ? "Pinned" : "Pin")
-                    </button>
-
-                    <button class="btn-action">
-                        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                        Reassign
-                    </button>
-
-                    <button class="btn-action">
-                        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                        Transfer
-                    </button>
-
-                    <button class="btn-action danger" @onclick="DeleteItem">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-                        Delete
-                    </button>
-                </div>
+                }
 
                 @* Reward Banner (shown when item has a reward) *@
                 @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
@@ -138,13 +282,27 @@
                                 <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
                             }
                         </div>
-                        <div class="qr-info">
+                        <div class="qr-info" style="flex:1;">
                             <div class="qr-label">QR Tag</div>
-                            <div class="qr-url">found.it/item/@_item.TagOpaqueId</div>
+                            <div class="qr-url" style="display:flex; align-items:center; gap:6px;">
+                                <span>found.it/item/@_item.TagOpaqueId</span>
+                                <button @onclick="CopyQrUrl" title="Copy link" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                    </svg>
+                                </button>
+                                <button @onclick="DownloadQr" title="Download QR" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
+                                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
-                        <div class="qr-actions">
-                            <button class="btn-qr-sm btn-qr-download" @onclick="DownloadQr">Download</button>
-                            <button class="btn-qr-sm btn-qr-print">Order print</button>
+                        <div style="margin-top:10px;">
+                            <button style="width:100%; padding:10px 16px; background:transparent; color:var(--lime3); border:2px solid var(--lime); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:background 0.2s, color 0.2s;"
+                                    onmouseover="this.style.background='var(--lime)';this.style.color='var(--navy)'" onmouseout="this.style.background='transparent';this.style.color='var(--lime3)'">
+                                Order Print
+                            </button>
                         </div>
                     }
                     else
@@ -279,6 +437,17 @@
     private List<ScanEventDto> _scanEvents = [];
     private string? _qrImageUrl;
 
+    // Draft edit state
+    private string _editName = string.Empty;
+    private string _editDescription = string.Empty;
+    private string _editFamilyMemberIdStr = string.Empty;
+    private List<Guid> _editCategoryIds = [];
+    private List<FamilyMemberDto> _familyMembers = [];
+    private List<CategoryDto> _categories = [];
+    private bool _saving;
+    private List<DraftPhoto> _draftPhotos = [];
+    private record DraftPhoto(string FileName, string ContentType, string PreviewUrl, byte[] RawBytes);
+
     private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
@@ -339,6 +508,20 @@
             _scanEvents = (await eventsTask) ?? [];
             _scanEvents = _scanEvents.OrderByDescending(e => e.CreatedAt).ToList();
 
+            // Populate draft edit fields
+            if (_item is not null && IsDraft)
+            {
+                _editName = _item.Name;
+                _editDescription = _item.Description ?? string.Empty;
+                _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
+                await LoadEditData();
+                // Map category names to IDs
+                _editCategoryIds = _categories
+                    .Where(c => _item.Categories.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
+                    .Select(c => c.Id)
+                    .ToList();
+            }
+
             // Mark scan events as read
             if (_scanEvents.Any(e => !e.IsRead))
             {
@@ -359,15 +542,17 @@
                             await InvokeAsync(StateHasChanged);
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // QR load failure is non-critical
+                        Logger.LogWarning(ex, "Failed to load QR image for tag {TagId}", _item.TagId.Value);
+                        await InvokeAsync(() => Snackbar.Add($"Could not load QR image: {ex.Message}", Severity.Warning));
                     }
                 });
             }
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to load item details for {ItemId}", ItemId);
             Snackbar.Add($"Failed to load item: {ex.Message}", Severity.Error);
         }
         finally
@@ -395,6 +580,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to mark item {ItemId} as lost", ItemId);
             Snackbar.Add($"Failed to mark as lost: {ex.Message}", Severity.Error);
         }
     }
@@ -409,6 +595,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to mark item {ItemId} as found", ItemId);
             Snackbar.Add($"Failed to mark as found: {ex.Message}", Severity.Error);
         }
     }
@@ -432,24 +619,26 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to toggle pin for item {ItemId}", ItemId);
             Snackbar.Add($"Failed to update pin: {ex.Message}", Severity.Error);
         }
     }
 
-    private async Task DeleteItem()
+    private bool _showDeleteConfirm;
+
+    private void DeleteItem()
     {
-        var hasTag = _item?.TagId.HasValue == true;
-        var message = hasTag
-            ? (MarkupString)"This will <strong>deactivate the QR tag</strong> and remove the item from your dashboard. Anyone scanning the tag will see \"Tag not recognised\".<br><br>Consider <strong>transferring</strong> the item instead if someone else will use it.<br><br>This cannot be undone."
-            : (MarkupString)"This will permanently remove the item. This cannot be undone.";
+        _showDeleteConfirm = true;
+    }
 
-        var confirm = await DialogService.ShowMessageBox(
-            "Delete this item?",
-            message,
-            yesText: "Delete", cancelText: "Cancel");
+    private void CancelDelete()
+    {
+        _showDeleteConfirm = false;
+    }
 
-        if (confirm != true) return;
-
+    private async Task ConfirmDelete()
+    {
+        _showDeleteConfirm = false;
         try
         {
             var deleted = await Api.DeleteAsync($"/v1/items/{ItemId!.Value}");
@@ -461,12 +650,28 @@
             }
             else
             {
-                Snackbar.Add("Cannot delete — only draft items without tags can be deleted.", Severity.Warning);
+                Snackbar.Add("Failed to delete item.", Severity.Warning);
             }
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to delete item {ItemId}", ItemId);
             Snackbar.Add($"Failed to delete: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task CopyQrUrl()
+    {
+        if (_item?.TagOpaqueId is null) return;
+        var url = $"http://found.it/item/{_item.TagOpaqueId}";
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", url);
+            Snackbar.Add("Link copied to clipboard", Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add(url, Severity.Info);
         }
     }
 
@@ -486,8 +691,172 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to download QR for item {ItemId}", ItemId);
             Snackbar.Add($"Failed to download QR: {ex.Message}", Severity.Error);
         }
+    }
+
+    private async Task RemoveExistingPhoto(Guid photoId)
+    {
+        try
+        {
+            var deleted = await Api.DeleteAsync($"/v1/items/{ItemId!.Value}/photos/{photoId}");
+            if (deleted)
+            {
+                await LoadItemDetails();
+                Snackbar.Add("Photo removed", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Failed to remove photo", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove photo {PhotoId}", photoId);
+            Snackbar.Add($"Failed to remove photo: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadEditData()
+    {
+        try
+        {
+            var fmTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+            var catTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            await Task.WhenAll(fmTask, catTask);
+            _familyMembers = await fmTask ?? [];
+            _categories = await catTask ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to load edit data");
+        }
+    }
+
+    private async Task OnDraftPhotoSelected(InputFileChangeEventArgs e)
+    {
+        var existing = _item?.Photos.Count ?? 0;
+        var remaining = 5 - existing - _draftPhotos.Count;
+        if (remaining <= 0) return;
+
+        foreach (var file in e.GetMultipleFiles(remaining))
+        {
+            if (!file.ContentType.StartsWith("image/")) continue;
+
+            // Convert to JPEG for upload (handles AVIF, HEIC, etc.)
+            var converted = await file.RequestImageFileAsync("image/jpeg", 1200, 1200);
+            var uploadBuffer = new byte[converted.Size];
+            await using var uploadStream = converted.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await uploadStream.ReadExactlyAsync(uploadBuffer);
+
+            var preview = await file.RequestImageFileAsync("image/jpeg", 300, 300);
+            var previewBuffer = new byte[preview.Size];
+            await using var previewStream = preview.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await previewStream.ReadExactlyAsync(previewBuffer);
+            var dataUrl = $"data:image/jpeg;base64,{Convert.ToBase64String(previewBuffer)}";
+
+            var uploadName = Path.ChangeExtension(file.Name, ".jpg");
+            _draftPhotos.Add(new DraftPhoto(uploadName, "image/jpeg", dataUrl, uploadBuffer));
+        }
+        StateHasChanged();
+    }
+
+    private async Task UploadDraftPhotos()
+    {
+        if (_draftPhotos.Count == 0 || _item is null) return;
+        var token = AuthService.GetToken();
+        foreach (var photo in _draftPhotos)
+        {
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                var byteContent = new ByteArrayContent(photo.RawBytes);
+                byteContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(photo.ContentType);
+                content.Add(byteContent, "file", photo.FileName);
+
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/items/{_item.Id}/photos");
+                request.Content = content;
+                if (token is not null)
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                await Http.SendAsync(request);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Failed to upload draft photo {FileName} for item {ItemId}", photo.FileName, _item.Id);
+                Snackbar.Add($"Photo upload failed for {photo.FileName}: {ex.Message}", Severity.Warning);
+            }
+        }
+        _draftPhotos.Clear();
+    }
+
+    private async Task SaveDraftEdits()
+    {
+        if (_item is null || string.IsNullOrWhiteSpace(_editName)) return;
+        _saving = true;
+        try
+        {
+            var familyMemberId = Guid.TryParse(_editFamilyMemberIdStr, out var fmId) ? fmId : (Guid?)null;
+            var request = new UpdateItemRequest
+            {
+                Name = _editName.Trim(),
+                Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
+                FamilyMemberId = familyMemberId,
+                CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null
+            };
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
+            if (_draftPhotos.Count > 0)
+                await UploadDraftPhotos();
+            Snackbar.Add("Changes saved", Severity.Success);
+            await LoadItemDetails();
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save draft edits for item {ItemId}", ItemId);
+            Snackbar.Add($"Failed to save: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task ActivateDraft()
+    {
+        if (_item is null) return;
+
+        var confirm = await DialogService.ShowMessageBox(
+            "Activate this item?",
+            (MarkupString)"Once activated, <strong>the item name, description, and photos cannot be changed</strong>. A QR tag will be generated and one credit will be used.<br><br>Make sure everything looks right before proceeding.",
+            yesText: "Activate", cancelText: "Go back and check");
+
+        if (confirm != true) return;
+
+        _saving = true;
+        try
+        {
+            // Save any pending edits first
+            if (_editName.Trim() != _item.Name || (_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
+            {
+                await SaveDraftEdits();
+            }
+
+            var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = _item.Id });
+            if (tag is not null)
+            {
+                Snackbar.Add($"\"{_item.Name}\" activated with tag", Severity.Success);
+                await LoadItemDetails();
+                await OnItemChanged.InvokeAsync();
+            }
+            else
+            {
+                Snackbar.Add("Failed to activate — check you have credits remaining.", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to activate draft item {ItemId}", ItemId);
+            Snackbar.Add($"Failed to activate: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
     }
 
     private async Task Close()

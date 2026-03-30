@@ -25,6 +25,9 @@ x86/
 ## Local uploads
 uploads/
 
+## Logs
+logs/
+
 ## OS files
 .DS_Store
 Thumbs.db

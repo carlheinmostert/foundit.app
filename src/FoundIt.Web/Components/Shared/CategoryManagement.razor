@@ -1,6 +1,7 @@
 @* CategoryManagement — custom category chips matching wireframe style *@
 @inject IApiClient Api
 @inject ISnackbar Snackbar
+@inject ILogger<CategoryManagement> Logger
 
 <div class="category-chips">
     @foreach (var category in Categories)
@@ -97,6 +98,7 @@
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Failed to create category {CategoryName}", _newCategoryName);
             Snackbar.Add($"Failed to create category: {ex.Message}", Severity.Error);
         }
     }

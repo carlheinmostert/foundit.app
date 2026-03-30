@@ -7,10 +7,12 @@ namespace FoundIt.Web.Services;
 public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
 {
     private readonly IAuthService _authService;
+    private readonly ILogger<ApiAuthStateProvider> _logger;
 
-    public ApiAuthStateProvider(IAuthService authService)
+    public ApiAuthStateProvider(IAuthService authService, ILogger<ApiAuthStateProvider> logger)
     {
         _authService = authService;
+        _logger = logger;
         _authService.OnAuthStateChanged += HandleAuthStateChanged;
     }
 
@@ -31,13 +33,29 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
         return Task.FromResult(new AuthenticationState(user));
     }
 
+    /// <summary>
+    /// Call this after the circuit is established (e.g. from OnAfterRenderAsync)
+    /// to restore the session from browser storage.
+    /// </summary>
+    public async Task TryRestoreSessionAsync()
+    {
+        if (_authService.IsAuthenticated) return;
+
+        await _authService.RestoreSessionAsync();
+
+        if (_authService.IsAuthenticated)
+        {
+            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+        }
+    }
+
     private void HandleAuthStateChanged()
     {
         var authState = GetAuthenticationStateAsync();
         NotifyAuthenticationStateChanged(authState);
     }
 
-    private static IEnumerable<Claim> ParseClaimsFromJwt(string jwt)
+    private IEnumerable<Claim> ParseClaimsFromJwt(string jwt)
     {
         try
         {
@@ -45,8 +63,9 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
             var token = handler.ReadJwtToken(jwt);
             return token.Claims;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Failed to parse claims from JWT token");
             return [];
         }
     }

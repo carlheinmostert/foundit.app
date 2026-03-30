@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
 
 <header class="header">
     <span class="checkmark" @onclick="NavigateHome" style="cursor:pointer;">&#10004;</span>
@@ -39,7 +40,7 @@
         <div class="credit-bar-sticky">
             <div class="free-reminder-bar">
                 <button class="btn-add-more" @onclick="HandleAddItemClicked">+ Add Item</button>
-                <span class="reminder-text">You have <strong>@_credits free tag@(_credits != 1 ? "s" : "")</strong> remaining</span>
+                <span class="reminder-text">You have <strong>@_credits tag credit@(_credits != 1 ? "s" : "")</strong> remaining</span>
                 <a href="/credits" class="btn-buy-credits">Buy Credits</a>
             </div>
         </div>
@@ -76,10 +77,26 @@
         }
     }
 
+    private bool _sessionRestored;
+
     protected override void OnInitialized()
     {
         AuthService.OnAuthStateChanged += HandleAuthChanged;
         UpdateAccountInfo();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_sessionRestored)
+        {
+            _sessionRestored = true;
+            if (AuthStateProvider is ApiAuthStateProvider apiAuth)
+            {
+                await apiAuth.TryRestoreSessionAsync();
+                UpdateAccountInfo();
+                StateHasChanged();
+            }
+        }
     }
 
     private void UpdateAccountInfo()

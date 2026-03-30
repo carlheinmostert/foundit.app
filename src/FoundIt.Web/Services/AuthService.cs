@@ -1,16 +1,19 @@
 using System.Net.Http.Json;
 using FoundIt.Shared.Models.DTOs.Auth;
+using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 
 namespace FoundIt.Web.Services;
 
 public class AuthService : IAuthService
 {
     private readonly HttpClient _http;
+    private readonly ProtectedSessionStorage _sessionStorage;
     private string? _token;
 
-    public AuthService(HttpClient http)
+    public AuthService(HttpClient http, ProtectedSessionStorage sessionStorage)
     {
         _http = http;
+        _sessionStorage = sessionStorage;
     }
 
     public bool IsAuthenticated => !string.IsNullOrEmpty(_token);
@@ -18,6 +21,49 @@ public class AuthService : IAuthService
     public event Action? OnAuthStateChanged;
 
     public string? GetToken() => _token;
+
+    /// <summary>
+    /// Restores token from session storage on circuit reconnect / page refresh.
+    /// Called by ApiAuthStateProvider.
+    /// </summary>
+    public async Task RestoreSessionAsync()
+    {
+        try
+        {
+            var tokenResult = await _sessionStorage.GetAsync<string>("auth_token");
+            var accountResult = await _sessionStorage.GetAsync<AccountDto>("auth_account");
+
+            if (tokenResult.Success && !string.IsNullOrEmpty(tokenResult.Value))
+            {
+                _token = tokenResult.Value;
+                CurrentAccount = accountResult.Success ? accountResult.Value : null;
+
+                // Verify the token is still valid by calling /me
+                if (CurrentAccount is null)
+                {
+                    _http.DefaultRequestHeaders.Authorization =
+                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _token);
+                    var response = await _http.GetAsync("/v1/auth/me");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        CurrentAccount = await response.Content.ReadFromJsonAsync<AccountDto>();
+                    }
+                    else
+                    {
+                        // Token expired
+                        _token = null;
+                        await ClearSessionAsync();
+                    }
+                }
+
+                OnAuthStateChanged?.Invoke();
+            }
+        }
+        catch
+        {
+            // Session storage not available during prerender — ignore
+        }
+    }
 
     public async Task<AuthResult> LoginAsync(string email, string password)
     {
@@ -38,6 +84,8 @@ public class AuthService : IAuthService
 
             _token = authResponse.AccessToken;
             CurrentAccount = authResponse.Account;
+
+            await SaveSessionAsync();
             OnAuthStateChanged?.Invoke();
 
             return new AuthResult(true, _token, null, authResponse.Account);
@@ -74,6 +122,8 @@ public class AuthService : IAuthService
 
             _token = authResponse.AccessToken;
             CurrentAccount = authResponse.Account;
+
+            await SaveSessionAsync();
             OnAuthStateChanged?.Invoke();
 
             return new AuthResult(true, _token, null, authResponse.Account);
@@ -84,11 +134,32 @@ public class AuthService : IAuthService
         }
     }
 
-    public Task LogoutAsync()
+    public async Task LogoutAsync()
     {
         _token = null;
         CurrentAccount = null;
+        await ClearSessionAsync();
         OnAuthStateChanged?.Invoke();
-        return Task.CompletedTask;
+    }
+
+    private async Task SaveSessionAsync()
+    {
+        try
+        {
+            await _sessionStorage.SetAsync("auth_token", _token!);
+            if (CurrentAccount is not null)
+                await _sessionStorage.SetAsync("auth_account", CurrentAccount);
+        }
+        catch { }
+    }
+
+    private async Task ClearSessionAsync()
+    {
+        try
+        {
+            await _sessionStorage.DeleteAsync("auth_token");
+            await _sessionStorage.DeleteAsync("auth_account");
+        }
+        catch { }
     }
 }

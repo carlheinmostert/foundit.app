@@ -11,8 +11,19 @@ using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Information)
+    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+    .WriteTo.File("logs/api-.log", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog();
 
 // ---------------------------------------------------------------------------
 // Database
@@ -150,24 +161,35 @@ builder.Services.AddFoundItServices();
 // ===========================================================================
 // Build & configure the HTTP pipeline
 // ===========================================================================
-var app = builder.Build();
-
-app.UseHttpsRedirection();
-app.UseFileStorage();
-app.UseCors("AllowOwnerApp");
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseRateLimiter();
-
-if (app.Environment.IsDevelopment())
+try
 {
-    app.MapOpenApi();
+    var app = builder.Build();
+
+    app.UseHttpsRedirection();
+    app.UseFileStorage();
+    app.UseCors("AllowOwnerApp");
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.UseRateLimiter();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+    }
+
+    app.MapControllers();
+    app.MapHub<NotificationHub>("/hubs/notifications");
+
+    app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
+        .ExcludeFromDescription();
+
+    app.Run();
 }
-
-app.MapControllers();
-app.MapHub<NotificationHub>("/hubs/notifications");
-
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
-    .ExcludeFromDescription();
-
-app.Run();
+catch (Exception ex)
+{
+    Log.Fatal(ex, "API terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

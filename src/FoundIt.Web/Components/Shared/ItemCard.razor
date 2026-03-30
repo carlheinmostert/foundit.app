@@ -1,6 +1,6 @@
 @* ItemCard — wireframe-matched card for the dashboard grid *@
 
-<div class="item-card @CardClasses" @onclick="HandleClick">
+<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;">
     <div class="card-photo">
         @if (Item.Photos.Count > 0)
         {
@@ -27,7 +27,7 @@
         }
     </div>
 
-    <div class="card-body">
+    <div class="card-body" style="display:flex; flex-direction:column; flex:1;">
         <div class="card-name">@Item.Name</div>
 
         @if (!string.IsNullOrEmpty(Item.FamilyMemberDisplayName))
@@ -78,7 +78,7 @@
 
         @if (IsDraft)
         {
-            <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true">
+            <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true" style="margin-top:auto;">
                 Allocate credit
             </button>
         }

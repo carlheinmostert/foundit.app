@@ -6,6 +6,7 @@ public record AuthResult(bool Success, string? Token, string? Error, AccountDto?
 
 public interface IAuthService
 {
+    Task RestoreSessionAsync();
     Task<AuthResult> LoginAsync(string email, string password);
     Task<AuthResult> RegisterAsync(string email, string password, string displayName);
     Task LogoutAsync();

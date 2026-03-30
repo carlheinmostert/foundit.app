@@ -347,8 +347,6 @@ h1:focus { outline: none; }
 /* ===== CONTENT ===== */
 .content {
     padding: 20px 24px;
-    max-width: 1200px;
-    margin: 0 auto;
 }
 
 /* ===== ITEM CARDS GRID ===== */
@@ -509,17 +507,8 @@ h1:focus { outline: none; }
 
 /* Draft card styling */
 .item-card.draft {
-    opacity: 0.8;
-}
-
-.item-card.draft .card-body {
-    background: repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 10px,
-        rgba(245,240,232,0.5) 10px,
-        rgba(245,240,232,0.5) 20px
-    );
+    opacity: 0.85;
+    border: 2px dashed #d0cdc8;
 }
 
 .btn-get-tag {
@@ -584,6 +573,8 @@ h1:focus { outline: none; }
     max-width: 100%;
     background: var(--white);
     z-index: 300;
+
+/* Ensure MudBlazor dialogs render above our panels */
     display: flex;
     flex-direction: column;
     box-shadow: -8px 0 40px rgba(0, 0, 0, 0.2);
@@ -1403,4 +1394,18 @@ h1:focus { outline: none; }
 
 @media (max-width: 480px) {
     .items-grid { grid-template-columns: 1fr; }
+}
+
+/* MudBlazor overlays must render above our custom panels (z-index 300) */
+.mud-overlay {
+    z-index: 9999 !important;
+}
+.mud-dialog-container {
+    z-index: 10000 !important;
+}
+.mud-popover-provider {
+    z-index: 10000 !important;
+}
+.mud-snackbar-provider {
+    z-index: 10001 !important;
 }
