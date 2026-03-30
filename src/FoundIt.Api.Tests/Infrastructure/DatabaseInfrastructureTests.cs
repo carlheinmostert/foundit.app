@@ -268,8 +268,6 @@ public class DatabaseInfrastructureTests : TestBase
     public void LoadedAssembly_IsRecentBuild()
     {
         // Guard against running tests against a DLL that's hours/days old.
-        // The API assembly should have been built recently (within last 10 minutes
-        // in CI, or within a day for local dev).
         var apiAssemblyPath = typeof(Program).Assembly.Location;
         var lastWriteUtc = File.GetLastWriteTimeUtc(apiAssemblyPath);
         var age = DateTime.UtcNow - lastWriteUtc;
@@ -277,5 +275,58 @@ public class DatabaseInfrastructureTests : TestBase
         age.Should().BeLessThan(TimeSpan.FromHours(24),
             $"the API assembly at '{apiAssemblyPath}' was last built {age.TotalHours:F1}h ago. " +
             "This may indicate a stale build. Run 'dotnet build' to refresh.");
+    }
+
+    [Fact]
+    public void LoadedApiAssembly_MatchesCurrentSource()
+    {
+        // The definitive stale-DLL check. At build time, a SHA256 hash of all .cs
+        // source content is embedded in the assembly as [AssemblyMetadata("SourceHash")].
+        // This test recomputes the hash from current source and compares.
+        // ANY implementation change — not just new endpoints — will cause a mismatch
+        // if the DLL wasn't rebuilt.
+        AssertSourceHashMatches(
+            typeof(Program).Assembly,
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "FoundIt.Api")),
+            "FoundIt.Api");
+    }
+
+    [Fact]
+    public void LoadedSharedAssembly_MatchesCurrentSource()
+    {
+        // Same check for FoundIt.Shared — catches stale entity/DTO changes.
+        AssertSourceHashMatches(
+            typeof(FoundIt.Shared.Models.Entities.Item).Assembly,
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "FoundIt.Shared")),
+            "FoundIt.Shared");
+    }
+
+    private static void AssertSourceHashMatches(Assembly assembly, string projectDir, string projectName)
+    {
+        var embeddedHash = assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "SourceHash")
+            ?.Value;
+
+        embeddedHash.Should().NotBeNullOrEmpty(
+            $"{projectName} assembly should have a SourceHash metadata attribute. " +
+            "Check that the ComputeSourceHash MSBuild target is in the .csproj.");
+
+        // Recompute using the exact same shell command as the MSBuild target.
+        // This avoids locale/sort-order mismatches between C# and macOS find+sort.
+        var psi = new System.Diagnostics.ProcessStartInfo("bash", "-c \"find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16\"")
+        {
+            WorkingDirectory = projectDir,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        var currentHash = proc.StandardOutput.ReadToEnd().Trim();
+        proc.WaitForExit();
+
+        currentHash.Should().Be(embeddedHash,
+            $"the {projectName} DLL was built from source with hash '{embeddedHash}' " +
+            $"but current source has hash '{currentHash}'. " +
+            "The running DLL is stale — rebuild with 'dotnet build' or kill zombie dotnet processes.");
     }
 }
