@@ -381,7 +381,7 @@ else if (Model.IsLost)
         <div class="item-photo">
             @if (Model.PhotoUrls.Any())
             {
-                <img src="@("http://localhost:5100/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
+                <img src="@(Model.ApiBaseUrl + "/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
             }
             else
             {
@@ -435,7 +435,7 @@ else
         <div class="item-photo">
             @if (Model.PhotoUrls.Any())
             {
-                <img src="@("http://localhost:5100/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
+                <img src="@(Model.ApiBaseUrl + "/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
             }
             else
             {

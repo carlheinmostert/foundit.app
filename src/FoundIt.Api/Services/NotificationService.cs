@@ -23,6 +23,7 @@ public sealed class NotificationService : INotificationService
     public async Task<List<NotificationDto>> GetAllAsync(Guid accountId, int limit = 50)
     {
         var notifications = await _db.Notifications
+            .AsNoTracking()
             .Where(n => n.AccountId == accountId)
             .OrderByDescending(n => n.CreatedAt)
             .Take(limit)
@@ -34,6 +35,7 @@ public sealed class NotificationService : INotificationService
     public async Task<int> GetUnreadCountAsync(Guid accountId)
     {
         return await _db.Notifications
+            .AsNoTracking()
             .Where(n => n.AccountId == accountId && !n.IsRead)
             .CountAsync();
     }

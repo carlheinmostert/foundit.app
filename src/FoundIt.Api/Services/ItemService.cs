@@ -106,6 +106,7 @@ public sealed class ItemService : IItemService
             .ThenByDescending(i => i.CreatedAt)
             .ThenBy(i => i.Id)
             .Take(limit)
+            .AsNoTracking()
             .AsSplitQuery()
             .ToListAsync();
 
@@ -119,6 +120,7 @@ public sealed class ItemService : IItemService
             .Include(i => i.Categories)
             .Include(i => i.Photos)
             .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
+            .AsNoTracking()
             .AsSplitQuery()
             .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
 

@@ -17,7 +17,8 @@ public sealed class CategoryService : ICategoryService
     public async Task<List<CategoryDto>> GetAllAsync(Guid accountId)
     {
         return await _db.Categories
-            .Where(c => c.AccountId == accountId)
+            .AsNoTracking()
+            .Where(c => c.AccountId == null || c.AccountId == accountId)
             .Select(c => new CategoryDto
             {
                 Id = c.Id,

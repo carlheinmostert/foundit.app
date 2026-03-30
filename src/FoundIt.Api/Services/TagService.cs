@@ -99,6 +99,7 @@ public sealed class TagService : ITagService
     public async Task<TagDto?> GetByIdAsync(Guid accountId, Guid tagId)
     {
         return await _db.Tags
+            .AsNoTracking()
             .Where(t => t.Id == tagId && t.AccountId == accountId)
             .Select(t => new TagDto
             {
@@ -118,6 +119,7 @@ public sealed class TagService : ITagService
     public async Task<List<TagDto>> GetByAccountAsync(Guid accountId)
     {
         return await _db.Tags
+            .AsNoTracking()
             .Where(t => t.AccountId == accountId)
             .Select(t => new TagDto
             {

@@ -2,6 +2,7 @@ using FoundIt.Shared.Models.Enums;
 
 namespace FoundIt.Shared.Models.Entities;
 
+[Obsolete("Replaced by CreditBundle + PrintProduct + ProductTemplate")]
 public class PriceCatalogue
 {
     public Guid Id { get; set; }

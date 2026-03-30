@@ -10,8 +10,9 @@ namespace FoundIt.Finder.Pages;
 
 [IgnoreAntiforgeryToken]
 [EnableRateLimiting("finder-page")]
-public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
+public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguration configuration) : PageModel
 {
+    public string ApiBaseUrl { get; private set; } = configuration["ApiBaseUrl"] ?? string.Empty;
     // Route parameter
     [BindProperty(SupportsGet = true)]
     public string OpaqueId { get; set; } = string.Empty;
@@ -34,6 +35,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
         OpaqueId = opaqueId;
 
         var tag = await db.Tags
+            .IgnoreQueryFilters()
             .Include(t => t.Item)
                 .ThenInclude(i => i!.Photos)
             .Include(t => t.Item)
@@ -123,4 +125,3 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
         }
     }
 }
-// Force recompile Mon Mar 30 18:37:28 SAST 2026

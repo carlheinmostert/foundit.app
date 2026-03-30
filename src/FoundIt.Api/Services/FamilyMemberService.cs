@@ -17,6 +17,7 @@ public sealed class FamilyMemberService : IFamilyMemberService
     public async Task<List<FamilyMemberDto>> GetAllAsync(Guid accountId)
     {
         return await _db.FamilyMembers
+            .AsNoTracking()
             .Where(fm => fm.AccountId == accountId)
             .Select(fm => new FamilyMemberDto
             {
@@ -34,6 +35,7 @@ public sealed class FamilyMemberService : IFamilyMemberService
     public async Task<FamilyMemberDto?> GetByIdAsync(Guid accountId, Guid memberId)
     {
         return await _db.FamilyMembers
+            .AsNoTracking()
             .Where(fm => fm.AccountId == accountId && fm.Id == memberId)
             .Select(fm => new FamilyMemberDto
             {

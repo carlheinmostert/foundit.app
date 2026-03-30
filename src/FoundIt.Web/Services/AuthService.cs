@@ -61,7 +61,8 @@ public class AuthService : IAuthService
         }
         catch
         {
-            // Session storage not available during prerender — ignore
+            // ProtectedSessionStorage is not available during Blazor Server prerender;
+            // this is expected and safe to ignore.
         }
     }
 
@@ -150,7 +151,10 @@ public class AuthService : IAuthService
             if (CurrentAccount is not null)
                 await _sessionStorage.SetAsync("auth_account", CurrentAccount);
         }
-        catch { }
+        catch
+        {
+            // ProtectedSessionStorage throws during Blazor Server prerender; safe to ignore.
+        }
     }
 
     private async Task ClearSessionAsync()
@@ -160,6 +164,9 @@ public class AuthService : IAuthService
             await _sessionStorage.DeleteAsync("auth_token");
             await _sessionStorage.DeleteAsync("auth_account");
         }
-        catch { }
+        catch
+        {
+            // ProtectedSessionStorage throws during Blazor Server prerender; safe to ignore.
+        }
     }
 }

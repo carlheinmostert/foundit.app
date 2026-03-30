@@ -1,12 +1,13 @@
 using FoundIt.Shared.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Data;
 
 public static class SeedData
 {
-    public static void SeedCatalogueData(AppDbContext db)
+    public static async Task SeedCatalogueDataAsync(AppDbContext db)
     {
-        if (db.CreditBundles.Any())
+        if (await EntityFrameworkQueryableExtensions.AnyAsync(db.CreditBundles))
             return; // Already seeded
 
         var now = DateTime.UtcNow;
@@ -295,7 +296,7 @@ public static class SeedData
             }
         );
 
-        db.SaveChanges();
+        await db.SaveChangesAsync();
     }
 
     private static Category NewCategory(string name, Guid? parentId, DateTime now) => new()

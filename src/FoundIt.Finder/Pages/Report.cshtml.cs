@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Finder.Pages;
 
-[IgnoreAntiforgeryToken]
 [EnableRateLimiting("finder-page")]
-public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageModel
+public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfiguration configuration) : PageModel
 {
+    public string ApiBaseUrl { get; private set; } = configuration["ApiBaseUrl"] ?? string.Empty;
     // Route parameter
     [BindProperty(SupportsGet = true)]
     public string OpaqueId { get; set; } = string.Empty;
@@ -49,6 +49,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageMod
         OpaqueId = opaqueId;
 
         var tag = await db.Tags
+            .IgnoreQueryFilters()
             .Include(t => t.Item)
                 .ThenInclude(i => i!.Photos)
             .Include(t => t.Item)
@@ -77,6 +78,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageMod
             ModelState.AddModelError(nameof(LocationText), "Please describe where the item is.");
 
             var tagForView = await db.Tags
+                .IgnoreQueryFilters()
                 .Include(t => t.Item)
                     .ThenInclude(i => i!.Photos)
                 .Include(t => t.Item)
@@ -190,6 +192,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageMod
         }
     }
 
+    // TODO: Migrate to IFileStorageService when moving to S3 storage
     private static async Task<string?> SaveFinderPhotoAsync(IFormFile photo)
     {
         var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "uploads", "finder-photos");

@@ -269,7 +269,7 @@ else
             <div class="item-thumb">
                 @if (!string.IsNullOrEmpty(Model.PhotoUrl))
                 {
-                    <img src="http://localhost:5100/uploads/@Model.PhotoUrl" alt="@Model.ItemName" />
+                    <img src="@(Model.ApiBaseUrl)/uploads/@Model.PhotoUrl" alt="@Model.ItemName" />
                 }
                 else
                 {
@@ -294,6 +294,7 @@ else
 
     <!-- Report Form -->
     <form class="report-form" action="/item/@Model.OpaqueId/report" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
 
         <!-- Reward banner (visible immediately, motivates but doesn't force) -->
         @if (Model.RewardAmount.HasValue && Model.RewardAmount > 0)

@@ -16,15 +16,18 @@ public sealed class AuthController : ControllerBase
 {
     private readonly UserManager<Account> _userManager;
     private readonly ITokenService _tokenService;
+    private readonly ITagService _tagService;
     private readonly IConfiguration _configuration;
 
     public AuthController(
         UserManager<Account> userManager,
         ITokenService tokenService,
+        ITagService tagService,
         IConfiguration configuration)
     {
         _userManager = userManager;
         _tokenService = tokenService;
+        _tagService = tagService;
         _configuration = configuration;
     }
 
@@ -130,31 +133,13 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("refresh")]
     [AllowAnonymous]
-    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
+    public IActionResult Refresh([FromBody] RefreshTokenRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        return StatusCode(StatusCodes.Status501NotImplemented, new ProblemDetails
         {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Invalid refresh token",
-                Detail = "A refresh token must be provided.",
-                Status = StatusCodes.Status400BadRequest,
-            });
-        }
-
-        // MVP: we don't persist refresh tokens yet, so we cannot fully validate.
-        // For now, just generate a new token pair. Full refresh token
-        // storage and rotation is a future enhancement.
-        var accessToken = string.Empty;
-        var refreshToken = _tokenService.GenerateRefreshToken();
-        var expiryMinutes = int.Parse(_configuration["Jwt:ExpiryMinutes"] ?? "60");
-
-        return Ok(new AuthResponse
-        {
-            AccessToken = accessToken,
-            RefreshToken = refreshToken,
-            ExpiresAt = DateTime.UtcNow.AddMinutes(expiryMinutes),
-            Account = null!,
+            Title = "Not implemented",
+            Detail = "Token refresh will be implemented with persistent refresh token storage.",
+            Status = StatusCodes.Status501NotImplemented,
         });
     }
 
@@ -275,6 +260,9 @@ public sealed class AuthController : ControllerBase
 
         await _userManager.UpdateAsync(account);
 
+        // Deactivate all tags for this account
+        await _tagService.DeactivateAccountTagsAsync(account.Id);
+
         return NoContent();
     }
 
@@ -293,7 +281,7 @@ public sealed class AuthController : ControllerBase
 
     private AuthResponse CreateAuthResponse(Account account, IList<string> roles)
     {
-        var expiryMinutes = int.Parse(_configuration["Jwt:ExpiryMinutes"] ?? "60");
+        var expiryMinutes = int.Parse(_configuration["Jwt:AccessTokenExpirationMinutes"] ?? "60");
 
         return new AuthResponse
         {

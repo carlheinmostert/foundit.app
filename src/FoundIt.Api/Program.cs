@@ -126,9 +126,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowOwnerApp", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins("http://localhost:5300", "http://localhost:5200", "https://foundit.app")
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
@@ -168,7 +169,7 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        SeedData.SeedCatalogueData(db);
+        await SeedData.SeedCatalogueDataAsync(db);
     }
 
     app.UseHttpsRedirection();

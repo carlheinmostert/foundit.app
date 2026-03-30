@@ -72,6 +72,7 @@ public sealed class ScanEventService : IScanEventService
     private async Task<List<ScanEventDto>> GetScanEventsByTagIdAsync(Guid tagId)
     {
         return await _db.ScanEvents
+            .AsNoTracking()
             .Where(se => se.TagId == tagId)
             .OrderByDescending(se => se.CreatedAt)
             .Select(se => new ScanEventDto

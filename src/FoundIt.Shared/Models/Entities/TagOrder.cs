@@ -2,6 +2,7 @@ using FoundIt.Shared.Models.Enums;
 
 namespace FoundIt.Shared.Models.Entities;
 
+[Obsolete("Replaced by Tag.ActivatedAt")]
 public class TagOrder
 {
     public Guid Id { get; set; }
