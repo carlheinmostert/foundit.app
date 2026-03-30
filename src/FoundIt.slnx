@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="FoundIt.Api.Tests/FoundIt.Api.Tests.csproj" />
   <Project Path="FoundIt.Api/FoundIt.Api.csproj" />
   <Project Path="FoundIt.Finder/FoundIt.Finder.csproj" />
   <Project Path="FoundIt.Shared/FoundIt.Shared.csproj" />
