@@ -1,5 +1,8 @@
+using System.Net;
+using System.Reflection;
 using FluentAssertions;
 using FoundIt.Api.Data;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -8,9 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FoundIt.Api.Tests.Infrastructure;
 
 /// <summary>
-/// Tests that guard against EF Core migration/model drift issues.
-/// These catch the class of bugs we hit with the LockedAt ghost property
-/// and the PendingModelChangesWarning.
+/// Tests that guard against EF Core migration/model drift issues and stale builds.
+/// These catch the class of bugs we hit with the LockedAt ghost property,
+/// PendingModelChangesWarning, and zombie processes serving old DLLs.
 /// </summary>
 public class DatabaseInfrastructureTests : TestBase
 {
@@ -154,5 +157,125 @@ public class DatabaseInfrastructureTests : TestBase
         var response = await Client.GetAsync("/health");
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+    }
+
+    // --- Build / Assembly Freshness Tests ---
+    // These catch zombie-process scenarios where old DLLs serve stale code.
+
+    [Fact]
+    public void LoadedAssembly_ContainsAllExpectedControllers()
+    {
+        // If a zombie process serves an old DLL, recently added controllers won't exist.
+        // This is the canonical list — add new controllers here as they're created.
+        var expectedControllers = new[]
+        {
+            "AuthController",
+            "ItemsController",
+            "TagsController",
+            "CategoriesController",
+            "SystemCategoriesController",
+            "FamilyMembersController",
+            "PhotosController",
+            "NotificationsController",
+            "ItemScanEventsController",
+            "TagScanEventsController",
+        };
+
+        var apiAssembly = typeof(Program).Assembly;
+        var actualControllers = apiAssembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(ControllerBase)) && !t.IsAbstract)
+            .Select(t => t.Name)
+            .ToList();
+
+        foreach (var expected in expectedControllers)
+        {
+            actualControllers.Should().Contain(expected,
+                $"controller '{expected}' should be in the loaded API assembly. " +
+                "If missing, a stale DLL may be loaded — kill zombie dotnet processes.");
+        }
+    }
+
+    [Fact]
+    public async Task AllExpectedEndpoints_AreRoutable()
+    {
+        // Hit every endpoint group to verify the running host serves current routes.
+        // A stale DLL would 404 on recently added endpoints.
+        var endpointChecks = new Dictionary<string, HttpStatusCode>
+        {
+            // Anonymous endpoints — should return 200
+            ["/health"] = HttpStatusCode.OK,
+            ["/v1/system-categories"] = HttpStatusCode.OK,
+
+            // Authenticated endpoints — 401 proves the route exists and auth is wired
+            ["/v1/items"] = HttpStatusCode.Unauthorized,
+            ["/v1/tags"] = HttpStatusCode.Unauthorized,
+            ["/v1/categories"] = HttpStatusCode.Unauthorized,
+            ["/v1/family-members"] = HttpStatusCode.Unauthorized,
+            ["/v1/notifications"] = HttpStatusCode.Unauthorized,
+            ["/v1/auth/me"] = HttpStatusCode.Unauthorized,
+        };
+
+        foreach (var (path, expectedStatus) in endpointChecks)
+        {
+            var response = await Client.GetAsync(path);
+
+            response.StatusCode.Should().Be(expectedStatus,
+                $"GET {path} should return {expectedStatus}. " +
+                "If you get 404, the route doesn't exist in the running host — " +
+                "check for stale DLL or missing controller registration.");
+        }
+    }
+
+    [Fact]
+    public void LoadedAssembly_ContainsAllExpectedEntities()
+    {
+        // Verifies the Shared assembly has all entity types we expect.
+        // Catches a stale FoundIt.Shared.dll that's missing recently added entities.
+        var expectedEntities = new[]
+        {
+            "Account",
+            "Item",
+            "ItemPhoto",
+            "Tag",
+            "ScanEvent",
+            "Category",
+            "FamilyMember",
+            "Notification",
+            "CreditBundle",
+            "PrintProduct",
+            "PrintTemplate",
+            "ProductTemplate",
+            "ProductCategory",
+            "Order",
+            "OrderItem",
+            "Invoice",
+        };
+
+        var sharedAssembly = typeof(FoundIt.Shared.Models.Entities.Item).Assembly;
+        var actualTypes = sharedAssembly.GetTypes()
+            .Select(t => t.Name)
+            .ToHashSet();
+
+        foreach (var expected in expectedEntities)
+        {
+            actualTypes.Should().Contain(expected,
+                $"entity '{expected}' should be in the loaded Shared assembly. " +
+                "If missing, FoundIt.Shared.dll may be stale.");
+        }
+    }
+
+    [Fact]
+    public void LoadedAssembly_IsRecentBuild()
+    {
+        // Guard against running tests against a DLL that's hours/days old.
+        // The API assembly should have been built recently (within last 10 minutes
+        // in CI, or within a day for local dev).
+        var apiAssemblyPath = typeof(Program).Assembly.Location;
+        var lastWriteUtc = File.GetLastWriteTimeUtc(apiAssemblyPath);
+        var age = DateTime.UtcNow - lastWriteUtc;
+
+        age.Should().BeLessThan(TimeSpan.FromHours(24),
+            $"the API assembly at '{apiAssemblyPath}' was last built {age.TotalHours:F1}h ago. " +
+            "This may indicate a stale build. Run 'dotnet build' to refresh.");
     }
 }
