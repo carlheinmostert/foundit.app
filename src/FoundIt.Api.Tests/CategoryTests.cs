@@ -79,4 +79,58 @@ public class CategoryTests : TestBase
         var deleteResponse = await authedClient.DeleteAsync($"/v1/categories/{categoryId}");
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    // --- System Categories (Chunk 2) ---
+
+    [Fact]
+    public async Task GetSystemCategories_Anonymous_ReturnsOk()
+    {
+        var response = await Client.GetAsync("/v1/system-categories");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var categories = await response.Content.ReadFromJsonAsync<JsonElement>();
+        categories.EnumerateArray().Should().NotBeEmpty(
+            "seeded system categories should be returned");
+    }
+
+    [Fact]
+    public async Task GetSystemCategories_ReturnsHierarchicalStructure()
+    {
+        var response = await Client.GetAsync("/v1/system-categories");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var categories = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var firstL1 = categories.EnumerateArray().First();
+
+        firstL1.TryGetProperty("id", out _).Should().BeTrue();
+        firstL1.TryGetProperty("name", out _).Should().BeTrue();
+        firstL1.TryGetProperty("children", out var children).Should().BeTrue();
+
+        // L1 categories should have no parentId (may be null or absent)
+        if (firstL1.TryGetProperty("parentId", out var parentId))
+        {
+            parentId.ValueKind.Should().Be(JsonValueKind.Null);
+        }
+    }
+
+    [Fact]
+    public async Task GetSystemCategories_L2CategoriesHaveParentId()
+    {
+        var response = await Client.GetAsync("/v1/system-categories");
+        var categories = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        // Find an L1 that has children
+        var l1WithChildren = categories.EnumerateArray()
+            .FirstOrDefault(c => c.GetProperty("children").GetArrayLength() > 0);
+
+        if (l1WithChildren.ValueKind != JsonValueKind.Undefined)
+        {
+            var l1Id = l1WithChildren.GetProperty("id").GetString();
+            var firstChild = l1WithChildren.GetProperty("children").EnumerateArray().First();
+
+            firstChild.GetProperty("parentId").GetString().Should().Be(l1Id);
+            firstChild.GetProperty("name").GetString().Should().NotBeNullOrEmpty();
+        }
+    }
 }

@@ -377,6 +377,8 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.HasIndex("FamilyMemberId");
 
+                    b.HasIndex("Status");
+
                     b.ToTable("items", (string)null);
                 });
 

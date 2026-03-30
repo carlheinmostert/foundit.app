@@ -30,6 +30,41 @@ public sealed class CategoryService : ICategoryService
             .ToListAsync();
     }
 
+    public async Task<List<SystemCategoryDto>> GetSystemCategoriesAsync()
+    {
+        var allSystemCategories = await _db.Categories
+            .AsNoTracking()
+            .Where(c => c.AccountId == null)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+
+        var lookup = allSystemCategories.ToLookup(c => c.ParentId);
+
+        var l1Categories = allSystemCategories
+            .Where(c => c.ParentId == null)
+            .OrderBy(c => c.Name)
+            .Select((c, index) => new SystemCategoryDto
+            {
+                Id = c.Id,
+                Name = c.Name,
+                ParentId = null,
+                SortOrder = index,
+                Children = lookup[c.Id]
+                    .OrderBy(child => child.Name)
+                    .Select((child, childIndex) => new SystemCategoryDto
+                    {
+                        Id = child.Id,
+                        Name = child.Name,
+                        ParentId = child.ParentId,
+                        SortOrder = childIndex,
+                    })
+                    .ToList(),
+            })
+            .ToList();
+
+        return l1Categories;
+    }
+
     public async Task<CategoryDto> CreateAsync(Guid accountId, CreateCategoryRequest request)
     {
         var exists = await _db.Categories

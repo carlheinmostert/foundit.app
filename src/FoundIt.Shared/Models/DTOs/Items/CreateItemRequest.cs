@@ -12,6 +12,9 @@ public sealed class CreateItemRequest
 
     public Guid? FamilyMemberId { get; init; }
 
+    public Guid? CategoryId { get; init; }
+
+    [Obsolete("Use CategoryId instead. Kept for backward compatibility.")]
     public List<Guid>? CategoryIds { get; init; }
 
     public bool ShowNameOnTag { get; set; } = true;

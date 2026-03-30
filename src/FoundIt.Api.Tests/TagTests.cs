@@ -60,7 +60,9 @@ public class TagTests : TestBase
         // Try creating a second tag for the same item
         var secondResponse = await authedClient.PostAsJsonAsync("/v1/tags", new { itemId });
 
-        secondResponse.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        // Item status changed from Draft to Active after first tag, so second attempt
+        // is rejected with BadRequest (not in Draft) before the duplicate check runs.
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

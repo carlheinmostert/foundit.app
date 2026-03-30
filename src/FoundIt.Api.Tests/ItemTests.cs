@@ -141,6 +141,119 @@ public class ItemTests : TestBase
     }
 
     [Fact]
+    public async Task CreateItem_WithCategoryId_ReturnsCategoryInfo()
+    {
+        var authedClient = await Factory.CreateAuthenticatedClientAsync(
+            email: "item-cat-create@example.com");
+
+        // Get a system category to use
+        var catResponse = await Client.GetAsync("/v1/system-categories");
+        var systemCategories = await catResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var l1Category = systemCategories.EnumerateArray().First();
+        var l1Id = l1Category.GetProperty("id").GetString();
+
+        var response = await authedClient.PostAsJsonAsync("/v1/items", new
+        {
+            name = "Categorised Item",
+            categoryId = l1Id
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        json.GetProperty("categoryId").GetString().Should().Be(l1Id);
+        json.GetProperty("categoryName").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateItem_ChangesCategory()
+    {
+        var authedClient = await Factory.CreateAuthenticatedClientAsync(
+            email: "item-cat-update@example.com");
+
+        // Get two system categories
+        var catResponse = await Client.GetAsync("/v1/system-categories");
+        var systemCategories = await catResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var cats = systemCategories.EnumerateArray().ToList();
+        var cat1Id = cats[0].GetProperty("id").GetString();
+        var cat2Id = cats[1].GetProperty("id").GetString();
+
+        var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
+        {
+            name = "Cat Switch Item",
+            categoryId = cat1Id
+        });
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var itemId = created.GetProperty("id").GetString();
+
+        var updateResponse = await authedClient.PatchAsJsonAsync($"/v1/items/{itemId}", new
+        {
+            categoryId = cat2Id
+        });
+
+        updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>();
+        updated.GetProperty("categoryId").GetString().Should().Be(cat2Id);
+    }
+
+    [Fact]
+    public async Task CreateItem_WithL2Category_ReturnsParentCategoryName()
+    {
+        var authedClient = await Factory.CreateAuthenticatedClientAsync(
+            email: "item-l2-cat@example.com");
+
+        // Get an L2 category (child of an L1)
+        var catResponse = await Client.GetAsync("/v1/system-categories");
+        var systemCategories = await catResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        var l1WithChildren = systemCategories.EnumerateArray()
+            .FirstOrDefault(c => c.GetProperty("children").GetArrayLength() > 0);
+
+        if (l1WithChildren.ValueKind == JsonValueKind.Undefined)
+            return; // Skip if no L2 categories seeded
+
+        var l2Category = l1WithChildren.GetProperty("children").EnumerateArray().First();
+        var l2Id = l2Category.GetProperty("id").GetString();
+        var l1Name = l1WithChildren.GetProperty("name").GetString();
+
+        var response = await authedClient.PostAsJsonAsync("/v1/items", new
+        {
+            name = "L2 Category Item",
+            categoryId = l2Id
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        json.GetProperty("categoryId").GetString().Should().Be(l2Id);
+        json.GetProperty("parentCategoryName").GetString().Should().Be(l1Name);
+    }
+
+    [Fact]
+    public async Task GetItems_FilterByCategoryId_ReturnsFilteredResults()
+    {
+        var authedClient = await Factory.CreateAuthenticatedClientAsync(
+            email: "item-cat-filter@example.com");
+
+        // Get two system categories
+        var catResponse = await Client.GetAsync("/v1/system-categories");
+        var systemCategories = await catResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var cats = systemCategories.EnumerateArray().ToList();
+        var cat1Id = cats[0].GetProperty("id").GetString();
+        var cat2Id = cats[1].GetProperty("id").GetString();
+
+        await authedClient.PostAsJsonAsync("/v1/items", new { name = "Filter Cat1", categoryId = cat1Id });
+        await authedClient.PostAsJsonAsync("/v1/items", new { name = "Filter Cat2", categoryId = cat2Id });
+
+        var response = await authedClient.GetAsync($"/v1/items?categoryId={cat1Id}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var items = await response.Content.ReadFromJsonAsync<JsonElement>();
+        items.EnumerateArray().Should().OnlyContain(
+            i => i.GetProperty("name").GetString()!.Contains("Cat1"));
+    }
+
+    [Fact]
     public async Task MarkAsLost_ThenFound_UpdatesStatus()
     {
         var authedClient = await Factory.CreateAuthenticatedClientAsync(

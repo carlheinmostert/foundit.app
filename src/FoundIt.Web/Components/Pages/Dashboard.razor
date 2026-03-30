@@ -69,8 +69,8 @@ else
                 </div>
             }
 
-            @* Category filters *@
-            @if (_categories.Count > 0)
+            @* Category filters (L1 system categories) *@
+            @if (_systemCategories.Count > 0)
             {
                 <div class="filter-divider"></div>
                 <div class="filter-group">
@@ -78,15 +78,17 @@ else
                     <div class="filter-chips">
                         <button class="filter-chip @(_selectedCategoryId is null ? "active" : "")"
                                 @onclick="@(() => SetCategoryFilter(null))">All</button>
-                        @foreach (var cat in _categories)
+                        @foreach (var cat in _systemCategories)
                         {
-                            var isSelected = _selectedCategoryId == cat.Id;
+                            var catId = cat.Id;
+                            var isSelected = _selectedCategoryId == catId;
+                            var count = CountItemsInCategory(cat);
                             <button class="filter-chip @(isSelected ? "active" : "")"
-                                    @onclick="@(() => SetCategoryFilter(cat.Id))">
+                                    @onclick="@(() => SetCategoryFilter(catId))">
                                 @cat.Name
-                                @if (cat.ItemCount > 0)
+                                @if (count > 0)
                                 {
-                                    <span class="chip-count">@cat.ItemCount</span>
+                                    <span class="chip-count">@count</span>
                                 }
                             </button>
                         }
@@ -138,7 +140,7 @@ else
 
     private bool _loading = true;
     private List<ItemDto> _items = [];
-    private List<CategoryDto> _categories = [];
+    private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
     // Filter state
@@ -184,13 +186,19 @@ else
                 filtered = filtered.Where(i => i.FamilyMemberId == _selectedFamilyMemberId.Value);
             }
 
-            // Category filter
+            // Category filter — match L1 category or any of its L2 children
             if (_selectedCategoryId.HasValue)
             {
-                var catName = _categories.FirstOrDefault(c => c.Id == _selectedCategoryId.Value)?.Name;
-                if (catName is not null)
+                var selectedCat = _systemCategories.FirstOrDefault(c => c.Id == _selectedCategoryId.Value);
+                if (selectedCat is not null)
                 {
-                    filtered = filtered.Where(i => i.Categories.Contains(catName, StringComparer.OrdinalIgnoreCase));
+                    var matchIds = new HashSet<Guid> { selectedCat.Id };
+                    foreach (var child in selectedCat.Children)
+                    {
+                        matchIds.Add(child.Id);
+                    }
+
+                    filtered = filtered.Where(i => i.CategoryId.HasValue && matchIds.Contains(i.CategoryId.Value));
                 }
             }
 
@@ -217,13 +225,13 @@ else
         try
         {
             var itemsTask = Api.GetAsync<List<ItemDto>>("/v1/items");
-            var categoriesTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var categoriesTask = Api.GetAsync<List<SystemCategoryDto>>("/v1/system-categories");
             var membersTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
 
             await Task.WhenAll(itemsTask, categoriesTask, membersTask);
 
             _items = (await itemsTask) ?? [];
-            _categories = (await categoriesTask) ?? [];
+            _systemCategories = (await categoriesTask) ?? [];
             _familyMembers = (await membersTask) ?? [];
 
             UpdateFilterCounts();
@@ -334,6 +342,16 @@ else
             Logger.LogError(ex, "Failed to refresh dashboard items");
             Snackbar.Add($"Failed to refresh items: {ex.Message}", Severity.Error);
         }
+    }
+
+    private int CountItemsInCategory(SystemCategoryDto cat)
+    {
+        var matchIds = new HashSet<Guid> { cat.Id };
+        foreach (var child in cat.Children)
+        {
+            matchIds.Add(child.Id);
+        }
+        return _items.Count(i => i.CategoryId.HasValue && matchIds.Contains(i.CategoryId.Value));
     }
 
     private sealed record StatusFilterDef(string Label, Color Color, int Count);

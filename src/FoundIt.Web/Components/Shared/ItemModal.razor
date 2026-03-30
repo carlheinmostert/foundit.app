@@ -147,11 +147,10 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Categories <span class="optional">(optional)</span></label>
-                            <CategoryManagement Categories="_categories"
-                                                SelectedCategoryIds="_editCategoryIds"
-                                                SelectedCategoryIdsChanged="ids => _editCategoryIds = ids"
-                                                OnCategoriesChanged="LoadCategories" />
+                            <label>Category <span class="optional">(recommended)</span></label>
+                            <CategorySelector Categories="_systemCategories"
+                                              SelectedCategoryId="_editCategoryId"
+                                              SelectedCategoryIdChanged="id => _editCategoryId = id" />
                         </div>
                     </div>
 
@@ -293,18 +292,12 @@
                             </div>
                         </div>
 
-                        @if (_item.Categories.Count > 0)
-                        {
-                            <div class="item-modal-field-row">
-                                <span class="field-label">Categories</span>
-                                <div class="field-value" style="display:flex; gap:4px; flex-wrap:wrap;">
-                                    @foreach (var cat in _item.Categories)
-                                    {
-                                        <span class="item-chip">@cat</span>
-                                    }
-                                </div>
-                            </div>
-                        }
+                        <div class="item-modal-field-row" style="flex-direction:column; align-items:stretch;">
+                            <span class="field-label">Category</span>
+                            <CategorySelector Categories="_systemCategories"
+                                              SelectedCategoryId="_editCategoryId"
+                                              SelectedCategoryIdChanged="OnCategoryChangedInEditMode" />
+                        </div>
                     </div>
 
                     @* Photos *@
@@ -566,13 +559,13 @@
     private string _editName = string.Empty;
     private string _editDescription = string.Empty;
     private string _editFamilyMemberIdStr = string.Empty;
-    private List<Guid> _editCategoryIds = [];
+    private Guid? _editCategoryId;
     private bool _editShowNameOnTag = true;
     private bool _editShowNameOnFinder = true;
 
     // Reference data
     private List<FamilyMemberDto> _familyMembers = [];
-    private List<CategoryDto> _categories = [];
+    private List<SystemCategoryDto> _systemCategories = [];
     private int _creditsRemaining;
 
     // Photos
@@ -696,13 +689,13 @@
         try
         {
             var membersTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
-            var categoriesTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var categoriesTask = Api.GetAsync<List<SystemCategoryDto>>("/v1/system-categories");
             var accountTask = Api.GetAsync<AccountDto>("/v1/auth/me");
 
             await Task.WhenAll(membersTask, categoriesTask, accountTask);
 
             _familyMembers = await membersTask ?? [];
-            _categories = await categoriesTask ?? [];
+            _systemCategories = await categoriesTask ?? [];
             var account = await accountTask;
             _creditsRemaining = account?.FreeCreditsRemaining ?? 0;
         }
@@ -710,18 +703,6 @@
         {
             Logger.LogError(ex, "Failed to load reference data");
             ShowToast($"Failed to load data: {ex.Message}", "error");
-        }
-    }
-
-    private async Task LoadCategories()
-    {
-        try
-        {
-            _categories = await Api.GetAsync<List<CategoryDto>>("/v1/categories") ?? [];
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to reload categories");
         }
     }
 
@@ -737,14 +718,14 @@
             var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{ItemId.Value}");
             var eventsTask = Api.GetAsync<List<ScanEventDto>>($"/v1/items/{ItemId.Value}/scan-events");
             var fmTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
-            var catTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var catTask = Api.GetAsync<List<SystemCategoryDto>>("/v1/system-categories");
 
             await Task.WhenAll(itemTask, eventsTask, fmTask, catTask);
 
             _item = await itemTask;
             _scanEvents = ((await eventsTask) ?? []).OrderByDescending(e => e.CreatedAt).ToList();
             _familyMembers = await fmTask ?? [];
-            _categories = await catTask ?? [];
+            _systemCategories = await catTask ?? [];
 
             if (_item is not null)
             {
@@ -753,10 +734,7 @@
                 _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
                 _editShowNameOnTag = _item.ShowNameOnTag;
                 _editShowNameOnFinder = _item.ShowNameOnFinder;
-                _editCategoryIds = _categories
-                    .Where(c => _item.Categories.Contains(c.Name, StringComparer.OrdinalIgnoreCase))
-                    .Select(c => c.Id)
-                    .ToList();
+                _editCategoryId = _item.CategoryId;
             }
 
             // Mark scan events as read
@@ -873,6 +851,45 @@
         {
             Logger.LogError(ex, "Failed to update privacy for item {ItemId}", ItemId);
             ShowToast($"Failed to update: {ex.Message}", "error");
+        }
+    }
+
+    // ── Category Change (auto-save in edit mode) ──
+
+    private async Task OnCategoryChangedInEditMode(Guid? categoryId)
+    {
+        _editCategoryId = categoryId;
+
+        if (_item is null || IsAddMode) return;
+
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                CategoryId = categoryId ?? Guid.Empty
+            };
+
+            // If clearing, send empty guid which service will handle
+            if (!categoryId.HasValue)
+            {
+                // Use the legacy field to clear
+#pragma warning disable CS0618
+                request = new UpdateItemRequest { CategoryIds = [] };
+#pragma warning restore CS0618
+            }
+            else
+            {
+                request = new UpdateItemRequest { CategoryId = categoryId.Value };
+            }
+
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
+            ShowToast("Category updated");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update category for item {ItemId}", ItemId);
+            ShowToast($"Failed to update category: {ex.Message}", "error");
         }
     }
 
@@ -1152,7 +1169,7 @@
             Name = _editName.Trim(),
             Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
             FamilyMemberId = ParsedFamilyMemberId,
-            CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null,
+            CategoryId = _editCategoryId,
             ShowNameOnTag = _editShowNameOnTag,
             ShowNameOnFinder = _editShowNameOnFinder
         };
@@ -1240,7 +1257,7 @@
         _editName = string.Empty;
         _editDescription = string.Empty;
         _editFamilyMemberIdStr = string.Empty;
-        _editCategoryIds = [];
+        _editCategoryId = null;
         _newPhotos = [];
         _editShowNameOnTag = true;
         _editShowNameOnFinder = true;

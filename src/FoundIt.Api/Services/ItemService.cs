@@ -12,39 +12,54 @@ public sealed class ItemService : IItemService
 
     private static ItemDto MapToDto(Item i)
     {
+        // Pick the "primary" category: prefer the most specific (L2 child) category
+        var primaryCategory = i.Categories.FirstOrDefault(c => c.ParentId.HasValue)
+                              ?? i.Categories.FirstOrDefault();
+
+        // Determine parent name if the primary category is an L2
+        string? parentCategoryName = null;
+        if (primaryCategory?.ParentId.HasValue == true)
+        {
+            parentCategoryName = primaryCategory.Parent?.Name
+                                 ?? i.Categories.FirstOrDefault(c => c.Id == primaryCategory.ParentId)?.Name;
+        }
+
         return new ItemDto()
-    {
-        Id = i.Id,
-        Name = i.Name,
-        Description = i.Description,
-        Status = i.Status.ToString(),
-        IsPinned = i.IsPinned,
-        RewardAmount = i.RewardAmount,
-        RewardCurrency = i.RewardCurrency,
-        LostAt = i.LostAt,
-        FoundAt = i.FoundAt,
-        ShowNameOnTag = i.ShowNameOnTag,
-        ShowNameOnFinder = i.ShowNameOnFinder,
-        FamilyMemberId = i.FamilyMemberId,
-        FamilyMemberDisplayName = i.FamilyMember?.DisplayName,
-        Categories = i.Categories.Select(c => c.Name).ToList(),
-        Photos = i.Photos
-            .OrderBy(p => p.SortOrder)
-            .Select(p => new ItemPhotoDto
-            {
-                Id = p.Id,
-                Url = "/uploads/" + p.Url,
-                ThumbnailUrl = "/uploads/" + (p.ThumbnailUrl ?? p.Url),
-                SortOrder = p.SortOrder,
-            })
-            .ToList(),
-        ScanCount = i.Tag?.ScanEvents.Count ?? 0,
-        UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
-        TagId = i.Tag?.Id,
-        TagOpaqueId = i.Tag?.OpaqueId,
-        CreatedAt = i.CreatedAt,
-        UpdatedAt = i.UpdatedAt,
-    };
+        {
+            Id = i.Id,
+            Name = i.Name,
+            Description = i.Description,
+            Status = i.Status.ToString(),
+            IsPinned = i.IsPinned,
+            RewardAmount = i.RewardAmount,
+            RewardCurrency = i.RewardCurrency,
+            LostAt = i.LostAt,
+            FoundAt = i.FoundAt,
+            ShowNameOnTag = i.ShowNameOnTag,
+            ShowNameOnFinder = i.ShowNameOnFinder,
+            FamilyMemberId = i.FamilyMemberId,
+            FamilyMemberDisplayName = i.FamilyMember?.DisplayName,
+            CategoryId = primaryCategory?.Id,
+            CategoryName = primaryCategory?.Name,
+            ParentCategoryName = parentCategoryName,
+            Categories = i.Categories.Select(c => c.Name).ToList(),
+            Photos = i.Photos
+                .OrderBy(p => p.SortOrder)
+                .Select(p => new ItemPhotoDto
+                {
+                    Id = p.Id,
+                    Url = "/uploads/" + p.Url,
+                    ThumbnailUrl = "/uploads/" + (p.ThumbnailUrl ?? p.Url),
+                    SortOrder = p.SortOrder,
+                })
+                .ToList(),
+            ScanCount = i.Tag?.ScanEvents.Count ?? 0,
+            UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
+            TagId = i.Tag?.Id,
+            TagOpaqueId = i.Tag?.OpaqueId,
+            CreatedAt = i.CreatedAt,
+            UpdatedAt = i.UpdatedAt,
+        };
     }
 
     public ItemService(AppDbContext db)
@@ -99,7 +114,7 @@ public sealed class ItemService : IItemService
 
         var items = await query
             .Include(i => i.FamilyMember)
-            .Include(i => i.Categories)
+            .Include(i => i.Categories).ThenInclude(c => c.Parent)
             .Include(i => i.Photos)
             .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
             .OrderByDescending(i => i.IsPinned)
@@ -117,7 +132,7 @@ public sealed class ItemService : IItemService
     {
         var item = await _db.Items
             .Include(i => i.FamilyMember)
-            .Include(i => i.Categories)
+            .Include(i => i.Categories).ThenInclude(c => c.Parent)
             .Include(i => i.Photos)
             .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
             .AsNoTracking()
@@ -145,14 +160,27 @@ public sealed class ItemService : IItemService
             UpdatedAt = now,
         };
 
-        if (request.CategoryIds is { Count: > 0 })
+        // Prefer new single CategoryId; fall back to legacy CategoryIds
+        if (request.CategoryId.HasValue)
+        {
+            var category = await _db.Categories
+                .FirstOrDefaultAsync(c => (c.AccountId == null || c.AccountId == accountId) && c.Id == request.CategoryId.Value);
+
+            if (category is not null)
+            {
+                item.Categories = [category];
+            }
+        }
+#pragma warning disable CS0618 // Obsolete CategoryIds kept for backward compatibility
+        else if (request.CategoryIds is { Count: > 0 })
         {
             var categories = await _db.Categories
-                .Where(c => c.AccountId == accountId && request.CategoryIds.Contains(c.Id))
+                .Where(c => (c.AccountId == null || c.AccountId == accountId) && request.CategoryIds.Contains(c.Id))
                 .ToListAsync();
 
             item.Categories = categories;
         }
+#pragma warning restore CS0618
 
         _db.Items.Add(item);
         await _db.SaveChangesAsync();
@@ -210,7 +238,7 @@ public sealed class ItemService : IItemService
 
         var bulkItems = await _db.Items
             .Include(i => i.FamilyMember)
-            .Include(i => i.Categories)
+            .Include(i => i.Categories).ThenInclude(c => c.Parent)
             .Include(i => i.Photos)
             .Include(i => i.Tag).ThenInclude(t => t!.ScanEvents)
             .Where(i => i.AccountId == accountId && itemIds.Contains(i.Id))
@@ -257,16 +285,29 @@ public sealed class ItemService : IItemService
             item.ShowNameOnFinder = request.ShowNameOnFinder.Value;
         }
 
-        // Categories are always editable
-        if (request.CategoryIds is not null)
+        // Prefer new single CategoryId; fall back to legacy CategoryIds
+        if (request.CategoryId.HasValue)
+        {
+            var category = await _db.Categories
+                .FirstOrDefaultAsync(c => (c.AccountId == null || c.AccountId == accountId) && c.Id == request.CategoryId.Value);
+
+            item.Categories.Clear();
+            if (category is not null)
+            {
+                item.Categories.Add(category);
+            }
+        }
+#pragma warning disable CS0618 // Obsolete CategoryIds kept for backward compatibility
+        else if (request.CategoryIds is not null)
         {
             var categories = await _db.Categories
-                .Where(c => c.AccountId == accountId && request.CategoryIds.Contains(c.Id))
+                .Where(c => (c.AccountId == null || c.AccountId == accountId) && request.CategoryIds.Contains(c.Id))
                 .ToListAsync();
 
             item.Categories.Clear();
             item.Categories.AddRange(categories);
         }
+#pragma warning restore CS0618
 
         item.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();

@@ -15,6 +15,9 @@ public sealed class ItemDto
     public bool ShowNameOnFinder { get; set; }
     public Guid? FamilyMemberId { get; set; }
     public string? FamilyMemberDisplayName { get; set; }
+    public Guid? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
+    public string? ParentCategoryName { get; set; }
     public List<string> Categories { get; set; } = [];
     public List<ItemPhotoDto> Photos { get; set; } = [];
     public int ScanCount { get; set; }
