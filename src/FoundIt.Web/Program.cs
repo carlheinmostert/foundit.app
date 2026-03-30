@@ -31,8 +31,9 @@ builder.Services.AddMudServices(config =>
 
 builder.Services.AddScoped(sp =>
 {
-    var client = new HttpClient { BaseAddress = new Uri("http://localhost:5100") };
-    return client;
+    var config = sp.GetRequiredService<IConfiguration>();
+    var baseUrl = config["ApiBaseUrl"] ?? "http://localhost:5100";
+    return new HttpClient { BaseAddress = new Uri(baseUrl) };
 });
 
 builder.Services.AddScoped<IAuthService, AuthService>();
