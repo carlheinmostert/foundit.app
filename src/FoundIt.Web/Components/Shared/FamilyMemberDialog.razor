@@ -1,0 +1,111 @@
+@inject IApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudTextField @bind-Value="Name"
+                          Label="Full name"
+                          Required="true"
+                          RequiredError="Name is required"
+                          MaxLength="100"
+                          Variant="Variant.Outlined"
+                          Class="mb-3"
+                          Immediate="true"
+                          HelperText="The full name of this family member"
+                          aria-required="true" />
+
+            <MudTextField @bind-Value="DisplayName"
+                          Label="Display name"
+                          Required="true"
+                          RequiredError="Display name is required"
+                          MaxLength="100"
+                          Variant="Variant.Outlined"
+                          Immediate="true"
+                          HelperText="This is the name shown to finders -- use a first name or nickname"
+                          aria-required="true" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton OnClick="Save"
+                   Variant="Variant.Filled"
+                   Style="background-color: #c8e64a; color: #1a1a1a;"
+                   Disabled="@(!_isValid || _isSaving)">
+            @if (_isSaving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @(IsEdit ? "Update" : "Add")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter] public bool IsEdit { get; set; }
+    [Parameter] public Guid? MemberId { get; set; }
+    [Parameter] public string Name { get; set; } = string.Empty;
+    [Parameter] public string DisplayName { get; set; } = string.Empty;
+
+    private MudForm _form = null!;
+    private bool _isValid;
+    private bool _isSaving;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Save()
+    {
+        await _form.Validate();
+        if (!_isValid) return;
+
+        _isSaving = true;
+
+        try
+        {
+            if (IsEdit && MemberId.HasValue)
+            {
+                var request = new UpdateFamilyMemberRequest
+                {
+                    Name = Name.Trim(),
+                    DisplayName = DisplayName.Trim()
+                };
+
+                var updated = await Api.PatchAsync<UpdateFamilyMemberRequest, FamilyMemberDto>(
+                    $"/v1/family-members/{MemberId.Value}", request);
+
+                if (updated is not null)
+                {
+                    Snackbar.Add($"\"{updated.Name}\" updated", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(updated));
+                }
+            }
+            else
+            {
+                var request = new CreateFamilyMemberRequest
+                {
+                    Name = Name.Trim(),
+                    DisplayName = DisplayName.Trim()
+                };
+
+                var created = await Api.PostAsync<CreateFamilyMemberRequest, FamilyMemberDto>(
+                    "/v1/family-members", request);
+
+                if (created is not null)
+                {
+                    Snackbar.Add($"\"{created.Name}\" added", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(created));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to save: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

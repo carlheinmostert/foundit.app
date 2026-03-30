@@ -1,0 +1,20 @@
+using FoundIt.Shared.Models.Enums;
+
+namespace FoundIt.Shared.Models.Entities;
+
+public class Tag
+{
+    public Guid Id { get; set; }
+    public Guid AccountId { get; set; }
+    public Guid? ItemId { get; set; }
+    public string OpaqueId { get; set; } = string.Empty;
+    public TagStatus Status { get; set; }
+    public string? QrCodeUrl { get; set; }
+    public DateTime? TransferredAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    public Account Account { get; set; } = null!;
+    public Item? Item { get; set; }
+    public List<ScanEvent> ScanEvents { get; set; } = [];
+}

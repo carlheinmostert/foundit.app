@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="FoundIt.Web.styles.css" />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <CascadingAuthenticationState>
+        <MudThemeProvider Theme="_theme" />
+        <MudPopoverProvider />
+        <MudDialogProvider />
+        <MudSnackbarProvider />
+        <Routes @rendermode="InteractiveServer" />
+    </CascadingAuthenticationState>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    private MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#0d1f3c",
+            Secondary = "#7fff4f",
+            Background = "#f5f0e8",
+            Surface = "#ffffff",
+            AppbarBackground = "#0d1f3c",
+            AppbarText = "#ffffff",
+            TextPrimary = "#0d1f3c",
+            TextSecondary = "#8a8f9a",
+        },
+        Typography = new Typography()
+        {
+            Default = new DefaultTypography() { FontFamily = new[] { "DM Sans", "sans-serif" } },
+            H1 = new H1Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+            H2 = new H2Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+            H3 = new H3Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+            H4 = new H4Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+            H5 = new H5Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+            H6 = new H6Typography() { FontFamily = new[] { "Fraunces", "serif" }, FontWeight = "700" },
+        }
+    };
+}

@@ -1,0 +1,11 @@
+namespace FoundIt.Shared.Models.DTOs.FamilyMembers;
+
+public sealed class FamilyMemberDto
+{
+    public Guid Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string DisplayName { get; init; } = string.Empty;
+    public int ItemCount { get; init; }
+    public DateTime CreatedAt { get; init; }
+    public DateTime UpdatedAt { get; init; }
+}

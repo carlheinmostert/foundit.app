@@ -1,0 +1,230 @@
+@page "/login"
+@layout EmptyLayout
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Login - FoundIt</PageTitle>
+
+<style>
+    .login-page {
+        min-height: 100vh;
+        background: var(--navy, #0d1f3c);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .login-card {
+        background: var(--white, #fff);
+        border-radius: 20px;
+        width: 400px;
+        max-width: 100%;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+        overflow: hidden;
+    }
+
+    .login-header {
+        background: var(--navy, #0d1f3c);
+        padding: 32px 24px 24px;
+        text-align: center;
+    }
+
+    .login-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .login-brand .checkmark {
+        color: var(--lime, #7fff4f);
+        font-size: 28px;
+    }
+
+    .login-brand .brand-text {
+        font-family: 'Fraunces', serif;
+        font-weight: 700;
+        font-size: 24px;
+        color: white;
+    }
+
+    .login-header h1 {
+        font-family: 'Fraunces', serif;
+        font-weight: 700;
+        font-size: 22px;
+        color: white;
+        margin: 0 0 4px;
+    }
+
+    .login-header p {
+        font-size: 14px;
+        color: var(--grey, #8a8f9a);
+        margin: 0;
+    }
+
+    .login-body {
+        padding: 28px 24px;
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--navy, #0d1f3c);
+        margin-bottom: 6px;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 14px;
+        border: 2px solid #e0ddd8;
+        border-radius: 10px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 15px;
+        color: var(--navy, #0d1f3c);
+        background: white;
+        transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: var(--lime3, #5dde20);
+    }
+
+    .btn-login {
+        display: block;
+        width: 100%;
+        padding: 16px;
+        background: var(--lime, #7fff4f);
+        color: var(--navy, #0d1f3c);
+        border: none;
+        border-radius: 12px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+        margin-top: 8px;
+    }
+
+    .btn-login:hover { background: var(--lime3, #5dde20); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .login-footer {
+        text-align: center;
+        padding: 0 24px 24px;
+        font-size: 14px;
+        color: var(--grey, #8a8f9a);
+    }
+
+    .login-footer a {
+        color: var(--navy, #0d1f3c);
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .login-error {
+        background: #fff0f0;
+        color: var(--red, #ff5555);
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+</style>
+
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-brand">
+                <span class="checkmark">&#10004;</span>
+                <span class="brand-text">FoundIt</span>
+            </div>
+            <h1>Welcome back</h1>
+            <p>Sign in to your account</p>
+        </div>
+
+        <div class="login-body">
+            @if (_error is not null)
+            {
+                <div class="login-error">@_error</div>
+            }
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input id="email" type="email" @bind="_email" @bind:event="oninput"
+                       placeholder="you@example.com" disabled="@_loading" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" @bind="_password" @bind:event="oninput"
+                       placeholder="Your password" disabled="@_loading"
+                       @onkeydown="HandleKeyDown" />
+            </div>
+
+            <button class="btn-login" @onclick="HandleLogin" disabled="@_loading">
+                @if (_loading)
+                {
+                    <text>Signing in...</text>
+                }
+                else
+                {
+                    <text>Sign In</text>
+                }
+            </button>
+        </div>
+
+        <div class="login-footer">
+            Don't have an account? <a href="/register">Create one</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private bool _loading;
+    private string? _error;
+
+    private async Task HandleKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await HandleLogin();
+    }
+
+    private async Task HandleLogin()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_password))
+        {
+            _error = "Please fill in all fields.";
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var result = await AuthService.LoginAsync(_email, _password);
+            if (result.Success)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                _error = result.Error ?? "Invalid email or password.";
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

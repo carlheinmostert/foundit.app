@@ -1,0 +1,125 @@
+using FoundIt.Api.Data;
+using FoundIt.Shared.Models.Entities;
+using FoundIt.Shared.Models.Enums;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+
+namespace FoundIt.Finder.Pages;
+
+[IgnoreAntiforgeryToken]
+[EnableRateLimiting("finder-page")]
+public class ItemModel(AppDbContext db, ILogger<ItemModel> logger) : PageModel
+{
+    // Route parameter
+    [BindProperty(SupportsGet = true)]
+    public string OpaqueId { get; set; } = string.Empty;
+
+    // View properties
+    public string? ItemName { get; set; }
+    public string? ItemDescription { get; set; }
+    public string? FamilyMemberDisplayName { get; set; }
+    public ItemStatus ItemStatus { get; set; }
+    public decimal? RewardAmount { get; set; }
+    public string? RewardCurrency { get; set; }
+    public List<string> PhotoUrls { get; set; } = [];
+    public bool IsLost { get; set; }
+    public bool IsAccountDeleted { get; set; }
+    public bool IsInvalidTag { get; set; }
+    public Guid TagId { get; set; }
+
+    public async Task<IActionResult> OnGetAsync(string opaqueId)
+    {
+        OpaqueId = opaqueId;
+
+        var tag = await db.Tags
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.Photos)
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Account)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
+
+        if (tag is null)
+        {
+            IsInvalidTag = true;
+            return Page();
+        }
+
+        if (tag.Account.Status == AccountStatus.Deleted)
+        {
+            IsAccountDeleted = true;
+            return Page();
+        }
+
+        // Log the scan event
+        var scanEvent = new ScanEvent
+        {
+            Id = Guid.NewGuid(),
+            TagId = tag.Id,
+            Type = ScanEventType.Scan,
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.ScanEvents.Add(scanEvent);
+
+        // Create scan notification for the owner
+        var scanNotification = new Notification
+        {
+            Id = Guid.NewGuid(),
+            AccountId = tag.AccountId,
+            Type = NotificationType.Scan,
+            Title = $"Item scanned: {tag.Item?.Name ?? "Unknown"}",
+            Body = "Your item's QR code was just scanned.",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Notifications.Add(scanNotification);
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to save scan event for tag {TagId}", tag.Id);
+            // Non-critical: continue showing the page even if scan logging fails
+        }
+
+        PopulateViewProperties(tag);
+        return Page();
+    }
+
+    private void PopulateViewProperties(Tag tag)
+    {
+        TagId = tag.Id;
+
+        if (tag.Item is not null)
+        {
+            ItemName = tag.Item.Name;
+            ItemDescription = tag.Item.Description;
+            ItemStatus = tag.Item.Status;
+            IsLost = tag.Item.Status == ItemStatus.Lost;
+            RewardAmount = tag.Item.RewardAmount;
+            RewardCurrency = tag.Item.RewardCurrency;
+            PhotoUrls = tag.Item.Photos
+                .OrderBy(p => p.SortOrder)
+                .Select(p => p.Url)
+                .ToList();
+
+            if (tag.Item.FamilyMember is not null)
+            {
+                FamilyMemberDisplayName = tag.Item.FamilyMember.DisplayName
+                    ?? tag.Item.FamilyMember.Name;
+            }
+        }
+        else
+        {
+            ItemName = "Unassigned Tag";
+        }
+    }
+}

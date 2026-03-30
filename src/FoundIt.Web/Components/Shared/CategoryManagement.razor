@@ -1,0 +1,103 @@
+@* CategoryManagement — custom category chips matching wireframe style *@
+@inject IApiClient Api
+@inject ISnackbar Snackbar
+
+<div class="category-chips">
+    @foreach (var category in Categories)
+    {
+        var isSelected = SelectedCategoryIds.Contains(category.Id);
+        <span class="chip @(isSelected ? "selected" : "")"
+              @onclick="@(() => ToggleCategory(category.Id))"
+              role="checkbox"
+              aria-checked="@isSelected"
+              aria-label="@category.Name">
+            @category.Name
+        </span>
+    }
+    <button type="button" class="chip-add" @onclick="ToggleNewCategoryInput">+ Custom</button>
+</div>
+
+@if (_showNewInput)
+{
+    <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+        <input type="text"
+               @bind="_newCategoryName"
+               @bind:event="oninput"
+               @onkeydown="OnNewCategoryKeyDown"
+               placeholder="New category name"
+               maxlength="50"
+               aria-label="New category name"
+               style="flex:1; padding:10px 12px; border:2px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--navy); background:var(--white);" />
+        <button type="button"
+                disabled="@string.IsNullOrWhiteSpace(_newCategoryName)"
+                @onclick="CreateCategory"
+                aria-label="Add category"
+                style="padding:8px 14px; background:var(--lime); color:var(--navy); border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer;">
+            Add
+        </button>
+    </div>
+}
+
+<div class="help-text" style="margin-top:6px; font-size:11px; color:var(--grey);">
+    Click to select. These help you filter items on the dashboard.
+</div>
+
+@code {
+    [Parameter] public List<CategoryDto> Categories { get; set; } = [];
+    [Parameter] public List<Guid> SelectedCategoryIds { get; set; } = [];
+    [Parameter] public EventCallback<List<Guid>> SelectedCategoryIdsChanged { get; set; }
+    [Parameter] public EventCallback OnCategoriesChanged { get; set; }
+
+    private string _newCategoryName = string.Empty;
+    private bool _showNewInput;
+
+    private void ToggleNewCategoryInput()
+    {
+        _showNewInput = !_showNewInput;
+    }
+
+    private async Task ToggleCategory(Guid categoryId)
+    {
+        var updated = new List<Guid>(SelectedCategoryIds);
+        if (updated.Contains(categoryId))
+        {
+            updated.Remove(categoryId);
+        }
+        else
+        {
+            updated.Add(categoryId);
+        }
+        await SelectedCategoryIdsChanged.InvokeAsync(updated);
+    }
+
+    private async Task OnNewCategoryKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_newCategoryName))
+        {
+            await CreateCategory();
+        }
+    }
+
+    private async Task CreateCategory()
+    {
+        if (string.IsNullOrWhiteSpace(_newCategoryName)) return;
+
+        try
+        {
+            var request = new CreateCategoryRequest { Name = _newCategoryName.Trim() };
+            var created = await Api.PostAsync<CreateCategoryRequest, CategoryDto>("/v1/categories", request);
+
+            if (created is not null)
+            {
+                _newCategoryName = string.Empty;
+                _showNewInput = false;
+                Snackbar.Add($"Category \"{created.Name}\" created", Severity.Success);
+                await OnCategoriesChanged.InvokeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to create category: {ex.Message}", Severity.Error);
+        }
+    }
+}

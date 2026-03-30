@@ -1,0 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FoundIt.Shared.Models.DTOs.Items;
+
+public sealed class CreateItemRequest
+{
+    [Required]
+    [MaxLength(255)]
+    public string Name { get; init; } = string.Empty;
+
+    public string? Description { get; init; }
+
+    public Guid? FamilyMemberId { get; init; }
+
+    public List<Guid>? CategoryIds { get; init; }
+}

@@ -1,0 +1,14 @@
+namespace FoundIt.Shared.Models.Entities;
+
+public class FamilyMember
+{
+    public Guid Id { get; set; }
+    public Guid AccountId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? DisplayName { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    public Account Account { get; set; } = null!;
+    public List<Item> Items { get; set; } = [];
+}

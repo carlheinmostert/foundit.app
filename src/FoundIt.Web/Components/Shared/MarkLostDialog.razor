@@ -1,0 +1,85 @@
+@* MarkLostDialog — confirmation dialog with optional reward input *@
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Warning" Class="mr-2" Style="vertical-align: middle;" />
+            Mark Item as Lost
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body1" Class="mb-4">
+            Are you sure you want to mark this item as lost? This will activate the
+            finder page so anyone who scans the QR tag can contact you.
+        </MudText>
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">Optional Reward</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+            Offering a reward can motivate finders. You can always change this later.
+        </MudText>
+
+        <div style="display: flex; gap: 12px; align-items: start;">
+            <MudSelect T="string"
+                       @bind-Value="_currency"
+                       Label="Currency"
+                       Variant="Variant.Outlined"
+                       Style="max-width: 120px;"
+                       aria-label="Reward currency">
+                <MudSelectItem T="string" Value="@("ZAR")">ZAR</MudSelectItem>
+                <MudSelectItem T="string" Value="@("USD")">USD</MudSelectItem>
+                <MudSelectItem T="string" Value="@("EUR")">EUR</MudSelectItem>
+                <MudSelectItem T="string" Value="@("GBP")">GBP</MudSelectItem>
+            </MudSelect>
+
+            <MudNumericField T="decimal?"
+                             @bind-Value="_rewardAmount"
+                             Label="Amount"
+                             Variant="Variant.Outlined"
+                             Min="0m"
+                             Adornment="Adornment.Start"
+                             AdornmentText="@CurrencySymbol"
+                             Style="flex: 1;"
+                             aria-label="Reward amount" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel"
+                   Variant="Variant.Text"
+                   Color="Color.Default">
+            Cancel
+        </MudButton>
+        <MudButton OnClick="Confirm"
+                   Variant="Variant.Filled"
+                   Color="Color.Error"
+                   StartIcon="@Icons.Material.Filled.SearchOff">
+            Mark as Lost
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private decimal? _rewardAmount;
+    private string _currency = "ZAR";
+
+    private string CurrencySymbol => _currency switch
+    {
+        "ZAR" => "R",
+        "USD" => "$",
+        "EUR" => "\u20AC",
+        "GBP" => "\u00A3",
+        _ => ""
+    };
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm()
+    {
+        var result = new MarkLostResult(_rewardAmount, _rewardAmount.HasValue ? _currency : null);
+        MudDialog.Close(DialogResult.Ok(result));
+    }
+}
+
+@* Result record for the dialog *@

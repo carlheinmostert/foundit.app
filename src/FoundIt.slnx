@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FoundIt.Api/FoundIt.Api.csproj" />
+  <Project Path="FoundIt.Finder/FoundIt.Finder.csproj" />
+  <Project Path="FoundIt.Shared/FoundIt.Shared.csproj" />
+  <Project Path="FoundIt.Web/FoundIt.Web.csproj" />
+</Solution>

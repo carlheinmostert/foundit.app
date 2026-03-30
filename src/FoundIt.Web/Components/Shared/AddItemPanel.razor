@@ -1,0 +1,391 @@
+@* AddItemPanel — custom slide-out panel matching item-add.html wireframe *@
+@inject IApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject HttpClient Http
+@inject IAuthService AuthService
+
+@if (IsOpen)
+{
+    <div class="panel-overlay" @onclick="Close"></div>
+
+    <div class="panel">
+        @* Header *@
+        <div class="panel-header">
+            <button class="btn-close" @onclick="Close" aria-label="Close panel">&times;</button>
+            <span class="panel-title">Add Item</span>
+        </div>
+
+        @* Body *@
+        <div class="panel-body-padded">
+
+            @* Free reminder *@
+            @if (_creditsRemaining > 0)
+            {
+                <div class="free-reminder">
+                    <span class="badge">FREE</span>
+                    <span>This uses 1 of your <strong>@_creditsRemaining free credit@(_creditsRemaining != 1 ? "s" : "")</strong>. No payment needed.</span>
+                </div>
+            }
+
+            @* Bulk add hint *@
+            <div class="bulk-toggle">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <div>
+                    <div class="toggle-text">Adding multiple items?</div>
+                    <div class="toggle-sub">Switch to bulk mode for rapid registration</div>
+                </div>
+                <span class="chevron">&#9654;</span>
+            </div>
+
+            @* Form *@
+            <div class="form-group">
+                <label for="item-name">What is it?</label>
+                <input id="item-name"
+                       type="text"
+                       placeholder="e.g., Blue Nike backpack, School blazer, Water bottle"
+                       @bind="_name"
+                       @bind:event="oninput"
+                       maxlength="255"
+                       required
+                       aria-required="true" />
+            </div>
+
+            <div class="form-group">
+                <label for="item-owner">Who does it belong to?</label>
+                <select id="item-owner" @bind="_familyMemberIdStr" aria-label="Assign to family member">
+                    <option value="">Select a family member</option>
+                    @foreach (var member in _familyMembers)
+                    {
+                        <option value="@member.Id">@member.DisplayName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="item-desc">Description <span class="optional">(optional)</span></label>
+                <textarea id="item-desc"
+                          placeholder="Any details to help identify it — colour, brand, markings, size..."
+                          @bind="_description"
+                          @bind:event="oninput"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Photos <span class="optional">(optional, up to 5)</span></label>
+                <label class="photo-upload" for="photo-file-input" style="position:relative;display:block;cursor:pointer;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <div class="upload-text">
+                        <strong>Tap to add photos</strong><br/>
+                        Helps identify the item if it's found
+                    </div>
+                </label>
+                <InputFile id="photo-file-input" OnChange="OnPhotoSelected" accept="image/*" multiple
+                           style="display:none;" />
+                @if (_selectedPhotos.Count > 0)
+                {
+                    <div class="photo-previews" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                        @foreach (var photo in _selectedPhotos)
+                        {
+                            <div style="position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:var(--cream);">
+                                <img src="@photo.PreviewUrl" style="width:100%;height:100%;object-fit:cover;" alt="Preview" />
+                                <button type="button" @onclick="() => RemovePhoto(photo)"
+                                        style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                                    &times;
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="photo-limit">@_selectedPhotos.Count of 5 photos added</div>
+            </div>
+
+            <div class="form-group">
+                <label>Categories <span class="optional">(optional)</span></label>
+                <CategoryManagement Categories="_categories"
+                                    SelectedCategoryIds="_selectedCategoryIds"
+                                    SelectedCategoryIdsChanged="ids => _selectedCategoryIds = ids"
+                                    OnCategoriesChanged="LoadCategories" />
+            </div>
+        </div>
+
+        @* Footer — sticky at bottom *@
+        <div class="panel-footer">
+            <button class="btn-save"
+                    disabled="@(!IsFormValid || _isSaving)"
+                    @onclick="SaveAndActivate">
+                @if (_isSaving && _saveMode == SaveMode.Activate)
+                {
+                    <text>Saving...</text>
+                }
+                else
+                {
+                    <text>Save &amp; allocate credit</text>
+                }
+            </button>
+            <button class="btn-save-another"
+                    disabled="@(!IsFormValid || _isSaving)"
+                    @onclick="SaveAndAddAnother">
+                @if (_isSaving && _saveMode == SaveMode.AddAnother)
+                {
+                    <text>Saving...</text>
+                }
+                else
+                {
+                    <text>Save &amp; add another</text>
+                }
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback IsOpenChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnItemAdded { get; set; }
+
+    private bool _isSaving;
+    private SaveMode _saveMode;
+
+    private string _name = string.Empty;
+    private string? _description;
+    private string _familyMemberIdStr = string.Empty;
+
+    private Guid? _familyMemberId => Guid.TryParse(_familyMemberIdStr, out var id) ? id : null;
+
+    private List<Guid> _selectedCategoryIds = [];
+    private List<FamilyMemberDto> _familyMembers = [];
+    private List<CategoryDto> _categories = [];
+    private int _creditsRemaining;
+    private List<PhotoPreview> _selectedPhotos = [];
+
+    private record PhotoPreview(string FileName, string ContentType, string PreviewUrl, byte[] RawBytes);
+
+    private bool _dataLoaded;
+
+    private bool IsFormValid => !string.IsNullOrWhiteSpace(_name);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_dataLoaded)
+        {
+            await LoadData();
+            _dataLoaded = true;
+        }
+        else if (!IsOpen)
+        {
+            _dataLoaded = false;
+        }
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            var membersTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+            var categoriesTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var accountTask = Api.GetAsync<AccountDto>("/v1/auth/me");
+
+            await Task.WhenAll(membersTask, categoriesTask, accountTask);
+
+            _familyMembers = await membersTask ?? [];
+            _categories = await categoriesTask ?? [];
+            var account = await accountTask;
+            _creditsRemaining = account?.FreeCreditsRemaining ?? 0;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load data: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            _categories = await Api.GetAsync<List<CategoryDto>>("/v1/categories") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to reload categories: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task<ItemDto?> CreateItem()
+    {
+        var request = new CreateItemRequest
+        {
+            Name = _name.Trim(),
+            Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+            FamilyMemberId = _familyMemberId,
+            CategoryIds = _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null
+        };
+
+        return await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
+    }
+
+    private async Task SaveAndActivate()
+    {
+        // Confirm — item details lock permanently after activation
+        var confirm = await DialogService.ShowMessageBox(
+            "Activate this item?",
+            (MarkupString)"Once activated, <strong>the item name, description, and photos cannot be changed</strong>. A QR tag will be generated and one credit will be used.<br><br>Make sure everything looks right before proceeding.",
+            yesText: "Activate", cancelText: "Go back and check");
+
+        if (confirm != true) return;
+
+        _saveMode = SaveMode.Activate;
+        _isSaving = true;
+
+        try
+        {
+            var item = await CreateItem();
+            if (item is not null)
+            {
+                if (_selectedPhotos.Count > 0)
+                    await UploadPhotosForItem(item.Id);
+
+                var tagRequest = new CreateTagRequest { ItemId = item.Id };
+                var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", tagRequest);
+
+                if (tag is not null)
+                {
+                    _creditsRemaining--;
+                    Snackbar.Add($"\"{item.Name}\" activated with tag", Severity.Success);
+                }
+                else
+                {
+                    Snackbar.Add($"\"{item.Name}\" saved but tag creation failed", Severity.Warning);
+                }
+
+                await OnItemAdded.InvokeAsync();
+                await Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to save item: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task SaveAndAddAnother()
+    {
+        _saveMode = SaveMode.AddAnother;
+        _isSaving = true;
+
+        try
+        {
+            var item = await CreateItem();
+            if (item is not null)
+            {
+                if (_selectedPhotos.Count > 0)
+                    await UploadPhotosForItem(item.Id);
+
+                Snackbar.Add($"\"{item.Name}\" saved", Severity.Success);
+                await OnItemAdded.InvokeAsync();
+                ClearForm();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to save item: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task OnPhotoSelected(InputFileChangeEventArgs e)
+    {
+        var remaining = 5 - _selectedPhotos.Count;
+        if (remaining <= 0) return;
+
+        foreach (var file in e.GetMultipleFiles(remaining))
+        {
+            if (!file.ContentType.StartsWith("image/")) continue;
+
+            // Read full original bytes for upload
+            await using var originalStream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await originalStream.CopyToAsync(ms);
+            var rawBytes = ms.ToArray();
+
+            // Small preview for UI
+            var resized = await file.RequestImageFileAsync("image/jpeg", 300, 300);
+            var previewBuffer = new byte[resized.Size];
+            await using var previewStream = resized.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            await previewStream.ReadExactlyAsync(previewBuffer);
+            var dataUrl = $"data:image/jpeg;base64,{Convert.ToBase64String(previewBuffer)}";
+
+            _selectedPhotos.Add(new PhotoPreview(file.Name, file.ContentType, dataUrl, rawBytes));
+        }
+        StateHasChanged();
+    }
+
+    private void RemovePhoto(PhotoPreview photo)
+    {
+        _selectedPhotos.Remove(photo);
+    }
+
+    private void TriggerFileInput()
+    {
+        // The InputFile overlay handles the click
+    }
+
+    private async Task UploadPhotosForItem(Guid itemId)
+    {
+        var token = AuthService.GetToken();
+        foreach (var photo in _selectedPhotos)
+        {
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                var byteContent = new ByteArrayContent(photo.RawBytes);
+                byteContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(photo.ContentType);
+                content.Add(byteContent, "file", photo.FileName);
+
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/items/{itemId}/photos");
+                request.Content = content;
+                if (token is not null)
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+                var response = await Http.SendAsync(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var body = await response.Content.ReadAsStringAsync();
+                    Snackbar.Add($"Photo upload failed: {response.StatusCode} — {body}", Severity.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Photo upload error: {ex.Message}", Severity.Warning);
+            }
+        }
+    }
+
+    private void ClearForm()
+    {
+        _name = string.Empty;
+        _description = null;
+        _familyMemberIdStr = string.Empty;
+        _selectedCategoryIds = [];
+        _selectedPhotos = [];
+    }
+
+    private async Task Close()
+    {
+        ClearForm();
+        await OnClose.InvokeAsync();
+        await IsOpenChanged.InvokeAsync();
+    }
+
+    private enum SaveMode { Draft, Activate, AddAnother }
+}

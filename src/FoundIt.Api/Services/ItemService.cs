@@ -1,0 +1,421 @@
+using System.Linq.Expressions;
+using FoundIt.Api.Data;
+using FoundIt.Shared.Models.DTOs.Items;
+using FoundIt.Shared.Models.Entities;
+using FoundIt.Shared.Models.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace FoundIt.Api.Services;
+
+public sealed class ItemService : IItemService
+{
+    private readonly AppDbContext _db;
+
+    private static readonly Expression<Func<Item, ItemDto>> ProjectToDto = i => new ItemDto
+    {
+        Id = i.Id,
+        Name = i.Name,
+        Description = i.Description,
+        Status = i.Status.ToString(),
+        IsPinned = i.IsPinned,
+        RewardAmount = i.RewardAmount,
+        RewardCurrency = i.RewardCurrency,
+        LostAt = i.LostAt,
+        FoundAt = i.FoundAt,
+        LockedAt = i.LockedAt,
+        FamilyMemberId = i.FamilyMemberId,
+        FamilyMemberDisplayName = i.FamilyMember != null ? i.FamilyMember.DisplayName : null,
+        Categories = i.Categories.Select(c => c.Name).ToList(),
+        Photos = i.Photos
+            .OrderBy(p => p.SortOrder)
+            .Select(p => new ItemPhotoDto
+            {
+                Id = p.Id,
+                Url = "/uploads/" + p.Url,
+                ThumbnailUrl = "/uploads/" + (p.ThumbnailUrl ?? p.Url),
+                SortOrder = p.SortOrder,
+            })
+            .ToList(),
+        ScanCount = i.Tag != null ? i.Tag.ScanEvents.Count : 0,
+        UnreadScanCount = i.Tag != null ? i.Tag.ScanEvents.Count(e => !e.IsRead) : 0,
+        TagId = i.Tag != null ? i.Tag.Id : (Guid?)null,
+        TagOpaqueId = i.Tag != null ? i.Tag.OpaqueId : null,
+        CreatedAt = i.CreatedAt,
+        UpdatedAt = i.UpdatedAt,
+    };
+
+    public ItemService(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<List<ItemDto>> GetAllAsync(Guid accountId, ItemListRequest filter)
+    {
+        var query = _db.Items
+            .Where(i => i.AccountId == accountId)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Status)
+            && Enum.TryParse<ItemStatus>(filter.Status, ignoreCase: true, out var status))
+        {
+            query = query.Where(i => i.Status == status);
+        }
+
+        if (filter.FamilyMemberId.HasValue)
+        {
+            query = query.Where(i => i.FamilyMemberId == filter.FamilyMemberId.Value);
+        }
+
+        if (filter.CategoryId.HasValue)
+        {
+            query = query.Where(i => i.Categories.Any(c => c.Id == filter.CategoryId.Value));
+        }
+
+        // Cursor-based pagination: cursor is the item ID to start after.
+        if (!string.IsNullOrWhiteSpace(filter.Cursor) && Guid.TryParse(filter.Cursor, out var cursorId))
+        {
+            var cursorItem = await _db.Items
+                .Where(i => i.AccountId == accountId && i.Id == cursorId)
+                .Select(i => new { i.IsPinned, i.CreatedAt })
+                .FirstOrDefaultAsync();
+
+            if (cursorItem is not null)
+            {
+                query = query.Where(i =>
+                    // Items that sort after the cursor:
+                    // 1. Cursor is pinned, item is not pinned (lower sort priority)
+                    (!i.IsPinned && cursorItem.IsPinned)
+                    // 2. Same pin state, older created date
+                    || (i.IsPinned == cursorItem.IsPinned && i.CreatedAt < cursorItem.CreatedAt)
+                    // 3. Same pin state, same created date, higher ID (tiebreaker)
+                    || (i.IsPinned == cursorItem.IsPinned && i.CreatedAt == cursorItem.CreatedAt && i.Id.CompareTo(cursorId) > 0));
+            }
+        }
+
+        var limit = Math.Clamp(filter.Limit, 1, 100);
+
+        return await query
+            .OrderByDescending(i => i.IsPinned)
+            .ThenByDescending(i => i.CreatedAt)
+            .ThenBy(i => i.Id)
+            .Take(limit)
+            .Select(ProjectToDto)
+            .ToListAsync();
+    }
+
+    public async Task<ItemDto?> GetByIdAsync(Guid accountId, Guid itemId)
+    {
+        return await _db.Items
+            .Where(i => i.AccountId == accountId && i.Id == itemId)
+            .Select(ProjectToDto)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request)
+    {
+        var now = DateTime.UtcNow;
+
+        var item = new Item
+        {
+            Id = Guid.NewGuid(),
+            AccountId = accountId,
+            Name = request.Name,
+            Description = request.Description,
+            FamilyMemberId = request.FamilyMemberId,
+            Status = ItemStatus.Draft,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        if (request.CategoryIds is { Count: > 0 })
+        {
+            var categories = await _db.Categories
+                .Where(c => c.AccountId == accountId && request.CategoryIds.Contains(c.Id))
+                .ToListAsync();
+
+            item.Categories = categories;
+        }
+
+        _db.Items.Add(item);
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, item.Id) ?? throw new InvalidOperationException("Item was created but could not be retrieved.");
+    }
+
+    public async Task<List<ItemDto>> BulkCreateAsync(Guid accountId, BulkCreateItemRequest request)
+    {
+        var now = DateTime.UtcNow;
+        var itemIds = new List<Guid>();
+
+        // Pre-load all referenced categories for efficiency.
+        var allCategoryIds = request.Items
+            .Where(r => r.CategoryIds is { Count: > 0 })
+            .SelectMany(r => r.CategoryIds!)
+            .Distinct()
+            .ToList();
+
+        var categoriesMap = allCategoryIds.Count > 0
+            ? await _db.Categories
+                .Where(c => c.AccountId == accountId && allCategoryIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id)
+            : new Dictionary<Guid, Category>();
+
+        foreach (var req in request.Items)
+        {
+            var item = new Item
+            {
+                Id = Guid.NewGuid(),
+                AccountId = accountId,
+                Name = req.Name,
+                Description = req.Description,
+                FamilyMemberId = req.FamilyMemberId,
+                Status = ItemStatus.Draft,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+
+            if (req.CategoryIds is { Count: > 0 })
+            {
+                item.Categories = req.CategoryIds
+                    .Where(id => categoriesMap.ContainsKey(id))
+                    .Select(id => categoriesMap[id])
+                    .ToList();
+            }
+
+            _db.Items.Add(item);
+            itemIds.Add(item.Id);
+        }
+
+        await _db.SaveChangesAsync();
+
+        return await _db.Items
+            .Where(i => i.AccountId == accountId && itemIds.Contains(i.Id))
+            .OrderByDescending(i => i.CreatedAt)
+            .Select(ProjectToDto)
+            .ToListAsync();
+    }
+
+    public async Task<ItemDto?> UpdateAsync(Guid accountId, Guid itemId, UpdateItemRequest request)
+    {
+        var item = await _db.Items
+            .Include(i => i.Categories)
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        // Locked items: only categories can be changed
+        if (item.LockedAt.HasValue)
+        {
+            if (request.Name is not null || request.Description is not null || request.FamilyMemberId.HasValue)
+            {
+                throw new ItemLockedException(itemId);
+            }
+        }
+        else
+        {
+            if (request.Name is not null)
+            {
+                item.Name = request.Name;
+            }
+
+            if (request.Description is not null)
+            {
+                item.Description = request.Description;
+            }
+
+            if (request.FamilyMemberId.HasValue)
+            {
+                item.FamilyMemberId = request.FamilyMemberId.Value;
+            }
+        }
+
+        // Categories are always editable
+        if (request.CategoryIds is not null)
+        {
+            var categories = await _db.Categories
+                .Where(c => c.AccountId == accountId && request.CategoryIds.Contains(c.Id))
+                .ToListAsync();
+
+            item.Categories.Clear();
+            item.Categories.AddRange(categories);
+        }
+
+        item.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, itemId);
+    }
+
+    public async Task<bool> DeleteAsync(Guid accountId, Guid itemId)
+    {
+        var item = await _db.Items
+            .Include(i => i.Tag)
+            .Include(i => i.Photos)
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return false;
+        }
+
+        // If item has a tag, deactivate it first so QR scans show "Tag not recognised"
+        if (item.Tag is not null)
+        {
+            item.Tag.Status = TagStatus.Deactivated;
+        }
+
+        _db.Items.Remove(item);
+        await _db.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> PinAsync(Guid accountId, Guid itemId)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return false;
+        }
+
+        item.IsPinned = true;
+        item.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> UnpinAsync(Guid accountId, Guid itemId)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return false;
+        }
+
+        item.IsPinned = false;
+        item.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<ItemDto?> MarkAsLostAsync(Guid accountId, Guid itemId, decimal? rewardAmount, string? rewardCurrency)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+        item.Status = ItemStatus.Lost;
+        item.LostAt = now;
+        item.RewardAmount = rewardAmount;
+        item.RewardCurrency = rewardCurrency;
+        item.UpdatedAt = now;
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, itemId);
+    }
+
+    public async Task<ItemDto?> MarkAsFoundAsync(Guid accountId, Guid itemId)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+        item.Status = ItemStatus.Active;
+        item.FoundAt = now;
+        item.RewardAmount = null;
+        item.RewardCurrency = null;
+        item.UpdatedAt = now;
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, itemId);
+    }
+
+    public async Task<ItemDto?> UpdateRewardAsync(Guid accountId, Guid itemId, decimal amount, string currency)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        if (item.Status != ItemStatus.Lost)
+        {
+            throw new InvalidOperationException("Reward can only be updated when the item is marked as lost.");
+        }
+
+        item.RewardAmount = amount;
+        item.RewardCurrency = currency;
+        item.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, itemId);
+    }
+
+    public async Task<ItemDto?> ReassignAsync(Guid accountId, Guid itemId, Guid? familyMemberId)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        if (familyMemberId.HasValue)
+        {
+            var memberExists = await _db.FamilyMembers
+                .AnyAsync(fm => fm.AccountId == accountId && fm.Id == familyMemberId.Value);
+
+            if (!memberExists)
+            {
+                throw new InvalidOperationException("The specified family member does not exist.");
+            }
+        }
+
+        item.FamilyMemberId = familyMemberId;
+        item.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+
+        return await GetByIdAsync(accountId, itemId);
+    }
+
+}
+
+/// <summary>
+/// Thrown when an update is attempted on a locked item.
+/// </summary>
+public sealed class ItemLockedException : Exception
+{
+    public Guid ItemId { get; }
+
+    public ItemLockedException(Guid itemId)
+        : base($"Item '{itemId}' is locked and cannot be modified.")
+    {
+        ItemId = itemId;
+    }
+}

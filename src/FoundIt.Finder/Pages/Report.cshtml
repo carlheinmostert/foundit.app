@@ -1,0 +1,474 @@
+@page "/item/{opaqueId}/report"
+@model FoundIt.Finder.Pages.ReportModel
+@{
+    ViewData["Title"] = Model.IsInvalidTag ? "Tag Not Recognised" : $"Report — {Model.ItemName}";
+}
+
+@section HeaderExtra {
+    <a href="/item/@Model.OpaqueId" class="back-link">&larr; Back</a>
+}
+
+@section Styles {
+<style>
+    /* Header back link */
+    .header .back-link {
+        margin-left: auto;
+        color: var(--grey);
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    /* Form Context */
+    .form-context {
+        background: var(--white);
+        margin: 20px;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(13, 31, 60, 0.08);
+    }
+    .item-summary {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 16px;
+    }
+    .item-thumb {
+        width: 56px; height: 56px;
+        background: var(--cream); border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--grey); flex-shrink: 0;
+        overflow: hidden;
+    }
+    .item-thumb img {
+        width: 100%; height: 100%; object-fit: cover; border-radius: 10px;
+    }
+    .item-thumb svg { width: 24px; height: 24px; opacity: 0.4; }
+    .summary-name { font-family: 'Fraunces', serif; font-weight: 700; font-size: 16px; color: var(--navy); }
+    .summary-owner { font-size: 13px; color: var(--grey); }
+    .form-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; margin-bottom: 4px; }
+    .form-subtitle { font-size: 14px; color: var(--grey); line-height: 1.5; }
+
+    /* Form */
+    .report-form { padding: 0 20px 20px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+        display: block; font-size: 14px; font-weight: 500;
+        color: var(--navy); margin-bottom: 6px;
+    }
+    .form-group label .required { color: var(--red); margin-left: 2px; }
+    .form-group label .optional { color: var(--grey); font-weight: 400; font-size: 12px; }
+    .form-group input, .form-group textarea, .form-group select {
+        width: 100%; padding: 14px;
+        border: 2px solid #e0ddd8; border-radius: 10px;
+        font-family: 'DM Sans', sans-serif; font-size: 15px;
+        color: var(--navy); background: var(--white);
+        transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+        outline: none; border-color: var(--lime3);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group .help-text { font-size: 12px; color: var(--grey); margin-top: 4px; }
+    .form-error {
+        color: var(--red); font-size: 13px; margin-top: 4px; display: block;
+    }
+
+    /* Reward reminder */
+    .reward-reminder {
+        background: linear-gradient(135deg, var(--reward-gold), #ffdb4d);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex; align-items: center; gap: 10px;
+        margin-bottom: 18px; font-size: 13px; color: var(--navy);
+    }
+
+    /* Submit */
+    .btn-submit {
+        display: block; width: 100%; padding: 18px;
+        background: var(--lime); color: var(--navy);
+        border: none; border-radius: 12px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 18px; font-weight: 600;
+        cursor: pointer; text-align: center;
+        transition: background 0.2s; margin-top: 8px;
+    }
+    .btn-submit:hover { background: var(--lime3); }
+    .btn-submit:active { transform: scale(0.98); }
+
+    /* Divider */
+    .form-divider {
+        height: 1px;
+        background: #e0ddd8;
+        margin: 4px 0 18px;
+    }
+
+    /* =============================================
+       PROGRESSIVE DISCLOSURE — Optional Details
+       Uses <details>/<summary> — pure HTML, no JS.
+       ============================================= */
+    .optional-section {
+        border: none;
+        margin-bottom: 18px;
+    }
+
+    .optional-section summary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px;
+        background: var(--white);
+        border: 2px solid #e0ddd8;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--navy);
+        list-style: none;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .optional-section summary::-webkit-details-marker { display: none; }
+
+    .optional-section summary:hover {
+        border-color: var(--lime3);
+        background: rgba(127, 255, 79, 0.05);
+    }
+
+    .optional-section summary .chevron {
+        margin-left: auto;
+        transition: transform 0.3s;
+        color: var(--grey);
+        font-size: 18px;
+    }
+
+    .optional-section[open] summary .chevron {
+        transform: rotate(180deg);
+    }
+
+    .optional-section[open] summary {
+        border-color: var(--lime3);
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .optional-fields {
+        background: var(--white);
+        border: 2px solid var(--lime3);
+        border-top: none;
+        border-bottom-left-radius: 10px;
+        border-bottom-right-radius: 10px;
+        padding: 18px 16px;
+        animation: slideDown 0.3s ease;
+    }
+
+    @@keyframes slideDown {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .optional-fields .form-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .summary-icon {
+        font-size: 18px;
+    }
+
+    .summary-text small {
+        display: block;
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--grey);
+        margin-top: 2px;
+    }
+
+    /* Photo Upload */
+    .photo-upload {
+        border: 2px dashed #d0cdc8;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+        position: relative;
+    }
+    .photo-upload:hover {
+        border-color: var(--lime3);
+        background: rgba(127, 255, 79, 0.05);
+    }
+    .photo-upload svg { width: 28px; height: 28px; color: var(--grey); margin-bottom: 6px; }
+    .photo-upload .upload-text { font-size: 13px; color: var(--grey); }
+    .photo-upload .upload-text strong { color: var(--navy); }
+    .photo-upload input[type="file"] {
+        position: absolute; inset: 0; opacity: 0; cursor: pointer;
+        width: 100%; height: 100%; border: none; padding: 0;
+    }
+    .photo-preview {
+        max-width: 100%; max-height: 200px;
+        border-radius: 8px; margin-top: 8px; display: none;
+    }
+
+    /* GPS */
+    .gps-section {
+        background: var(--cream); border-radius: 10px;
+        padding: 14px; display: flex; align-items: center; gap: 12px;
+    }
+    .gps-icon { font-size: 20px; }
+    .gps-text { font-size: 13px; color: var(--navy); flex: 1; }
+    .gps-text small { display: block; color: var(--grey); font-size: 11px; margin-top: 2px; }
+    .btn-gps {
+        padding: 8px 14px; background: var(--navy); color: var(--white);
+        border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+        font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .gps-status { font-size: 11px; color: var(--lime3); margin-top: 4px; }
+
+    /* Invalid state */
+    .content-center {
+        flex: 1; display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        padding: 40px 24px; text-align: center;
+    }
+    .status-icon {
+        width: 88px; height: 88px;
+        background: var(--white); border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 40px; margin-bottom: 24px;
+        box-shadow: 0 2px 12px rgba(13, 31, 60, 0.08);
+    }
+    .content-title {
+        font-family: 'Fraunces', serif;
+        font-weight: 700; font-size: 24px;
+        color: var(--navy); margin-bottom: 12px;
+    }
+    .content-message {
+        font-size: 15px; color: #555; line-height: 1.6;
+        max-width: 320px;
+    }
+</style>
+}
+
+@if (Model.IsInvalidTag)
+{
+    <div class="content-center">
+        <div class="status-icon">&#128269;</div>
+        <div class="content-title">Tag not recognised</div>
+        <div class="content-message">
+            We couldn't find an item linked to this tag.
+        </div>
+    </div>
+}
+else
+{
+    <!-- Item Summary + Form Title -->
+    <div class="form-context">
+        <div class="item-summary">
+            <div class="item-thumb">
+                @if (!string.IsNullOrEmpty(Model.PhotoUrl))
+                {
+                    <img src="@Model.PhotoUrl" alt="@Model.ItemName" />
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                }
+            </div>
+            <div class="item-summary-text">
+                <div class="summary-name">@Model.ItemName</div>
+                @if (!string.IsNullOrEmpty(Model.FamilyMemberDisplayName))
+                {
+                    <div class="summary-owner">Belongs to @Model.FamilyMemberDisplayName</div>
+                }
+            </div>
+        </div>
+        <div class="form-title">You're doing a good thing.</div>
+        <div class="form-subtitle">
+            Just tell the owner where the item is. That's all you need to do.
+        </div>
+    </div>
+
+    <!-- Report Form -->
+    <form class="report-form" action="/item/@Model.OpaqueId/report" method="post" enctype="multipart/form-data">
+
+        <!-- Reward banner (visible immediately, motivates but doesn't force) -->
+        @if (Model.RewardAmount.HasValue && Model.RewardAmount > 0)
+        {
+            var currency = Model.RewardCurrency ?? "R";
+            <div class="reward-reminder">
+                <span style="font-size:18px">&#127873;</span>
+                <span>The owner is offering <strong>@currency @Model.RewardAmount.Value.ToString("N2")</strong> &mdash; leave your contact details below so they can reach you.</span>
+            </div>
+        }
+
+        <!-- ===== ESSENTIAL SECTION — just one field ===== -->
+
+        <!-- Where is the item? (REQUIRED — the only required field) -->
+        <div class="form-group">
+            <label for="location-text">
+                Where is the item right now?
+                <span class="required">*</span>
+            </label>
+            <textarea
+                name="LocationText"
+                id="location-text"
+                placeholder="e.g., Front office at Lincoln Elementary, on the counter"
+                required>@Model.LocationText</textarea>
+            <div class="help-text">Be as specific as possible — building, room, desk, etc.</div>
+            @if (!ViewContext.ModelState.IsValid && ViewContext.ModelState.ContainsKey("LocationText"))
+            {
+                <span class="form-error">
+                    @ViewContext.ModelState["LocationText"]!.Errors.FirstOrDefault()?.ErrorMessage
+                </span>
+            }
+        </div>
+
+        <!-- ===== SUBMIT BUTTON (above optional details) ===== -->
+        <button type="submit" class="btn-submit">
+            Send Report
+        </button>
+
+        <div class="form-divider"></div>
+
+        <!-- ===== OPTIONAL SECTION — Progressive Disclosure ===== -->
+        <details class="optional-section">
+            <summary>
+                <span class="summary-icon">&#9998;</span>
+                <span class="summary-text">
+                    Contact details
+                    <small>Name, email or phone, photo, message</small>
+                </span>
+                <span class="chevron">&#9660;</span>
+            </summary>
+
+            <div class="optional-fields">
+                <!-- Your Name -->
+                <div class="form-group">
+                    <label for="finder-name">
+                        Your name
+                        <span class="optional">(optional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        name="FinderName"
+                        id="finder-name"
+                        placeholder="How should the owner address you?"
+                        value="@Model.FinderName" />
+                </div>
+
+                <!-- Contact -->
+                <div class="form-group">
+                    <label for="finder-contact">
+                        Your email or phone number
+                        <span class="optional">(optional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        name="FinderContact"
+                        id="finder-contact"
+                        placeholder="email@example.com or 082 123 4567"
+                        value="@Model.FinderContact" />
+                    <div class="help-text">Only shared with the item's owner.</div>
+                </div>
+
+                <!-- Message -->
+                <div class="form-group">
+                    <label for="finder-message">
+                        Additional message
+                        <span class="optional">(optional)</span>
+                    </label>
+                    <textarea
+                        name="FinderMessage"
+                        id="finder-message"
+                        placeholder="Anything else the owner should know?"
+                    ></textarea>
+                </div>
+
+                <!-- Photo Upload -->
+                <div class="form-group">
+                    <label>
+                        Photo
+                        <span class="optional">(optional)</span>
+                    </label>
+                    <div class="photo-upload">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <div class="upload-text">
+                            <strong>Tap to add a photo</strong><br>
+                            Show where the item is, or its condition
+                        </div>
+                        <input type="file" name="FinderPhoto" id="finder-photo-input" accept="image/*" />
+                    </div>
+                    <img id="photo-preview" class="photo-preview" alt="Preview" />
+                </div>
+
+                <!-- GPS Location -->
+                <div class="form-group">
+                    <div class="gps-section">
+                        <span class="gps-icon">&#128205;</span>
+                        <div class="gps-text">
+                            Share your location
+                            <small>Helps the owner find the item</small>
+                            <div id="gps-status" class="gps-status"></div>
+                        </div>
+                        <button type="button" class="btn-gps" id="gps-share-btn">Share</button>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <input type="hidden" name="Latitude" id="geo-lat" value="" />
+        <input type="hidden" name="Longitude" id="geo-lng" value="" />
+    </form>
+}
+
+@section Scripts {
+    <script>
+    (function(){
+        // GPS — share button
+        var gpsBtn = document.getElementById('gps-share-btn');
+        var gpsStatus = document.getElementById('gps-status');
+        var latField = document.getElementById('geo-lat');
+        var lngField = document.getElementById('geo-lng');
+
+        if (gpsBtn && navigator.geolocation) {
+            gpsBtn.addEventListener('click', function() {
+                gpsBtn.textContent = '...';
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    if (latField) latField.value = pos.coords.latitude;
+                    if (lngField) lngField.value = pos.coords.longitude;
+                    if (gpsStatus) gpsStatus.textContent = 'Location shared';
+                    gpsBtn.textContent = 'Done';
+                }, function() {
+                    gpsBtn.textContent = 'Share';
+                    if (gpsStatus) gpsStatus.textContent = 'Could not get location';
+                }, { timeout: 8000, maximumAge: 60000 });
+            });
+        }
+
+        // Photo preview
+        var photoInput = document.getElementById('finder-photo-input');
+        var photoPreview = document.getElementById('photo-preview');
+        if (photoInput && photoPreview) {
+            photoInput.addEventListener('change', function() {
+                var file = this.files && this.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        photoPreview.src = e.target.result;
+                        photoPreview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+    })();
+    </script>
+}

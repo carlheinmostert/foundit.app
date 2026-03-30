@@ -1,0 +1,268 @@
+@inject IApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDrawer @bind-Open="IsOpen"
+           Anchor="Anchor.End"
+           Elevation="2"
+           Variant="DrawerVariant.Temporary"
+           Width="460px"
+           Class="bulk-add-drawer"
+           aria-label="Bulk add items">
+
+    <MudDrawerHeader Class="d-flex justify-space-between align-center">
+        <MudText Typo="Typo.h5" Style="font-family: 'Fraunces', serif;">Quick Add Items</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                       OnClick="Close"
+                       aria-label="Close panel" />
+    </MudDrawerHeader>
+
+    <div class="px-4 pb-4 d-flex flex-column" style="height: calc(100% - 64px);">
+        @if (_isCreating)
+        {
+            <div class="d-flex flex-column align-center justify-center flex-grow-1 gap-3">
+                <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body1">Creating @_pendingItems.Count items...</MudText>
+                <MudProgressLinear Value="@_progressPercent" Color="Color.Primary" Class="mt-2" />
+            </div>
+        }
+        else
+        {
+            <div class="mb-4">
+                <MudText Typo="Typo.body2" Class="mb-2" Color="Color.Secondary">
+                    Add items quickly -- names and optional family member. You can add details later.
+                </MudText>
+
+                <div class="d-flex align-center gap-2 mb-2">
+                    <MudTextField @bind-Value="_currentName"
+                                  Label="Item name"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  MaxLength="255"
+                                  Immediate="true"
+                                  OnKeyDown="OnNameKeyDown"
+                                  aria-label="Item name"
+                                  Class="flex-grow-1" />
+                    <MudSelect T="Guid?"
+                               @bind-Value="_currentFamilyMemberId"
+                               Label="Member"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Clearable="true"
+                               Style="min-width: 140px;"
+                               AnchorOrigin="Origin.BottomCenter"
+                               aria-label="Family member">
+                        @foreach (var member in _familyMembers)
+                        {
+                            <MudSelectItem T="Guid?" Value="@member.Id">@member.DisplayName</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@string.IsNullOrWhiteSpace(_currentName)"
+                           OnClick="AddToPendingList"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           FullWidth="true">
+                    Add to List
+                </MudButton>
+            </div>
+
+            <MudDivider Class="mb-3" />
+
+            <div class="flex-grow-1 overflow-y-auto">
+                @if (_pendingItems.Count == 0)
+                {
+                    <div class="d-flex flex-column align-center justify-center pa-6" style="opacity: 0.5;">
+                        <MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Large" />
+                        <MudText Typo="Typo.body2" Class="mt-2">No items added yet</MudText>
+                    </div>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2">
+                        <strong>@_pendingItems.Count</strong> item(s) ready to create
+                    </MudText>
+
+                    <MudList T="PendingItem" Dense="true">
+                        @foreach (var item in _pendingItems)
+                        {
+                            <MudListItem T="PendingItem"
+                                         Icon="@Icons.Material.Filled.Inventory"
+                                         IconColor="Color.Primary">
+                                <div class="d-flex align-center justify-space-between w-100">
+                                    <div>
+                                        <MudText Typo="Typo.body1">@item.Name</MudText>
+                                        @if (item.FamilyMemberName is not null)
+                                        {
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                @item.FamilyMemberName
+                                            </MudText>
+                                        }
+                                    </div>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                                   Size="Size.Small"
+                                                   OnClick="() => RemoveFromPending(item)"
+                                                   aria-label="@($"Remove {item.Name} from list")" />
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+            </div>
+
+            <MudDivider Class="my-3" />
+
+            <div class="d-flex flex-column gap-2">
+                <MudButton Variant="Variant.Filled"
+                           Style="background-color: #c8e64a; color: #1a1a1a;"
+                           FullWidth="true"
+                           Disabled="@(_pendingItems.Count == 0)"
+                           OnClick="CreateAll"
+                           StartIcon="@Icons.Material.Filled.PlaylistAddCheck">
+                    Create All (@_pendingItems.Count items)
+                </MudButton>
+
+                @if (_pendingItems.Count > 0)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Error"
+                               Size="Size.Small"
+                               OnClick="ClearAll">
+                        Clear List
+                    </MudButton>
+                }
+            </div>
+        }
+    </div>
+</MudDrawer>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback IsOpenChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnItemAdded { get; set; }
+
+    private string _currentName = string.Empty;
+    private Guid? _currentFamilyMemberId;
+    private List<PendingItem> _pendingItems = [];
+    private List<FamilyMemberDto> _familyMembers = [];
+    private bool _isCreating;
+    private double _progressPercent;
+
+    private bool _dataLoaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_dataLoaded)
+        {
+            await LoadFamilyMembers();
+            _dataLoaded = true;
+        }
+        else if (!IsOpen)
+        {
+            _dataLoaded = false;
+        }
+    }
+
+    private async Task LoadFamilyMembers()
+    {
+        try
+        {
+            _familyMembers = await Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load family members: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task OnNameKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_currentName))
+        {
+            AddToPendingList();
+            await Task.CompletedTask;
+        }
+    }
+
+    private void AddToPendingList()
+    {
+        if (string.IsNullOrWhiteSpace(_currentName)) return;
+
+        var memberName = _currentFamilyMemberId.HasValue
+            ? _familyMembers.FirstOrDefault(m => m.Id == _currentFamilyMemberId.Value)?.DisplayName
+            : null;
+
+        _pendingItems.Add(new PendingItem(
+            _currentName.Trim(),
+            _currentFamilyMemberId,
+            memberName
+        ));
+
+        _currentName = string.Empty;
+    }
+
+    private void RemoveFromPending(PendingItem item)
+    {
+        _pendingItems.Remove(item);
+    }
+
+    private void ClearAll()
+    {
+        _pendingItems.Clear();
+    }
+
+    private async Task CreateAll()
+    {
+        if (_pendingItems.Count == 0) return;
+
+        _isCreating = true;
+        _progressPercent = 0;
+
+        try
+        {
+            var request = new BulkCreateItemRequest
+            {
+                Items = _pendingItems.Select(p => new CreateItemRequest
+                {
+                    Name = p.Name,
+                    FamilyMemberId = p.FamilyMemberId
+                }).ToList()
+            };
+
+            _progressPercent = 50;
+            StateHasChanged();
+
+            var result = await Api.PostAsync<BulkCreateItemRequest, List<ItemDto>>("/v1/items/bulk", request);
+            _progressPercent = 100;
+
+            var count = result?.Count ?? _pendingItems.Count;
+            Snackbar.Add($"{count} items created successfully", Severity.Success);
+
+            _pendingItems.Clear();
+            await OnItemAdded.InvokeAsync();
+            await Close();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to create items: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task Close()
+    {
+        _pendingItems.Clear();
+        _currentName = string.Empty;
+        _currentFamilyMemberId = null;
+        await OnClose.InvokeAsync();
+        await IsOpenChanged.InvokeAsync();
+    }
+
+    private sealed record PendingItem(string Name, Guid? FamilyMemberId, string? FamilyMemberName);
+}

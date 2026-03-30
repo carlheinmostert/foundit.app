@@ -1,0 +1,498 @@
+@* ItemDetailPanel — custom slide-out panel matching item-detail.html wireframe *@
+@inject IApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+@if (_isOpen)
+{
+    <div class="panel-overlay" @onclick="Close"></div>
+
+    <div class="panel">
+        @* Panel Header *@
+        <div class="panel-header">
+            <button class="btn-close" @onclick="Close" aria-label="Close detail panel">&times;</button>
+            <span class="panel-title">Item Detail</span>
+            @if (_item is not null)
+            {
+                <span class="status-badge @StatusBadgeClass">@_item.Status</span>
+            }
+        </div>
+
+        @* Scrollable Body *@
+        <div class="panel-body">
+            @if (_loading)
+            {
+                <div class="loading-center" style="min-height:200px;">
+                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                </div>
+            }
+            else if (_item is not null)
+            {
+                @* Item Hero Photo *@
+                <div class="item-hero">
+                    @if (_item.Photos.Count > 0)
+                    {
+                        <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
+                    }
+                    else
+                    {
+                        <div class="placeholder-initial-lg">@_item.Name[..1].ToUpper()</div>
+                    }
+
+                    @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
+                    {
+                        <div class="hero-reward">@CurrencySymbol @_item.RewardAmount.Value.ToString("N0")</div>
+                    }
+                </div>
+
+                @* Item Info *@
+                <div class="item-info">
+                    <div class="item-name">@_item.Name</div>
+                    <div class="item-owner">
+                        @if (!string.IsNullOrEmpty(_item.FamilyMemberDisplayName))
+                        {
+                            @_item.FamilyMemberDisplayName<text>'s item</text>
+                        }
+                        &middot; Tagged @_item.CreatedAt.ToString("dd MMM yyyy")
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(_item.Description))
+                    {
+                        <div class="item-description">@_item.Description</div>
+                    }
+
+                    @if (_item.Categories.Count > 0)
+                    {
+                        <div class="item-categories">
+                            @foreach (var cat in _item.Categories)
+                            {
+                                <span class="item-chip">@cat</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @* Action Buttons *@
+                <div class="actions-bar">
+                    @if (IsLost)
+                    {
+                        <button class="btn-action is-lost" @onclick="MarkAsFound">
+                            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                            Mark as Found
+                        </button>
+                    }
+                    else if (IsActive)
+                    {
+                        <button class="btn-action danger" @onclick="MarkAsLost">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            Mark as Lost
+                        </button>
+                    }
+
+                    <button class="btn-action" @onclick="TogglePin">
+                        <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+                        @(_item.IsPinned ? "Pinned" : "Pin")
+                    </button>
+
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        Reassign
+                    </button>
+
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                        Transfer
+                    </button>
+
+                    <button class="btn-action danger" @onclick="DeleteItem">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                        Delete
+                    </button>
+                </div>
+
+                @* Reward Banner (shown when item has a reward) *@
+                @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
+                {
+                    <div class="reward-section">
+                        <span class="reward-icon">&#127873;</span>
+                        <div class="reward-info">
+                            <div class="reward-label">Reward offered</div>
+                            <div class="reward-amount">@CurrencySymbol @_item.RewardAmount.Value.ToString("N2")</div>
+                        </div>
+                        <button class="btn-edit-reward">Edit</button>
+                    </div>
+                }
+
+                @* QR Section *@
+                <div class="qr-section">
+                    @if (_item.TagId.HasValue)
+                    {
+                        <div class="qr-mini">
+                            @if (_qrImageUrl is not null)
+                            {
+                                <img src="@_qrImageUrl" alt="QR Code" />
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
+                            }
+                        </div>
+                        <div class="qr-info">
+                            <div class="qr-label">QR Tag</div>
+                            <div class="qr-url">found.it/item/@_item.TagOpaqueId</div>
+                        </div>
+                        <div class="qr-actions">
+                            <button class="btn-qr-sm btn-qr-download" @onclick="DownloadQr">Download</button>
+                            <button class="btn-qr-sm btn-qr-print">Order print</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="qr-mini">
+                            <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                        </div>
+                        <div class="qr-info">
+                            <div class="qr-label">QR Tag</div>
+                            <div class="qr-url" style="color:var(--grey);">No tag linked to this item</div>
+                        </div>
+                    }
+                </div>
+
+                @* Activity Feed *@
+                <div class="activity-section">
+                    <div class="activity-header">
+                        <h3>Activity</h3>
+                        @if (_scanEvents.Count > 0)
+                        {
+                            var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
+                            var reportCount = _scanEvents.Count(e => IsReportEvent(e));
+                            <span class="activity-count">
+                                @scanCount scan@(scanCount != 1 ? "s" : "")
+                                @if (reportCount > 0)
+                                {
+                                    <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    @if (_scanEvents.Count == 0)
+                    {
+                        <div class="empty-activity">
+                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <p style="font-size:14px;">No activity yet</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="activity-feed">
+                            @foreach (var evt in _scanEvents)
+                            {
+                                var isReport = IsReportEvent(evt);
+                                <div class="activity-item @(!evt.IsRead ? "unread" : "")">
+                                    @* Icon *@
+                                    <div class="activity-icon @(isReport ? "report" : "scan")">
+                                        @if (isReport)
+                                        {
+                                            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                                        }
+                                        else
+                                        {
+                                            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        }
+                                    </div>
+
+                                    @* Content *@
+                                    <div class="activity-content">
+                                        <div class="activity-type @(isReport ? "report-type" : "scan-type")">
+                                            @(isReport ? "Report" : "Scan")
+                                        </div>
+                                        <div class="activity-detail">
+                                            @if (isReport)
+                                            {
+                                                <text>Someone submitted a found report for this item.</text>
+                                            }
+                                            else
+                                            {
+                                                <text>Item scanned — no report submitted.</text>
+                                            }
+                                        </div>
+
+                                        @if (!string.IsNullOrEmpty(evt.LocationText))
+                                        {
+                                            <div class="activity-location">
+                                                <div class="loc-label">Location</div>
+                                                @evt.LocationText
+                                            </div>
+                                        }
+
+                                        @if (isReport && !string.IsNullOrEmpty(evt.FinderContact))
+                                        {
+                                            <div class="activity-contact">Contact: @evt.FinderContact</div>
+                                        }
+
+                                        @if (isReport && !string.IsNullOrEmpty(evt.Message))
+                                        {
+                                            <div class="activity-detail" style="font-style:italic; color:var(--grey); margin-top:4px;">
+                                                "@evt.Message"
+                                            </div>
+                                        }
+
+                                        <div class="activity-meta">
+                                            <span class="meta-item">@evt.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                                            @if (!string.IsNullOrEmpty(evt.GeoCity))
+                                            {
+                                                <span class="meta-item">@evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")</span>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    @* Unread dot *@
+                                    @if (!evt.IsRead)
+                                    {
+                                        <div class="unread-dot"></div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid? ItemId { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback OnItemChanged { get; set; }
+
+    private bool _isOpen;
+    private bool _loading;
+    private ItemDto? _item;
+    private List<ScanEventDto> _scanEvents = [];
+    private string? _qrImageUrl;
+
+    private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
+    private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+
+    private string CurrencySymbol => _item?.RewardCurrency switch
+    {
+        "ZAR" => "R",
+        "USD" => "$",
+        "EUR" => "\u20AC",
+        "GBP" => "\u00A3",
+        _ => "R"
+    };
+
+    private string StatusBadgeClass => _item?.Status?.ToLowerInvariant() switch
+    {
+        "active" => "active",
+        "draft" => "draft",
+        _ => "" // default = red (lost)
+    };
+
+    private bool IsReportEvent(ScanEventDto evt) =>
+        evt.Type?.Equals("Report", StringComparison.OrdinalIgnoreCase) == true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ItemId.HasValue)
+        {
+            _isOpen = true;
+            await LoadItemDetails();
+        }
+        else
+        {
+            _isOpen = false;
+            _item = null;
+            _scanEvents = [];
+            _qrImageUrl = null;
+        }
+    }
+
+    private async Task LoadItemDetails()
+    {
+        if (!ItemId.HasValue) return;
+
+        _loading = true;
+        StateHasChanged();
+
+        try
+        {
+            var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{ItemId.Value}");
+            var eventsTask = Api.GetAsync<List<ScanEventDto>>($"/v1/items/{ItemId.Value}/scan-events");
+
+            await Task.WhenAll(itemTask, eventsTask);
+
+            _item = await itemTask;
+            _scanEvents = (await eventsTask) ?? [];
+            _scanEvents = _scanEvents.OrderByDescending(e => e.CreatedAt).ToList();
+
+            // Mark scan events as read
+            if (_scanEvents.Any(e => !e.IsRead))
+            {
+                _ = Api.PostAsync($"/v1/items/{ItemId.Value}/scan-events/mark-read");
+            }
+
+            // Load QR image if tag exists
+            if (_item?.TagId.HasValue == true)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var qrBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/qr");
+                        if (qrBytes is not null)
+                        {
+                            _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+                            await InvokeAsync(StateHasChanged);
+                        }
+                    }
+                    catch
+                    {
+                        // QR load failure is non-critical
+                    }
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load item: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task MarkAsLost()
+    {
+        var dialog = await DialogService.ShowAsync<MarkLostDialog>("Mark as Lost",
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+
+        if (result is null || result.Canceled) return;
+
+        var data = (MarkLostResult)result.Data!;
+
+        try
+        {
+            var body = new { rewardAmount = data.RewardAmount, rewardCurrency = data.Currency };
+            _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/lost", body);
+            Snackbar.Add("Item marked as lost", Severity.Warning);
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to mark as lost: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task MarkAsFound()
+    {
+        try
+        {
+            _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/found", new { });
+            Snackbar.Add("Item marked as found!", Severity.Success);
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to mark as found: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task TogglePin()
+    {
+        try
+        {
+            if (_item!.IsPinned)
+            {
+                await Api.DeleteAsync($"/v1/items/{ItemId!.Value}/pin");
+            }
+            else
+            {
+                await Api.PostAsync($"/v1/items/{ItemId!.Value}/pin");
+            }
+
+            // Reload item to get updated state
+            _item = await Api.GetAsync<ItemDto>($"/v1/items/{ItemId!.Value}");
+            await OnItemChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to update pin: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task DeleteItem()
+    {
+        var hasTag = _item?.TagId.HasValue == true;
+        var message = hasTag
+            ? (MarkupString)"This will <strong>deactivate the QR tag</strong> and remove the item from your dashboard. Anyone scanning the tag will see \"Tag not recognised\".<br><br>Consider <strong>transferring</strong> the item instead if someone else will use it.<br><br>This cannot be undone."
+            : (MarkupString)"This will permanently remove the item. This cannot be undone.";
+
+        var confirm = await DialogService.ShowMessageBox(
+            "Delete this item?",
+            message,
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirm != true) return;
+
+        try
+        {
+            var deleted = await Api.DeleteAsync($"/v1/items/{ItemId!.Value}");
+            if (deleted)
+            {
+                Snackbar.Add("Item deleted", Severity.Success);
+                await OnItemChanged.InvokeAsync();
+                await OnClose.InvokeAsync();
+            }
+            else
+            {
+                Snackbar.Add("Cannot delete — only draft items without tags can be deleted.", Severity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to delete: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task DownloadQr()
+    {
+        if (_item?.TagId is null) return;
+
+        try
+        {
+            var qrBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/qr");
+            if (qrBytes is not null)
+            {
+                var base64 = Convert.ToBase64String(qrBytes);
+                var fileName = $"FoundIt-QR-{_item.Name.Replace(" ", "-")}.png";
+                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "image/png");
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to download QR: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task Close()
+    {
+        _isOpen = false;
+        await OnClose.InvokeAsync();
+    }
+}

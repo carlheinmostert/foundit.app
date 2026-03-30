@@ -1,0 +1,133 @@
+@* ItemCard — wireframe-matched card for the dashboard grid *@
+
+<div class="item-card @CardClasses" @onclick="HandleClick">
+    <div class="card-photo">
+        @if (Item.Photos.Count > 0)
+        {
+            <img src="@ApiPhotoUrl(Item.Photos[0].ThumbnailUrl)" alt="@Item.Name" />
+        }
+        else
+        {
+            <div class="placeholder-initial">@Item.Name[..1].ToUpper()</div>
+        }
+
+        @* Status badge *@
+        <span class="card-status" style="@StatusBgStyle">@Item.Status</span>
+
+        @* Reward pill *@
+        @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
+        {
+            <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
+        }
+
+        @* Unread dot *@
+        @if (Item.UnreadScanCount > 0)
+        {
+            <span class="card-unread"></span>
+        }
+    </div>
+
+    <div class="card-body">
+        <div class="card-name">@Item.Name</div>
+
+        @if (!string.IsNullOrEmpty(Item.FamilyMemberDisplayName))
+        {
+            <div class="card-owner">@(Item.FamilyMemberDisplayName)'s item</div>
+        }
+
+        <div class="card-meta">
+            @if (IsDraft)
+            {
+                <span class="meta-item" style="color:var(--grey)">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                    Not tagged yet
+                </span>
+            }
+            else if (Item.UnreadScanCount > 0)
+            {
+                <span class="meta-item has-new">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    @Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "") &middot; @Item.UnreadScanCount new
+                </span>
+            }
+            else if (Item.ScanCount > 0)
+            {
+                <span class="meta-item">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    @Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "")
+                </span>
+            }
+            else
+            {
+                <span class="meta-item">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    No scans
+                </span>
+            }
+        </div>
+
+        @if (Item.Categories.Count > 0)
+        {
+            <div class="card-categories">
+                @foreach (var cat in Item.Categories)
+                {
+                    <span class="card-chip">@cat</span>
+                }
+            </div>
+        }
+
+        @if (IsDraft)
+        {
+            <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true">
+                Allocate credit
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ItemDto Item { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<ItemDto> OnClick { get; set; }
+
+    [Parameter]
+    public EventCallback<ItemDto> OnAllocateCredit { get; set; }
+
+    private bool IsLost => Item.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase);
+    private bool IsDraft => Item.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase);
+    private bool NeedsAttention => Item.UnreadScanCount > 0 || IsLost;
+
+    private string CardClasses
+    {
+        get
+        {
+            var classes = new List<string>();
+            if (IsLost) classes.Add("lost");
+            if (NeedsAttention) classes.Add("attention-item");
+            if (IsDraft) classes.Add("draft");
+            return string.Join(" ", classes);
+        }
+    }
+
+    private string StatusBgStyle => Item.Status.ToLowerInvariant() switch
+    {
+        "lost" => "background:var(--red)",
+        "draft" => "background:var(--grey)",
+        _ => "" // default navy from CSS
+    };
+
+    private async Task HandleClick()
+    {
+        await OnClick.InvokeAsync(Item);
+    }
+
+    private async Task HandleAllocateCredit()
+    {
+        await OnAllocateCredit.InvokeAsync(Item);
+    }
+
+    private static string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+}

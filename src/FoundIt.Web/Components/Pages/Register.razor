@@ -1,0 +1,141 @@
+@page "/register"
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Register - FoundIt</PageTitle>
+
+<div style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+    <MudCard Style="width: 400px; max-width: 95vw;">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h4" Align="Align.Center" Style="width: 100%;">
+                    Create account
+                </MudText>
+                <MudText Typo="Typo.body2" Align="Align.Center" Style="width: 100%; color: #8a8f9a;">
+                    Start protecting your family's belongings
+                </MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent>
+            <MudTextField @bind-Value="_displayName"
+                          Label="Display Name"
+                          Variant="Variant.Outlined"
+                          Required="true"
+                          RequiredError="Display name is required"
+                          Class="mb-4"
+                          Immediate="true"
+                          Disabled="@_loading"
+                          aria-label="Display name" />
+
+            <MudTextField @bind-Value="_email"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Email"
+                          Required="true"
+                          RequiredError="Email is required"
+                          Class="mb-4"
+                          Immediate="true"
+                          Disabled="@_loading"
+                          aria-label="Email address" />
+
+            <MudTextField @bind-Value="_password"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          InputType="@_passwordInputType"
+                          Required="true"
+                          RequiredError="Password is required"
+                          HelperText="Minimum 8 characters"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@_passwordIcon"
+                          OnAdornmentClick="TogglePasswordVisibility"
+                          Class="mb-4"
+                          Disabled="@_loading"
+                          aria-label="Password" />
+
+            <MudCheckBox @bind-Value="_acceptTerms"
+                         Dense="true"
+                         Disabled="@_loading"
+                         Color="Color.Primary"
+                         aria-label="Accept terms and conditions">
+                <MudText Typo="Typo.body2">
+                    I accept the <MudLink Href="/terms">Terms of Service</MudLink>
+                    and <MudLink Href="/privacy">Privacy Policy</MudLink>
+                </MudText>
+            </MudCheckBox>
+        </MudCardContent>
+        <MudCardActions Style="flex-direction: column; gap: 12px; padding: 16px;">
+            <MudButton Variant="Variant.Filled"
+                       FullWidth="true"
+                       Style="background-color: #7fff4f; color: #0d1f3c; font-weight: 600; text-transform: none;"
+                       OnClick="HandleRegister"
+                       Disabled="@(_loading || !_acceptTerms)">
+                @if (_loading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="margin-right: 8px;" />
+                }
+                Create Account
+            </MudButton>
+            <MudText Typo="Typo.body2" Align="Align.Center">
+                Already have an account?
+                <MudLink Href="/login" Style="font-weight: 600;">Sign in</MudLink>
+            </MudText>
+        </MudCardActions>
+    </MudCard>
+</div>
+
+@code {
+    private string _displayName = string.Empty;
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private bool _acceptTerms;
+    private bool _loading;
+    private bool _showPassword;
+    private InputType _passwordInputType = InputType.Password;
+    private string _passwordIcon = Icons.Material.Filled.VisibilityOff;
+
+    private void TogglePasswordVisibility()
+    {
+        _showPassword = !_showPassword;
+        _passwordInputType = _showPassword ? InputType.Text : InputType.Password;
+        _passwordIcon = _showPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff;
+    }
+
+    private async Task HandleRegister()
+    {
+        if (string.IsNullOrWhiteSpace(_displayName) ||
+            string.IsNullOrWhiteSpace(_email) ||
+            string.IsNullOrWhiteSpace(_password))
+        {
+            Snackbar.Add("Please fill in all fields.", Severity.Warning);
+            return;
+        }
+
+        if (_password.Length < 8)
+        {
+            Snackbar.Add("Password must be at least 8 characters.", Severity.Warning);
+            return;
+        }
+
+        _loading = true;
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(_email, _password, _displayName);
+
+            if (result.Success)
+            {
+                Snackbar.Add("Account created successfully!", Severity.Success);
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                Snackbar.Add(result.Error ?? "Registration failed. Please try again.", Severity.Error);
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

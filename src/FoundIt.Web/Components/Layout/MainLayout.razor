@@ -1,0 +1,119 @@
+@inherits LayoutComponentBase
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<header class="header">
+    <span class="checkmark" @onclick="NavigateHome" style="cursor:pointer;">&#10004;</span>
+    <span class="brand" @onclick="NavigateHome" style="cursor:pointer;">FoundIt</span>
+    <span class="tagline">Lost &middot; Found &middot; Returned</span>
+
+    <AuthorizeView>
+        <Authorized>
+            <nav class="header-nav">
+                <a href="/family">Family</a>
+                <span class="nav-sep">|</span>
+                <a href="/orders">Orders</a>
+                <span class="nav-sep">|</span>
+                <a href="/settings">Settings</a>
+
+                <button class="btn-notification" @onclick="@(() => { })">
+                    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    @if (_unreadCount > 0)
+                    {
+                        <span class="notif-badge">@_unreadCount</span>
+                    }
+                </button>
+
+                <div class="user-menu" @onclick="@(() => { })">
+                    <div class="user-avatar">@UserInitials</div>
+                    <span class="user-name">@UserFirstName</span>
+                    <span class="user-chevron">&#9660;</span>
+                </div>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
+</header>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="credit-bar-sticky">
+            <div class="free-reminder-bar">
+                <button class="btn-add-more" @onclick="HandleAddItemClicked">+ Add Item</button>
+                <span class="reminder-text">You have <strong>@_credits free tag@(_credits != 1 ? "s" : "")</strong> remaining</span>
+                <a href="/credits" class="btn-buy-credits">Buy Credits</a>
+            </div>
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+<CascadingValue Value="this" Name="MainLayout">
+    <AuthorizeView>
+        <Authorized>
+            @Body
+        </Authorized>
+        <NotAuthorized>
+            @Body
+        </NotAuthorized>
+    </AuthorizeView>
+</CascadingValue>
+
+@code {
+    public event Action? OnAddItemRequested;
+
+    private int _unreadCount = 0;
+    private int _credits = 0;
+
+    private string UserFirstName => AuthService.CurrentAccount?.DisplayName?.Split(' ').FirstOrDefault() ?? "User";
+    private string UserInitials
+    {
+        get
+        {
+            var name = AuthService.CurrentAccount?.DisplayName ?? "U";
+            var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2
+                ? $"{parts[0][0]}{parts[1][0]}"
+                : name.Length > 0 ? name[..1] : "U";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        AuthService.OnAuthStateChanged += HandleAuthChanged;
+        UpdateAccountInfo();
+    }
+
+    private void UpdateAccountInfo()
+    {
+        if (AuthService.CurrentAccount is not null)
+        {
+            _credits = AuthService.CurrentAccount.FreeCreditsRemaining;
+        }
+    }
+
+    private void HandleAuthChanged()
+    {
+        UpdateAccountInfo();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void NavigateHome()
+    {
+        Navigation.NavigateTo("/");
+    }
+
+    private void HandleAddItemClicked()
+    {
+        OnAddItemRequested?.Invoke();
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        AuthService.OnAuthStateChanged -= HandleAuthChanged;
+    }
+}

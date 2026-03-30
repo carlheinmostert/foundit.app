@@ -1,0 +1,334 @@
+@page "/"
+@attribute [Authorize]
+@inject IApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Dashboard - FoundIt</PageTitle>
+
+@if (_loading)
+{
+    <div class="loading-center">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+    </div>
+}
+else
+{
+    @* Sticky Toolbar: Filters *@
+    <div class="toolbar">
+        <div class="filters-bar">
+            @* Status filters *@
+            <div class="filter-group">
+                <span class="filter-label">Status:</span>
+                <div class="filter-chips">
+                    @foreach (var filter in _statusFilters)
+                    {
+                        var key = filter.Key;
+                        var def = filter.Value;
+                        var chipClass = "filter-chip";
+                        if (key == "attention" && _selectedStatus == "attention")
+                            chipClass += " attention";
+                        else if (_selectedStatus == key && key != "attention")
+                            chipClass += " active";
+
+                        <button class="@chipClass" @onclick="@(() => SetStatusFilter(key))">
+                            @def.Label<span class="chip-count">@def.Count</span>
+                            @if (key == "attention" && def.Count > 0)
+                            {
+                                <span class="chip-dot"></span>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+
+            @* Family member filters *@
+            @if (_familyMembers.Count > 0)
+            {
+                <div class="filter-divider"></div>
+                <div class="filter-group">
+                    <span class="filter-label">Family:</span>
+                    <div class="filter-chips">
+                        <button class="filter-chip @(_selectedFamilyMemberId is null ? "active" : "")"
+                                @onclick="@(() => SetFamilyMemberFilter(null))">All</button>
+                        @foreach (var member in _familyMembers)
+                        {
+                            var isSelected = _selectedFamilyMemberId == member.Id;
+                            <button class="filter-chip @(isSelected ? "active" : "")"
+                                    @onclick="@(() => SetFamilyMemberFilter(member.Id))">
+                                @member.DisplayName
+                                @if (member.ItemCount > 0)
+                                {
+                                    <span class="chip-count">@member.ItemCount</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            @* Category filters *@
+            @if (_categories.Count > 0)
+            {
+                <div class="filter-divider"></div>
+                <div class="filter-group">
+                    <span class="filter-label">Category:</span>
+                    <div class="filter-chips">
+                        <button class="filter-chip @(_selectedCategoryId is null ? "active" : "")"
+                                @onclick="@(() => SetCategoryFilter(null))">All</button>
+                        @foreach (var cat in _categories)
+                        {
+                            var isSelected = _selectedCategoryId == cat.Id;
+                            <button class="filter-chip @(isSelected ? "active" : "")"
+                                    @onclick="@(() => SetCategoryFilter(cat.Id))">
+                                @cat.Name
+                                @if (cat.ItemCount > 0)
+                                {
+                                    <span class="chip-count">@cat.ItemCount</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* Content *@
+    <div class="content">
+        @if (FilteredItems.Count == 0)
+        {
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                @if (_items.Count == 0)
+                {
+                    <p>No items yet</p>
+                    <small>Add your first item to get started with FoundIt.</small>
+                }
+                else
+                {
+                    <p>No items match your filters</p>
+                    <small>Try adjusting your filter selection.</small>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="items-grid">
+                @foreach (var item in FilteredItems)
+                {
+                    <ItemCard Item="@item" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" />
+                }
+            </div>
+        }
+    </div>
+
+    @* Detail panel *@
+    <ItemDetailPanel ItemId="@_selectedItemId"
+                     OnClose="CloseItemDetail"
+                     OnItemChanged="ReloadItems" />
+
+    @* Add item panel *@
+    <AddItemPanel IsOpen="@_addPanelOpen"
+                  IsOpenChanged="@(() => { _addPanelOpen = false; StateHasChanged(); })"
+                  OnClose="@(() => { _addPanelOpen = false; StateHasChanged(); })"
+                  OnItemAdded="ReloadItems" />
+}
+
+@code {
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
+    private bool _loading = true;
+    private List<ItemDto> _items = [];
+    private List<CategoryDto> _categories = [];
+    private List<FamilyMemberDto> _familyMembers = [];
+
+    // Filter state
+    private string _selectedStatus = "all";
+    private Guid? _selectedFamilyMemberId;
+    private Guid? _selectedCategoryId;
+
+    // Detail panel state
+    private Guid? _selectedItemId;
+
+    // Add panel state
+    private bool _addPanelOpen;
+
+    // Status filter definitions
+    private Dictionary<string, StatusFilterDef> _statusFilters = new()
+    {
+        ["attention"] = new("Attention", Color.Warning, 0),
+        ["all"] = new("All", Color.Primary, 0),
+        ["active"] = new("Active", Color.Success, 0),
+        ["lost"] = new("Lost", Color.Error, 0),
+        ["draft"] = new("Draft", Color.Default, 0),
+    };
+
+    private List<ItemDto> FilteredItems
+    {
+        get
+        {
+            IEnumerable<ItemDto> filtered = _items;
+
+            // Status filter
+            filtered = _selectedStatus switch
+            {
+                "attention" => filtered.Where(i =>
+                    i.UnreadScanCount > 0 ||
+                    i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase)),
+                "active" => filtered.Where(i => i.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)),
+                "lost" => filtered.Where(i => i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase)),
+                "draft" => filtered.Where(i => i.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase)),
+                _ => filtered // "all"
+            };
+
+            // Family member filter
+            if (_selectedFamilyMemberId.HasValue)
+            {
+                filtered = filtered.Where(i => i.FamilyMemberId == _selectedFamilyMemberId.Value);
+            }
+
+            // Category filter
+            if (_selectedCategoryId.HasValue)
+            {
+                var catName = _categories.FirstOrDefault(c => c.Id == _selectedCategoryId.Value)?.Name;
+                if (catName is not null)
+                {
+                    filtered = filtered.Where(i => i.Categories.Contains(catName, StringComparer.OrdinalIgnoreCase));
+                }
+            }
+
+            // Sort: pinned first, then by updated date
+            return filtered
+                .OrderByDescending(i => i.IsPinned)
+                .ThenByDescending(i => i.UpdatedAt)
+                .ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Layout is not null)
+        {
+            Layout.OnAddItemRequested += () => InvokeAsync(() =>
+            {
+                _addPanelOpen = true;
+                StateHasChanged();
+            });
+        }
+
+        try
+        {
+            var itemsTask = Api.GetAsync<List<ItemDto>>("/v1/items");
+            var categoriesTask = Api.GetAsync<List<CategoryDto>>("/v1/categories");
+            var membersTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+
+            await Task.WhenAll(itemsTask, categoriesTask, membersTask);
+
+            _items = (await itemsTask) ?? [];
+            _categories = (await categoriesTask) ?? [];
+            _familyMembers = (await membersTask) ?? [];
+
+            UpdateFilterCounts();
+
+            // Auto-select "Attention" if any items need attention
+            var attentionCount = _statusFilters["attention"].Count;
+            if (attentionCount > 0)
+            {
+                _selectedStatus = "attention";
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load dashboard: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void UpdateFilterCounts()
+    {
+        _statusFilters["attention"] = _statusFilters["attention"] with
+        {
+            Count = _items.Count(i =>
+                i.UnreadScanCount > 0 ||
+                i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase))
+        };
+        _statusFilters["all"] = _statusFilters["all"] with { Count = _items.Count };
+        _statusFilters["active"] = _statusFilters["active"] with
+        {
+            Count = _items.Count(i => i.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+        };
+        _statusFilters["lost"] = _statusFilters["lost"] with
+        {
+            Count = _items.Count(i => i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase))
+        };
+        _statusFilters["draft"] = _statusFilters["draft"] with
+        {
+            Count = _items.Count(i => i.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+        };
+    }
+
+    private void SetStatusFilter(string status)
+    {
+        _selectedStatus = status;
+    }
+
+    private void SetFamilyMemberFilter(Guid? memberId)
+    {
+        _selectedFamilyMemberId = memberId;
+    }
+
+    private void SetCategoryFilter(Guid? categoryId)
+    {
+        _selectedCategoryId = categoryId;
+    }
+
+    private void OpenItemDetail(ItemDto item)
+    {
+        _selectedItemId = item.Id;
+    }
+
+    private async Task CloseItemDetail()
+    {
+        _selectedItemId = null;
+        await ReloadItems();
+    }
+
+    private async Task HandleAllocateCredit(ItemDto item)
+    {
+        try
+        {
+            var tagRequest = new CreateTagRequest { ItemId = item.Id };
+            var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", tagRequest);
+            if (tag is not null)
+            {
+                Snackbar.Add($"Credit allocated to \"{item.Name}\"", Severity.Success);
+                await ReloadItems();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to allocate credit: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task ReloadItems()
+    {
+        try
+        {
+            _items = (await Api.GetAsync<List<ItemDto>>("/v1/items")) ?? [];
+            UpdateFilterCounts();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to refresh items: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private sealed record StatusFilterDef(string Label, Color Color, int Count);
+}

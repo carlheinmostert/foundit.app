@@ -1,0 +1,7 @@
+::deep .activity-timeline .mud-timeline-item-dot {
+    box-shadow: none;
+}
+
+::deep .activity-timeline {
+    padding-left: 0;
+}

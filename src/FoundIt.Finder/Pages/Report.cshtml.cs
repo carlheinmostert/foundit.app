@@ -1,0 +1,216 @@
+using FoundIt.Api.Data;
+using FoundIt.Shared.Models.Entities;
+using FoundIt.Shared.Models.Enums;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+
+namespace FoundIt.Finder.Pages;
+
+[IgnoreAntiforgeryToken]
+[EnableRateLimiting("finder-page")]
+public class ReportModel(AppDbContext db, ILogger<ReportModel> logger) : PageModel
+{
+    // Route parameter
+    [BindProperty(SupportsGet = true)]
+    public string OpaqueId { get; set; } = string.Empty;
+
+    // View properties
+    public string? ItemName { get; set; }
+    public string? FamilyMemberDisplayName { get; set; }
+    public string? PhotoUrl { get; set; }
+    public decimal? RewardAmount { get; set; }
+    public string? RewardCurrency { get; set; }
+    public Guid TagId { get; set; }
+    public bool IsInvalidTag { get; set; }
+
+    // Form-bound properties
+    [BindProperty]
+    public string? LocationText { get; set; }
+
+    [BindProperty]
+    public string? FinderName { get; set; }
+
+    [BindProperty]
+    public string? FinderContact { get; set; }
+
+    [BindProperty]
+    public IFormFile? FinderPhoto { get; set; }
+
+    [BindProperty]
+    public decimal? Latitude { get; set; }
+
+    [BindProperty]
+    public decimal? Longitude { get; set; }
+
+    public async Task<IActionResult> OnGetAsync(string opaqueId)
+    {
+        OpaqueId = opaqueId;
+
+        var tag = await db.Tags
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.Photos)
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Account)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
+
+        if (tag is null)
+        {
+            IsInvalidTag = true;
+            return Page();
+        }
+
+        PopulateViewProperties(tag);
+        return Page();
+    }
+
+    [EnableRateLimiting("finder-submit")]
+    public async Task<IActionResult> OnPostAsync(string opaqueId)
+    {
+        OpaqueId = opaqueId;
+
+        if (string.IsNullOrWhiteSpace(LocationText))
+        {
+            ModelState.AddModelError(nameof(LocationText), "Please describe where the item is.");
+
+            var tagForView = await db.Tags
+                .Include(t => t.Item)
+                    .ThenInclude(i => i!.Photos)
+                .Include(t => t.Item)
+                    .ThenInclude(i => i!.FamilyMember)
+                .Include(t => t.Account)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
+
+            if (tagForView is not null)
+            {
+                PopulateViewProperties(tagForView);
+            }
+            else
+            {
+                IsInvalidTag = true;
+            }
+
+            return Page();
+        }
+
+        var tag = await db.Tags
+            .Include(t => t.Item)
+            .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
+
+        if (tag is null)
+        {
+            IsInvalidTag = true;
+            return Page();
+        }
+
+        string? finderPhotoUrl = null;
+        if (FinderPhoto is { Length: > 0 })
+        {
+            finderPhotoUrl = await SaveFinderPhotoAsync(FinderPhoto);
+        }
+
+        var scanEvent = new ScanEvent
+        {
+            Id = Guid.NewGuid(),
+            TagId = tag.Id,
+            Type = ScanEventType.Report,
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            LocationText = LocationText.Trim(),
+            FinderName = FinderName?.Trim(),
+            FinderContact = FinderContact?.Trim(),
+            FinderPhotoUrl = finderPhotoUrl,
+            GeoLatitude = Latitude,
+            GeoLongitude = Longitude,
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.ScanEvents.Add(scanEvent);
+
+        // Create notification for the owner
+        var itemName = tag.Item?.Name ?? "Unknown item";
+        var notification = new Notification
+        {
+            Id = Guid.NewGuid(),
+            AccountId = tag.AccountId,
+            Type = NotificationType.Report,
+            Title = $"Found report: {itemName}",
+            Body = string.IsNullOrWhiteSpace(FinderName?.Trim())
+                ? $"Someone found your item at: {LocationText.Trim()}"
+                : $"{FinderName.Trim()} found your item at: {LocationText.Trim()}",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Notifications.Add(notification);
+
+        await db.SaveChangesAsync();
+
+        logger.LogInformation(
+            "Report submitted for tag {TagId} from IP {IpAddress}",
+            tag.Id,
+            scanEvent.IpAddress);
+
+        // Store report summary in TempData for the thanks page
+        TempData["LocationText"] = LocationText.Trim();
+        if (!string.IsNullOrWhiteSpace(FinderName))
+            TempData["FinderName"] = FinderName.Trim();
+
+        return RedirectToPage("/Thanks", new { opaqueId });
+    }
+
+    private void PopulateViewProperties(Tag tag)
+    {
+        TagId = tag.Id;
+
+        if (tag.Item is not null)
+        {
+            ItemName = tag.Item.Name;
+            RewardAmount = tag.Item.RewardAmount;
+            RewardCurrency = tag.Item.RewardCurrency;
+
+            var firstPhoto = tag.Item.Photos
+                .OrderBy(p => p.SortOrder)
+                .Select(p => p.Url)
+                .FirstOrDefault();
+            PhotoUrl = firstPhoto;
+
+            if (tag.Item.FamilyMember is not null)
+            {
+                FamilyMemberDisplayName = tag.Item.FamilyMember.DisplayName
+                    ?? tag.Item.FamilyMember.Name;
+            }
+        }
+        else
+        {
+            ItemName = "Unassigned Tag";
+        }
+    }
+
+    private static async Task<string?> SaveFinderPhotoAsync(IFormFile photo)
+    {
+        var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "uploads", "finder-photos");
+        Directory.CreateDirectory(uploadsDir);
+
+        var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
+        var allowedExtensions = new HashSet<string> { ".jpg", ".jpeg", ".png", ".webp", ".heic" };
+
+        if (!allowedExtensions.Contains(extension))
+            return null;
+
+        // Limit file size to 10MB
+        if (photo.Length > 10 * 1024 * 1024)
+            return null;
+
+        var fileName = $"{Guid.NewGuid()}{extension}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+
+        await using var stream = new FileStream(filePath, FileMode.Create);
+        await photo.CopyToAsync(stream);
+
+        return $"/uploads/finder-photos/{fileName}";
+    }
+}
