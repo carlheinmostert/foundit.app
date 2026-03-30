@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Catalogue Domain Model</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --lime: #7fff4f;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+            --gold: #FFC700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy);
+            color: var(--white);
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            padding: 24px 20px 8px;
+        }
+
+        .header h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 24px;
+        }
+
+        .header p {
+            font-size: 12px;
+            color: var(--grey);
+            margin-top: 4px;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            padding: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--grey);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        .hint {
+            text-align: center;
+            font-size: 11px;
+            color: var(--grey);
+            margin-bottom: 16px;
+            opacity: 0.7;
+        }
+
+        /* ===== CANVAS ===== */
+        .canvas {
+            position: relative;
+            width: 1300px;
+            height: 1100px;
+            margin: 0 auto;
+        }
+
+        /* ===== ENTITY ===== */
+        .entity {
+            position: absolute;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 3px 16px rgba(0,0,0,0.3);
+            min-width: 190px;
+            cursor: default;
+            transition: opacity 0.3s, transform 0.2s;
+            z-index: 10;
+        }
+
+        .entity:hover {
+            transform: translateY(-1px);
+        }
+
+        .entity:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .entity.dimmed {
+            opacity: 0.12;
+        }
+
+        .entity-header {
+            padding: 10px 14px 6px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .entity-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .entity-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--navy);
+        }
+
+        .entity-body {
+            padding: 6px 14px 10px;
+        }
+
+        .entity-field {
+            font-size: 10px;
+            color: #555;
+            padding: 1.5px 0;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .entity-field .type { color: var(--grey); font-size: 9px; }
+        .field-key { color: var(--gold); font-size: 8px; font-weight: 700; }
+        .field-fk { color: #7ca3d4; font-size: 8px; font-weight: 700; }
+
+        .entity.core { border-top: 3px solid var(--lime); }
+        .entity.core .entity-icon { background: rgba(127,255,79,0.15); color: var(--lime3); }
+
+        .entity.catalogue { border-top: 3px solid var(--gold); }
+        .entity.catalogue .entity-icon { background: rgba(255,199,0,0.15); color: #b8920e; }
+
+        .entity.commerce { border-top: 3px solid #7ca3d4; }
+        .entity.commerce .entity-icon { background: rgba(124,163,212,0.15); color: #4a7aad; }
+
+        .entity.print { border-top: 3px solid #e07bff; }
+        .entity.print .entity-icon { background: rgba(224,123,255,0.15); color: #a04ec4; }
+
+        .new-badge {
+            display: inline-block;
+            background: var(--red);
+            color: white;
+            font-size: 7px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-left: 3px;
+        }
+
+        .changed-badge {
+            display: inline-block;
+            background: var(--gold);
+            color: var(--navy);
+            font-size: 7px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-left: 3px;
+        }
+
+        /* ===== TOOLTIP ===== */
+        .tooltip {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            left: 50%;
+            transform: translateX(-50%) translateY(4px);
+            background: var(--navy);
+            color: var(--cream);
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 11px;
+            line-height: 1.5;
+            width: 280px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: var(--navy);
+        }
+
+        .tooltip strong { color: var(--lime); }
+
+        /* ===== SVG RELATIONSHIPS ===== */
+        svg.rels {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        svg.rels .rel {
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        svg.rels .rel line, svg.rels .rel path {
+            stroke: #3a5070;
+            stroke-width: 1.5;
+            fill: none;
+            transition: stroke 0.3s, stroke-width 0.3s;
+        }
+
+        svg.rels .rel:hover line, svg.rels .rel:hover path,
+        svg.rels .rel.active line, svg.rels .rel.active path {
+            stroke: var(--lime);
+            stroke-width: 2.5;
+        }
+
+        svg.rels .rel.dimmed {
+            opacity: 0.08;
+        }
+
+        svg.rels .rel text {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            fill: var(--grey);
+            transition: fill 0.3s;
+        }
+
+        svg.rels .rel:hover text, svg.rels .rel.active text {
+            fill: var(--lime);
+        }
+
+        .mult {
+            font-size: 11px;
+            font-weight: 700;
+            fill: var(--white);
+        }
+
+        .role {
+            font-size: 8px;
+            fill: var(--grey);
+            font-style: italic;
+        }
+
+        /* Self-reference arc */
+        .self-ref {
+            stroke: var(--gold);
+            stroke-width: 1.5;
+            fill: none;
+            stroke-dasharray: 4 3;
+        }
+
+        /* ===== JOURNEY CHEVRONS ===== */
+        .journey {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            padding: 16px 20px;
+            flex-wrap: wrap;
+        }
+
+        .chevron {
+            background: var(--navy2);
+            color: var(--grey);
+            padding: 10px 24px 10px 32px;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .chevron:first-child {
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+            padding-left: 16px;
+        }
+
+        .chevron.active {
+            background: var(--lime);
+            color: var(--navy);
+        }
+
+        .chevron:hover:not(.active) {
+            background: #1e3258;
+        }
+
+        .chevron .step-num {
+            font-weight: 700;
+            font-size: 13px;
+            display: block;
+        }
+
+        .chevron .step-label {
+            font-size: 10px;
+            display: block;
+        }
+
+        .step-narrative {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 10px 20px 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--cream);
+            background: var(--navy2);
+            border-radius: 8px;
+            text-align: center;
+            min-height: 42px;
+        }
+
+        .step-narrative strong {
+            color: var(--lime);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Catalogue Domain Model</h1>
+        <p>Hover entities for descriptions. Click a relationship line to highlight the connected entities.</p>
+    </div>
+
+    <div class="journey">
+        <div class="chevron" data-step="0" onclick="selectStep(0)">
+            <span class="step-num">All</span>
+            <span class="step-label">Overview</span>
+        </div>
+        <div class="chevron active" data-step="1" onclick="selectStep(1)">
+            <span class="step-num">1</span>
+            <span class="step-label">Starting Point</span>
+        </div>
+        <div class="chevron" data-step="2" onclick="selectStep(2)">
+            <span class="step-num">2</span>
+            <span class="step-label">Browse</span>
+        </div>
+        <div class="chevron" data-step="3" onclick="selectStep(3)">
+            <span class="step-num">3</span>
+            <span class="step-label">Configure</span>
+        </div>
+        <div class="chevron" data-step="4" onclick="selectStep(4)">
+            <span class="step-num">4</span>
+            <span class="step-label">Cart</span>
+        </div>
+        <div class="chevron" data-step="5" onclick="selectStep(5)">
+            <span class="step-num">5</span>
+            <span class="step-label">Pay</span>
+        </div>
+        <div class="chevron" data-step="6" onclick="selectStep(6)">
+            <span class="step-num">6</span>
+            <span class="step-label">Post-Payment</span>
+        </div>
+        <div class="chevron" data-step="7" onclick="selectStep(7)">
+            <span class="step-num">7</span>
+            <span class="step-label">Fulfill</span>
+        </div>
+    </div>
+
+    <div class="step-narrative" id="stepNarrative">
+        <strong>Starting Point</strong> — <strong>Item</strong> exists with a <strong>Category</strong> assigned and a <strong>Tag</strong> activated.
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--lime);"></div> Core</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold);"></div> Catalogue</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7ca3d4;"></div> Commerce</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e07bff;"></div> Print &amp; Fulfillment</div>
+        <div class="legend-item"><span style="color:var(--red); font-weight:700; font-size:9px;">NEW</span> New entity</div>
+        <div class="legend-item"><span style="color:var(--gold); font-weight:700; font-size:9px;">CHG</span> Changed</div>
+    </div>
+
+    <div class="hint" id="hint">Click any relationship line to focus on it</div>
+
+    <div class="canvas" id="canvas">
+
+        <!-- ===== SVG RELATIONSHIPS ===== -->
+        <svg class="rels" viewBox="0 0 1300 1100">
+
+            <!-- R1: Item -> Category — right of Item to left of Category, horizontal -->
+            <g class="rel" data-from="item" data-to="category" onclick="focusRel(this)">
+                <path d="M 300 135 L 500 135"/>
+                <text x="400" y="125" text-anchor="middle" class="role">belongs to</text>
+                <text x="310" y="153" class="mult">*</text>
+                <text x="488" y="153" class="mult">1</text>
+            </g>
+
+            <!-- R2: Item -> Tag — bottom of Item to top of Tag, vertical -->
+            <g class="rel" data-from="item" data-to="tag" onclick="focusRel(this)">
+                <path d="M 175 210 L 175 290"/>
+                <text x="188" y="255" class="role">activated by</text>
+                <text x="160" y="225" class="mult">1</text>
+                <text x="152" y="285" class="mult">0..1</text>
+            </g>
+
+            <!-- R3: Category self-reference — orthogonal loop from right side -->
+            <g class="rel" data-from="category" data-to="category" onclick="focusRel(this)">
+                <path d="M 710 100 L 750 100 L 750 180 L 710 180" class="self-ref"/>
+                <text x="760" y="145" class="role">parent / children</text>
+                <text x="715" y="95" class="mult">0..1</text>
+                <text x="715" y="195" class="mult">*</text>
+            </g>
+
+            <!-- R4: Category -> ProductCategory — bottom of Category to top of ProdCat, vertical -->
+            <g class="rel" data-from="category" data-to="prodcat" onclick="focusRel(this)">
+                <path d="M 610 220 L 610 310"/>
+                <text x="623" y="270" class="role">available products</text>
+                <text x="595" y="235" class="mult">1</text>
+                <text x="595" y="305" class="mult">*</text>
+            </g>
+
+            <!-- R5: PrintProduct -> ProductCategory — top of PrintProduct to bottom of ProdCat, vertical -->
+            <g class="rel" data-from="printproduct" data-to="prodcat" onclick="focusRel(this)">
+                <path d="M 610 500 L 610 400"/>
+                <text x="623" y="455" class="role">offered in categories</text>
+                <text x="595" y="495" class="mult">1</text>
+                <text x="595" y="415" class="mult">*</text>
+            </g>
+
+            <!-- R6: PrintProduct -> ProductTemplate — right of PrintProduct to left of ProdTemplate, horizontal -->
+            <g class="rel" data-from="printproduct" data-to="prodtemplate" onclick="focusRel(this)">
+                <path d="M 750 570 L 870 570"/>
+                <text x="810" y="560" text-anchor="middle" class="role">priced per size</text>
+                <text x="758" y="588" class="mult">1</text>
+                <text x="858" y="588" class="mult">*</text>
+            </g>
+
+            <!-- R7: PrintTemplate -> ProductTemplate — bottom of PrintTemplate to top of ProdTemplate, vertical -->
+            <g class="rel" data-from="printtemplate" data-to="prodtemplate" onclick="focusRel(this)">
+                <path d="M 1000 250 L 1000 500"/>
+                <text x="1013" y="380" class="role">size option</text>
+                <text x="985" y="265" class="mult">1</text>
+                <text x="985" y="495" class="mult">*</text>
+            </g>
+
+            <!-- R8: Order -> OrderItem — right of Order to left of OrderItem, horizontal -->
+            <g class="rel" data-from="order" data-to="orderitem" onclick="focusRel(this)">
+                <path d="M 300 740 L 440 740"/>
+                <text x="370" y="730" text-anchor="middle" class="role">contains</text>
+                <text x="308" y="733" class="mult">1</text>
+                <text x="428" y="733" class="mult">*</text>
+            </g>
+
+            <!-- R9: OrderItem -> PrintOrder — orthogonal: right from OrderItem, down, then right to PrintOrder
+                 Route: OrderItem right (680,740) -> right to (750,740) -> down to (750,900) -> right to (870,900) -->
+            <g class="rel" data-from="orderitem" data-to="printorder" onclick="focusRel(this)">
+                <path d="M 680 740 L 750 740 L 750 900 L 870 900"/>
+                <text x="810" y="915" class="role">fulfilled by</text>
+                <text x="688" y="733" class="mult">1</text>
+                <text x="858" y="893" class="mult">0..1</text>
+            </g>
+
+            <!-- R10: OrderItem -> Tag — orthogonal: left from OrderItem top, up, then left to Tag bottom
+                 Route: OrderItem left side at (440,700) -> left to (370,700) -> up to (370,460) -> left to (175,460) -> up to (175,420) -->
+            <g class="rel" data-from="orderitem" data-to="tag" onclick="focusRel(this)">
+                <path d="M 440 700 L 370 700 L 370 460 L 175 460 L 175 420"/>
+                <text x="270" y="450" class="role">for tag</text>
+                <text x="428" y="693" class="mult">*</text>
+                <text x="160" y="415" class="mult">1</text>
+            </g>
+
+            <!-- R11: OrderItem -> ProductTemplate — orthogonal: right from OrderItem, up to ProdTemplate
+                 Route: OrderItem top (560,670) -> up to (560,650) -> right to (870,650) -->
+            <g class="rel" data-from="orderitem" data-to="prodtemplate" onclick="focusRel(this)">
+                <path d="M 560 670 L 560 650 L 870 650"/>
+                <text x="700" y="643" text-anchor="middle" class="role">at price</text>
+                <text x="548" y="665" class="mult">*</text>
+                <text x="858" y="643" class="mult">1</text>
+            </g>
+
+            <!-- R12: OrderItem -> CreditBundle — orthogonal: left from OrderItem, up, left to CreditBundle
+                 Route: OrderItem left (440,770) -> left to (350,770) -> up to (350,570) -> left to (290,570)
+                 Multiplicity: CreditBundle(1) <- (0..*)OrderItem -->
+            <g class="rel" data-from="orderitem" data-to="creditbundle" onclick="focusRel(this)">
+                <path d="M 440 770 L 350 770 L 350 570 L 290 570"/>
+                <text x="340" y="680" class="role">for bundle</text>
+                <text x="428" y="785" class="mult">0..*</text>
+                <text x="263" y="563" class="mult">1</text>
+            </g>
+
+            <!-- R13: Order -> Invoice — bottom of Order to top of Invoice, vertical -->
+            <g class="rel" data-from="order" data-to="invoice" onclick="focusRel(this)">
+                <path d="M 175 830 L 175 870"/>
+                <text x="188" y="855" class="role">generates</text>
+                <text x="160" y="842" class="mult">1</text>
+                <text x="160" y="868" class="mult">1</text>
+            </g>
+
+            <!-- R14: ProductTemplate -> PrintOrder — bottom of ProdTemplate to top of PrintOrder, vertical -->
+            <g class="rel" data-from="prodtemplate" data-to="printorder" onclick="focusRel(this)">
+                <path d="M 1000 650 L 1000 850"/>
+                <text x="1013" y="755" class="role">ordered as</text>
+                <text x="985" y="660" class="mult">1</text>
+                <text x="985" y="848" class="mult">*</text>
+            </g>
+
+        </svg>
+
+        <!-- ===== ENTITIES ===== -->
+
+        <!-- ITEM -->
+        <div class="entity core" id="item" style="left:60px; top:60px; width:240px;">
+            <div class="tooltip">
+                <strong>Item</strong> — A physical belonging registered by the owner. Must be linked to a system Category (required). Gets activated when a tag credit is consumed.
+                <br><br><strong>Changed:</strong> CategoryId is now required and links to the system-managed hierarchy. Added ShowNameOnTag/ShowNameOnFinder privacy toggles. No longer locks after activation.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">📦</div>
+                <div class="entity-name">Item <span class="changed-badge">CHG</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> FamilyMemberId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> CategoryId <span class="new-badge">REQ</span></div>
+                <div class="entity-field">Name, Description, Status</div>
+                <div class="entity-field">ShowNameOnTag <span class="new-badge">NEW</span></div>
+                <div class="entity-field">ShowNameOnFinder <span class="new-badge">NEW</span></div>
+            </div>
+        </div>
+
+        <!-- TAG -->
+        <div class="entity core" id="tag" style="left:60px; top:290px; width:230px;">
+            <div class="tooltip">
+                <strong>Tag</strong> — The QR code entity. One per item, permanently bound. Created when a tag credit is consumed. Generates the branded QR image (lime on black, FoundIt logo).
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🏷️</div>
+                <div class="entity-name">Tag</div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field">OpaqueId <span class="type">string(21)</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">unique</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId</div>
+                <div class="entity-field">Status <span class="type">Active|Deactivated</span></div>
+            </div>
+        </div>
+
+        <!-- CATEGORY (self-referencing hierarchy) -->
+        <div class="entity catalogue" id="category" style="left:500px; top:60px; width:210px;">
+            <div class="tooltip">
+                <strong>Category</strong> — System-managed hierarchical classification. Self-referencing: ParentId points to the parent category (null = root/L1).
+                <br><br>Examples: L1 "Clothing" → L2 "Blazer", "Shirt". L1 "Electronics" → L2 "Laptop", "Phone".
+                <br><br>Business rule limits depth to 2 levels for now, but schema supports N levels. Items can link to any level. Drives which print products are available.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🗂️</div>
+                <div class="entity-name">Category <span class="changed-badge">CHG</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> ParentId <span class="type">? (self-ref)</span></div>
+                <div class="entity-field">Name <span class="type">string</span></div>
+                <div class="entity-field">Depth <span class="type">int (computed)</span></div>
+                <div class="entity-field">SortOrder <span class="type">int</span></div>
+                <div class="entity-field">IsActive <span class="type">bool</span></div>
+            </div>
+        </div>
+
+        <!-- PRODUCT CATEGORY (join) -->
+        <div class="entity catalogue" id="prodcat" style="left:500px; top:310px; width:220px;">
+            <div class="tooltip">
+                <strong>ProductCategory</strong> — Join table linking Categories to PrintProducts. Determines which print formats are available for items in a given category.
+                <br><br>E.g. "Sewn-In Label" linked to "Clothing" but not "Electronics". Links at any category level — linking to L1 "Clothing" means ALL L2 children inherit it.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🔗</div>
+                <div class="entity-name">ProductCategory <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-fk">FK</span> CategoryId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> PrintProductId</div>
+                <div class="entity-field"><span class="field-key">PK</span> (composite)</div>
+            </div>
+        </div>
+
+        <!-- PRINT PRODUCT -->
+        <div class="entity catalogue" id="printproduct" style="left:500px; top:500px; width:250px;">
+            <div class="tooltip">
+                <strong>PrintProduct</strong> — A type of physical print. E.g. "Vinyl Sticker", "Iron-On Transfer", "Sewn-In Woven Label".
+                <br><br>Linked to categories (which items can use it) and to PrintTemplates via ProductTemplate (which sizes are available and at what price). Admin-managed.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🛒</div>
+                <div class="entity-name">PrintProduct <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field">Name <span class="type">string</span></div>
+                <div class="entity-field">Description <span class="type">string?</span></div>
+                <div class="entity-field">ImageUrl <span class="type">string?</span></div>
+                <div class="entity-field">IsActive <span class="type">bool</span></div>
+                <div class="entity-field">SortOrder <span class="type">int</span></div>
+            </div>
+        </div>
+
+        <!-- PRINT TEMPLATE -->
+        <div class="entity print" id="printtemplate" style="left:870px; top:60px; width:240px;">
+            <div class="tooltip">
+                <strong>PrintTemplate</strong> — Physical dimensions and layout rules for a print. Defines width, height, shape, and which branding elements fit at that size.
+                <br><br>Small (20mm): QR only. Medium (40mm): QR + brand. Large (80mm+): QR + brand + tagline + name. System auto-generates a print-ready PDF for each template.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">📐</div>
+                <div class="entity-name">PrintTemplate <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field">Name <span class="type">"Small Square", "Large Rect"</span></div>
+                <div class="entity-field">WidthMm, HeightMm <span class="type">int</span></div>
+                <div class="entity-field">Shape <span class="type">Square|Rectangle</span></div>
+                <div class="entity-field">ShowBrandText <span class="type">bool</span></div>
+                <div class="entity-field">ShowTagline <span class="type">bool</span></div>
+                <div class="entity-field">AllowName <span class="type">bool</span></div>
+                <div class="entity-field">BleedMm <span class="type">int</span></div>
+            </div>
+        </div>
+
+        <!-- PRODUCT TEMPLATE (pricing junction) -->
+        <div class="entity print" id="prodtemplate" style="left:870px; top:500px; width:250px;">
+            <div class="tooltip">
+                <strong>ProductTemplate</strong> — Pricing junction. A PrintProduct in a specific PrintTemplate size, with a price.
+                <br><br>E.g. "Vinyl Sticker" x "Small Square 20mm" = R15. "Vinyl Sticker" x "Large Square 60mm" = R35. This is the actual purchasable SKU.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">💰</div>
+                <div class="entity-name">ProductTemplate <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> PrintProductId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> PrintTemplateId</div>
+                <div class="entity-field">Price <span class="type">decimal</span></div>
+                <div class="entity-field">Currency <span class="type">string(3)</span></div>
+                <div class="entity-field">IsActive <span class="type">bool</span></div>
+            </div>
+        </div>
+
+        <!-- PRINT ORDER -->
+        <div class="entity print" id="printorder" style="left:870px; top:850px; width:250px;">
+            <div class="tooltip">
+                <strong>PrintOrder</strong> — A fulfilled print job. Created from an OrderItem (Print type). Links to ProductTemplate for format + size. Tracks production and shipping status.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🖨</div>
+                <div class="entity-name">PrintOrder <span class="changed-badge">CHG</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> OrderItemId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> ProductTemplateId</div>
+                <div class="entity-field">Quantity <span class="type">int</span></div>
+                <div class="entity-field">Status <span class="type">Queued|Printing|Shipped|Delivered</span></div>
+                <div class="entity-field">TrackingNumber <span class="type">string?</span></div>
+            </div>
+        </div>
+
+        <!-- CREDIT BUNDLE -->
+        <div class="entity commerce" id="creditbundle" style="left:60px; top:500px; width:230px;">
+            <div class="tooltip">
+                <strong>CreditBundle</strong> — A purchasable pack of tag activation credits. E.g. "5-Pack" R49, "10-Pack" R89. Bought in a typical cart flow. Credits added to account balance on payment.
+                <br><br>The 5 free credits on signup are seeded directly, not via a bundle purchase. Credits are consumed when activating items (creating tags).
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🎫</div>
+                <div class="entity-name">CreditBundle <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field">Name <span class="type">"5-Pack", "10-Pack"</span></div>
+                <div class="entity-field">Credits <span class="type">int</span></div>
+                <div class="entity-field">Price <span class="type">decimal</span></div>
+                <div class="entity-field">Currency <span class="type">string(3)</span></div>
+                <div class="entity-field">IsActive, SortOrder</div>
+            </div>
+        </div>
+
+        <!-- ORDER -->
+        <div class="entity commerce" id="order" style="left:60px; top:670px; width:240px;">
+            <div class="tooltip">
+                <strong>Order</strong> — A purchase transaction. Contains OrderItems which can be credit bundle purchases AND/OR print orders in the same cart. Processed via PayFast (ZAR) or Stripe (international, future).
+                <br><br>Two purchase flows feed into one Order via OrderItems: buying credits and buying prints. Credits are immediate. Prints go to fulfillment.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🧾</div>
+                <div class="entity-name">Order</div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId</div>
+                <div class="entity-field">Status <span class="type">Pending|Paid|Failed|Refunded</span></div>
+                <div class="entity-field">TotalAmount <span class="type">decimal</span></div>
+                <div class="entity-field">Currency, PaymentProvider</div>
+                <div class="entity-field">PaymentReference <span class="type">string?</span></div>
+            </div>
+        </div>
+
+        <!-- ORDER ITEM (NEW) -->
+        <div class="entity commerce" id="orderitem" style="left:440px; top:670px; width:240px;">
+            <div class="tooltip">
+                <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased: Print (links to Tag + ProductTemplate) or CreditBundle (links to CreditBundle). ItemId is denormalised for easy querying. UnitPrice is captured at time of purchase.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">📋</div>
+                <div class="entity-name">OrderItem <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> OrderId</div>
+                <div class="entity-field">Type <span class="type">Print | CreditBundle</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> TagId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ProductTemplateId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> CreditBundleId <span class="type">?</span></div>
+                <div class="entity-field">Quantity <span class="type">int</span></div>
+                <div class="entity-field">UnitPrice <span class="type">decimal</span></div>
+                <div class="entity-field">LineTotal <span class="type">decimal</span></div>
+            </div>
+        </div>
+
+        <!-- INVOICE (NEW) -->
+        <div class="entity commerce" id="invoice" style="left:60px; top:870px; width:240px;">
+            <div class="tooltip">
+                <strong>Invoice</strong> — Generated automatically after payment in parallel with print asset generation. Contains billing details, line items, VAT, and a downloadable PDF. 1:1 with Order.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">📄</div>
+                <div class="entity-name">Invoice <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> OrderId <span class="type">unique — 1:1</span></div>
+                <div class="entity-field">InvoiceNumber <span class="type">string</span></div>
+                <div class="entity-field">SubTotal <span class="type">decimal</span></div>
+                <div class="entity-field">VatAmount <span class="type">decimal</span></div>
+                <div class="entity-field">Total <span class="type">decimal</span></div>
+                <div class="entity-field">PdfUrl <span class="type">string?</span></div>
+                <div class="entity-field">IssuedAt <span class="type">DateTime</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ===== Step journey data =====
+        const steps = {
+            1: {
+                entities: ['item', 'tag', 'category'],
+                narrative: '<strong>Starting Point</strong> — <strong>Item</strong> exists with a <strong>Category</strong> assigned and a <strong>Tag</strong> activated.',
+            },
+            2: {
+                entities: ['item', 'category', 'prodcat', 'printproduct'],
+                narrative: '<strong>Browse</strong> — Owner clicks "Order Print" on the <strong>Item</strong>. System uses the <strong>Item</strong>\'s <strong>Category</strong> to look up <strong>ProductCategory</strong> links and display only relevant <strong>PrintProducts</strong>.',
+            },
+            3: {
+                entities: ['printproduct', 'printtemplate', 'prodtemplate'],
+                narrative: '<strong>Configure</strong> — Owner picks a <strong>PrintProduct</strong>. System shows available <strong>PrintTemplates</strong> and prices via <strong>ProductTemplate</strong>. Owner selects a <strong>ProductTemplate</strong>.',
+            },
+            4: {
+                entities: ['item', 'tag', 'prodtemplate', 'orderitem', 'order'],
+                narrative: '<strong>Cart</strong> — Selection becomes an <strong>OrderItem</strong> (Type: Print) linking the <strong>Tag</strong>, <strong>Item</strong>, and <strong>ProductTemplate</strong> with quantity and price. Added to the <strong>Order</strong>.',
+            },
+            5: {
+                entities: ['order'],
+                narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves to Paid.',
+            },
+            6: {
+                entities: ['order', 'orderitem', 'printorder', 'invoice', 'printtemplate', 'tag', 'item'],
+                narrative: '<strong>Post-Payment</strong> (parallel) — Two jobs run: (1) System creates a <strong>PrintOrder</strong> per <strong>OrderItem</strong> and generates print-ready PDFs using <strong>PrintTemplate</strong> + <strong>Tag</strong> QR data. (2) System generates an <strong>Invoice</strong> PDF from the <strong>Order</strong>.',
+            },
+            7: {
+                entities: ['printorder'],
+                narrative: '<strong>Fulfill</strong> — <strong>PrintOrder</strong> moves through Queued &rarr; Printing &rarr; Shipped &rarr; Delivered.',
+            },
+        };
+
+        let activeStep = 1;
+        let activeRel = null;
+
+        // ===== Step selection =====
+        function selectStep(n) {
+            activeStep = n;
+            activeRel = null; // cancel any focused relationship
+
+            // Update chevron active states
+            document.querySelectorAll('.chevron').forEach(ch => {
+                const s = parseInt(ch.getAttribute('data-step'));
+                if (s === n) {
+                    ch.classList.add('active');
+                } else {
+                    ch.classList.remove('active');
+                }
+            });
+
+            // Update narrative
+            const narrativeEl = document.getElementById('stepNarrative');
+            if (n === 0) {
+                narrativeEl.innerHTML = 'All entities and relationships visible. Click a step to walk through the print-order journey.';
+            } else {
+                narrativeEl.innerHTML = steps[n].narrative;
+            }
+
+            applyStepDimming();
+        }
+
+        function applyStepDimming() {
+            const allEntities = document.querySelectorAll('.entity');
+            const allRels = document.querySelectorAll('.rel');
+            const hint = document.getElementById('hint');
+
+            if (activeStep === 0) {
+                // Show everything
+                allEntities.forEach(e => e.classList.remove('dimmed'));
+                allRels.forEach(r => r.classList.remove('dimmed', 'active'));
+                hint.textContent = 'Click any relationship line to focus on it';
+                return;
+            }
+
+            const stepEntities = steps[activeStep].entities;
+
+            // Dim entities not in the step
+            allEntities.forEach(e => {
+                if (stepEntities.includes(e.id)) {
+                    e.classList.remove('dimmed');
+                } else {
+                    e.classList.add('dimmed');
+                }
+            });
+
+            // Dim relationships where both ends are not in the step
+            allRels.forEach(r => {
+                r.classList.remove('active');
+                const from = r.getAttribute('data-from');
+                const to = r.getAttribute('data-to');
+                if (stepEntities.includes(from) && stepEntities.includes(to)) {
+                    r.classList.remove('dimmed');
+                } else {
+                    r.classList.add('dimmed');
+                }
+            });
+
+            hint.textContent = `Step ${activeStep}: Click a relationship line to focus, or click another step`;
+        }
+
+        // ===== Click-to-focus relationship =====
+        function focusRel(relElement) {
+            const allEntities = document.querySelectorAll('.entity');
+            const allRels = document.querySelectorAll('.rel');
+            const hint = document.getElementById('hint');
+
+            // Toggle off if clicking same rel
+            if (activeRel === relElement) {
+                activeRel = null;
+                // Re-apply step dimming instead of clearing everything
+                applyStepDimming();
+                return;
+            }
+
+            activeRel = relElement;
+            const from = relElement.getAttribute('data-from');
+            const to = relElement.getAttribute('data-to');
+
+            // Dim all entities except connected ones
+            allEntities.forEach(e => {
+                if (e.id === from || e.id === to) {
+                    e.classList.remove('dimmed');
+                } else {
+                    e.classList.add('dimmed');
+                }
+            });
+
+            // Dim all rels except active one
+            allRels.forEach(r => {
+                if (r === relElement) {
+                    r.classList.add('active');
+                    r.classList.remove('dimmed');
+                } else {
+                    r.classList.remove('active');
+                    r.classList.add('dimmed');
+                }
+            });
+
+            // Get role name
+            const roleText = relElement.querySelector('.role');
+            const roleName = roleText ? roleText.textContent.trim() : '';
+            hint.textContent = `${from} → ${to}: ${roleName} (click again to reset)`;
+        }
+
+        // Click canvas background to reset relationship focus (returns to step view)
+        document.getElementById('canvas').addEventListener('click', function(e) {
+            if (e.target === this || e.target.tagName === 'svg') {
+                if (activeRel) {
+                    activeRel = null;
+                    applyStepDimming();
+                }
+            }
+        });
+
+        // Apply initial step dimming on load
+        applyStepDimming();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Branded QR Code Designs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --lime: #7fff4f;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--grey);
+            font-size: 14px;
+            margin-bottom: 40px;
+        }
+
+        .variants {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 60px;
+        }
+
+        .variant {
+            background: #000;
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+            max-width: 320px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .variant-label {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .variant-desc {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 20px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .toggle-pill {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .toggle-pill.on {
+            background: var(--lime);
+            color: var(--navy);
+        }
+
+        .toggle-pill.off {
+            background: #333;
+            color: var(--grey);
+        }
+
+        /* ===== QR CONTAINER ===== */
+        .qr-container {
+            display: inline-block;
+            padding: 20px;
+            background: #000;
+            border-radius: 12px;
+        }
+
+        .qr-code {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+        }
+
+        /* Brand text below QR */
+        .qr-brand {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--lime);
+            letter-spacing: 0.5px;
+            margin-top: 12px;
+        }
+
+        .qr-tagline {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 8px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--grey);
+            margin-top: 2px;
+        }
+
+        .qr-divider {
+            width: 40px;
+            height: 1px;
+            background: #333;
+            margin: 8px auto;
+        }
+
+        .qr-name {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 13px;
+            color: white;
+        }
+
+        .qr-name.hidden {
+            color: #444;
+            font-style: italic;
+            font-size: 11px;
+        }
+
+        /* ===== PHYSICAL CONTEXT ===== */
+        .section-title {
+            font-family: 'Fraunces', serif;
+            font-size: 20px;
+            font-weight: 700;
+            text-align: center;
+            margin: 20px 0 8px;
+        }
+
+        .section-desc {
+            text-align: center;
+            font-size: 13px;
+            color: var(--grey);
+            margin-bottom: 24px;
+        }
+
+        .sticker-context {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+
+        .sticker-mock {
+            text-align: center;
+        }
+
+        .sticker-surface {
+            width: 260px;
+            height: 180px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sticker-surface.laptop {
+            background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%);
+        }
+
+        .sticker-surface.fabric {
+            background: linear-gradient(135deg, #2c3e6b 0%, #1a2a4a 100%);
+        }
+
+        .sticker-surface.bottle {
+            background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+            border-radius: 20px;
+        }
+
+        .sticker-label {
+            background: #000;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .sticker-label .mini-qr {
+            width: 72px;
+            height: 72px;
+            background:
+                radial-gradient(circle at 50% 50%, #000 8px, transparent 8px),
+                linear-gradient(45deg, var(--lime) 25%, transparent 25%, transparent 75%, var(--lime) 75%),
+                linear-gradient(45deg, var(--lime) 25%, transparent 25%, transparent 75%, var(--lime) 75%);
+            background-size: 100% 100%, 8px 8px, 8px 8px;
+            background-position: center, 0 0, 4px 4px;
+            background-color: #000;
+            border-radius: 4px;
+            margin: 0 auto 6px;
+            position: relative;
+        }
+
+        .sticker-label .mini-qr::after {
+            content: '✔';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+            color: var(--lime);
+        }
+
+        .sticker-label .mini-brand {
+            font-family: 'Fraunces', serif;
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--lime);
+        }
+
+        .sticker-label .mini-tagline {
+            font-size: 5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--grey);
+        }
+
+        .sticker-label .mini-name {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 8px;
+            font-weight: 500;
+            color: white;
+            margin-top: 3px;
+        }
+
+        .surface-label {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 8px;
+        }
+
+        /* Notes */
+        .notes {
+            max-width: 600px;
+            margin: 40px auto 0;
+            background: var(--navy);
+            color: var(--cream);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .notes h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            color: var(--white);
+            margin-bottom: 12px;
+        }
+
+        .notes ul {
+            font-size: 13px;
+            line-height: 1.8;
+            padding-left: 18px;
+        }
+
+        .notes li { color: var(--cream); }
+        .notes strong { color: var(--lime); }
+    </style>
+</head>
+<body>
+
+    <h1>Branded QR Code — Final Options</h1>
+    <p class="subtitle">Lime on black with FoundIt branding</p>
+
+    <div class="variants">
+        <!-- WITH NAME -->
+        <div class="variant">
+            <div class="variant-label">With Name</div>
+            <div class="variant-desc">ShowNameOnTag = ON</div>
+            <div class="qr-container">
+                <div class="qr-code">
+                    <svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="210" height="210" fill="#000" rx="4"/>
+                        <rect x="0" y="0" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="8" y="8" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="18" y="18" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="140" y="0" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="148" y="8" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="158" y="18" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="0" y="140" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="8" y="148" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="18" y="158" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="80" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="94" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="24" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="24" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="94" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="66" width="50" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="10" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="24" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="66" y="80" width="8" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="150" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="24" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="66" y="122" width="8" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="150" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="164" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="164" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="192" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="192" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <!-- Centre logo -->
+                        <rect x="72" y="72" width="66" height="66" rx="12" fill="#000"/>
+                        <text x="105" y="112" text-anchor="middle" font-size="32" fill="#7fff4f" font-weight="bold">✔</text>
+                    </svg>
+                </div>
+                <div class="qr-brand">foundit.app</div>
+                <div class="qr-tagline">Lost &middot; Found &middot; Returned</div>
+                <div class="qr-divider"></div>
+                <div class="qr-name">Johnny's item</div>
+            </div>
+            <div class="toggle-row">
+                <span class="toggle-pill on">ShowNameOnTag: ON</span>
+            </div>
+        </div>
+
+        <!-- WITHOUT NAME -->
+        <div class="variant">
+            <div class="variant-label">Without Name</div>
+            <div class="variant-desc">ShowNameOnTag = OFF</div>
+            <div class="qr-container">
+                <div class="qr-code">
+                    <svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="210" height="210" fill="#000" rx="4"/>
+                        <rect x="0" y="0" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="8" y="8" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="18" y="18" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="140" y="0" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="148" y="8" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="158" y="18" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="0" y="140" width="70" height="70" rx="8" fill="#7fff4f"/>
+                        <rect x="8" y="148" width="54" height="54" rx="4" fill="#000"/>
+                        <rect x="18" y="158" width="34" height="34" rx="2" fill="#7fff4f"/>
+                        <rect x="80" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="94" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="10" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="24" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="24" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="94" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="38" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="108" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="122" y="52" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="80" y="66" width="50" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="10" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="24" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="66" y="80" width="8" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="150" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="80" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="94" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="24" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="52" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="108" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="10" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="38" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="66" y="122" width="8" height="8" fill="#7fff4f" rx="1" opacity="0.4"/>
+                        <rect x="150" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="122" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="150" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="164" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="164" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="150" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="164" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="178" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="178" y="192" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="192" y="192" width="8" height="8" fill="#7fff4f" rx="1"/>
+                        <rect x="72" y="72" width="66" height="66" rx="12" fill="#000"/>
+                        <text x="105" y="112" text-anchor="middle" font-size="32" fill="#7fff4f" font-weight="bold">✔</text>
+                    </svg>
+                </div>
+                <div class="qr-brand">foundit.app</div>
+                <div class="qr-tagline">Lost &middot; Found &middot; Returned</div>
+            </div>
+            <div class="toggle-row">
+                <span class="toggle-pill off">ShowNameOnTag: OFF</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PHYSICAL CONTEXT ===== -->
+    <div class="section-title">On Physical Items</div>
+    <p class="section-desc">How the branded QR looks on different surfaces</p>
+
+    <div class="sticker-context">
+        <div class="sticker-mock">
+            <div class="sticker-surface laptop">
+                <div class="sticker-label">
+                    <div class="mini-qr"></div>
+                    <div class="mini-brand">foundit.app</div>
+                    <div class="mini-tagline">Lost &middot; Found &middot; Returned</div>
+                    <div class="mini-name">Johnny's item</div>
+                </div>
+            </div>
+            <div class="surface-label">Laptop sticker</div>
+        </div>
+
+        <div class="sticker-mock">
+            <div class="sticker-surface fabric">
+                <div class="sticker-label" style="padding:8px;">
+                    <div class="mini-qr" style="width:56px; height:56px;"></div>
+                    <div class="mini-brand" style="font-size:8px;">foundit.app</div>
+                    <div class="mini-tagline">Lost &middot; Found &middot; Returned</div>
+                    <div class="mini-name" style="font-size:7px;">Johnny</div>
+                </div>
+            </div>
+            <div class="surface-label">Sewn-in label</div>
+        </div>
+
+        <div class="sticker-mock">
+            <div class="sticker-surface bottle">
+                <div class="sticker-label" style="padding:8px;">
+                    <div class="mini-qr" style="width:56px; height:56px;"></div>
+                    <div class="mini-brand" style="font-size:8px;">foundit.app</div>
+                    <div class="mini-tagline">Lost &middot; Found &middot; Returned</div>
+                </div>
+            </div>
+            <div class="surface-label">Water bottle (no name)</div>
+        </div>
+    </div>
+
+    <!-- ===== NOTES ===== -->
+    <div class="notes">
+        <h3>Design Specifications</h3>
+        <ul>
+            <li><strong>Background</strong>: Pure black (#000000)</li>
+            <li><strong>QR modules</strong>: Lime green (#7fff4f) — high contrast on black</li>
+            <li><strong>Centre logo</strong>: FoundIt checkmark in lime, within the 30% error correction zone</li>
+            <li><strong>"foundit.app"</strong>: Fraunces 700 (brand heading font), lime green — always shown</li>
+            <li><strong>Tagline</strong>: "Lost · Found · Returned" in DM Sans, grey, uppercase — always shown</li>
+            <li><strong>Family name</strong>: DM Sans 500, white — shown only when ShowNameOnTag = true, separated by a subtle divider</li>
+            <li><strong>Error correction</strong>: Level H (30%) for logo tolerance</li>
+            <li><strong>Minimum print size</strong>: 2cm × 2cm for reliable scanning</li>
+        </ul>
+    </div>
+
+</body>
+</html>

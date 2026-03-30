@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Category Selector Options</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --lime: #7fff4f;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            padding: 30px 20px;
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--grey);
+            font-size: 13px;
+            margin-bottom: 30px;
+        }
+
+        .options {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .option-card {
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(13,31,60,0.08);
+            width: 340px;
+            overflow: hidden;
+        }
+
+        .option-header {
+            background: var(--navy);
+            padding: 16px 20px;
+            color: white;
+        }
+
+        .option-header h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .option-header p {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 2px;
+        }
+
+        .option-body {
+            padding: 20px;
+        }
+
+        .option-pros, .option-cons {
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        .option-pros strong { color: var(--lime3); }
+        .option-cons strong { color: #e07070; }
+
+        .option-pros li, .option-cons li {
+            padding: 2px 0;
+            color: #555;
+        }
+
+        /* ===== OPTION A: Grouped dropdown ===== */
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--navy);
+            margin-bottom: 6px;
+        }
+
+        .grouped-dropdown {
+            width: 100%;
+            background: white;
+            border: 2px solid #e0ddd8;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .grouped-dropdown .dd-selected {
+            padding: 12px 14px;
+            font-size: 14px;
+            color: var(--navy);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grouped-dropdown .dd-selected .chevron {
+            color: var(--grey);
+            font-size: 12px;
+        }
+
+        .grouped-dropdown .dd-menu {
+            border-top: 1px solid #eee;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .dd-group-header {
+            padding: 8px 14px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: var(--cream);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dd-group-header:hover {
+            background: rgba(127,255,79,0.1);
+        }
+
+        .dd-group-header .select-hint {
+            font-size: 9px;
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--lime3);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .dd-group-header:hover .select-hint {
+            opacity: 1;
+        }
+
+        .dd-item {
+            padding: 8px 14px 8px 28px;
+            font-size: 13px;
+            color: var(--navy);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .dd-item:hover {
+            background: rgba(127,255,79,0.15);
+        }
+
+        .dd-item.selected {
+            background: var(--lime);
+            font-weight: 600;
+        }
+
+        /* ===== OPTION B: Two cascading dropdowns ===== */
+        .cascade-group {
+            margin-bottom: 12px;
+        }
+
+        .cascade-select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e0ddd8;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--navy);
+            background: white;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%238a8f9a' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            cursor: pointer;
+        }
+
+        .cascade-select:focus {
+            outline: none;
+            border-color: var(--lime3);
+        }
+
+        .cascade-select.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .cascade-hint {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 4px;
+        }
+
+        .cascade-selected-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: var(--lime);
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+
+        /* ===== OPTION C: Visual grid ===== */
+        .cat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .cat-tile {
+            background: var(--cream);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .cat-tile:hover {
+            border-color: var(--lime3);
+        }
+
+        .cat-tile.selected {
+            border-color: var(--lime);
+            background: rgba(127,255,79,0.1);
+        }
+
+        .cat-tile .tile-icon {
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+
+        .cat-tile .tile-name {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--navy);
+        }
+
+        .sub-grid {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .sub-grid.visible {
+            display: block;
+        }
+
+        .sub-grid-label {
+            font-size: 11px;
+            color: var(--grey);
+            margin-bottom: 6px;
+        }
+
+        .sub-chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .sub-chip {
+            padding: 6px 12px;
+            background: var(--cream);
+            border: 2px solid #e0ddd8;
+            border-radius: 20px;
+            font-size: 11px;
+            color: var(--navy);
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .sub-chip:hover {
+            border-color: var(--lime3);
+        }
+
+        .sub-chip.selected {
+            background: var(--lime);
+            border-color: var(--lime);
+            font-weight: 600;
+        }
+
+        .sub-chip.general {
+            font-style: italic;
+            color: var(--grey);
+        }
+
+        /* ===== CONTEXT MOCKUP ===== */
+        .context-section {
+            max-width: 400px;
+            margin: 40px auto 0;
+            text-align: center;
+        }
+
+        .context-section h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .context-section p {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 20px;
+        }
+
+        .panel-mock {
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(13,31,60,0.08);
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .panel-mock-header {
+            background: var(--navy);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-mock-header .close-btn {
+            color: var(--grey);
+            font-size: 18px;
+        }
+
+        .panel-mock-header .title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 15px;
+            color: white;
+        }
+
+        .panel-mock-body {
+            padding: 20px;
+        }
+
+        .mock-field {
+            margin-bottom: 14px;
+        }
+
+        .mock-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .mock-field input, .mock-field select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0ddd8;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+        }
+
+        .mock-field .required {
+            color: #ff5555;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Category Selector — Three Options</h1>
+    <p class="subtitle">How should the two-level category hierarchy appear when creating/editing an item?</p>
+
+    <div class="options">
+
+        <!-- ===== OPTION A: Grouped Dropdown ===== -->
+        <div class="option-card">
+            <div class="option-header">
+                <h2>Option A: Grouped Dropdown</h2>
+                <p>Single dropdown with L1 headers and L2 items</p>
+            </div>
+            <div class="option-body">
+                <label class="form-label">Category <span style="color:#ff5555">*</span></label>
+                <div class="grouped-dropdown">
+                    <div class="dd-selected">
+                        <span style="color:var(--grey)">Select a category...</span>
+                        <span class="chevron">▼</span>
+                    </div>
+                    <div class="dd-menu">
+                        <div class="dd-group-header">Clothing <span class="select-hint">tap to select all clothing</span></div>
+                        <div class="dd-item">School Uniform</div>
+                        <div class="dd-item">Casual Wear</div>
+                        <div class="dd-item selected">Sportswear</div>
+                        <div class="dd-item">Outerwear</div>
+                        <div class="dd-item">Swimwear</div>
+                        <div class="dd-group-header">Bags <span class="select-hint">tap to select all bags</span></div>
+                        <div class="dd-item">Backpack</div>
+                        <div class="dd-item">Lunch Bag</div>
+                        <div class="dd-item">Sports Bag</div>
+                        <div class="dd-group-header">Electronics <span class="select-hint">tap to select all electronics</span></div>
+                        <div class="dd-item">Laptop</div>
+                        <div class="dd-item">Tablet</div>
+                        <div class="dd-item">Phone</div>
+                        <div class="dd-group-header">My Stuff <span class="select-hint">tap to select</span></div>
+                    </div>
+                </div>
+
+                <ul class="option-pros">
+                    <strong>Pros:</strong>
+                    <li>One click to open, one click to select</li>
+                    <li>L1 headers act as selectable groups</li>
+                    <li>Compact — fits in the existing form</li>
+                    <li>Familiar pattern (HTML optgroup)</li>
+                </ul>
+                <ul class="option-cons">
+                    <strong>Cons:</strong>
+                    <li>Long list if many categories</li>
+                    <li>L1 selection (clicking the header) may not be obvious</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ===== OPTION B: Two Cascading Dropdowns ===== -->
+        <div class="option-card">
+            <div class="option-header">
+                <h2>Option B: Two Cascading Dropdowns</h2>
+                <p>Pick L1 first, then optionally pick L2</p>
+            </div>
+            <div class="option-body">
+                <div class="cascade-group">
+                    <label class="form-label">Category <span style="color:#ff5555">*</span></label>
+                    <select class="cascade-select">
+                        <option>Select a category...</option>
+                        <option>Clothing</option>
+                        <option selected>Bags</option>
+                        <option>Electronics</option>
+                        <option>School Supplies</option>
+                        <option>Sports Equipment</option>
+                        <option>Drinkware</option>
+                        <option>Lunchware</option>
+                        <option>Accessories</option>
+                        <option>Musical Instruments</option>
+                        <option>My Stuff</option>
+                    </select>
+                </div>
+
+                <div class="cascade-group">
+                    <label class="form-label">Subcategory <span style="color:var(--grey); font-weight:400; font-size:11px;">(optional — leave blank for all bags)</span></label>
+                    <select class="cascade-select">
+                        <option>All Bags (general)</option>
+                        <option selected>Backpack</option>
+                        <option>Lunch Bag</option>
+                        <option>Sports Bag</option>
+                        <option>Travel Bag</option>
+                    </select>
+                    <div class="cascade-hint">Choosing a subcategory helps us show the most relevant print options</div>
+                </div>
+
+                <div class="cascade-selected-badge">Selected: Bags → Backpack</div>
+
+                <ul class="option-pros">
+                    <strong>Pros:</strong>
+                    <li>Very clear — two distinct steps</li>
+                    <li>L2 is explicitly optional</li>
+                    <li>L2 dropdown only shows relevant children</li>
+                    <li>No confusion about L1 selection</li>
+                </ul>
+                <ul class="option-cons">
+                    <strong>Cons:</strong>
+                    <li>Two interactions instead of one</li>
+                    <li>Takes more vertical space</li>
+                    <li>"My Stuff" has no subcategory — second dropdown disappears</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ===== OPTION C: Visual Grid ===== -->
+        <div class="option-card">
+            <div class="option-header">
+                <h2>Option C: Visual Grid with Icons</h2>
+                <p>Tap a category tile, then optionally pick a subcategory chip</p>
+            </div>
+            <div class="option-body">
+                <label class="form-label">Category <span style="color:#ff5555">*</span></label>
+                <div class="cat-grid">
+                    <div class="cat-tile">
+                        <div class="tile-icon">👕</div>
+                        <div class="tile-name">Clothing</div>
+                    </div>
+                    <div class="cat-tile selected">
+                        <div class="tile-icon">🎒</div>
+                        <div class="tile-name">Bags</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">💻</div>
+                        <div class="tile-name">Electronics</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">📚</div>
+                        <div class="tile-name">School</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">⚽</div>
+                        <div class="tile-name">Sports</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">🥤</div>
+                        <div class="tile-name">Drinkware</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">🍱</div>
+                        <div class="tile-name">Lunchware</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">⌚</div>
+                        <div class="tile-name">Accessories</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">🎸</div>
+                        <div class="tile-name">Music</div>
+                    </div>
+                    <div class="cat-tile">
+                        <div class="tile-icon">📦</div>
+                        <div class="tile-name">My Stuff</div>
+                    </div>
+                </div>
+
+                <div class="sub-grid visible">
+                    <div class="sub-grid-label">What kind of bag? <span style="font-style:italic; color:var(--grey);">(optional)</span></div>
+                    <div class="sub-chips">
+                        <div class="sub-chip general">Just "Bags" in general</div>
+                        <div class="sub-chip selected">Backpack</div>
+                        <div class="sub-chip">Lunch Bag</div>
+                        <div class="sub-chip">Sports Bag</div>
+                        <div class="sub-chip">Travel Bag</div>
+                    </div>
+                </div>
+
+                <ul class="option-pros">
+                    <strong>Pros:</strong>
+                    <li>Visual — icons make categories instantly recognisable</li>
+                    <li>Mobile-friendly tap targets</li>
+                    <li>Subcategory chips feel natural and optional</li>
+                    <li>"Just Bags in general" makes L1 selection obvious</li>
+                    <li>Delightful — feels modern and friendly</li>
+                </ul>
+                <ul class="option-cons">
+                    <strong>Cons:</strong>
+                    <li>Takes the most space in the form</li>
+                    <li>Needs icons maintained per category</li>
+                    <li>Harder to fit in a narrow side panel</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===== IN CONTEXT ===== -->
+    <div class="context-section">
+        <h2>In Context: Add Item Panel</h2>
+        <p>How Option B would look inside the existing Add Item slide-out panel</p>
+        <div class="panel-mock">
+            <div class="panel-mock-header">
+                <span class="close-btn">×</span>
+                <span class="title">Add Item</span>
+            </div>
+            <div class="panel-mock-body">
+                <div class="mock-field">
+                    <label>What is it? <span class="required">*</span></label>
+                    <input type="text" value="Blue Nike Backpack" />
+                </div>
+                <div class="mock-field">
+                    <label>Who does it belong to?</label>
+                    <select><option>Johnny</option></select>
+                </div>
+                <div class="mock-field">
+                    <label>Category <span class="required">*</span></label>
+                    <select>
+                        <option>Bags</option>
+                    </select>
+                </div>
+                <div class="mock-field">
+                    <label>Subcategory <span style="color:var(--grey); font-weight:400; font-size:11px;">(optional)</span></label>
+                    <select>
+                        <option>Backpack</option>
+                    </select>
+                    <div style="font-size:10px; color:var(--grey); margin-top:3px;">Helps us recommend the right print products</div>
+                </div>
+                <div class="mock-field">
+                    <label>Description <span style="color:var(--grey); font-weight:400; font-size:11px;">(optional)</span></label>
+                    <input type="text" value="Navy blue with white swoosh" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
