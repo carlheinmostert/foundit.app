@@ -57,6 +57,7 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.HasMany(a => a.Categories)
             .WithOne(c => c.Account)
             .HasForeignKey(c => c.AccountId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(a => a.Orders)

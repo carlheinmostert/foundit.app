@@ -22,6 +22,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<TagOrder> TagOrders => Set<TagOrder>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PriceCatalogue> PriceCatalogue => Set<PriceCatalogue>();
+    public DbSet<PrintProduct> PrintProducts => Set<PrintProduct>();
+    public DbSet<PrintTemplate> PrintTemplates => Set<PrintTemplate>();
+    public DbSet<ProductTemplate> ProductTemplates => Set<ProductTemplate>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<CreditBundle> CreditBundles => Set<CreditBundle>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

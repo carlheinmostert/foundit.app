@@ -165,6 +165,12 @@ try
 {
     var app = builder.Build();
 
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        SeedData.SeedCatalogueData(db);
+    }
+
     app.UseHttpsRedirection();
     app.UseFileStorage();
     app.UseCors("AllowOwnerApp");

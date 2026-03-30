@@ -15,4 +15,5 @@ public class Order
 
     public Account Account { get; set; } = null!;
     public List<OrderItem> OrderItems { get; set; } = [];
+    public Invoice? Invoice { get; set; }
 }

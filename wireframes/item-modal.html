@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — Item Modal Design</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --lime: #7fff4f;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+            --gold: #FFC700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+        }
+
+        /* ===== MODAL OVERLAY ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 31, 60, 0.6);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 40px 20px;
+            overflow-y: auto;
+            z-index: 500;
+        }
+
+        .modal-card {
+            background: var(--white);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+
+        /* ===== MODAL HEADER ===== */
+        .modal-header {
+            background: var(--navy);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: var(--grey);
+            font-size: 22px;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .btn-close:hover { color: var(--white); }
+
+        .modal-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 17px;
+            color: var(--white);
+            flex: 1;
+        }
+
+        .status-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--white);
+        }
+
+        .status-badge.active { background: var(--lime3); color: var(--navy); }
+        .status-badge.lost { background: var(--red); }
+        .status-badge.draft { background: var(--grey); }
+
+        /* ===== HERO PHOTO ===== */
+        .hero {
+            height: 220px;
+            background: var(--cream);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hero-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--navy);
+            font-family: 'Fraunces', serif;
+            font-size: 64px;
+            color: var(--lime);
+        }
+
+        /* ===== CONTENT SECTIONS ===== */
+        .section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--grey);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        /* Inline editable field */
+        .field-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        .field-row:not(:last-child) {
+            border-bottom: 1px solid #f5f3ef;
+        }
+
+        .field-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--grey);
+            width: 100px;
+            flex-shrink: 0;
+        }
+
+        .field-value {
+            flex: 1;
+            font-size: 14px;
+            color: var(--navy);
+            padding: 6px 10px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            transition: border-color 0.2s, background 0.2s;
+            cursor: text;
+        }
+
+        .field-value:hover {
+            background: var(--cream);
+        }
+
+        .field-value:focus {
+            outline: none;
+            border-color: var(--lime3);
+            background: white;
+        }
+
+        .field-value.readonly {
+            cursor: default;
+            color: #555;
+        }
+
+        .field-value.readonly:hover {
+            background: transparent;
+        }
+
+        /* Toggle switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+        }
+
+        .toggle-switch {
+            width: 36px;
+            height: 20px;
+            background: #d0cdc8;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.on {
+            background: var(--lime);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch.on::after {
+            left: 18px;
+        }
+
+        .toggle-label {
+            font-size: 13px;
+            color: var(--navy);
+            flex: 1;
+        }
+
+        .toggle-hint {
+            font-size: 10px;
+            color: var(--grey);
+        }
+
+        /* ===== QR SECTION ===== */
+        .qr-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .qr-mini {
+            width: 64px;
+            height: 64px;
+            background: #000;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-mini svg {
+            width: 48px;
+            height: 48px;
+        }
+
+        .qr-info {
+            flex: 1;
+        }
+
+        .qr-url {
+            font-size: 13px;
+            color: var(--navy);
+            font-weight: 500;
+        }
+
+        .qr-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .qr-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            opacity: 0.5;
+            transition: opacity 0.2s;
+        }
+
+        .qr-btn:hover { opacity: 1; }
+
+        .qr-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--navy);
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .btn-order-print {
+            padding: 8px 16px;
+            background: transparent;
+            color: var(--lime3);
+            border: 2px solid var(--lime);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-order-print:hover {
+            background: var(--lime);
+            color: var(--navy);
+        }
+
+        /* ===== ACTIVITY FEED ===== */
+        .activity-item {
+            display: flex;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .activity-item:not(:last-child) {
+            border-bottom: 1px solid #f5f3ef;
+        }
+
+        .activity-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .activity-icon.scan { background: #eee; color: var(--grey); }
+        .activity-icon.report { background: rgba(127,255,79,0.15); color: var(--lime3); }
+
+        .activity-body { flex: 1; }
+        .activity-type { font-size: 12px; font-weight: 600; color: var(--navy); }
+        .activity-detail { font-size: 11px; color: var(--grey); margin-top: 2px; }
+        .activity-time { font-size: 10px; color: var(--grey); margin-top: 2px; }
+
+        .activity-unread {
+            border-left: 3px solid var(--lime);
+            padding-left: 10px;
+        }
+
+        /* ===== ACTION BAR ===== */
+        .action-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 8px 14px;
+            background: var(--cream);
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--navy);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s;
+        }
+
+        .btn-action:hover { background: #e8e5e0; }
+
+        .btn-action.danger { color: var(--red); }
+        .btn-action.danger:hover { background: #fff0f0; }
+
+        .btn-action svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        /* ===== PHOTOS GRID ===== */
+        .photos-grid {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .photo-thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--cream);
+            position: relative;
+        }
+
+        .photo-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-thumb .remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-add {
+            width: 64px;
+            height: 64px;
+            border: 2px dashed #d0cdc8;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--grey);
+            font-size: 20px;
+            transition: border-color 0.2s;
+        }
+
+        .photo-add:hover { border-color: var(--lime3); }
+
+        /* ===== CATEGORY CHIPS ===== */
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: var(--navy);
+            color: var(--lime);
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+        }
+
+        .category-badge .sep { color: var(--grey); }
+
+        /* ===== TOAST MOCK ===== */
+        .toast-mock {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--navy);
+            color: var(--white);
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+            animation: slideUp 0.3s ease;
+        }
+
+        .toast-mock .toast-icon {
+            color: var(--lime);
+            font-size: 16px;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Desktop mock behind */
+        .dashboard-mock {
+            padding: 20px;
+            filter: blur(2px);
+            opacity: 0.3;
+        }
+
+        .dashboard-mock .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .dashboard-mock .card {
+            height: 160px;
+            background: var(--white);
+            border-radius: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .modal-overlay { padding: 0; }
+            .modal-card { border-radius: 0; max-width: 100%; min-height: 100vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dashboard behind (blurred) -->
+    <div class="dashboard-mock">
+        <div class="grid">
+            <div class="card"></div><div class="card"></div><div class="card"></div><div class="card"></div>
+            <div class="card"></div><div class="card"></div><div class="card"></div><div class="card"></div>
+        </div>
+    </div>
+
+    <!-- Modal overlay -->
+    <div class="modal-overlay">
+        <div class="modal-card">
+
+            <!-- Header -->
+            <div class="modal-header">
+                <button class="btn-close">&times;</button>
+                <div class="modal-title">Blue Nike Backpack</div>
+                <span class="status-badge active">Active</span>
+            </div>
+
+            <!-- Hero photo -->
+            <div class="hero">
+                <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&h=440&fit=crop&crop=center" alt="Backpack">
+            </div>
+
+            <!-- Item details (inline editable) -->
+            <div class="section">
+                <div class="section-label">Item Details</div>
+                <div class="field-row">
+                    <div class="field-label">Name</div>
+                    <div class="field-value" contenteditable="true">Blue Nike Backpack</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Description</div>
+                    <div class="field-value" contenteditable="true">Navy blue with white swoosh logo. Has a keyring on the zipper.</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Owner</div>
+                    <div class="field-value readonly">Johnny</div>
+                </div>
+                <div class="field-row">
+                    <div class="field-label">Category</div>
+                    <div class="field-value readonly">
+                        <span class="category-badge">Bags <span class="sep">›</span> Backpack</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Photos -->
+            <div class="section">
+                <div class="section-label">Photos</div>
+                <div class="photos-grid">
+                    <div class="photo-thumb">
+                        <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=128&h=128&fit=crop" alt="">
+                        <button class="remove">&times;</button>
+                    </div>
+                    <div class="photo-add">+</div>
+                </div>
+            </div>
+
+            <!-- Privacy -->
+            <div class="section">
+                <div class="section-label">Privacy</div>
+                <div class="toggle-row">
+                    <div class="toggle-switch on"></div>
+                    <div>
+                        <div class="toggle-label">Show name on QR tag</div>
+                        <div class="toggle-hint">Family member name appears on printed labels</div>
+                    </div>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-switch on"></div>
+                    <div>
+                        <div class="toggle-label">Show name to finders</div>
+                        <div class="toggle-hint">Visible when someone scans the QR code</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Tag -->
+            <div class="section">
+                <div class="section-label">QR Tag</div>
+                <div class="qr-row">
+                    <div class="qr-mini">
+                        <svg viewBox="0 0 48 48"><rect width="48" height="48" fill="#000" rx="4"/><rect x="4" y="4" width="14" height="14" rx="2" fill="#7fff4f"/><rect x="6" y="6" width="10" height="10" rx="1" fill="#000"/><rect x="8" y="8" width="6" height="6" fill="#7fff4f"/><rect x="30" y="4" width="14" height="14" rx="2" fill="#7fff4f"/><rect x="32" y="6" width="10" height="10" rx="1" fill="#000"/><rect x="34" y="8" width="6" height="6" fill="#7fff4f"/><rect x="4" y="30" width="14" height="14" rx="2" fill="#7fff4f"/><rect x="6" y="32" width="10" height="10" rx="1" fill="#000"/><rect x="8" y="34" width="6" height="6" fill="#7fff4f"/><rect x="20" y="20" width="8" height="8" rx="2" fill="#000"/><text x="24" y="27" text-anchor="middle" font-size="8" fill="#7fff4f" font-weight="bold">✔</text></svg>
+                    </div>
+                    <div class="qr-info">
+                        <div class="qr-url">found.it/item/MaNSY0jQpVc54yhIrB7_A</div>
+                        <div class="qr-actions">
+                            <button class="qr-btn" title="Copy link">
+                                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                            </button>
+                            <button class="qr-btn" title="Download QR">
+                                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            </button>
+                            <button class="btn-order-print">Order Print</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity -->
+            <div class="section">
+                <div class="section-label">Activity</div>
+                <div class="activity-item activity-unread">
+                    <div class="activity-icon report">💬</div>
+                    <div class="activity-body">
+                        <div class="activity-type">Found Report</div>
+                        <div class="activity-detail">Jane Doe found your item at: Front office at Lincoln Elementary</div>
+                        <div class="activity-time">2 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon scan">👁</div>
+                    <div class="activity-body">
+                        <div class="activity-type">QR Scanned</div>
+                        <div class="activity-detail">Cape Town, South Africa</div>
+                        <div class="activity-time">3 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon scan">👁</div>
+                    <div class="activity-body">
+                        <div class="activity-type">QR Scanned</div>
+                        <div class="activity-detail">Cape Town, South Africa</div>
+                        <div class="activity-time">Yesterday</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="section">
+                <div class="action-bar">
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        Mark as Lost
+                    </button>
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+                        Pin
+                    </button>
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        Reassign
+                    </button>
+                    <button class="btn-action">
+                        <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                        Transfer
+                    </button>
+                    <button class="btn-action danger">
+                        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                        Delete
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast notification mock -->
+    <div class="toast-mock">
+        <span class="toast-icon">✓</span>
+        Link copied to clipboard
+    </div>
+
+</body>
+</html>

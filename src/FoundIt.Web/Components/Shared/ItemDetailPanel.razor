@@ -707,7 +707,7 @@
         var url = $"http://found.it/item/{_item.TagOpaqueId}";
         try
         {
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", url);
+            await JS.InvokeVoidAsync("copyToClipboard", url);
             Snackbar.Add("Link copied to clipboard", Severity.Success);
         }
         catch
@@ -727,13 +727,14 @@
             {
                 var base64 = Convert.ToBase64String(qrBytes);
                 var fileName = $"FoundIt-QR-{_item.Name.Replace(" ", "-")}.png";
+                Snackbar.Add($"Downloading QR for {_item.Name}...", Severity.Info);
                 await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "image/png");
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to download QR for item {ItemId}", ItemId);
-            Snackbar.Add($"Failed to download QR: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Download failed: {ex.Message}", Severity.Error);
         }
     }
 
