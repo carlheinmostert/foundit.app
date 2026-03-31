@@ -918,7 +918,7 @@
                 <!-- Zone: Banner -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('banner')">&#9662; Banner</div>
-                    <div class="zone-body open" id="zone-banner">
+                    <div class="zone-body" id="zone-banner">
                         <div class="control-row">
                             <span class="control-label">Height</span>
                             <input type="range" id="qr-banner-height" min="5" max="30" step="1" value="15" oninput="onQrChange()">
@@ -941,7 +941,7 @@
                 <!-- Zone: Logo -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('logo')">&#9662; Logo</div>
-                    <div class="zone-body open" id="zone-logo">
+                    <div class="zone-body" id="zone-logo">
                         <div class="control-row">
                             <span class="control-label">Size</span>
                             <input type="range" id="qr-logo-size" min="5" max="30" step="1" value="12" oninput="onQrChange()">
@@ -964,7 +964,7 @@
                 <!-- Zone: Title -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('title')">&#9662; Title</div>
-                    <div class="zone-body open" id="zone-title">
+                    <div class="zone-body" id="zone-title">
                         <div class="control-row">
                             <span class="control-label">Text</span>
                             <input type="text" id="qr-title-text" value="FoundIt.app" oninput="onQrChange()">
@@ -1005,7 +1005,7 @@
                 <!-- Zone: Tagline -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('tagline')">&#9662; Tagline</div>
-                    <div class="zone-body open" id="zone-tagline">
+                    <div class="zone-body" id="zone-tagline">
                         <div class="control-row">
                             <span class="control-label">Text</span>
                             <input type="text" id="qr-tagline-text" value="Lost &#183; Found &#183; Returned" oninput="onQrChange()">
@@ -1033,7 +1033,7 @@
                 <!-- Zone: QR Code Area -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('qrArea')">&#9662; QR Code Area</div>
-                    <div class="zone-body open" id="zone-qrArea">
+                    <div class="zone-body" id="zone-qrArea">
                         <div class="control-row">
                             <span class="control-label">Background</span>
                             <input type="color" id="qr-area-bg" value="#0d1f3c" oninput="onQrChange()">
@@ -1068,7 +1068,7 @@
                 <!-- Zone: Name -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('name')">&#9662; Name</div>
-                    <div class="zone-body open" id="zone-name">
+                    <div class="zone-body" id="zone-name">
                         <div class="control-row">
                             <span class="control-label">First name</span>
                             <input type="text" id="qr-name-firstName" value="Emma" oninput="onQrChange()">
@@ -1814,7 +1814,9 @@
         html += '<div class="' + tagClasses + '">';
 
         // Banner
-        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; padding:' + Math.round(baseSize * q.banner.paddingPct / 100) + 'px;">';
+        var bannerHeight = Math.round(baseSize * q.banner.heightPct / 100);
+        var bannerPadding = Math.round(baseSize * q.banner.paddingPct / 100);
+        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px;">';
         html += '<div class="logo" style="width:' + Math.round(baseSize * q.logo.sizePct / 100) + 'px; height:' + Math.round(baseSize * q.logo.sizePct / 100) + 'px;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
