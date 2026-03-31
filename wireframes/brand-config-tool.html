@@ -952,6 +952,14 @@
                             <input type="range" id="qr-banner-padding" min="1" max="10" step="1" value="5" oninput="onQrChange()">
                             <span class="val-display" id="qr-banner-padding-val">5%</span>
                         </div>
+                        <div class="control-row">
+                            <span class="control-label">Vertical align</span>
+                            <select id="qr-banner-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
+                                <option value="center">Center</option>
+                                <option value="top">Top</option>
+                                <option value="bottom">Bottom</option>
+                            </select>
+                        </div>
 
                     </div>
                 </div>
@@ -1258,7 +1266,7 @@
             strokeWidth: 3
         },
         qrTag: {
-            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5 },
+            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, verticalAlign: "center" },
             logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left" },
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
@@ -1635,6 +1643,7 @@
             ['qr-banner-height', 'banner', 'heightPct'],
             ['qr-banner-colour', 'banner', 'colour'],
             ['qr-banner-padding', 'banner', 'paddingPct'],
+            ['qr-banner-valign', 'banner', 'verticalAlign'],
             ['qr-logo-size', 'logo', 'sizePct'],
             ['qr-logo-strokeWidth', 'logo', 'strokeWidth'],
             ['qr-logo-colour', 'logo', 'colour'],
@@ -1717,6 +1726,7 @@
         writeValue('banner', 'heightPct', parseFloat(document.getElementById('qr-banner-height').value));
         writeValue('banner', 'colour', document.getElementById('qr-banner-colour').value);
         writeValue('banner', 'paddingPct', parseFloat(document.getElementById('qr-banner-padding').value));
+        writeValue('banner', 'verticalAlign', document.getElementById('qr-banner-valign').value);
 
         // Logo zone
         writeValue('logo', 'sizePct', parseInt(document.getElementById('qr-logo-size').value));
@@ -1889,7 +1899,12 @@
         else if (logoPos === 'top') bannerFlex = 'column';
         else if (logoPos === 'bottom') bannerFlex = 'column-reverse';
 
-        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px; display:flex; flex-direction:' + bannerFlex + '; align-items:center; gap:8px;">';
+        var vAlign = q.banner.verticalAlign || 'center';
+        var justifyContent = 'center';
+        if (vAlign === 'top') justifyContent = 'flex-start';
+        else if (vAlign === 'bottom') justifyContent = 'flex-end';
+
+        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px; display:flex; flex-direction:' + bannerFlex + '; align-items:center; justify-content:' + justifyContent + '; gap:8px;">';
         html += '<div style="width:' + logoSize + 'px; height:' + logoSize + 'px; flex-shrink:0; border-radius:8px; overflow:hidden;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
@@ -2115,7 +2130,7 @@
                     if (config.qrTag && !config.qrTag.banner && config.qrTag.backgroundColour !== undefined) {
                         var old = config.qrTag;
                         config.qrTag = {
-                            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5 },
+                            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, verticalAlign: "center" },
                             logo: { sizePct: old.bannerLogoSizePct || 12, strokeWidth: 4, colour: "auto", position: "left" },
                             title: { text: old.companyName || "FoundIt.app", font: old.titleFont || "Fraunces, serif", sizePct: old.titleSizePct || 7, letterSpacingPct: old.titleLetterSpacingPct || 0.2, bold: old.titleBold !== false, colour: "#0d1f3c" },
                             tagline: { text: old.taglineText || "Lost \u00b7 Found \u00b7 Returned", sizePct: old.taglineSizePct || 3, gapPct: old.titleTaglineGapPct || 1, colour: "rgba(13,31,60,0.6)" },
@@ -2280,6 +2295,7 @@
         document.getElementById('qr-banner-height').value = readValue('banner', 'heightPct');
         document.getElementById('qr-banner-colour').value = readValue('banner', 'colour');
         document.getElementById('qr-banner-padding').value = readValue('banner', 'paddingPct');
+        document.getElementById('qr-banner-valign').value = readValue('banner', 'verticalAlign');
 
         // Logo zone
         document.getElementById('qr-logo-size').value = readValue('logo', 'sizePct');
