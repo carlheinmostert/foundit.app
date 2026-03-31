@@ -60,6 +60,7 @@
         display: flex;
         flex-direction: column;
         gap: 0;
+        position: relative;
     }
 
     .category-display {
@@ -113,7 +114,16 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 10px 0 0;
+        padding: 12px;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 50;
+        background: var(--white, #fff);
+        border: 2px solid #e0ddd8;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        min-width: 280px;
     }
 
     .category-grid {
