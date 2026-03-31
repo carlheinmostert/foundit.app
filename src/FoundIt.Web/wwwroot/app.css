@@ -1836,6 +1836,21 @@ h1:focus { outline: none; }
     margin-bottom: 0;
 }
 
+.identity-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.identity-pipe {
+    color: var(--grey);
+    font-size: 16px;
+    opacity: 0.4;
+    user-select: none;
+    flex-shrink: 0;
+}
+
 .field-family-select {
     padding: 6px 10px;
     border: 1.5px solid #e0ddd8;

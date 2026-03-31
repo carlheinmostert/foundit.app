@@ -142,9 +142,10 @@
 
                     @* Item Details *@
                     <div class="item-modal-section">
-                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Item Details</div>
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Item Details</div>
 
-                        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        @* Identity line: family member | category | name *@
+                        <div class="identity-line">
                             <select class="field-family-select" value="@_editFamilyMemberIdStr"
                                     @onchange="OnFamilyMemberChanged">
                                 <option value="">No owner</option>
@@ -153,23 +154,19 @@
                                     <option value="@member.Id">@member.DisplayName</option>
                                 }
                             </select>
+                            <span class="identity-pipe">|</span>
+                            <CategorySelector Categories="_systemCategories"
+                                              SelectedCategoryId="_editCategoryId"
+                                              SelectedCategoryIdChanged="OnCategoryChangedInEditMode" />
+                            <span class="identity-pipe">|</span>
                             <input type="text" class="field-value-editable" style="flex:1;" value="@_editName"
                                    @oninput="e => OnNameEdit(e.Value?.ToString())" />
                         </div>
 
-                        <div class="item-modal-field-row" style="flex-direction:column; align-items:stretch;">
-                            <span class="field-label">Category</span>
-                            <CategorySelector Categories="_systemCategories"
-                                              SelectedCategoryId="_editCategoryId"
-                                              SelectedCategoryIdChanged="OnCategoryChangedInEditMode" />
-                        </div>
-
-                        <div class="item-modal-field-row" style="margin-top:16px;">
-                            <span class="field-label">Description</span>
-                            <textarea class="field-value-editable" rows="2"
-                                      placeholder="Describe the item — colour, brand, markings..."
-                                      @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
-                        </div>
+                        @* Description — no label *@
+                        <textarea class="field-value-editable" rows="2" style="margin-top:14px;"
+                                  placeholder="Add a detailed description here..."
+                                  @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
 
                         <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
                             <input type="checkbox" checked="@_editShowNameOnFinder"
@@ -178,12 +175,9 @@
                             <span style="font-size:12px; color:var(--navy);">Show name to finders</span>
                             <span style="font-size:9px; color:var(--grey);">when QR is scanned</span>
                         </div>
-                    </div>
 
-                    @* Photos *@
-                    <div class="item-modal-section">
-                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Photos <span style="font-weight:400; text-transform:none; letter-spacing:0;">(@(_item.Photos.Count + _newPhotos.Count)/5)</span></div>
-                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        @* Photos — inline, no separate section *@
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:12px;">
                             @foreach (var photo in _item.Photos)
                             {
                                 var photoId = photo.Id;
