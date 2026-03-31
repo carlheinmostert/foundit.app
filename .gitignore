@@ -1,2 +1,8 @@
 # Cowork sync token — never commit this
 **/.git-sync-token
+
+# Sync log folder — generated automatically, should not be versioned
+sync git/sync-logs/
+
+# macOS system files — created automatically by Finder, not part of the project
+.DS_Store
