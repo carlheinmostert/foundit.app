@@ -646,6 +646,20 @@
         .edit-context-bar button:hover {
             background: rgba(255,255,255,0.5);
         }
+        .zone-override-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            background: #7fff4f;
+            color: #0d1f3c;
+            border-radius: 9px;
+            font-size: 10px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
         .override-dot {
             display: inline-block;
             width: 6px;
@@ -921,7 +935,7 @@
 
                 <!-- Zone: Banner -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('banner')">&#9662; Banner</div>
+                    <div class="zone-header" id="zone-header-banner" onclick="toggleZone('banner')">&#9662; Banner</div>
                     <div class="zone-body" id="zone-banner">
                         <div class="control-row">
                             <span class="control-label">Height</span>
@@ -944,7 +958,7 @@
 
                 <!-- Zone: Logo -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('logo')">&#9662; Logo</div>
+                    <div class="zone-header" id="zone-header-logo" onclick="toggleZone('logo')">&#9662; Logo</div>
                     <div class="zone-body" id="zone-logo">
                         <div class="control-row">
                             <span class="control-label">Size</span>
@@ -976,7 +990,7 @@
 
                 <!-- Zone: Title -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('title')">&#9662; Title</div>
+                    <div class="zone-header" id="zone-header-title" onclick="toggleZone('title')">&#9662; Title</div>
                     <div class="zone-body" id="zone-title">
                         <div class="control-row">
                             <span class="control-label">Text</span>
@@ -1017,7 +1031,7 @@
 
                 <!-- Zone: Tagline -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('tagline')">&#9662; Tagline</div>
+                    <div class="zone-header" id="zone-header-tagline" onclick="toggleZone('tagline')">&#9662; Tagline</div>
                     <div class="zone-body" id="zone-tagline">
                         <div class="control-row">
                             <span class="control-label">Text</span>
@@ -1045,7 +1059,7 @@
 
                 <!-- Zone: QR Code Area -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('qrArea')">&#9662; QR Code Area</div>
+                    <div class="zone-header" id="zone-header-qrArea" onclick="toggleZone('qrArea')">&#9662; QR Code Area</div>
                     <div class="zone-body" id="zone-qrArea">
                         <div class="control-row">
                             <span class="control-label">Background</span>
@@ -1080,7 +1094,7 @@
 
                 <!-- Zone: Name -->
                 <div class="zone-group">
-                    <div class="zone-header" onclick="toggleZone('name')">&#9662; Name</div>
+                    <div class="zone-header" id="zone-header-name" onclick="toggleZone('name')">&#9662; Name</div>
                     <div class="zone-body" id="zone-name">
                         <div class="control-row">
                             <span class="control-label">First name</span>
@@ -1594,6 +1608,10 @@
     }
 
     function addOverrideDots() {
+        // Remove existing badges from zone headers
+        var badges = document.querySelectorAll('.zone-override-badge');
+        for (var b = 0; b < badges.length; b++) badges[b].remove();
+
         if (!_editingShape) {
             // Remove all dots
             var dots = document.querySelectorAll('.override-dot');
@@ -1658,6 +1676,27 @@
                 };
             })(zone, param);
             label.appendChild(dot);
+        }
+
+        // Add override count badges to zone headers
+        var zoneCounts = {};
+        for (var i = 0; i < mappings.length; i++) {
+            var zone = mappings[i][1];
+            if (!zoneCounts[zone]) zoneCounts[zone] = 0;
+            if (isOverride(zone, mappings[i][2])) zoneCounts[zone]++;
+        }
+        var zoneNames = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name'];
+        for (var z = 0; z < zoneNames.length; z++) {
+            var zn = zoneNames[z];
+            var header = document.getElementById('zone-header-' + zn);
+            if (!header) continue;
+            var count = zoneCounts[zn] || 0;
+            if (count > 0) {
+                var badge = document.createElement('span');
+                badge.className = 'zone-override-badge';
+                badge.textContent = count;
+                header.appendChild(badge);
+            }
         }
     }
 
