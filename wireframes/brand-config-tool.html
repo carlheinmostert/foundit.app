@@ -616,79 +616,38 @@
             padding-top: 8px;
             border-top: 1px dashed #e0ddd8;
         }
-        .zone-override-entry {
+        .shape-sub-section {
+            margin-top: 6px;
+        }
+        .shape-sub-header {
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #8a8f9a;
+            cursor: pointer;
+            border-radius: 4px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .shape-sub-header:hover { background: #f0ede8; }
+        .shape-sub-header.has-overrides { color: #0d1f3c; }
+        .shape-sub-body { padding: 6px 0 6px 12px; }
+        .override-control-row {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             margin-bottom: 4px;
             font-size: 11px;
+            transition: opacity 0.15s;
         }
-        .zone-override-shape {
-            font-weight: 600;
-            color: #0d1f3c;
-            min-width: 80px;
-        }
-        .zone-override-param {
-            color: #8a8f9a;
-            min-width: 60px;
-        }
-        .zone-override-value {
-            width: 60px;
-            padding: 2px 6px;
-            border: 1px solid #e0ddd8;
-            border-radius: 4px;
-            font-size: 11px;
-            font-family: monospace;
-        }
-        .zone-override-global {
-            color: #bbb;
-            font-size: 10px;
-        }
-        .zone-override-remove {
-            background: none;
-            border: none;
-            color: #ff5555;
-            cursor: pointer;
-            font-size: 14px;
-            padding: 0 4px;
-        }
-        .zone-override-add select {
-            width: 100%;
-            padding: 4px 8px;
-            border: 1px dashed #e0ddd8;
-            border-radius: 4px;
-            font-size: 11px;
-            color: #8a8f9a;
-            background: transparent;
-            cursor: pointer;
-        }
-        .zone-shape-row {
-            margin-bottom: 8px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #f0ede8;
-        }
-        .zone-shape-row:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
-        }
-        .zone-shape-label {
-            font-size: 11px;
-            font-weight: 600;
-            color: #0d1f3c;
-            margin-bottom: 4px;
-        }
-        .zone-override-add-select {
-            width: 100%;
-            padding: 3px 6px;
-            border: 1px dashed #e0ddd8;
-            border-radius: 4px;
-            font-size: 10px;
-            color: #8a8f9a;
-            background: transparent;
-            cursor: pointer;
-            margin-top: 2px;
-        }
+        .override-control-row.disabled { opacity: 0.35; }
+        .override-control-row label { min-width: 70px; color: #0d1f3c; font-weight: 500; }
+        .override-control-row input[type="range"] { flex: 1; accent-color: #7fff4f; }
+        .override-control-row input[type="color"] { width: 28px; height: 22px; border: 1px solid #e0ddd8; border-radius: 4px; padding: 1px; }
+        .override-control-row input[type="text"] { flex: 1; padding: 2px 6px; border: 1px solid #e0ddd8; border-radius: 4px; font-size: 11px; }
+        .override-control-row select { flex: 1; padding: 2px 6px; border: 1px solid #e0ddd8; border-radius: 4px; font-size: 11px; }
+        .override-control-row .val-display { min-width: 40px; color: #8a8f9a; font-size: 10px; }
+        .override-checkbox { width: 14px; height: 14px; accent-color: #7fff4f; cursor: pointer; flex-shrink: 0; }
 
         /* ===== ZONE GROUPS ===== */
         .zone-group {
@@ -1146,7 +1105,7 @@
                 </div>
             </div>
             <div class="preview-card">
-                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit overrides)</span></h2>
+                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(shape overrides in each zone below)</span></h2>
                 <div class="qr-preview-grid" id="qrPreviewGrid"></div>
             </div>
         </div>
@@ -1486,20 +1445,49 @@
         { key: 'rectanglePortraitNoName', label: 'Portrait', cssClass: 'portrait', showName: false, row: 'withoutName' },
         { key: 'circleNoName', label: 'Circle', cssClass: 'circle', showName: false, row: 'withoutName' }
     ];
-    var OVERRIDEABLE_PARAMS = [
-        { zone: 'banner', key: 'heightPct', label: 'Banner height %', min: 5, max: 30, step: 1 },
-        { zone: 'banner', key: 'paddingPct', label: 'Banner padding %', min: 1, max: 10, step: 1 },
-        { zone: 'logo', key: 'sizePct', label: 'Logo size %', min: 5, max: 30, step: 1 },
-        { zone: 'logo', key: 'strokeWidth', label: 'Logo stroke', min: 1, max: 8, step: 0.5 },
-        { zone: 'title', key: 'sizePct', label: 'Title size %', min: 3, max: 12, step: 0.5 },
-        { zone: 'title', key: 'letterSpacingPct', label: 'Letter spacing %', min: -1, max: 2, step: 0.1 },
-        { zone: 'tagline', key: 'sizePct', label: 'Tagline size %', min: 1, max: 6, step: 0.5 },
-        { zone: 'tagline', key: 'gapPct', label: 'Title-tagline gap %', min: 0, max: 5, step: 0.5 },
-        { zone: 'qrArea', key: 'framePaddingPct', label: 'Frame padding %', min: 1, max: 10, step: 1 },
-        { zone: 'qrArea', key: 'centreLogoSizePct', label: 'Centre logo size %', min: 5, max: 25, step: 1 },
-        { zone: 'name', key: 'sizePct', label: 'Name size %', min: 3, max: 10, step: 0.5 },
-        { zone: 'name', key: 'gapPct', label: 'Name gap %', min: 1, max: 10, step: 1 }
-    ];
+    var ZONE_PARAMS = {
+        banner: [
+            { key: 'heightPct', label: 'Height', type: 'range', min: 5, max: 30, step: 1, suffix: '%' },
+            { key: 'colour', label: 'Colour', type: 'color' },
+            { key: 'paddingPct', label: 'Padding', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' }
+        ],
+        logo: [
+            { key: 'sizePct', label: 'Size', type: 'range', min: 5, max: 30, step: 1, suffix: '%' },
+            { key: 'strokeWidth', label: 'Stroke', type: 'range', min: 1, max: 8, step: 0.5, suffix: '' },
+            { key: 'colour', label: 'Colour', type: 'text' }
+        ],
+        title: [
+            { key: 'text', label: 'Text', type: 'text' },
+            { key: 'font', label: 'Font', type: 'select', options: ["'Fraunces', serif", "'Georgia', serif", "'DM Sans', sans-serif", "'Helvetica Neue', sans-serif", "system-ui, sans-serif"] },
+            { key: 'sizePct', label: 'Size', type: 'range', min: 3, max: 12, step: 0.5, suffix: '%' },
+            { key: 'letterSpacingPct', label: 'Spacing', type: 'range', min: -1, max: 2, step: 0.1, suffix: '%' },
+            { key: 'bold', label: 'Bold', type: 'checkbox' },
+            { key: 'colour', label: 'Colour', type: 'color' }
+        ],
+        tagline: [
+            { key: 'text', label: 'Text', type: 'text' },
+            { key: 'sizePct', label: 'Size', type: 'range', min: 1, max: 6, step: 0.5, suffix: '%' },
+            { key: 'gapPct', label: 'Gap', type: 'range', min: 0, max: 5, step: 0.5, suffix: '%' },
+            { key: 'colour', label: 'Colour', type: 'text' }
+        ],
+        qrArea: [
+            { key: 'backgroundColour', label: 'Background', type: 'color' },
+            { key: 'moduleColour', label: 'Modules', type: 'color' },
+            { key: 'framePaddingPct', label: 'Frame padding', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' },
+            { key: 'centreLogoSizePct', label: 'Centre logo', type: 'range', min: 5, max: 25, step: 1, suffix: '%' },
+            { key: 'centreLogoBorderRadiusPct', label: 'Logo radius', type: 'range', min: 0, max: 50, step: 1, suffix: '%' }
+        ],
+        name: [
+            { key: 'firstName', label: 'First name', type: 'text' },
+            { key: 'surname', label: 'Surname', type: 'text' },
+            { key: 'showSurname', label: 'Show surname', type: 'checkbox' },
+            { key: 'font', label: 'Font', type: 'select', options: ["'DM Sans', sans-serif", "'Fraunces', serif", "'Georgia', serif", "'Helvetica Neue', sans-serif", "system-ui, sans-serif"] },
+            { key: 'sizePct', label: 'Size', type: 'range', min: 3, max: 10, step: 0.5, suffix: '%' },
+            { key: 'bold', label: 'Bold', type: 'checkbox' },
+            { key: 'colour', label: 'Colour', type: 'color' },
+            { key: 'gapPct', label: 'Gap from QR', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' }
+        ]
+    };
 
     function toggleZone(zoneId) {
         var body = document.getElementById('zone-' + zoneId);
@@ -1567,7 +1555,6 @@
                 items[i].classList.remove('selected');
             }
         }
-        renderAllZoneOverrides();
     }
 
     function onQrChange() {
@@ -1645,7 +1632,7 @@
 
         ensureShapesObj();
         renderQrPreview();
-        renderAllZoneOverrides();
+        renderAllZoneShapeControls();
     }
 
     function buildQrCodeSvg(moduleColour) {
@@ -1764,8 +1751,8 @@
 
     function toggleNameMode(mode) {
         _nameMode = mode;
-        renderAllZoneOverrides();
         renderQrPreview();
+        renderAllZoneShapeControls();
         // Update toggle button styles
         var btnWith = document.getElementById('btnWithName');
         var btnWithout = document.getElementById('btnWithoutName');
@@ -1804,32 +1791,72 @@
         html += '</div>';
 
         grid.innerHTML = html;
-        renderAllZoneOverrides();
+        renderAllZoneShapeControls();
     }
 
-    // ===== INLINE ZONE OVERRIDES =====
+    // ===== SHAPE OVERRIDE CONTROLS =====
     function getShapeLabel(key) {
         var labels = {
             square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle',
-            squareNoName: 'Square (no name)', rectangleLandscapeNoName: 'Landscape (no name)',
-            rectanglePortraitNoName: 'Portrait (no name)', circleNoName: 'Circle (no name)'
+            squareNoName: 'Square', rectangleLandscapeNoName: 'Landscape',
+            rectanglePortraitNoName: 'Portrait', circleNoName: 'Circle'
         };
         return labels[key] || key;
     }
 
-    function renderAllZoneOverrides() {
+    var _expandedShapeInZone = {};
+
+    function toggleShapeInZone(zoneName, shapeKey) {
+        if (_expandedShapeInZone[zoneName] === shapeKey) {
+            _expandedShapeInZone[zoneName] = null;
+        } else {
+            _expandedShapeInZone[zoneName] = shapeKey;
+        }
+        renderZoneShapeControls(zoneName);
+    }
+
+    function toggleShapeOverride(shapeKey, zoneName, paramKey, checked) {
+        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
+        if (checked) {
+            if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
+            config.qrTag.shapes[shapeKey][zoneName][paramKey] = config.qrTag[zoneName][paramKey];
+        } else {
+            if (config.qrTag.shapes[shapeKey][zoneName]) {
+                delete config.qrTag.shapes[shapeKey][zoneName][paramKey];
+                if (Object.keys(config.qrTag.shapes[shapeKey][zoneName]).length === 0) {
+                    delete config.qrTag.shapes[shapeKey][zoneName];
+                }
+            }
+        }
+        renderAllZoneShapeControls();
+        renderQrPreview();
+    }
+
+    function onShapeParamChange(shapeKey, zoneName, paramKey, value) {
+        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
+        if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
+        if (value === 'true') value = true;
+        else if (value === 'false') value = false;
+        else {
+            var numVal = parseFloat(value);
+            if (!isNaN(numVal) && String(numVal) === value) value = numVal;
+        }
+        config.qrTag.shapes[shapeKey][zoneName][paramKey] = value;
+        renderQrPreview();
+    }
+
+    function renderAllZoneShapeControls() {
         var zones = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name'];
         for (var i = 0; i < zones.length; i++) {
-            renderZoneOverrides(zones[i]);
+            renderZoneShapeControls(zones[i]);
         }
     }
 
-    function renderZoneOverrides(zoneName) {
+    function renderZoneShapeControls(zoneName) {
         var container = document.getElementById('zone-overrides-' + zoneName);
         if (!container) return;
         ensureShapesObj();
 
-        // Show only shapes matching current name mode
         var shapeKeys;
         if (_nameMode === 'withName') {
             shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle'];
@@ -1837,85 +1864,79 @@
             shapeKeys = ['squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
         }
 
-        var zoneParams = Object.keys(config.qrTag[zoneName]);
-        var html = '';
+        var params = ZONE_PARAMS[zoneName];
+        if (!params) { container.innerHTML = ''; return; }
 
+        var html = '';
         for (var s = 0; s < shapeKeys.length; s++) {
             var shapeKey = shapeKeys[s];
             var shapeLabel = getShapeLabel(shapeKey);
             var shapeOverrides = (config.qrTag.shapes[shapeKey] && config.qrTag.shapes[shapeKey][zoneName]) || {};
-            var overrideKeys = Object.keys(shapeOverrides);
+            var overrideCount = Object.keys(shapeOverrides).length;
+            var isExpanded = (_expandedShapeInZone[zoneName] === shapeKey);
 
-            html += '<div class="zone-shape-row">';
-            html += '<div class="zone-shape-label">' + shapeLabel + '</div>';
+            html += '<div class="shape-sub-section">';
+            html += '<div class="shape-sub-header' + (overrideCount > 0 ? ' has-overrides' : '') + '" onclick="toggleShapeInZone(\'' + zoneName + '\', \'' + shapeKey + '\')">';
+            html += (isExpanded ? '&#9662; ' : '&#9656; ') + shapeLabel;
+            if (overrideCount > 0) html += ' <span style="font-size:10px; font-weight:400; color:#7fff4f;">(' + overrideCount + ')</span>';
+            html += '</div>';
 
-            // Existing overrides
-            for (var k = 0; k < overrideKeys.length; k++) {
-                var param = overrideKeys[k];
-                var value = shapeOverrides[param];
-                var globalValue = config.qrTag[zoneName][param];
-                html += '<div class="zone-override-entry">';
-                html += '<span class="zone-override-param">' + param + ':</span>';
-                html += '<input type="text" class="zone-override-value" value="' + value + '" ';
-                html += 'oninput="onInlineOverrideChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param + '\', this.value)">';
-                html += '<span class="zone-override-global">(global: ' + globalValue + ')</span>';
-                html += '<button class="zone-override-remove" onclick="removeInlineOverride(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param + '\')">&times;</button>';
+            if (isExpanded) {
+                html += '<div class="shape-sub-body">';
+                for (var p = 0; p < params.length; p++) {
+                    var param = params[p];
+                    var hasOverride = shapeOverrides.hasOwnProperty(param.key);
+                    var currentValue = hasOverride ? shapeOverrides[param.key] : config.qrTag[zoneName][param.key];
+                    var disabledClass = hasOverride ? '' : ' disabled';
+                    var disabledAttr = hasOverride ? '' : ' disabled';
+
+                    html += '<div class="override-control-row' + disabledClass + '">';
+                    html += '<label>' + param.label + '</label>';
+
+                    if (param.type === 'range') {
+                        var displayVal = (currentValue !== undefined && currentValue !== null) ? currentValue : 0;
+                        html += '<input type="range" min="' + param.min + '" max="' + param.max + '" step="' + param.step + '" value="' + displayVal + '"' + disabledAttr;
+                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value); this.nextElementSibling.textContent=this.value+\'' + (param.suffix || '') + '\'">';
+                        html += '<span class="val-display">' + displayVal + (param.suffix || '') + '</span>';
+                    } else if (param.type === 'color') {
+                        var colVal = currentValue || '#000000';
+                        // Ensure hex for color input (skip rgba etc)
+                        if (colVal.indexOf('#') !== 0) colVal = '#000000';
+                        html += '<input type="color" value="' + colVal + '"' + disabledAttr;
+                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
+                    } else if (param.type === 'text') {
+                        var txtVal = (currentValue !== undefined && currentValue !== null) ? currentValue : '';
+                        html += '<input type="text" value="' + String(txtVal).replace(/"/g, '&quot;') + '"' + disabledAttr;
+                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
+                    } else if (param.type === 'select') {
+                        html += '<select' + disabledAttr + ' onchange="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
+                        for (var o = 0; o < param.options.length; o++) {
+                            var optVal = param.options[o];
+                            var optLabel = optVal.replace(/'/g, '').split(',')[0];
+                            var selected = (String(currentValue) === optVal) ? ' selected' : '';
+                            html += '<option value="' + optVal + '"' + selected + '>' + optLabel + '</option>';
+                        }
+                        html += '</select>';
+                    } else if (param.type === 'checkbox') {
+                        var chkVal = currentValue ? true : false;
+                        html += '<input type="checkbox"' + (chkVal ? ' checked' : '') + disabledAttr;
+                        html += ' onchange="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.checked ? \'true\' : \'false\')">';
+                    }
+
+                    // Override toggle checkbox on the right
+                    html += '<input type="checkbox" class="override-checkbox"' + (hasOverride ? ' checked' : '');
+                    html += ' onchange="toggleShapeOverride(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.checked)"';
+                    html += ' title="Enable override">';
+
+                    html += '</div>';
+                }
                 html += '</div>';
-            }
-
-            // Add override dropdown — only params not already overridden
-            var availableParams = [];
-            for (var p = 0; p < zoneParams.length; p++) {
-                if (!shapeOverrides[zoneParams[p]] && shapeOverrides[zoneParams[p]] !== 0) {
-                    availableParams.push(zoneParams[p]);
-                }
-            }
-            if (availableParams.length > 0) {
-                html += '<select class="zone-override-add-select" onchange="addInlineOverride(\'' + zoneName + '\', \'' + shapeKey + '\', this)">';
-                html += '<option value="">+ Add override...</option>';
-                for (var a = 0; a < availableParams.length; a++) {
-                    html += '<option value="' + availableParams[a] + '">' + availableParams[a] + '</option>';
-                }
-                html += '</select>';
             }
 
             html += '</div>';
         }
 
         container.innerHTML = html;
-    }
-
-    function addInlineOverride(zoneName, shapeKey, selectEl) {
-        var param = selectEl.value;
-        if (!param) return;
-        ensureShapesObj();
-        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
-        if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
-        config.qrTag.shapes[shapeKey][zoneName][param] = config.qrTag[zoneName][param];
-        selectEl.value = '';
-        renderAllZoneOverrides();
-        renderQrPreview();
-    }
-
-    function removeInlineOverride(shapeKey, zoneName, param) {
-        if (config.qrTag.shapes[shapeKey] && config.qrTag.shapes[shapeKey][zoneName]) {
-            delete config.qrTag.shapes[shapeKey][zoneName][param];
-            if (Object.keys(config.qrTag.shapes[shapeKey][zoneName]).length === 0) {
-                delete config.qrTag.shapes[shapeKey][zoneName];
-            }
-        }
-        renderAllZoneOverrides();
-        renderQrPreview();
-    }
-
-    function onInlineOverrideChange(shapeKey, zoneName, param, value) {
-        ensureShapesObj();
-        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
-        if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
-        // Try to parse as number
-        var numVal = parseFloat(value);
-        config.qrTag.shapes[shapeKey][zoneName][param] = isNaN(numVal) ? value : numVal;
-        renderQrPreview();
     }
 
     // ===== COMPONENTS TAB =====
@@ -2257,7 +2278,7 @@
         document.getElementById('qr-name-gap-val').textContent = q.name.gapPct + '%';
 
         ensureShapesObj();
-        renderAllZoneOverrides();
+        renderAllZoneShapeControls();
 
         var comp = config.components;
         document.getElementById('comp-btnRadius').value = comp.buttonRadiusPct;
