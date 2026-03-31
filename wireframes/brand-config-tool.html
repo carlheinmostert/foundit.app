@@ -1214,6 +1214,11 @@
         }
         document.getElementById('panel-' + id).classList.add('active');
         btn.classList.add('active');
+        // Re-render the active tab's preview (sizes depend on visible container width)
+        if (id === 'qrtag') setTimeout(function() { _origRenderQr(); }, 10);
+        if (id === 'logo') setTimeout(function() { _origRenderLogo(); }, 10);
+        if (id === 'typography') setTimeout(function() { _origRenderTypo(); }, 10);
+        if (id === 'components') setTimeout(function() { _origRenderComp(); }, 10);
     }
 
     // ===== COLOUR TAB =====
