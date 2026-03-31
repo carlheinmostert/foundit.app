@@ -528,6 +528,9 @@
 <div class="header">
     <h1>FoundIt Brand Config</h1>
     <div class="header-actions">
+        <button class="header-btn primary" onclick="saveConfig()" id="btnSave" style="opacity:0.5;" disabled>Save</button>
+        <button class="header-btn" onclick="discardConfig()" id="btnDiscard" style="opacity:0.5;" disabled>Discard</button>
+        <span style="width:1px; height:24px; background:rgba(255,255,255,0.2); margin:0 4px;"></span>
         <button class="header-btn primary" onclick="publishConfig()">Publish</button>
         <button class="header-btn" onclick="document.getElementById('importFileInput').click()">Import</button>
         <input type="file" id="importFileInput" accept=".json" onchange="importConfig(this)">
@@ -1471,11 +1474,40 @@
 
     // ===== EXPORT / IMPORT / RESET =====
     var STORAGE_KEY = 'foundit-brand-config';
+    var _isDirty = false;
 
-    function saveToLocalStorage() {
+    function markDirty() {
+        if (!_isDirty) {
+            _isDirty = true;
+            document.getElementById('btnSave').style.opacity = '1';
+            document.getElementById('btnSave').disabled = false;
+            document.getElementById('btnDiscard').style.opacity = '1';
+            document.getElementById('btnDiscard').disabled = false;
+        }
+    }
+
+    function markClean() {
+        _isDirty = false;
+        document.getElementById('btnSave').style.opacity = '0.5';
+        document.getElementById('btnSave').disabled = true;
+        document.getElementById('btnDiscard').style.opacity = '0.5';
+        document.getElementById('btnDiscard').disabled = true;
+    }
+
+    function saveConfig() {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-        } catch (e) { /* storage full or unavailable */ }
+        } catch (e) { alert('Failed to save: ' + e.message); }
+        markClean();
+    }
+
+    function discardConfig() {
+        if (!confirm('Discard unsaved changes and revert to last saved state?')) return;
+        var loaded = loadFromLocalStorage();
+        if (!loaded) config = deepClone(DEFAULTS);
+        populateAllControls();
+        renderAllPreviews();
+        markClean();
     }
 
     function loadFromLocalStorage() {
@@ -1514,7 +1546,9 @@
                 config = imported;
                 populateAllControls();
                 renderAllPreviews();
-                saveToLocalStorage();
+                // Import also saves immediately — it's an intentional load
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch(e) {}
+                markClean();
             } catch (err) {
                 alert('Invalid JSON file: ' + err.message);
             }
@@ -1524,11 +1558,12 @@
     }
 
     function resetConfig() {
-        if (!confirm('Reset all brand settings to defaults? Your current configuration will be lost.')) return;
+        if (!confirm('Reset all brand settings to factory defaults? Your saved configuration will be lost.')) return;
         config = deepClone(DEFAULTS);
         populateAllControls();
         renderAllPreviews();
-        saveToLocalStorage();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch(e) {}
+        markClean();
     }
 
     // ===== POPULATE CONTROLS FROM CONFIG =====
@@ -1631,28 +1666,32 @@
         renderFinderPreview();
     }
 
-    // Auto-save after any change — wrap render functions
+    // Track dirty state after any change — wrap render functions
     var _origRenderColour = renderColourPreview;
     var _origRenderTypo = renderTypoPreview;
     var _origRenderLogo = renderLogoPreview;
     var _origRenderQr = renderQrPreview;
     var _origRenderComp = renderCompPreview;
     var _origRenderFinder = renderFinderPreview;
-    renderColourPreview = function() { _origRenderColour(); saveToLocalStorage(); };
-    renderTypoPreview = function() { _origRenderTypo(); saveToLocalStorage(); };
-    renderLogoPreview = function() { _origRenderLogo(); saveToLocalStorage(); };
-    renderQrPreview = function() { _origRenderQr(); saveToLocalStorage(); };
-    renderCompPreview = function() { _origRenderComp(); saveToLocalStorage(); };
-    renderFinderPreview = function() { _origRenderFinder(); saveToLocalStorage(); };
+    renderColourPreview = function() { _origRenderColour(); markDirty(); };
+    renderTypoPreview = function() { _origRenderTypo(); markDirty(); };
+    renderLogoPreview = function() { _origRenderLogo(); markDirty(); };
+    renderQrPreview = function() { _origRenderQr(); markDirty(); };
+    renderCompPreview = function() { _origRenderComp(); markDirty(); };
+    renderFinderPreview = function() { _origRenderFinder(); markDirty(); };
 
     // ===== INIT =====
     // Load saved config from localStorage, or use defaults
     var hadSaved = loadFromLocalStorage();
     populateAllControls();
-    renderAllPreviews();
-    if (hadSaved) {
-        console.log('Brand config loaded from previous session');
-    }
+    // Use original render functions for init (don't mark dirty)
+    _origRenderColour();
+    _origRenderTypo();
+    _origRenderLogo();
+    _origRenderQr();
+    _origRenderComp();
+    _origRenderFinder();
+    markClean();
 </script>
 
 </body>
