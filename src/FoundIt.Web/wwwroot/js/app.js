@@ -76,6 +76,26 @@ window.unregisterEscapeHandler = function(handler) {
     }
 };
 
+// Store DotNetObjectReference for native onclick handlers
+window.setItemModalRef = function (ref) {
+    window._itemModalRef = ref;
+};
+
+// Test the Tag — native confirm + window.open to avoid popup blocker,
+// then callback to Blazor after delay to refresh activity feed
+window.testTag = function (url, dotnetRef) {
+    if (!confirm('Test this tag?\n\nThis will open the finder page in a new tab, simulating a real QR scan.\n\nA scan event will be recorded and appear in the Activity section.\n\nContinue?')) {
+        return;
+    }
+    window.open(url, '_blank');
+    // Wait for the finder page to load and create the scan event, then refresh
+    setTimeout(function () {
+        if (dotnetRef) {
+            dotnetRef.invokeMethodAsync('ReloadActivity');
+        }
+    }, 4000);
+};
+
 window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     const byteCharacters = atob(base64);
     const byteArrays = [];

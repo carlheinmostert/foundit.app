@@ -256,7 +256,7 @@
                                                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                                             </svg>
                                         </button>
-                                        <button @onclick="TestTheTag" title="Test the tag" style="background:none; border:none; cursor:pointer; padding:2px;">
+                                        <button onclick="window.testTag('http://localhost:5200/item/@_item.TagOpaqueId', window._itemModalRef)" title="Test the tag" style="background:none; border:none; cursor:pointer; padding:2px;">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
                                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                                             </svg>
@@ -535,6 +535,7 @@
         {
             var dotnetRef = DotNetObjectReference.Create(this);
             _escapeHandlerRef = await JS.InvokeAsync<IJSObjectReference>("registerEscapeHandler", dotnetRef);
+            await JS.InvokeVoidAsync("setItemModalRef", dotnetRef);
         }
         catch (Exception ex)
         {
@@ -564,6 +565,22 @@
         if (IsOpen)
         {
             await Close();
+        }
+    }
+
+    [JSInvokable]
+    public async Task ReloadActivity()
+    {
+        if (_item is null || !ItemId.HasValue) return;
+        try
+        {
+            _scanEvents = ((await Api.GetAsync<List<ScanEventDto>>($"/v1/items/{ItemId.Value}/scan-events")) ?? [])
+                .OrderByDescending(e => e.CreatedAt).ToList();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to reload activity after tag test");
         }
     }
 
@@ -993,20 +1010,6 @@
             Logger.LogError(ex, "Failed to download QR");
             ShowToast($"Download failed: {ex.Message}", "error");
         }
-    }
-
-    private async Task TestTheTag()
-    {
-        if (_item?.TagOpaqueId is null) return;
-
-        var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Test this tag?\n\nThis will open the finder page in a new tab, simulating a real QR scan in the field.\n\nA scan event will be recorded and will appear in the Activity section below.\n\nThis creates a real scan record.\n\nContinue?");
-
-        if (!confirm) return;
-
-        var finderUrl = $"http://localhost:5200/item/{_item.TagOpaqueId}";
-        await JS.InvokeVoidAsync("open", finderUrl, "_blank");
-        ShowToast("Finder page opened — check Activity below for the scan event");
     }
 
     private async Task AllocateQrTagFromModal()
