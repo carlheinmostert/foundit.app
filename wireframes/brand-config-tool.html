@@ -1548,9 +1548,21 @@
 
     function writeValue(zoneName, paramKey, value) {
         if (_editingShape) {
-            if (!config.qrTag.shapes[_editingShape]) config.qrTag.shapes[_editingShape] = {};
-            if (!config.qrTag.shapes[_editingShape][zoneName]) config.qrTag.shapes[_editingShape][zoneName] = {};
-            config.qrTag.shapes[_editingShape][zoneName][paramKey] = value;
+            var globalVal = config.qrTag[zoneName][paramKey];
+            // Only create override if value differs from global
+            if (value === globalVal || String(value) === String(globalVal)) {
+                // Value matches global — remove override if it exists
+                var o = config.qrTag.shapes[_editingShape];
+                if (o && o[zoneName] && o[zoneName][paramKey] !== undefined) {
+                    delete o[zoneName][paramKey];
+                    if (Object.keys(o[zoneName]).length === 0) delete o[zoneName];
+                }
+            } else {
+                // Value differs from global — create override
+                if (!config.qrTag.shapes[_editingShape]) config.qrTag.shapes[_editingShape] = {};
+                if (!config.qrTag.shapes[_editingShape][zoneName]) config.qrTag.shapes[_editingShape][zoneName] = {};
+                config.qrTag.shapes[_editingShape][zoneName][paramKey] = value;
+            }
         } else {
             config.qrTag[zoneName][paramKey] = value;
         }
