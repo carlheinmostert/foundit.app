@@ -1856,6 +1856,15 @@
                 var parsed = JSON.parse(stored);
                 if (parsed && parsed.version) {
                     config = parsed;
+                    // Migrate: ensure qrTag.shapes exists (added in v1.1)
+                    if (!config.qrTag.shapes) {
+                        config.qrTag.shapes = { square: {}, rectangleLandscape: {}, rectanglePortrait: {}, circle: {} };
+                    }
+                    // Migrate: ensure all shape keys exist
+                    var shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle'];
+                    for (var i = 0; i < shapeKeys.length; i++) {
+                        if (!config.qrTag.shapes[shapeKeys[i]]) config.qrTag.shapes[shapeKeys[i]] = {};
+                    }
                     return true;
                 }
             }
