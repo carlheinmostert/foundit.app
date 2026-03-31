@@ -23,14 +23,14 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
         if (string.IsNullOrEmpty(token))
         {
             var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
-            return new AuthenticationState(anonymous);
+            return Task.FromResult(new AuthenticationState(anonymous));
         }
 
         var claims = ParseClaimsFromJwt(token);
         var identity = new ClaimsIdentity(claims, "jwt");
         var user = new ClaimsPrincipal(identity);
 
-        return new AuthenticationState(user);
+        return Task.FromResult(new AuthenticationState(user));
     }
 
     /// <summary>
