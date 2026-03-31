@@ -1916,14 +1916,20 @@
         var tagClasses = 'qr-tag';
         if (cssClass) tagClasses += ' ' + cssClass;
 
-        // Give the tag a min-height so vertical align has room
-        var tagMinHeight = '';
-        if (cssClass === '' || cssClass === 'portrait') {
-            tagMinHeight = 'min-height:' + Math.round(baseSize * 1.6) + 'px;';
+        // Set fixed dimensions based on shape to maintain correct proportions
+        var tagStyle = '';
+        if (cssClass === '') {
+            // Square: width = height (tag is truly square)
+            tagStyle = 'width:' + baseSize + 'px; height:' + baseSize + 'px;';
+        } else if (cssClass === 'portrait') {
+            // Portrait: taller than wide
+            var portraitWidth = Math.round(baseSize * 0.65);
+            tagStyle = 'width:' + portraitWidth + 'px; height:' + baseSize + 'px;';
         }
+        // Rectangle and circle use CSS dimensions
 
         var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
-        html += '<div class="' + tagClasses + '" style="' + tagMinHeight + '">';
+        html += '<div class="' + tagClasses + '" style="' + tagStyle + '">';
 
         // Banner
         var bannerHeight = Math.round(baseSize * q.banner.heightPct / 100);
