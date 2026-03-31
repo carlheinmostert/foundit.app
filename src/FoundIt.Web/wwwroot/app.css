@@ -605,11 +605,6 @@ h1:focus { outline: none; }
     stroke: currentColor;
 }
 
-/* Draft card styling */
-.item-card.draft {
-    opacity: 0.85;
-    border: 2px dashed #d0cdc8;
-}
 
 .card-action-btn {
     margin-top: auto;
