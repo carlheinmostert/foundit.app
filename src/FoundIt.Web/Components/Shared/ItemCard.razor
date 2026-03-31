@@ -14,7 +14,10 @@
                 <div class="card-photo-icon">
                     @((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))
                 </div>
-                <div class="card-photo-name">@Item.Name</div>
+                <div class="card-photo-name">
+                    <div class="card-photo-title">@L1Display</div>
+                    <div class="card-photo-subtitle">@Item.Name</div>
+                </div>
             </div>
         }
 
@@ -107,6 +110,17 @@
     }
 
     private string? ParentCategoryName => Item.ParentCategoryName;
+
+    private string L1Display
+    {
+        get
+        {
+            var l1 = Item.ParentCategoryName ?? Item.CategoryName ?? "My Stuff";
+            return string.IsNullOrEmpty(Item.FamilyMemberDisplayName)
+                ? l1
+                : $"{Item.FamilyMemberDisplayName}'s {l1}";
+        }
+    }
 
     private string? CategoryDisplay
     {

@@ -397,16 +397,9 @@ else if (Model.IsLost)
     <!-- Item Card -->
     <div class="item-card">
         <div class="item-photo">
-            @if (Model.PhotoUrls.Any())
-            {
-                <img src="@(Model.ApiBaseUrl + "/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
-            }
-            else
-            {
-                <div class="category-icon-hero">
-                    @Html.Raw(CategoryIcons.GetIcon(Model.CategoryName))
-                </div>
-            }
+            <div class="category-icon-hero">
+                @Html.Raw(CategoryIcons.GetIcon(Model.CategoryName ?? "My Stuff"))
+            </div>
             <span class="state-label state-label--missing">Missing</span>
         </div>
         <div class="item-details">
@@ -448,16 +441,9 @@ else
     <!-- Item Card -->
     <div class="item-card">
         <div class="item-photo">
-            @if (Model.PhotoUrls.Any())
-            {
-                <img src="@(Model.ApiBaseUrl + "/uploads/" + Model.PhotoUrls.First())" alt="Photo of @Model.ItemName" loading="lazy" />
-            }
-            else
-            {
-                <div class="category-icon-hero">
-                    @Html.Raw(CategoryIcons.GetIcon(Model.CategoryName))
-                </div>
-            }
+            <div class="category-icon-hero">
+                @Html.Raw(CategoryIcons.GetIcon(Model.CategoryName ?? "My Stuff"))
+            </div>
             <span class="state-label state-label--registered">Registered Item</span>
         </div>
         <div class="item-details">
