@@ -1095,6 +1095,14 @@
                             <input type="range" id="qr-area-centreLogoBorderRadius" min="0" max="50" step="1" value="5" oninput="onQrChange()">
                             <span class="val-display" id="qr-area-centreLogoBorderRadius-val">5%</span>
                         </div>
+                        <div class="control-row">
+                            <span class="control-label">Vertical align</span>
+                            <select id="qr-area-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
+                                <option value="center">Center</option>
+                                <option value="top">Top</option>
+                                <option value="bottom">Bottom</option>
+                            </select>
+                        </div>
 
                     </div>
                 </div>
@@ -1270,7 +1278,7 @@
             logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left" },
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
-            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5 },
+            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, verticalAlign: "center" },
             name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson" },
             shapes: {
                 square: {},
@@ -1663,6 +1671,7 @@
             ['qr-area-framePadding', 'qrArea', 'framePaddingPct'],
             ['qr-area-centreLogoSize', 'qrArea', 'centreLogoSizePct'],
             ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
+            ['qr-area-valign', 'qrArea', 'verticalAlign'],
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
             ['qr-name-showSurname', 'name', 'showSurname'],
@@ -1760,6 +1769,7 @@
         writeValue('qrArea', 'framePaddingPct', parseFloat(document.getElementById('qr-area-framePadding').value));
         writeValue('qrArea', 'centreLogoSizePct', parseInt(document.getElementById('qr-area-centreLogoSize').value));
         writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
+        writeValue('qrArea', 'verticalAlign', document.getElementById('qr-area-valign').value);
         // Sync module colour with bg
         writeValue('qrArea', 'moduleColour', bgColor);
         document.getElementById('qr-area-module').value = bgColor;
@@ -1920,9 +1930,14 @@
         html += '</div></div></div>';
 
         // Body
-        var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px;';
+        var qrVAlign = q.qrArea.verticalAlign || 'center';
+        var qrJustify = 'center';
+        if (qrVAlign === 'top') qrJustify = 'flex-start';
+        else if (qrVAlign === 'bottom') qrJustify = 'flex-end';
+
+        var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px; display:flex; flex-direction:column; align-items:center; justify-content:' + qrJustify + ';';
         if (cssClass === 'circle') {
-            bodyStyle += ' flex:1; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;';
+            bodyStyle += ' flex:1; overflow:hidden;';
         }
         html += '<div class="qr-body" style="' + bodyStyle + '">';
         html += '<div class="qr-code-frame">';
@@ -2333,6 +2348,7 @@
         document.getElementById('qr-area-framePadding').value = readValue('qrArea', 'framePaddingPct');
         document.getElementById('qr-area-centreLogoSize').value = readValue('qrArea', 'centreLogoSizePct');
         document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
+        document.getElementById('qr-area-valign').value = readValue('qrArea', 'verticalAlign');
 
         // Name zone
         document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
