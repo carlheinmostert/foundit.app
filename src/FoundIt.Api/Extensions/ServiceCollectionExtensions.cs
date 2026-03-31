@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IScanEventService, ScanEventService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<PrintAssetService>();
         services.AddSingleton<INotificationQueue, NotificationQueue>();
         services.AddHostedService<NotificationBackgroundService>();
 

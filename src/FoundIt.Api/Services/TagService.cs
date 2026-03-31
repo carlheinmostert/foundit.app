@@ -140,23 +140,18 @@ public sealed class TagService : ITagService
     public async Task<QrCodeResult?> GetQrCodeAsync(Guid accountId, Guid tagId)
     {
         var tag = await _db.Tags
+            .Include(t => t.Item).ThenInclude(i => i!.FamilyMember)
             .FirstOrDefaultAsync(t => t.Id == tagId && t.AccountId == accountId);
 
         if (tag is null)
             return null;
 
-        if (tag.QrCodeUrl is null)
-        {
-            var qrCodeUrl = await GenerateAndSaveQrCodeAsync(tag.OpaqueId, tag.Id);
-            tag.QrCodeUrl = qrCodeUrl;
-            await _db.SaveChangesAsync();
-        }
-
         var url = $"{_finderBaseUrl}/item/{tag.OpaqueId}";
-        var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);
-        var qrCode = new PngByteQRCode(qrCodeData);
-        var qrCodeBytes = qrCode.GetGraphic(10, new byte[] { 127, 255, 79 }, new byte[] { 0, 0, 0 });
+        var showName = tag.Item?.ShowNameOnTag == true;
+        var familyName = showName ? (tag.Item?.FamilyMember?.DisplayName ?? tag.Item?.FamilyMember?.Name) : null;
+
+        var brandedQr = new BrandedQrService();
+        var qrCodeBytes = brandedQr.Generate(url, familyName, showName);
 
         return new QrCodeResult
         {

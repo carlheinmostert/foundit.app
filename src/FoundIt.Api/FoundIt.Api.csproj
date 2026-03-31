@@ -16,8 +16,10 @@
     <PackageReference Include="Nanoid" Version="3.1.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0-preview.3" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="QuestPDF" Version="2025.3.3" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.7" />
+    <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.4" />
     <PackageReference Include="System.Threading.RateLimiting" Version="11.0.0-preview.2.26159.112" />
   </ItemGroup>
 
@@ -31,8 +33,7 @@
        Runs before every compile. The hash covers file *content*, not just names,
        so any implementation change produces a different hash in the DLL. -->
   <Target Name="ComputeSourceHash" BeforeTargets="BeforeCompile;CoreCompile">
-    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16"
-          ConsoleToMSBuild="true" StandardOutputImportance="low">
+    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16" ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_SourceHash" />
     </Exec>
     <PropertyGroup>
@@ -40,10 +41,9 @@
       <_SourceHashFile>$(IntermediateOutputPath)SourceHash.g.cs</_SourceHashFile>
     </PropertyGroup>
     <!-- Only rewrite if the hash actually changed, to avoid needless recompilation -->
-    <WriteLinesToFile File="$(_SourceHashFile)" Lines="$(_SourceHashContent)" Overwrite="true"
-                     Condition="!Exists('$(_SourceHashFile)') Or $([System.IO.File]::ReadAllText('$(_SourceHashFile)').Trim()) != '$(_SourceHashContent)'" />
+    <WriteLinesToFile File="$(_SourceHashFile)" Lines="$(_SourceHashContent)" Overwrite="true" Condition="!Exists('$(_SourceHashFile)') Or $([System.IO.File]::ReadAllText('$(_SourceHashFile)').Trim()) != '$(_SourceHashContent)'" />
     <ItemGroup>
-      <Compile Include="$(_SourceHashFile)" Condition="!@(Compile->AnyHaveMetadataValue('Identity','$(_SourceHashFile)'))" />
+      <Compile Include="$(_SourceHashFile)" Condition="!@(Compile-&gt;AnyHaveMetadataValue('Identity','$(_SourceHashFile)'))" />
     </ItemGroup>
   </Target>
 

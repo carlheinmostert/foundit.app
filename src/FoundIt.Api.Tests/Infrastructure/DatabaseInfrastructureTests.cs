@@ -179,6 +179,7 @@ public class DatabaseInfrastructureTests : TestBase
             "NotificationsController",
             "ItemScanEventsController",
             "TagScanEventsController",
+            "PrintTemplatesController",
         };
 
         var apiAssembly = typeof(Program).Assembly;
@@ -205,6 +206,7 @@ public class DatabaseInfrastructureTests : TestBase
             // Anonymous endpoints — should return 200
             ["/health"] = HttpStatusCode.OK,
             ["/v1/system-categories"] = HttpStatusCode.OK,
+            ["/v1/print-templates"] = HttpStatusCode.OK,
 
             // Authenticated endpoints — 401 proves the route exists and auth is wired
             ["/v1/items"] = HttpStatusCode.Unauthorized,

@@ -271,6 +271,12 @@ else
         {
             Count = _items.Count(i => i.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
         };
+
+        // Reset to "all" if attention count drops to zero while attention is selected
+        if (_selectedStatus == "attention" && _statusFilters["attention"].Count == 0)
+        {
+            _selectedStatus = "all";
+        }
     }
 
     private void SetStatusFilter(string status)

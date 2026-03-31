@@ -310,7 +310,24 @@
                         </div>
                     </div>
 
-                    @* Activity feed *@
+                    @* Tabbed section: Activity / Print Preview *@
+                    <div class="item-modal-section" style="border-bottom:none; padding-bottom:0;">
+                        <div class="modal-tabs">
+                            <button class="modal-tab @(_selectedTab == "activity" ? "active" : "")" @onclick='() => _selectedTab = "activity"'>
+                                Activity
+                                @if (_scanEvents.Count > 0) { <span class="tab-badge">@_scanEvents.Count</span> }
+                            </button>
+                            @if (_item.TagId.HasValue)
+                            {
+                                <button class="modal-tab @(_selectedTab == "print" ? "active" : "")" @onclick="SelectPrintTab">
+                                    Print Preview
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (_selectedTab == "activity")
+                    {
                     <div class="item-modal-section" style="border-bottom:none;">
                         <div class="activity-header">
                             <h3>Activity</h3>
@@ -406,6 +423,62 @@
                             </div>
                         }
                     </div>
+                    }
+                    else if (_selectedTab == "print")
+                    {
+                    <div class="item-modal-section" style="border-bottom:none;">
+                        @if (_printTemplates.Count == 0)
+                        {
+                            <div class="empty-activity">
+                                <p>Loading templates...</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="print-carousel">
+                                @foreach (var tmpl in _printTemplates)
+                                {
+                                    var aspectRatio = (float)tmpl.HeightMm / tmpl.WidthMm;
+                                    var previewWidth = tmpl.WidthMm >= tmpl.HeightMm ? 140 : (int)(140 / aspectRatio);
+                                    var previewHeight = (int)(previewWidth * aspectRatio);
+
+                                    <div class="print-card">
+                                        <div class="print-card-preview" style="width:@(previewWidth)px; height:@(previewHeight)px;">
+                                            @if (_qrImageUrl is not null)
+                                            {
+                                                <img src="@_qrImageUrl" alt="QR Preview" style="width:100%; height:100%; object-fit:contain;" />
+                                            }
+                                            else
+                                            {
+                                                <svg viewBox="0 0 24 24" style="width:40px; height:40px; stroke:var(--grey); fill:none; stroke-width:1.5;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
+                                            }
+                                        </div>
+                                        <div class="print-card-info">
+                                            <div class="print-card-name">@tmpl.Name</div>
+                                            <div class="print-card-dims">@(tmpl.WidthMm)×@(tmpl.HeightMm)mm</div>
+                                            <div class="print-card-features">
+                                                @if (tmpl.ShowBrandText) { <span class="print-feat">Brand</span> }
+                                                @if (tmpl.ShowTagline) { <span class="print-feat">Tagline</span> }
+                                                @if (tmpl.AllowName) { <span class="print-feat">Name</span> }
+                                            </div>
+                                        </div>
+                                        <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" title="Download PDF">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+                                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                            <button class="qr-section-cta" style="margin-top:12px;" @onclick="DownloadAllPrintPdfs">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download All (ZIP)
+                            </button>
+                        }
+                    </div>
+                    }
                 }
             </div>
         </div>
@@ -448,6 +521,8 @@
     private SaveMode _saveMode;
     private ItemDto? _item;
     private List<ScanEventDto> _scanEvents = [];
+    private List<PrintTemplateDto> _printTemplates = [];
+    private string _selectedTab = "activity";
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showSavedIndicator;
@@ -525,6 +600,8 @@
         {
             _dataLoaded = false;
             _descriptionTouchedByUser = false;
+            _selectedTab = "activity";
+            _printTemplates = [];
             await UnregisterEscapeKey();
         }
     }
@@ -1061,6 +1138,57 @@
     private async Task HandleOrderPrintFromModal()
     {
         await JS.InvokeVoidAsync("alert", "Print ordering coming soon! You'll be able to order branded QR stickers, labels, and tags for your items.");
+    }
+
+    private async Task SelectPrintTab()
+    {
+        _selectedTab = "print";
+        if (_printTemplates.Count == 0)
+        {
+            _printTemplates = (await Api.GetAsync<List<PrintTemplateDto>>("/v1/print-templates")) ?? [];
+        }
+    }
+
+    private async Task DownloadPrintPdf(Guid templateId, string templateName)
+    {
+        if (_item?.TagId is null) return;
+        try
+        {
+            var pdfBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/print/{templateId}");
+            if (pdfBytes is not null)
+            {
+                var base64 = Convert.ToBase64String(pdfBytes);
+                var fileName = $"FoundIt-{templateName.Replace(" ", "-")}.pdf";
+                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "application/pdf");
+                ShowToast($"Downloaded {templateName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to download print PDF for template {TemplateId}", templateId);
+            ShowToast("Download failed", "error");
+        }
+    }
+
+    private async Task DownloadAllPrintPdfs()
+    {
+        if (_item?.TagId is null) return;
+        try
+        {
+            ShowToast("Generating print files...", "info");
+            var zipBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/print/all");
+            if (zipBytes is not null)
+            {
+                var base64 = Convert.ToBase64String(zipBytes);
+                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, "FoundIt-Print-Templates.zip", "application/zip");
+                ShowToast("Downloaded all print templates");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to download all print PDFs");
+            ShowToast("Download failed", "error");
+        }
     }
 
     // ── Photos ──

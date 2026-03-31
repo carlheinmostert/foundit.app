@@ -165,6 +165,30 @@ public sealed class TagsController : ControllerBase
         }
     }
 
+    [HttpGet("{id:guid}/print/{templateId:guid}")]
+    public async Task<IActionResult> GetPrintPdf(Guid id, Guid templateId, [FromServices] PrintAssetService printService)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var pdf = await printService.GeneratePdfAsync(accountId.Value, id, templateId);
+        if (pdf is null) return NotFound();
+
+        return File(pdf, "application/pdf", $"FoundIt-Print-{templateId}.pdf");
+    }
+
+    [HttpGet("{id:guid}/print/all")]
+    public async Task<IActionResult> GetAllPrintPdfs(Guid id, [FromServices] PrintAssetService printService)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var zip = await printService.GenerateAllPdfsZipAsync(accountId.Value, id);
+        if (zip is null) return NotFound();
+
+        return File(zip, "application/zip", "FoundIt-Print-Templates.zip");
+    }
+
     private Guid? GetAccountId()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)

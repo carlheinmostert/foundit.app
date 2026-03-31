@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 using Serilog;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Debug()
