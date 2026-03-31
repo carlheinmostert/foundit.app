@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt Brand Config</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #f5f0e8;
+            color: #0d1f3c;
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            background: #0d1f3c;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            height: 56px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+        }
+        .header h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #7fff4f;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .header-btn {
+            padding: 7px 16px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255,255,255,0.2);
+            background: transparent;
+            color: #ffffff;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .header-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .header-btn.primary {
+            background: #7fff4f;
+            color: #0d1f3c;
+            border-color: #7fff4f;
+            font-weight: 600;
+        }
+        .header-btn.primary:hover {
+            background: #6ee83e;
+        }
+        #importFileInput {
+            display: none;
+        }
+
+        /* ===== TABS ===== */
+        .tab-bar {
+            position: fixed;
+            top: 56px; left: 0; right: 0;
+            z-index: 99;
+            background: #f5f0e8;
+            border-bottom: 1px solid #e0ddd8;
+            padding: 12px 24px;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+        }
+        .tab-pill {
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1.5px solid #e0ddd8;
+            background: #ffffff;
+            color: #0d1f3c;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-pill:hover {
+            border-color: #7fff4f;
+        }
+        .tab-pill.active {
+            background: #7fff4f;
+            border-color: #7fff4f;
+            color: #0d1f3c;
+            font-weight: 600;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main {
+            padding-top: 120px;
+            padding-bottom: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        .panel-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+        @media (max-width: 800px) {
+            .panel-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .controls-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .controls-card h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .preview-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .preview-card h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        /* ===== CONTROL ROWS ===== */
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .control-row:last-child { margin-bottom: 0; }
+        .control-label {
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 120px;
+            flex-shrink: 0;
+        }
+        .control-row input[type="range"] {
+            flex: 1;
+            min-width: 80px;
+            accent-color: #7fff4f;
+        }
+        .control-row input[type="color"] {
+            width: 36px;
+            height: 30px;
+            border: 2px solid #e0ddd8;
+            border-radius: 8px;
+            cursor: pointer;
+            padding: 2px;
+        }
+        .control-row input[type="text"],
+        .control-row textarea {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1.5px solid #e0ddd8;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+        }
+        .control-row textarea {
+            min-height: 60px;
+            resize: vertical;
+        }
+        .control-row select {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1.5px solid #e0ddd8;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            background: #ffffff;
+        }
+        .control-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #7fff4f;
+        }
+        .color-hex {
+            font-size: 12px;
+            font-family: monospace;
+            color: #8a8f9a;
+            min-width: 60px;
+        }
+        .val-display {
+            font-size: 11px;
+            color: #8a8f9a;
+            min-width: 40px;
+        }
+        .control-row .inline-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .section-divider {
+            border: none;
+            border-top: 1px solid #e0ddd8;
+            margin: 14px 0;
+        }
+
+        /* ===== COLOUR SWATCHES ===== */
+        .swatch-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .swatch {
+            width: 60px;
+            text-align: center;
+        }
+        .swatch-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid #e0ddd8;
+            margin: 0 auto 4px;
+        }
+        .swatch-name {
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .swatch-hex {
+            font-size: 9px;
+            font-family: monospace;
+            color: #8a8f9a;
+        }
+
+        /* ===== SAMPLE CARD ===== */
+        .sample-card-container {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .sample-card-header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sample-card-body {
+            padding: 16px;
+        }
+        .sample-card-body p {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .sample-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* ===== TYPOGRAPHY PREVIEW ===== */
+        .typo-sample {
+            margin-bottom: 8px;
+        }
+
+        /* ===== LOGO PREVIEW ===== */
+        .logo-preview-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .logo-preview-item {
+            text-align: center;
+        }
+        .logo-preview-item .logo-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid #e0ddd8;
+        }
+        .logo-preview-item .logo-label {
+            font-size: 10px;
+            color: #8a8f9a;
+            margin-top: 4px;
+        }
+
+        /* ===== QR TAG (copied from qr-workshop) ===== */
+        .qr-preview-wrap {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .qr-tag {
+            width: 300px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 6px 30px rgba(0,0,0,0.3);
+        }
+        .qr-banner {
+            background: #7fff4f;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+        .qr-banner .logo {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            position: absolute;
+            left: 16px;
+        }
+        .qr-banner .logo svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .qr-banner .brand-text {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+        }
+        .qr-banner .brand-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 21px;
+            color: #0d1f3c;
+            line-height: 1;
+            letter-spacing: 0.5px;
+        }
+        .qr-banner .brand-tagline {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: rgba(13, 31, 60, 0.6);
+            margin-top: 2px;
+            text-align: center;
+            width: 100%;
+        }
+        .qr-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+        .qr-code-frame {
+            width: 200px;
+            height: 200px;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qr-code-frame svg {
+            width: 100%;
+            height: 100%;
+        }
+        .qr-person-name {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 15px;
+            color: white;
+            margin-top: 16px;
+            letter-spacing: 0.3px;
+        }
+        .qr-person-name.hidden { display: none; }
+        .qr-tag.rectangle {
+            width: auto;
+            display: inline-flex;
+            flex-direction: row;
+        }
+        .qr-tag.rectangle .qr-banner {
+            justify-content: center;
+            padding: 16px 14px;
+            min-width: 130px;
+        }
+        .qr-tag.rectangle .qr-body {
+            flex: none;
+            padding: 20px;
+            flex-direction: row;
+            align-items: center;
+            gap: 16px;
+        }
+        .qr-tag.rectangle .qr-code-frame {
+            width: 140px;
+            height: 140px;
+            padding: 8px;
+            flex-shrink: 0;
+        }
+        .qr-tag.rectangle .qr-person-name {
+            margin-top: 0;
+            font-size: 16px;
+        }
+        .qr-tag.rectangle .qr-person-name.hidden {
+            display: none;
+        }
+
+        /* ===== COMPONENT PREVIEW ===== */
+        .comp-preview-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .preview-button {
+            padding: 10px 24px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .preview-button.outline {
+            background: transparent;
+            border: 2px solid;
+        }
+        .preview-input {
+            padding: 10px 14px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            border: 1.5px solid #e0ddd8;
+            width: 200px;
+        }
+        .preview-comp-card {
+            padding: 16px;
+            width: 220px;
+        }
+        .preview-comp-card h4 {
+            font-family: 'Fraunces', serif;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        .preview-comp-card p {
+            font-size: 12px;
+            color: #8a8f9a;
+        }
+        .preview-comp-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 12px;
+        }
+
+        /* ===== FINDER STATUS CARDS ===== */
+        .status-cards-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .status-card {
+            width: 120px;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            border: 1.5px solid #e0ddd8;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin: 0 auto 8px;
+        }
+        .status-label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .status-desc {
+            font-size: 10px;
+            color: #8a8f9a;
+        }
+        .reward-badge-preview {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+    <h1>FoundIt Brand Config</h1>
+    <div class="header-actions">
+        <button class="header-btn primary" onclick="exportConfig()">Export</button>
+        <button class="header-btn" onclick="document.getElementById('importFileInput').click()">Import</button>
+        <input type="file" id="importFileInput" accept=".json" onchange="importConfig(this)">
+        <button class="header-btn" onclick="resetConfig()">Reset</button>
+    </div>
+</div>
+
+<!-- ===== TABS ===== -->
+<div class="tab-bar">
+    <button class="tab-pill active" onclick="switchTab('colours', this)">Colours</button>
+    <button class="tab-pill" onclick="switchTab('typography', this)">Typography</button>
+    <button class="tab-pill" onclick="switchTab('logo', this)">Logo</button>
+    <button class="tab-pill" onclick="switchTab('qrtag', this)">QR Tag Design</button>
+    <button class="tab-pill" onclick="switchTab('components', this)">Components</button>
+    <button class="tab-pill" onclick="switchTab('finder', this)">Finder Page</button>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div class="main">
+
+    <!-- TAB 1: COLOURS -->
+    <div class="tab-panel active" id="panel-colours">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>Colour Palette</h2>
+                <div class="control-row">
+                    <span class="control-label">Navy</span>
+                    <input type="color" id="clr-navy" value="#0d1f3c" oninput="onColourChange('navy', this.value)">
+                    <input type="text" id="clr-navy-hex" value="#0d1f3c" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('navy', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Lime</span>
+                    <input type="color" id="clr-lime" value="#7fff4f" oninput="onColourChange('lime', this.value)">
+                    <input type="text" id="clr-lime-hex" value="#7fff4f" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('lime', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Cream</span>
+                    <input type="color" id="clr-cream" value="#f5f0e8" oninput="onColourChange('cream', this.value)">
+                    <input type="text" id="clr-cream-hex" value="#f5f0e8" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('cream', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">White</span>
+                    <input type="color" id="clr-white" value="#ffffff" oninput="onColourChange('white', this.value)">
+                    <input type="text" id="clr-white-hex" value="#ffffff" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('white', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Grey</span>
+                    <input type="color" id="clr-grey" value="#8a8f9a" oninput="onColourChange('grey', this.value)">
+                    <input type="text" id="clr-grey-hex" value="#8a8f9a" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('grey', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Red</span>
+                    <input type="color" id="clr-red" value="#ff5555" oninput="onColourChange('red', this.value)">
+                    <input type="text" id="clr-red-hex" value="#ff5555" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('red', this.value)">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Reward Gold</span>
+                    <input type="color" id="clr-rewardGold" value="#FFC700" oninput="onColourChange('rewardGold', this.value)">
+                    <input type="text" id="clr-rewardGold-hex" value="#FFC700" style="flex:0; width:80px; font-family:monospace; font-size:12px;" oninput="onColourHexInput('rewardGold', this.value)">
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div class="swatch-grid" id="colour-swatches"></div>
+                <div class="sample-card-container" id="colour-sample-card">
+                    <div class="sample-card-header">
+                        <svg width="24" height="24" viewBox="0 0 56 48"><path id="sample-card-tick" d="M10 30 C14 38 18 42 22 38 C28 30 36 14 46 10" fill="none" stroke="#7fff4f" stroke-width="4" stroke-linecap="round"/></svg>
+                        <span style="font-family:'Fraunces',serif; font-weight:700; font-size:16px;">Item Found</span>
+                    </div>
+                    <div class="sample-card-body">
+                        <p>Your <strong>Blue Backpack</strong> has been scanned at <span style="color:#8a8f9a;">Cape Town, SA</span>.</p>
+                        <div style="margin-top:10px;">
+                            <span class="sample-badge" id="sample-badge-active">Active</span>
+                            <span class="sample-badge" id="sample-badge-reward" style="margin-left:6px;">Reward</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: TYPOGRAPHY -->
+    <div class="tab-panel" id="panel-typography">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>Typography</h2>
+                <div class="control-row">
+                    <span class="control-label">Heading font</span>
+                    <select id="typo-headingFont" onchange="onTypoChange()">
+                        <option value="Fraunces, serif" selected>Fraunces</option>
+                        <option value="Georgia, serif">Georgia</option>
+                        <option value="DM Sans, sans-serif">DM Sans</option>
+                        <option value="Helvetica Neue, sans-serif">Helvetica Neue</option>
+                        <option value="system-ui, sans-serif">System UI</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Body font</span>
+                    <select id="typo-bodyFont" onchange="onTypoChange()">
+                        <option value="DM Sans, sans-serif" selected>DM Sans</option>
+                        <option value="Fraunces, serif">Fraunces</option>
+                        <option value="Georgia, serif">Georgia</option>
+                        <option value="Helvetica Neue, sans-serif">Helvetica Neue</option>
+                        <option value="system-ui, sans-serif">System UI</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Heading bold</span>
+                    <label class="inline-label"><input type="checkbox" id="typo-headingBold" checked onchange="onTypoChange()"> Bold (700)</label>
+                </div>
+                <hr class="section-divider">
+                <div class="control-row">
+                    <span class="control-label">H1 size %</span>
+                    <input type="range" id="typo-h1" min="4" max="14" step="0.5" value="8" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h1-val">8%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">H2 size %</span>
+                    <input type="range" id="typo-h2" min="3" max="12" step="0.5" value="6.5" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h2-val">6.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">H3 size %</span>
+                    <input type="range" id="typo-h3" min="2" max="10" step="0.5" value="5" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h3-val">5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">H4 size %</span>
+                    <input type="range" id="typo-h4" min="2" max="8" step="0.5" value="4" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h4-val">4%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">H5 size %</span>
+                    <input type="range" id="typo-h5" min="1.5" max="7" step="0.5" value="3.5" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h5-val">3.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">H6 size %</span>
+                    <input type="range" id="typo-h6" min="1" max="6" step="0.5" value="3" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-h6-val">3%</span>
+                </div>
+                <hr class="section-divider">
+                <div class="control-row">
+                    <span class="control-label">Body size %</span>
+                    <input type="range" id="typo-body" min="2" max="8" step="0.5" value="4" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-body-val">4%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Label size %</span>
+                    <input type="range" id="typo-label" min="1.5" max="6" step="0.5" value="3.5" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-label-val">3.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Small size %</span>
+                    <input type="range" id="typo-small" min="1" max="5" step="0.5" value="2.5" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-small-val">2.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Letter spacing %</span>
+                    <input type="range" id="typo-letterSpacing" min="-1" max="1" step="0.05" value="-0.1" oninput="onTypoChange()">
+                    <span class="val-display" id="typo-letterSpacing-val">-0.1%</span>
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div id="typo-preview" style="max-width:400px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: LOGO -->
+    <div class="tab-panel" id="panel-logo">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>Logo</h2>
+                <div class="control-row">
+                    <span class="control-label">SVG path</span>
+                    <textarea id="logo-path" oninput="onLogoChange()">M10 30 C14 38 18 42 22 38 C28 30 36 14 46 10</textarea>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">viewBox</span>
+                    <input type="text" id="logo-viewBox" value="0 0 56 48" oninput="onLogoChange()">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Stroke width</span>
+                    <input type="range" id="logo-strokeWidth" min="1" max="6" step="0.5" value="3" oninput="onLogoChange()">
+                    <span class="val-display" id="logo-strokeWidth-val">3</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Border radius %</span>
+                    <input type="range" id="logo-borderRadius" min="0" max="50" step="1" value="20" oninput="onLogoChange()">
+                    <span class="val-display" id="logo-borderRadius-val">20%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Background</span>
+                    <select id="logo-bg" onchange="onLogoChange()">
+                        <option value="navy" selected>Navy</option>
+                        <option value="lime">Lime</option>
+                        <option value="cream">Cream</option>
+                        <option value="white">White</option>
+                        <option value="grey">Grey</option>
+                        <option value="red">Red</option>
+                        <option value="rewardGold">Gold</option>
+                    </select>
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div style="margin-bottom:12px; font-size:12px; color:#8a8f9a;">On light background</div>
+                <div class="logo-preview-row" id="logo-light-row"></div>
+                <div style="margin-bottom:12px; font-size:12px; color:#8a8f9a;">On dark background</div>
+                <div class="logo-preview-row" id="logo-dark-row"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: QR TAG DESIGN -->
+    <div class="tab-panel" id="panel-qrtag">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>QR Tag Design</h2>
+                <div class="control-row">
+                    <span class="control-label">Background</span>
+                    <input type="color" id="qr-bgColor" value="#0d1f3c" oninput="onQrChange()">
+                    <span class="color-hex" id="qr-bgColorHex">#0d1f3c</span>
+                    <input type="range" id="qr-bgLightness" min="0" max="40" value="12" oninput="onQrBgSlider()">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">QR modules</span>
+                    <input type="color" id="qr-moduleColor" value="#0d1f3c" oninput="onQrChange()">
+                    <span class="color-hex" id="qr-moduleColorHex">#0d1f3c</span>
+                    <span style="font-size:11px; color:#8a8f9a;">Synced with bg</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Company name</span>
+                    <input type="text" id="qr-companyName" value="FoundIt.app" oninput="onQrChange()">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Title font</span>
+                    <select id="qr-titleFont" onchange="onQrChange()">
+                        <option value="'Fraunces', serif" selected>Fraunces (brand)</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                        <option value="'DM Sans', sans-serif">DM Sans</option>
+                        <option value="'Helvetica Neue', sans-serif">Helvetica Neue</option>
+                        <option value="system-ui, sans-serif">System UI</option>
+                    </select>
+                    <label class="inline-label"><input type="checkbox" id="qr-titleBold" checked onchange="onQrChange()"> Bold</label>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Title size</span>
+                    <input type="range" id="qr-titleSize" min="3" max="12" step="0.5" value="7" oninput="onQrChange()">
+                    <span class="val-display" id="qr-titleSize-val">7%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Letter spacing</span>
+                    <input type="range" id="qr-titleSpacing" min="-10" max="20" step="1" value="2" oninput="onQrChange()">
+                    <span class="val-display" id="qr-titleSpacing-val">0.2%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Title-tagline gap</span>
+                    <input type="range" id="qr-titleTaglineGap" min="0" max="5" step="0.5" value="1" oninput="onQrChange()">
+                    <span class="val-display" id="qr-titleTaglineGap-val">1%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Tagline size</span>
+                    <input type="range" id="qr-taglineSize" min="1" max="6" step="0.5" value="3" oninput="onQrChange()">
+                    <span class="val-display" id="qr-taglineSize-val">3%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Logo size</span>
+                    <input type="range" id="qr-logoSize" min="5" max="30" step="1" value="12" oninput="onQrChange()">
+                    <span class="val-display" id="qr-logoSize-val">12%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Shape</span>
+                    <select id="qr-shape" onchange="onQrChange()">
+                        <option value="square" selected>Square</option>
+                        <option value="rectangle">Rectangle (landscape)</option>
+                    </select>
+                </div>
+                <hr class="section-divider">
+                <div class="control-row">
+                    <span class="control-label">First name</span>
+                    <input type="text" id="qr-firstName" value="Emma" oninput="onQrChange()">
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Surname</span>
+                    <input type="text" id="qr-surname" value="Johnson" oninput="onQrChange()">
+                </div>
+                <div class="control-row">
+                    <span class="control-label"></span>
+                    <label class="inline-label"><input type="checkbox" id="qr-showName" checked onchange="onQrChange()"> Show name</label>
+                    <label class="inline-label" style="margin-left:12px;"><input type="checkbox" id="qr-showSurname" checked onchange="onQrChange()"> Show surname</label>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Name font</span>
+                    <select id="qr-nameFont" onchange="onQrChange()">
+                        <option value="'DM Sans', sans-serif" selected>DM Sans</option>
+                        <option value="'Fraunces', serif">Fraunces</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                        <option value="'Helvetica Neue', sans-serif">Helvetica Neue</option>
+                        <option value="system-ui, sans-serif">System UI</option>
+                    </select>
+                    <label class="inline-label"><input type="checkbox" id="qr-nameBold" onchange="onQrChange()"> Bold</label>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Name size</span>
+                    <input type="range" id="qr-nameSize" min="3" max="10" step="0.5" value="5" oninput="onQrChange()">
+                    <span class="val-display" id="qr-nameSize-val">5%</span>
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div class="qr-preview-wrap">
+                    <div>
+                        <div class="qr-tag" id="qrTagPreview">
+                            <div class="qr-banner">
+                                <div class="logo">
+                                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                                        <path class="banner-tick" d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="#0d1f3c" stroke-width="4" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                                <div class="brand-text">
+                                    <div class="brand-name" id="qr-brandName">FoundIt.app</div>
+                                    <div class="brand-tagline">Lost &nbsp;&middot;&nbsp; Found &nbsp;&middot;&nbsp; Returned</div>
+                                </div>
+                            </div>
+                            <div class="qr-body" id="qr-tagBody">
+                                <div class="qr-code-frame">
+                                    <svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
+                                        <rect width="210" height="210" fill="white" rx="4"/>
+                                        <!-- Position markers -->
+                                        <rect class="qr-module" x="0" y="0" width="70" height="70" rx="8"/>
+                                        <rect x="8" y="8" width="54" height="54" rx="4" fill="white"/>
+                                        <rect class="qr-module" x="18" y="18" width="34" height="34" rx="2"/>
+                                        <rect class="qr-module" x="140" y="0" width="70" height="70" rx="8"/>
+                                        <rect x="148" y="8" width="54" height="54" rx="4" fill="white"/>
+                                        <rect class="qr-module" x="158" y="18" width="34" height="34" rx="2"/>
+                                        <rect class="qr-module" x="0" y="140" width="70" height="70" rx="8"/>
+                                        <rect x="8" y="148" width="54" height="54" rx="4" fill="white"/>
+                                        <rect class="qr-module" x="18" y="158" width="34" height="34" rx="2"/>
+                                        <!-- Data modules -->
+                                        <rect class="qr-module" x="80" y="10" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="94" y="10" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="108" y="10" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="122" y="10" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="80" y="24" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="108" y="24" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="80" y="38" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="94" y="38" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="122" y="38" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="80" y="52" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="108" y="52" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="122" y="52" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="10" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="24" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="38" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="52" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="164" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="192" y="80" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="10" y="94" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="38" y="94" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="94" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="178" y="94" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="10" y="108" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="24" y="108" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="108" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="164" y="108" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="192" y="108" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="10" y="122" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="38" y="122" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="122" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="178" y="122" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="150" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="164" y="150" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="192" y="150" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="164" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="178" y="164" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="150" y="178" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="164" y="178" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="192" y="178" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="178" y="192" width="8" height="8" rx="1"/>
+                                        <rect class="qr-module" x="192" y="192" width="8" height="8" rx="1"/>
+                                        <!-- Centre logo -->
+                                        <rect x="75" y="75" width="60" height="60" rx="10" fill="white"/>
+                                        <rect x="77" y="77" width="56" height="56" rx="8" fill="none" stroke="#e0e0e0" stroke-width="0.5"/>
+                                        <rect class="qr-logo-bg" x="81" y="81" width="48" height="48" rx="7"/>
+                                        <path d="M93 109 C96 115 99 117 102 114 C106 108 112 99 118 97" fill="none" stroke="#7fff4f" stroke-width="4" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                                <div class="qr-person-name" id="qr-nameDisplay">Emma</div>
+                            </div>
+                        </div>
+                        <div style="text-align:center; margin-top:10px;">
+                            <div style="font-family:'Fraunces',serif; font-weight:700; font-size:14px;" id="qr-previewTitle">With Name</div>
+                            <div style="font-size:11px; color:#8a8f9a;" id="qr-previewDesc">ShowNameOnTag = ON</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: COMPONENTS -->
+    <div class="tab-panel" id="panel-components">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>Components</h2>
+                <div class="control-row">
+                    <span class="control-label">Button radius %</span>
+                    <input type="range" id="comp-btnRadius" min="0" max="10" step="0.5" value="2.5" oninput="onCompChange()">
+                    <span class="val-display" id="comp-btnRadius-val">2.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Card radius %</span>
+                    <input type="range" id="comp-cardRadius" min="0" max="10" step="0.5" value="4" oninput="onCompChange()">
+                    <span class="val-display" id="comp-cardRadius-val">4%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Input radius %</span>
+                    <input type="range" id="comp-inputRadius" min="0" max="10" step="0.5" value="2.5" oninput="onCompChange()">
+                    <span class="val-display" id="comp-inputRadius-val">2.5%</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Shadow strength</span>
+                    <select id="comp-shadow" onchange="onCompChange()">
+                        <option value="none">None</option>
+                        <option value="light">Light</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="strong">Strong</option>
+                    </select>
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div id="comp-preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 6: FINDER PAGE -->
+    <div class="tab-panel" id="panel-finder">
+        <div class="panel-layout">
+            <div class="controls-card">
+                <h2>Finder Page Status Colours</h2>
+                <div class="control-row">
+                    <span class="control-label">Active</span>
+                    <input type="color" id="finder-active" value="#0d1f3c" oninput="onFinderChange()">
+                    <span class="color-hex" id="finder-active-hex">#0d1f3c</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Lost</span>
+                    <input type="color" id="finder-lost" value="#ff5555" oninput="onFinderChange()">
+                    <span class="color-hex" id="finder-lost-hex">#ff5555</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Invalid</span>
+                    <input type="color" id="finder-invalid" value="#8a8f9a" oninput="onFinderChange()">
+                    <span class="color-hex" id="finder-invalid-hex">#8a8f9a</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Deleted</span>
+                    <input type="color" id="finder-deleted" value="#8a8f9a" oninput="onFinderChange()">
+                    <span class="color-hex" id="finder-deleted-hex">#8a8f9a</span>
+                </div>
+                <div class="control-row">
+                    <span class="control-label">Reward badge</span>
+                    <input type="color" id="finder-reward" value="#FFC700" oninput="onFinderChange()">
+                    <span class="color-hex" id="finder-reward-hex">#FFC700</span>
+                </div>
+            </div>
+            <div class="preview-card">
+                <h2>Preview</h2>
+                <div class="status-cards-row" id="finder-preview"></div>
+                <div id="finder-reward-preview" style="margin-top:16px;"></div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /main -->
+
+<script>
+    // ===== DEFAULTS =====
+    var DEFAULTS = {
+        version: "1.0",
+        colours: {
+            navy: "#0d1f3c",
+            lime: "#7fff4f",
+            cream: "#f5f0e8",
+            white: "#ffffff",
+            grey: "#8a8f9a",
+            red: "#ff5555",
+            rewardGold: "#FFC700"
+        },
+        typography: {
+            headingFont: "Fraunces, serif",
+            bodyFont: "DM Sans, sans-serif",
+            headingSizes: { h1: 8, h2: 6.5, h3: 5, h4: 4, h5: 3.5, h6: 3 },
+            bodySizePct: 4,
+            labelSizePct: 3.5,
+            smallSizePct: 2.5,
+            headingWeight: 700,
+            bodyWeight: 400,
+            headingLetterSpacingPct: -0.1
+        },
+        logo: {
+            tickPath: "M10 30 C14 38 18 42 22 38 C28 30 36 14 46 10",
+            tickViewBox: "0 0 56 48",
+            backgroundColour: "navy",
+            borderRadiusPct: 20,
+            strokeWidth: 3
+        },
+        qrTag: {
+            backgroundColour: "#0d1f3c",
+            companyName: "FoundIt.app",
+            titleFont: "Fraunces, serif",
+            titleSizePct: 7,
+            titleBold: true,
+            titleLetterSpacingPct: 0.2,
+            taglineText: "Lost \u00b7 Found \u00b7 Returned",
+            taglineSizePct: 3,
+            titleTaglineGapPct: 1,
+            bannerLogoSizePct: 12,
+            qrModuleColour: "#0d1f3c",
+            qrBackgroundColour: "#ffffff",
+            qrCentreLogoRadiusPct: 15,
+            nameSizePct: 5,
+            nameFont: "DM Sans, sans-serif",
+            nameBold: false,
+            defaultShowSurname: true,
+            shape: "square"
+        },
+        components: {
+            buttonRadiusPct: 2.5,
+            cardRadiusPct: 4,
+            inputRadiusPct: 2.5,
+            shadowStrength: "medium"
+        },
+        finder: {
+            statusColours: {
+                active: "#0d1f3c",
+                lost: "#ff5555",
+                invalid: "#8a8f9a",
+                deleted: "#8a8f9a"
+            },
+            rewardBadgeColour: "#FFC700"
+        }
+    };
+
+    // Deep clone without structuredClone (Safari compat)
+    function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+    }
+
+    var config = deepClone(DEFAULTS);
+
+    // ===== TAB SWITCHING =====
+    function switchTab(id, btn) {
+        var panels = document.querySelectorAll('.tab-panel');
+        var pills = document.querySelectorAll('.tab-pill');
+        for (var i = 0; i < panels.length; i++) {
+            panels[i].classList.remove('active');
+        }
+        for (var i = 0; i < pills.length; i++) {
+            pills[i].classList.remove('active');
+        }
+        document.getElementById('panel-' + id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // ===== COLOUR TAB =====
+    function onColourChange(name, value) {
+        config.colours[name] = value;
+        document.getElementById('clr-' + name + '-hex').value = value;
+        renderColourPreview();
+    }
+    function onColourHexInput(name, value) {
+        if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+            config.colours[name] = value;
+            document.getElementById('clr-' + name).value = value;
+            renderColourPreview();
+        }
+    }
+    function renderColourPreview() {
+        var c = config.colours;
+        var names = ['navy', 'lime', 'cream', 'white', 'grey', 'red', 'rewardGold'];
+        var labels = ['Navy', 'Lime', 'Cream', 'White', 'Grey', 'Red', 'Gold'];
+        var html = '';
+        for (var i = 0; i < names.length; i++) {
+            html += '<div class="swatch">';
+            html += '<div class="swatch-circle" style="background:' + c[names[i]] + ';"></div>';
+            html += '<div class="swatch-name">' + labels[i] + '</div>';
+            html += '<div class="swatch-hex">' + c[names[i]] + '</div>';
+            html += '</div>';
+        }
+        document.getElementById('colour-swatches').innerHTML = html;
+
+        // Sample card
+        var card = document.getElementById('colour-sample-card');
+        card.style.border = '1.5px solid ' + c.grey;
+        card.style.borderRadius = '12px';
+        card.style.overflow = 'hidden';
+        var header = card.querySelector('.sample-card-header');
+        header.style.background = c.navy;
+        header.style.color = c.white;
+        var headerSpan = header.querySelector('span');
+        if (headerSpan) headerSpan.style.color = c.white;
+        var tick = document.getElementById('sample-card-tick');
+        tick.setAttribute('stroke', c.lime);
+
+        var body = card.querySelector('.sample-card-body');
+        body.style.background = c.cream;
+        body.style.color = c.navy;
+
+        var badgeActive = document.getElementById('sample-badge-active');
+        badgeActive.style.background = c.navy;
+        badgeActive.style.color = c.white;
+
+        var badgeReward = document.getElementById('sample-badge-reward');
+        badgeReward.style.background = c.rewardGold;
+        badgeReward.style.color = c.navy;
+    }
+
+    // ===== TYPOGRAPHY TAB =====
+    function onTypoChange() {
+        var t = config.typography;
+        t.headingFont = document.getElementById('typo-headingFont').value;
+        t.bodyFont = document.getElementById('typo-bodyFont').value;
+        t.headingWeight = document.getElementById('typo-headingBold').checked ? 700 : 400;
+        t.headingSizes.h1 = parseFloat(document.getElementById('typo-h1').value);
+        t.headingSizes.h2 = parseFloat(document.getElementById('typo-h2').value);
+        t.headingSizes.h3 = parseFloat(document.getElementById('typo-h3').value);
+        t.headingSizes.h4 = parseFloat(document.getElementById('typo-h4').value);
+        t.headingSizes.h5 = parseFloat(document.getElementById('typo-h5').value);
+        t.headingSizes.h6 = parseFloat(document.getElementById('typo-h6').value);
+        t.bodySizePct = parseFloat(document.getElementById('typo-body').value);
+        t.labelSizePct = parseFloat(document.getElementById('typo-label').value);
+        t.smallSizePct = parseFloat(document.getElementById('typo-small').value);
+        t.headingLetterSpacingPct = parseFloat(document.getElementById('typo-letterSpacing').value);
+
+        // Update val displays
+        document.getElementById('typo-h1-val').textContent = t.headingSizes.h1 + '%';
+        document.getElementById('typo-h2-val').textContent = t.headingSizes.h2 + '%';
+        document.getElementById('typo-h3-val').textContent = t.headingSizes.h3 + '%';
+        document.getElementById('typo-h4-val').textContent = t.headingSizes.h4 + '%';
+        document.getElementById('typo-h5-val').textContent = t.headingSizes.h5 + '%';
+        document.getElementById('typo-h6-val').textContent = t.headingSizes.h6 + '%';
+        document.getElementById('typo-body-val').textContent = t.bodySizePct + '%';
+        document.getElementById('typo-label-val').textContent = t.labelSizePct + '%';
+        document.getElementById('typo-small-val').textContent = t.smallSizePct + '%';
+        document.getElementById('typo-letterSpacing-val').textContent = t.headingLetterSpacingPct + '%';
+
+        renderTypoPreview();
+    }
+    function renderTypoPreview() {
+        var t = config.typography;
+        var c = config.colours;
+        var containerW = 400;
+        var ls = (containerW * t.headingLetterSpacingPct / 100).toFixed(1);
+        var html = '';
+        var levels = ['h1','h2','h3','h4','h5','h6'];
+        for (var i = 0; i < levels.length; i++) {
+            var lvl = levels[i];
+            var sz = Math.round(containerW * t.headingSizes[lvl] / 100);
+            html += '<div class="typo-sample" style="font-family:' + t.headingFont + '; font-size:' + sz + 'px; font-weight:' + t.headingWeight + '; letter-spacing:' + ls + 'px; color:' + c.navy + '; line-height:1.2;">' + lvl.toUpperCase() + ' Heading Sample</div>';
+        }
+        var bodySz = Math.round(containerW * t.bodySizePct / 100);
+        var labelSz = Math.round(containerW * t.labelSizePct / 100);
+        var smallSz = Math.round(containerW * t.smallSizePct / 100);
+        html += '<div style="margin-top:12px; font-family:' + t.bodyFont + '; font-size:' + bodySz + 'px; color:' + c.navy + '; line-height:1.5;">Body text: Your item has been scanned. Someone found your Blue Backpack and wants to return it.</div>';
+        html += '<div style="margin-top:8px; font-family:' + t.bodyFont + '; font-size:' + labelSz + 'px; color:' + c.grey + '; font-weight:500;">Label: Item Status</div>';
+        html += '<div style="margin-top:4px; font-family:' + t.bodyFont + '; font-size:' + smallSz + 'px; color:' + c.grey + ';">Small: Last scanned 2 hours ago</div>';
+        document.getElementById('typo-preview').innerHTML = html;
+    }
+
+    // ===== LOGO TAB =====
+    function onLogoChange() {
+        var l = config.logo;
+        l.tickPath = document.getElementById('logo-path').value;
+        l.tickViewBox = document.getElementById('logo-viewBox').value;
+        l.strokeWidth = parseFloat(document.getElementById('logo-strokeWidth').value);
+        l.borderRadiusPct = parseFloat(document.getElementById('logo-borderRadius').value);
+        l.backgroundColour = document.getElementById('logo-bg').value;
+
+        document.getElementById('logo-strokeWidth-val').textContent = l.strokeWidth;
+        document.getElementById('logo-borderRadius-val').textContent = l.borderRadiusPct + '%';
+
+        renderLogoPreview();
+    }
+    function renderLogoPreview() {
+        var l = config.logo;
+        var c = config.colours;
+        var bgColour = c[l.backgroundColour] || c.navy;
+        var strokeColour = (l.backgroundColour === 'lime' || l.backgroundColour === 'cream' || l.backgroundColour === 'white' || l.backgroundColour === 'rewardGold') ? c.navy : c.lime;
+        var sizes = [
+            { label: 'Small (32px)', size: 32 },
+            { label: 'Medium (56px)', size: 56 },
+            { label: 'Large (96px)', size: 96 }
+        ];
+
+        function renderRow(parentBg, parentId) {
+            var html = '';
+            for (var i = 0; i < sizes.length; i++) {
+                var s = sizes[i];
+                var r = (s.size * l.borderRadiusPct / 100);
+                html += '<div class="logo-preview-item">';
+                html += '<div class="logo-box" style="width:' + (s.size + 24) + 'px; height:' + (s.size + 24) + 'px; background:' + parentBg + ';">';
+                html += '<svg width="' + s.size + '" height="' + s.size + '" viewBox="' + l.tickViewBox + '" style="background:' + bgColour + '; border-radius:' + r + 'px;">';
+                html += '<path d="' + l.tickPath + '" fill="none" stroke="' + strokeColour + '" stroke-width="' + l.strokeWidth + '" stroke-linecap="round"/>';
+                html += '</svg>';
+                html += '</div>';
+                html += '<div class="logo-label">' + s.label + '</div>';
+                html += '</div>';
+            }
+            document.getElementById(parentId).innerHTML = html;
+        }
+        renderRow(c.cream, 'logo-light-row');
+        renderRow(c.navy, 'logo-dark-row');
+    }
+
+    // ===== QR TAG TAB =====
+    function onQrBgSlider() {
+        var lightness = parseInt(document.getElementById('qr-bgLightness').value);
+        var r = Math.round(13 + lightness * 0.5);
+        var g = Math.round(31 + lightness * 1.2);
+        var b = Math.round(60 + lightness * 2.5);
+        var hex = '#' + padHex(r) + padHex(g) + padHex(b);
+        document.getElementById('qr-bgColor').value = hex;
+        onQrChange();
+    }
+    function padHex(n) {
+        var h = n.toString(16);
+        return h.length < 2 ? '0' + h : h;
+    }
+    function onQrChange() {
+        var q = config.qrTag;
+        var bgColor = document.getElementById('qr-bgColor').value;
+        q.backgroundColour = bgColor;
+        q.companyName = document.getElementById('qr-companyName').value;
+        q.titleFont = document.getElementById('qr-titleFont').value;
+        q.titleBold = document.getElementById('qr-titleBold').checked;
+        q.titleSizePct = parseFloat(document.getElementById('qr-titleSize').value);
+        q.titleLetterSpacingPct = parseFloat(document.getElementById('qr-titleSpacing').value) / 10;
+        q.titleTaglineGapPct = parseFloat(document.getElementById('qr-titleTaglineGap').value);
+        q.taglineSizePct = parseFloat(document.getElementById('qr-taglineSize').value);
+        q.bannerLogoSizePct = parseInt(document.getElementById('qr-logoSize').value);
+        q.shape = document.getElementById('qr-shape').value;
+        q.nameFont = document.getElementById('qr-nameFont').value;
+        q.nameBold = document.getElementById('qr-nameBold').checked;
+        q.nameSizePct = parseFloat(document.getElementById('qr-nameSize').value);
+        q.defaultShowSurname = document.getElementById('qr-showSurname').checked;
+
+        // Sync module colour with bg
+        q.qrModuleColour = bgColor;
+        document.getElementById('qr-moduleColor').value = bgColor;
+        document.getElementById('qr-moduleColorHex').textContent = bgColor;
+        document.getElementById('qr-bgColorHex').textContent = bgColor;
+
+        // Update displays
+        document.getElementById('qr-titleSize-val').textContent = q.titleSizePct + '%';
+        document.getElementById('qr-titleSpacing-val').textContent = q.titleLetterSpacingPct.toFixed(1) + '%';
+        document.getElementById('qr-titleTaglineGap-val').textContent = q.titleTaglineGapPct + '%';
+        document.getElementById('qr-taglineSize-val').textContent = q.taglineSizePct + '%';
+        document.getElementById('qr-logoSize-val').textContent = q.bannerLogoSizePct + '%';
+        document.getElementById('qr-nameSize-val').textContent = q.nameSizePct + '%';
+
+        renderQrPreview();
+    }
+    function renderQrPreview() {
+        var q = config.qrTag;
+        var tagEl = document.getElementById('qrTagPreview');
+        var tagWidth = tagEl.offsetWidth || 300;
+
+        // Background
+        document.getElementById('qr-tagBody').style.backgroundColor = q.backgroundColour;
+
+        // QR modules
+        var modules = document.querySelectorAll('#qrTagPreview .qr-module');
+        for (var i = 0; i < modules.length; i++) {
+            modules[i].setAttribute('fill', q.qrModuleColour);
+        }
+
+        // Centre logo bg
+        var logoBgs = document.querySelectorAll('#qrTagPreview .qr-logo-bg');
+        for (var i = 0; i < logoBgs.length; i++) {
+            logoBgs[i].setAttribute('fill', q.qrModuleColour);
+        }
+
+        // Banner tick
+        var ticks = document.querySelectorAll('#qrTagPreview .banner-tick');
+        for (var i = 0; i < ticks.length; i++) {
+            ticks[i].setAttribute('stroke', q.backgroundColour);
+        }
+
+        // Shape
+        if (q.shape === 'rectangle') {
+            tagEl.classList.add('rectangle');
+        } else {
+            tagEl.classList.remove('rectangle');
+        }
+        tagWidth = tagEl.offsetWidth || 300;
+
+        // Brand name
+        var brandNameEl = document.getElementById('qr-brandName');
+        brandNameEl.textContent = q.companyName;
+        brandNameEl.style.fontFamily = q.titleFont;
+        brandNameEl.style.fontSize = Math.max(Math.round(tagWidth * q.titleSizePct / 100), 8) + 'px';
+        brandNameEl.style.letterSpacing = (tagWidth * q.titleLetterSpacingPct / 100).toFixed(1) + 'px';
+        brandNameEl.style.fontWeight = q.titleBold ? '700' : '400';
+
+        // Tagline
+        var taglineEl = tagEl.querySelector('.brand-tagline');
+        taglineEl.style.fontSize = Math.max(Math.round(tagWidth * q.taglineSizePct / 100), 7) + 'px';
+        taglineEl.style.marginTop = Math.round(tagWidth * q.titleTaglineGapPct / 100) + 'px';
+        taglineEl.style.letterSpacing = (tagWidth * 0.005).toFixed(1) + 'px';
+
+        // Logo size
+        var logoEl = tagEl.querySelector('.qr-banner .logo');
+        var logoSizePx = Math.round(tagWidth * q.bannerLogoSizePct / 100);
+        logoEl.style.width = logoSizePx + 'px';
+        logoEl.style.height = logoSizePx + 'px';
+
+        // Name
+        var showName = document.getElementById('qr-showName').checked;
+        var firstName = document.getElementById('qr-firstName').value.trim();
+        var surname = document.getElementById('qr-surname').value.trim();
+        var showSurname = document.getElementById('qr-showSurname').checked;
+        var nameEl = document.getElementById('qr-nameDisplay');
+        var fullName = firstName;
+        if (showSurname && surname) {
+            fullName += ' ' + surname;
+        }
+        nameEl.style.fontFamily = q.nameFont;
+        nameEl.style.fontSize = Math.max(Math.round(tagWidth * q.nameSizePct / 100), 8) + 'px';
+        nameEl.style.fontWeight = q.nameBold ? '700' : '400';
+
+        if (showName && fullName) {
+            nameEl.textContent = fullName;
+            nameEl.classList.remove('hidden');
+            document.getElementById('qr-previewTitle').textContent = 'With Name';
+            document.getElementById('qr-previewDesc').textContent = 'ShowNameOnTag = ON' + (showSurname ? ' + Surname' : '');
+        } else {
+            nameEl.classList.add('hidden');
+            document.getElementById('qr-previewTitle').textContent = 'Without Name';
+            document.getElementById('qr-previewDesc').textContent = 'ShowNameOnTag = OFF';
+        }
+    }
+
+    // ===== COMPONENTS TAB =====
+    function onCompChange() {
+        var comp = config.components;
+        comp.buttonRadiusPct = parseFloat(document.getElementById('comp-btnRadius').value);
+        comp.cardRadiusPct = parseFloat(document.getElementById('comp-cardRadius').value);
+        comp.inputRadiusPct = parseFloat(document.getElementById('comp-inputRadius').value);
+        comp.shadowStrength = document.getElementById('comp-shadow').value;
+
+        document.getElementById('comp-btnRadius-val').textContent = comp.buttonRadiusPct + '%';
+        document.getElementById('comp-cardRadius-val').textContent = comp.cardRadiusPct + '%';
+        document.getElementById('comp-inputRadius-val').textContent = comp.inputRadiusPct + '%';
+
+        renderCompPreview();
+    }
+    function getShadow(strength) {
+        if (strength === 'none') return 'none';
+        if (strength === 'light') return '0 1px 4px rgba(0,0,0,0.06)';
+        if (strength === 'medium') return '0 2px 12px rgba(0,0,0,0.1)';
+        if (strength === 'strong') return '0 4px 24px rgba(0,0,0,0.18)';
+        return 'none';
+    }
+    function renderCompPreview() {
+        var comp = config.components;
+        var c = config.colours;
+        var shadow = getShadow(comp.shadowStrength);
+        var btnR = Math.round(300 * comp.buttonRadiusPct / 100);
+        var cardR = Math.round(300 * comp.cardRadiusPct / 100);
+        var inputR = Math.round(300 * comp.inputRadiusPct / 100);
+
+        var html = '';
+        // Buttons
+        html += '<div class="comp-preview-row">';
+        html += '<button class="preview-button" style="background:' + c.lime + '; color:' + c.navy + '; border-radius:' + btnR + 'px; box-shadow:' + shadow + ';">Primary Button</button>';
+        html += '<button class="preview-button outline" style="border-color:' + c.navy + '; color:' + c.navy + '; border-radius:' + btnR + 'px; background:transparent;">Outline Button</button>';
+        html += '</div>';
+        // Input
+        html += '<div class="comp-preview-row">';
+        html += '<input class="preview-input" style="border-radius:' + inputR + 'px; box-shadow:' + shadow + ';" placeholder="Enter item name..." value="">';
+        html += '</div>';
+        // Card
+        html += '<div class="comp-preview-row">';
+        html += '<div class="preview-comp-card" style="background:' + c.white + '; border:1.5px solid #e0ddd8; border-radius:' + cardR + 'px; box-shadow:' + shadow + ';">';
+        html += '<h4 style="color:' + c.navy + ';">Blue Backpack</h4>';
+        html += '<p>Tagged item with QR code attached to the front pocket.</p>';
+        html += '<div style="margin-top:8px;"><span class="preview-comp-badge" style="background:' + c.lime + '; color:' + c.navy + '; border-radius:12px;">Active</span></div>';
+        html += '</div>';
+        html += '</div>';
+
+        document.getElementById('comp-preview').innerHTML = html;
+    }
+
+    // ===== FINDER TAB =====
+    function onFinderChange() {
+        var f = config.finder;
+        f.statusColours.active = document.getElementById('finder-active').value;
+        f.statusColours.lost = document.getElementById('finder-lost').value;
+        f.statusColours.invalid = document.getElementById('finder-invalid').value;
+        f.statusColours.deleted = document.getElementById('finder-deleted').value;
+        f.rewardBadgeColour = document.getElementById('finder-reward').value;
+
+        document.getElementById('finder-active-hex').textContent = f.statusColours.active;
+        document.getElementById('finder-lost-hex').textContent = f.statusColours.lost;
+        document.getElementById('finder-invalid-hex').textContent = f.statusColours.invalid;
+        document.getElementById('finder-deleted-hex').textContent = f.statusColours.deleted;
+        document.getElementById('finder-reward-hex').textContent = f.rewardBadgeColour;
+
+        renderFinderPreview();
+    }
+    function renderFinderPreview() {
+        var f = config.finder;
+        var c = config.colours;
+        var statuses = [
+            { key: 'active', label: 'Active', desc: 'Tag is scannable' },
+            { key: 'lost', label: 'Lost', desc: 'Marked as lost' },
+            { key: 'invalid', label: 'Invalid', desc: 'Tag deactivated' },
+            { key: 'deleted', label: 'Deleted', desc: 'Tag removed' }
+        ];
+        var html = '';
+        for (var i = 0; i < statuses.length; i++) {
+            var s = statuses[i];
+            html += '<div class="status-card" style="background:' + c.white + ';">';
+            html += '<div class="status-dot" style="background:' + f.statusColours[s.key] + ';"></div>';
+            html += '<div class="status-label" style="color:' + f.statusColours[s.key] + ';">' + s.label + '</div>';
+            html += '<div class="status-desc">' + s.desc + '</div>';
+            html += '</div>';
+        }
+        document.getElementById('finder-preview').innerHTML = html;
+
+        var rewardHtml = '<span class="reward-badge-preview" style="background:' + f.rewardBadgeColour + '; color:' + c.navy + ';">Reward Offered</span>';
+        document.getElementById('finder-reward-preview').innerHTML = rewardHtml;
+    }
+
+    // ===== EXPORT / IMPORT / RESET =====
+    function exportConfig() {
+        var json = JSON.stringify(config, null, 2);
+        var blob = new Blob([json], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'brand-config.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function importConfig(input) {
+        if (!input.files || !input.files[0]) return;
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                var imported = JSON.parse(e.target.result);
+                config = imported;
+                populateAllControls();
+                renderAllPreviews();
+            } catch (err) {
+                alert('Invalid JSON file: ' + err.message);
+            }
+        };
+        reader.readAsText(input.files[0]);
+        input.value = '';
+    }
+
+    function resetConfig() {
+        config = deepClone(DEFAULTS);
+        populateAllControls();
+        renderAllPreviews();
+    }
+
+    // ===== POPULATE CONTROLS FROM CONFIG =====
+    function populateAllControls() {
+        var c = config.colours;
+        var colourNames = ['navy', 'lime', 'cream', 'white', 'grey', 'red', 'rewardGold'];
+        for (var i = 0; i < colourNames.length; i++) {
+            var name = colourNames[i];
+            document.getElementById('clr-' + name).value = c[name];
+            document.getElementById('clr-' + name + '-hex').value = c[name];
+        }
+
+        var t = config.typography;
+        document.getElementById('typo-headingFont').value = t.headingFont;
+        document.getElementById('typo-bodyFont').value = t.bodyFont;
+        document.getElementById('typo-headingBold').checked = (t.headingWeight === 700);
+        document.getElementById('typo-h1').value = t.headingSizes.h1;
+        document.getElementById('typo-h2').value = t.headingSizes.h2;
+        document.getElementById('typo-h3').value = t.headingSizes.h3;
+        document.getElementById('typo-h4').value = t.headingSizes.h4;
+        document.getElementById('typo-h5').value = t.headingSizes.h5;
+        document.getElementById('typo-h6').value = t.headingSizes.h6;
+        document.getElementById('typo-body').value = t.bodySizePct;
+        document.getElementById('typo-label').value = t.labelSizePct;
+        document.getElementById('typo-small').value = t.smallSizePct;
+        document.getElementById('typo-letterSpacing').value = t.headingLetterSpacingPct;
+        document.getElementById('typo-h1-val').textContent = t.headingSizes.h1 + '%';
+        document.getElementById('typo-h2-val').textContent = t.headingSizes.h2 + '%';
+        document.getElementById('typo-h3-val').textContent = t.headingSizes.h3 + '%';
+        document.getElementById('typo-h4-val').textContent = t.headingSizes.h4 + '%';
+        document.getElementById('typo-h5-val').textContent = t.headingSizes.h5 + '%';
+        document.getElementById('typo-h6-val').textContent = t.headingSizes.h6 + '%';
+        document.getElementById('typo-body-val').textContent = t.bodySizePct + '%';
+        document.getElementById('typo-label-val').textContent = t.labelSizePct + '%';
+        document.getElementById('typo-small-val').textContent = t.smallSizePct + '%';
+        document.getElementById('typo-letterSpacing-val').textContent = t.headingLetterSpacingPct + '%';
+
+        var l = config.logo;
+        document.getElementById('logo-path').value = l.tickPath;
+        document.getElementById('logo-viewBox').value = l.tickViewBox;
+        document.getElementById('logo-strokeWidth').value = l.strokeWidth;
+        document.getElementById('logo-borderRadius').value = l.borderRadiusPct;
+        document.getElementById('logo-bg').value = l.backgroundColour;
+        document.getElementById('logo-strokeWidth-val').textContent = l.strokeWidth;
+        document.getElementById('logo-borderRadius-val').textContent = l.borderRadiusPct + '%';
+
+        var q = config.qrTag;
+        document.getElementById('qr-bgColor').value = q.backgroundColour;
+        document.getElementById('qr-bgColorHex').textContent = q.backgroundColour;
+        document.getElementById('qr-moduleColor').value = q.qrModuleColour;
+        document.getElementById('qr-moduleColorHex').textContent = q.qrModuleColour;
+        document.getElementById('qr-companyName').value = q.companyName;
+        document.getElementById('qr-titleFont').value = "'" + q.titleFont.split(',')[0].trim() + "', " + q.titleFont.split(',')[1].trim();
+        document.getElementById('qr-titleBold').checked = q.titleBold;
+        document.getElementById('qr-titleSize').value = q.titleSizePct;
+        document.getElementById('qr-titleSpacing').value = q.titleLetterSpacingPct * 10;
+        document.getElementById('qr-titleTaglineGap').value = q.titleTaglineGapPct;
+        document.getElementById('qr-taglineSize').value = q.taglineSizePct;
+        document.getElementById('qr-logoSize').value = q.bannerLogoSizePct;
+        document.getElementById('qr-shape').value = q.shape;
+        document.getElementById('qr-nameFont').value = "'" + q.nameFont.split(',')[0].trim() + "', " + q.nameFont.split(',')[1].trim();
+        document.getElementById('qr-nameBold').checked = q.nameBold;
+        document.getElementById('qr-nameSize').value = q.nameSizePct;
+        document.getElementById('qr-showSurname').checked = q.defaultShowSurname;
+        document.getElementById('qr-titleSize-val').textContent = q.titleSizePct + '%';
+        document.getElementById('qr-titleSpacing-val').textContent = q.titleLetterSpacingPct.toFixed(1) + '%';
+        document.getElementById('qr-titleTaglineGap-val').textContent = q.titleTaglineGapPct + '%';
+        document.getElementById('qr-taglineSize-val').textContent = q.taglineSizePct + '%';
+        document.getElementById('qr-logoSize-val').textContent = q.bannerLogoSizePct + '%';
+        document.getElementById('qr-nameSize-val').textContent = q.nameSizePct + '%';
+
+        var comp = config.components;
+        document.getElementById('comp-btnRadius').value = comp.buttonRadiusPct;
+        document.getElementById('comp-cardRadius').value = comp.cardRadiusPct;
+        document.getElementById('comp-inputRadius').value = comp.inputRadiusPct;
+        document.getElementById('comp-shadow').value = comp.shadowStrength;
+        document.getElementById('comp-btnRadius-val').textContent = comp.buttonRadiusPct + '%';
+        document.getElementById('comp-cardRadius-val').textContent = comp.cardRadiusPct + '%';
+        document.getElementById('comp-inputRadius-val').textContent = comp.inputRadiusPct + '%';
+
+        var f = config.finder;
+        document.getElementById('finder-active').value = f.statusColours.active;
+        document.getElementById('finder-lost').value = f.statusColours.lost;
+        document.getElementById('finder-invalid').value = f.statusColours.invalid;
+        document.getElementById('finder-deleted').value = f.statusColours.deleted;
+        document.getElementById('finder-reward').value = f.rewardBadgeColour;
+        document.getElementById('finder-active-hex').textContent = f.statusColours.active;
+        document.getElementById('finder-lost-hex').textContent = f.statusColours.lost;
+        document.getElementById('finder-invalid-hex').textContent = f.statusColours.invalid;
+        document.getElementById('finder-deleted-hex').textContent = f.statusColours.deleted;
+        document.getElementById('finder-reward-hex').textContent = f.rewardBadgeColour;
+    }
+
+    function renderAllPreviews() {
+        renderColourPreview();
+        renderTypoPreview();
+        renderLogoPreview();
+        renderQrPreview();
+        renderCompPreview();
+        renderFinderPreview();
+    }
+
+    // ===== INIT =====
+    populateAllControls();
+    renderAllPreviews();
+</script>
+
+</body>
+</html>
