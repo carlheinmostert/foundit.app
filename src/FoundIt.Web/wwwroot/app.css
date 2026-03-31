@@ -1836,6 +1836,59 @@ h1:focus { outline: none; }
     margin-bottom: 0;
 }
 
+.description-editor {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1.5px solid #e0ddd8;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--navy);
+    background: var(--white);
+    resize: vertical;
+    min-height: 56px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.description-editor:focus {
+    border-color: var(--lime);
+}
+
+.description-editor::placeholder {
+    color: #bbb;
+}
+
+.photo-add-btn {
+    width: 56px;
+    height: 56px;
+    border: 2px dashed #d0cdc8;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--grey);
+    position: relative;
+    transition: border-color 0.15s;
+}
+
+.photo-add-btn:hover {
+    border-color: var(--lime);
+    color: var(--navy);
+}
+
+.photo-add-plus {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--lime);
+}
+
 .identity-line {
     display: flex;
     align-items: center;
