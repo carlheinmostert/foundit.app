@@ -430,7 +430,7 @@
                                             <div class="print-card-features">
                                                 @if (tmpl.ShowBrandText) { <span class="print-feat">Brand</span> }
                                                 @if (tmpl.ShowTagline) { <span class="print-feat">Tagline</span> }
-                                                @if (tmpl.AllowName) { <span class="print-feat">Name</span> }
+                                                @if (tmpl.AllowName && _editShowNameOnTag) { <span class="print-feat">Name</span> }
                                             </div>
                                         </div>
                                         <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" title="Download PDF">
