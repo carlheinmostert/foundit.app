@@ -533,8 +533,10 @@
 
         .qr-preview-row {
             display: flex;
-            gap: 16px;
+            gap: 20px;
             flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
         }
 
         /* ===== QR SHAPE VARIANTS ===== */
@@ -1947,31 +1949,27 @@
         if (cssClass) tagClasses += ' ' + cssClass;
 
         // Set dimensions based on shape — rectangles use aspect ratio parameter
-        // Fit tag within a consistent bounding box (baseSize x baseSize)
-        // so all shapes look roughly the same visual size in the gallery
-        var tagStyle = '';
+        // All shapes scale to consistent height, width varies by aspect ratio
+        // This keeps the gallery balanced regardless of proportions
+        var targetHeight = baseSize;
         var ratio = q.qrArea.aspectRatio || 1.0;
         var tagWidth, tagHeight;
+
         if (cssClass === '') {
-            // Square: always 1:1
-            tagWidth = baseSize;
-            tagHeight = baseSize;
+            // Square: 1:1
+            tagWidth = targetHeight;
+            tagHeight = targetHeight;
         } else if (cssClass === 'rectangle' || cssClass === 'portrait') {
-            // Rectangle: fit within baseSize bounding box using aspect ratio
-            if (ratio >= 1) {
-                tagWidth = baseSize;
-                tagHeight = Math.round(baseSize / ratio);
-            } else {
-                tagHeight = baseSize;
-                tagWidth = Math.round(baseSize * ratio);
-            }
+            // Width derived from height * aspect ratio
+            tagHeight = targetHeight;
+            tagWidth = Math.round(targetHeight * ratio);
         } else {
-            // Circle
-            tagWidth = baseSize;
-            tagHeight = baseSize;
+            // Circle: 1:1
+            tagWidth = targetHeight;
+            tagHeight = targetHeight;
         }
-        tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
-        // Circle uses CSS border-radius for shape
+
+        var tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
 
         var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
         html += '<div class="' + tagClasses + '" style="' + tagStyle + '">';
