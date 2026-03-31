@@ -772,8 +772,26 @@
 
     private async Task OnFamilyMemberChanged(ChangeEventArgs e)
     {
+        // Get the old member name before switching
+        var oldMemberName = _familyMembers
+            .FirstOrDefault(m => m.Id.ToString() == _editFamilyMemberIdStr)?.DisplayName;
+
         _editFamilyMemberIdStr = e.Value?.ToString() ?? string.Empty;
-        AutoPopulateName();
+
+        var newMemberName = _familyMembers
+            .FirstOrDefault(m => m.Id.ToString() == _editFamilyMemberIdStr)?.DisplayName;
+
+        // If name contains old member's name, swap it for the new one
+        if (_nameTouchedByUser && oldMemberName is not null && newMemberName is not null
+            && _editName.Contains(oldMemberName, StringComparison.OrdinalIgnoreCase))
+        {
+            _editName = _editName.Replace(oldMemberName, newMemberName, StringComparison.OrdinalIgnoreCase);
+            StateHasChanged();
+        }
+        else
+        {
+            AutoPopulateName();
+        }
 
         // Auto-save family member change
         if (_item is not null)
