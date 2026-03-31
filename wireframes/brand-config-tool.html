@@ -321,7 +321,7 @@
             gap: 20px;
         }
         .qr-tag {
-            width: 200px;
+            width: 240px;
             border-radius: 20px;
             overflow: hidden;
             box-shadow: 0 6px 30px rgba(0,0,0,0.3);
@@ -1608,28 +1608,43 @@
         return html;
     }
 
+    var _nameMode = 'withName';
+
+    function toggleNameMode(mode) {
+        _nameMode = mode;
+        renderQrPreview();
+        // Update toggle button styles
+        var btnWith = document.getElementById('btnWithName');
+        var btnWithout = document.getElementById('btnWithoutName');
+        if (mode === 'withName') {
+            btnWith.style.background = '#7fff4f';
+            btnWith.style.color = '#0d1f3c';
+            btnWithout.style.background = 'transparent';
+            btnWithout.style.color = '#8a8f9a';
+        } else {
+            btnWithout.style.background = '#7fff4f';
+            btnWithout.style.color = '#0d1f3c';
+            btnWith.style.background = 'transparent';
+            btnWith.style.color = '#8a8f9a';
+        }
+    }
+
     function renderQrPreview() {
         ensureShapesObj();
         var grid = document.getElementById('qrPreviewGrid');
         var html = '';
 
-        // Row 1: With Name
-        html += '<div class="qr-row-label">With Name</div>';
-        html += '<div class="qr-preview-row">';
-        for (var i = 0; i < SHAPE_DEFS.length; i++) {
-            var def = SHAPE_DEFS[i];
-            if (def.row !== 'withName') continue;
-            var effective = getEffectiveQrConfig(def.key);
-            html += buildShapeHtml(def, effective);
-        }
+        // Toggle bar
+        html += '<div style="display:flex; gap:4px; margin-bottom:16px;">';
+        html += '<button id="btnWithName" onclick="toggleNameMode(\'withName\')" style="padding:6px 16px; border:2px solid #e0ddd8; border-radius:20px; font-family:\'DM Sans\',sans-serif; font-size:12px; font-weight:600; cursor:pointer; background:' + (_nameMode === 'withName' ? '#7fff4f' : 'transparent') + '; color:' + (_nameMode === 'withName' ? '#0d1f3c' : '#8a8f9a') + ';">With Name</button>';
+        html += '<button id="btnWithoutName" onclick="toggleNameMode(\'withoutName\')" style="padding:6px 16px; border:2px solid #e0ddd8; border-radius:20px; font-family:\'DM Sans\',sans-serif; font-size:12px; font-weight:600; cursor:pointer; background:' + (_nameMode === 'withoutName' ? '#7fff4f' : 'transparent') + '; color:' + (_nameMode === 'withoutName' ? '#0d1f3c' : '#8a8f9a') + ';">Without Name</button>';
         html += '</div>';
 
-        // Row 2: Without Name
-        html += '<div class="qr-row-label">Without Name</div>';
+        // Show only the 4 shapes for the active mode
         html += '<div class="qr-preview-row">';
         for (var i = 0; i < SHAPE_DEFS.length; i++) {
             var def = SHAPE_DEFS[i];
-            if (def.row !== 'withoutName') continue;
+            if (def.row !== _nameMode) continue;
             var effective = getEffectiveQrConfig(def.key);
             html += buildShapeHtml(def, effective);
         }
