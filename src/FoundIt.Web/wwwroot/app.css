@@ -239,8 +239,8 @@ h1:focus { outline: none; }
 .btn-buy-credits {
     margin-left: auto;
     padding: 7px 14px;
-    background: transparent;
-    color: var(--cream);
+    background: var(--lime);
+    color: var(--navy);
     border: 2px solid var(--lime);
     border-radius: 8px;
     font-family: 'DM Sans', sans-serif;
@@ -249,12 +249,12 @@ h1:focus { outline: none; }
     cursor: pointer;
     white-space: nowrap;
     text-decoration: none;
-    transition: background 0.2s, color 0.2s;
+    transition: background 0.2s;
 }
 
 .btn-buy-credits:hover {
-    background: var(--lime);
-    color: var(--navy);
+    background: #b3f564;
+    border-color: #b3f564;
 }
 
 .btn-order-prints-bar {
@@ -966,6 +966,27 @@ h1:focus { outline: none; }
 
 .qr-info {
     flex: 1;
+}
+
+.qr-section-cta {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 16px;
+    background: var(--lime);
+    color: var(--navy);
+    border: 2px solid var(--lime);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.2s;
+}
+
+.qr-section-cta:hover {
+    background: #b3f564;
+    border-color: #b3f564;
 }
 
 .qr-info .qr-label {
