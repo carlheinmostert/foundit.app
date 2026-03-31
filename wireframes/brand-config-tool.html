@@ -979,7 +979,7 @@
                     <div class="zone-header" id="zone-header-banner" onclick="toggleZone('banner')">&#9662; Banner</div>
                     <div class="zone-body" id="zone-banner">
                         <div class="control-row">
-                            <span class="control-label">Height</span>
+                            <span class="control-label">Size</span>
                             <input type="range" id="qr-banner-height" min="5" max="50" step="1" value="15" oninput="onQrChange()">
                             <span class="val-display" id="qr-banner-height-val">15%</span>
                         </div>
@@ -1991,10 +1991,11 @@
         // Y: 0=bottom, 100=top -> CSS top = (100 - Y)%
         var logoCssTop = 100 - logoYPct;
 
-        // Banner sizing: landscape fills full height, others use heightPct
+        // Banner sizing: landscape = width (% of tag width), others = height (% of tag height)
         var bannerSizeStyle;
         if (cssClass === 'rectangle') {
-            bannerSizeStyle = 'flex:none; width:' + bannerHeight + 'px;';
+            var bannerWidth = Math.round(tagWidth * q.banner.heightPct / 100);
+            bannerSizeStyle = 'flex:none; width:' + bannerWidth + 'px;';
         } else {
             bannerSizeStyle = 'height:' + bannerHeight + 'px; flex-shrink:0;';
         }
