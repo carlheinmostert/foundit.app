@@ -90,6 +90,9 @@ window.testTag = function (url, dotnetRef) {
     window.open(url, '_blank');
     // Clear any existing poll from a previous test
     if (window._testTagPoll) clearInterval(window._testTagPoll);
+    // Pulse the eye icon during polling
+    var eyeBtn = document.querySelector('[title="Test the tag"]');
+    if (eyeBtn) eyeBtn.classList.add('test-tag-polling');
     var elapsed = 0;
     window._testTagPoll = setInterval(function () {
         elapsed += 4000;
@@ -99,6 +102,7 @@ window.testTag = function (url, dotnetRef) {
         if (elapsed >= 60000) {
             clearInterval(window._testTagPoll);
             window._testTagPoll = null;
+            if (eyeBtn) eyeBtn.classList.remove('test-tag-polling');
         }
     }, 4000);
 };

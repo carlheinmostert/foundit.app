@@ -968,6 +968,20 @@ h1:focus { outline: none; }
     flex: 1;
 }
 
+/* Test-the-tag polling pulse: gray ↔ green */
+@keyframes test-tag-pulse {
+    0%, 100% { color: var(--grey); }
+    50% { color: var(--lime); }
+}
+
+.test-tag-polling {
+    animation: test-tag-pulse 1.5s ease-in-out infinite;
+}
+
+.test-tag-polling svg {
+    stroke: currentColor;
+}
+
 .qr-section-cta {
     width: 100%;
     margin-top: 10px;
