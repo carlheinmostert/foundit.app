@@ -993,6 +993,22 @@
                                 <option value="right">Right of title</option>
                             </select>
                         </div>
+                        <div class="control-row">
+                            <span class="control-label">H. align</span>
+                            <select id="qr-logo-halign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
+                                <option value="left">Left</option>
+                                <option value="center" selected>Center</option>
+                                <option value="right">Right</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">V. align</span>
+                            <select id="qr-logo-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
+                                <option value="top">Top</option>
+                                <option value="center" selected>Center</option>
+                                <option value="bottom">Bottom</option>
+                            </select>
+                        </div>
 
                     </div>
                 </div>
@@ -1286,7 +1302,7 @@
         },
         qrTag: {
             banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, verticalAlign: "center" },
-            logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left" },
+            logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left", horizontalAlign: "center", verticalAlign: "center" },
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
             qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, verticalAlign: "center" },
@@ -1667,6 +1683,8 @@
             ['qr-logo-strokeWidth', 'logo', 'strokeWidth'],
             ['qr-logo-colour', 'logo', 'colour'],
             ['qr-logo-position', 'logo', 'position'],
+            ['qr-logo-halign', 'logo', 'horizontalAlign'],
+            ['qr-logo-valign', 'logo', 'verticalAlign'],
             ['qr-title-text', 'title', 'text'],
             ['qr-title-font', 'title', 'font'],
             ['qr-title-size', 'title', 'sizePct'],
@@ -1756,6 +1774,8 @@
         writeValue('logo', 'strokeWidth', parseFloat(document.getElementById('qr-logo-strokeWidth').value));
         writeValue('logo', 'colour', document.getElementById('qr-logo-colour').value);
         writeValue('logo', 'position', document.getElementById('qr-logo-position').value);
+        writeValue('logo', 'horizontalAlign', document.getElementById('qr-logo-halign').value);
+        writeValue('logo', 'verticalAlign', document.getElementById('qr-logo-valign').value);
 
         // Title zone
         writeValue('title', 'text', document.getElementById('qr-title-text').value);
@@ -1955,7 +1975,18 @@
         }
         html += '<div class="qr-banner" style="background:' + q.banner.colour + '; ' + bannerSizeStyle + ' padding:' + bannerPadding + 'px; display:flex; flex-direction:column; justify-content:' + justifyContent + '; align-items:stretch; overflow:hidden;">';
         // Inner content: flex row/column based on logo position
-        html += '<div style="display:flex; flex-direction:' + bannerFlex + '; align-items:center; gap:8px;">';
+        // For row (left/right): align-items = verticalAlign, for column (top/bottom): align-items = horizontalAlign
+        var logoHAlign = q.logo.horizontalAlign || 'center';
+        var logoVAlign = q.logo.verticalAlign || 'center';
+        var innerAlignItems;
+        if (logoPos === 'left' || logoPos === 'right') {
+            // Row layout: align-items is cross-axis (vertical)
+            innerAlignItems = logoVAlign === 'top' ? 'flex-start' : logoVAlign === 'bottom' ? 'flex-end' : 'center';
+        } else {
+            // Column layout: align-items is cross-axis (horizontal)
+            innerAlignItems = logoHAlign === 'left' ? 'flex-start' : logoHAlign === 'right' ? 'flex-end' : 'center';
+        }
+        html += '<div style="display:flex; flex-direction:' + bannerFlex + '; align-items:' + innerAlignItems + '; gap:8px;">';
         html += '<div style="width:' + logoSize + 'px; height:' + logoSize + 'px; flex-shrink:0; border-radius:8px; overflow:hidden;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
@@ -2364,6 +2395,8 @@
         document.getElementById('qr-logo-strokeWidth').value = readValue('logo', 'strokeWidth');
         document.getElementById('qr-logo-colour').value = readValue('logo', 'colour');
         document.getElementById('qr-logo-position').value = readValue('logo', 'position');
+        document.getElementById('qr-logo-halign').value = readValue('logo', 'horizontalAlign');
+        document.getElementById('qr-logo-valign').value = readValue('logo', 'verticalAlign');
 
         // Title zone
         document.getElementById('qr-title-text').value = readValue('title', 'text');
