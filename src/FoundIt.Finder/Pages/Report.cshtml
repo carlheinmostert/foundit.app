@@ -1,5 +1,6 @@
 @page "/item/{opaqueId}/report"
 @model FoundIt.Finder.Pages.ReportModel
+@using FoundIt.Shared.Helpers
 @{
     ViewData["Title"] = Model.IsInvalidTag ? "Tag Not Recognised" : $"Report — {Model.ItemName}";
 }
@@ -36,15 +37,24 @@
     }
     .item-thumb {
         width: 56px; height: 56px;
-        background: var(--cream); border-radius: 10px;
-        display: flex; align-items: center; justify-content: center;
-        color: var(--grey); flex-shrink: 0;
+        border-radius: 10px;
+        flex-shrink: 0;
         overflow: hidden;
     }
-    .item-thumb img {
-        width: 100%; height: 100%; object-fit: cover; border-radius: 10px;
+    /* Category icon hero — small thumbnail variant */
+    .item-thumb.category-icon-hero {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--navy);
     }
-    .item-thumb svg { width: 24px; height: 24px; opacity: 0.4; }
+    .item-thumb.category-icon-hero svg {
+        width: 50%;
+        height: 50%;
+        stroke: var(--lime);
+        stroke-width: 1.5;
+        fill: none;
+    }
     .summary-name { font-family: 'Fraunces', serif; font-weight: 700; font-size: 16px; color: var(--navy); }
     .summary-owner { font-size: 13px; color: var(--grey); }
     .form-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; margin-bottom: 4px; }
@@ -266,17 +276,8 @@ else
     <!-- Item Summary + Form Title -->
     <div class="form-context">
         <div class="item-summary">
-            <div class="item-thumb">
-                @if (!string.IsNullOrEmpty(Model.PhotoUrl))
-                {
-                    <img src="@(Model.ApiBaseUrl)/uploads/@Model.PhotoUrl" alt="@Model.ItemName" />
-                }
-                else
-                {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
-                    </svg>
-                }
+            <div class="item-thumb category-icon-hero">
+                @Html.Raw(CategoryIcons.GetIcon(Model.CategoryName ?? "My Stuff"))
             </div>
             <div class="item-summary-text">
                 <div class="summary-name">@Model.ItemName</div>

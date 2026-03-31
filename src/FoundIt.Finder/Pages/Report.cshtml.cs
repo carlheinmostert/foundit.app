@@ -19,7 +19,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
     // View properties
     public string? ItemName { get; set; }
     public string? FamilyMemberDisplayName { get; set; }
-    public string? PhotoUrl { get; set; }
+    public string? CategoryName { get; set; }
     public decimal? RewardAmount { get; set; }
     public string? RewardCurrency { get; set; }
     public Guid TagId { get; set; }
@@ -51,9 +51,10 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
         var tag = await db.Tags
             .IgnoreQueryFilters()
             .Include(t => t.Item)
-                .ThenInclude(i => i!.Photos)
-            .Include(t => t.Item)
                 .ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.Categories)
+                    .ThenInclude(c => c.Parent)
             .Include(t => t.Account)
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
@@ -80,9 +81,10 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             var tagForView = await db.Tags
                 .IgnoreQueryFilters()
                 .Include(t => t.Item)
-                    .ThenInclude(i => i!.Photos)
-                .Include(t => t.Item)
                     .ThenInclude(i => i!.FamilyMember)
+                .Include(t => t.Item)
+                    .ThenInclude(i => i!.Categories)
+                        .ThenInclude(c => c.Parent)
                 .Include(t => t.Account)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
@@ -174,11 +176,12 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             RewardAmount = tag.Item.RewardAmount;
             RewardCurrency = tag.Item.RewardCurrency;
 
-            var firstPhoto = tag.Item.Photos
-                .OrderBy(p => p.SortOrder)
-                .Select(p => p.Url)
-                .FirstOrDefault();
-            PhotoUrl = firstPhoto;
+            // Resolve category name for icon display (prefer parent/L1 name)
+            var category = tag.Item.Categories.FirstOrDefault();
+            if (category is not null)
+            {
+                CategoryName = category.Parent?.Name ?? category.Name;
+            }
 
             if (tag.Item.ShowNameOnFinder && tag.Item.FamilyMember is not null)
             {
