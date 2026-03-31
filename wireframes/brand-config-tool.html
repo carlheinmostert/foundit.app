@@ -934,6 +934,13 @@
                     <button id="btnClearOverrides" onclick="clearShapeOverrides()" style="display:none;">Clear overrides</button>
                 </div>
 
+                <!-- Tag shape aspect ratio — above all zones -->
+                <div class="control-row" style="margin-bottom:12px; padding:8px 12px; background:#f5f0e8; border-radius:8px;">
+                    <span class="control-label" style="font-weight:700;">Tag shape</span>
+                    <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.05" value="1.0" oninput="onQrChange()">
+                    <span class="val-display" id="qr-tag-aspectRatio-val">1.0</span>
+                </div>
+
                 <!-- Zone: Banner -->
                 <div class="zone-group">
                     <div class="zone-header" id="zone-header-banner" onclick="toggleZone('banner')">&#9662; Banner</div>
@@ -1129,11 +1136,6 @@
                                 <option value="top">Top</option>
                                 <option value="bottom">Bottom</option>
                             </select>
-                        </div>
-                        <div class="control-row">
-                            <span class="control-label">Aspect ratio</span>
-                            <input type="range" id="qr-area-aspectRatio" min="0.3" max="3.0" step="0.05" value="1.0" oninput="onQrChange()">
-                            <span class="val-display" id="qr-area-aspectRatio-val">1.0</span>
                         </div>
 
                     </div>
@@ -1708,7 +1710,7 @@
             ['qr-area-centreLogoSize', 'qrArea', 'centreLogoSizePct'],
             ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
             ['qr-area-valign', 'qrArea', 'verticalAlign'],
-            ['qr-area-aspectRatio', 'qrArea', 'aspectRatio'],
+            ['qr-tag-aspectRatio', 'qrArea', 'aspectRatio'],
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
             ['qr-name-showSurname', 'name', 'showSurname'],
@@ -1811,7 +1813,7 @@
         writeValue('qrArea', 'centreLogoSizePct', parseInt(document.getElementById('qr-area-centreLogoSize').value));
         writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
         writeValue('qrArea', 'verticalAlign', document.getElementById('qr-area-valign').value);
-        writeValue('qrArea', 'aspectRatio', parseFloat(document.getElementById('qr-area-aspectRatio').value));
+        writeValue('qrArea', 'aspectRatio', parseFloat(document.getElementById('qr-tag-aspectRatio').value));
         // Sync module colour with bg
         writeValue('qrArea', 'moduleColour', bgColor);
         document.getElementById('qr-area-module').value = bgColor;
@@ -1854,7 +1856,7 @@
         document.getElementById('qr-area-qrSize-val').textContent = readValue('qrArea', 'qrSizePct') + '%';
         document.getElementById('qr-area-centreLogoSize-val').textContent = readValue('qrArea', 'centreLogoSizePct') + '%';
         document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = readValue('qrArea', 'centreLogoBorderRadiusPct') + '%';
-        document.getElementById('qr-area-aspectRatio-val').textContent = readValue('qrArea', 'aspectRatio');
+        document.getElementById('qr-tag-aspectRatio-val').textContent = readValue('qrArea', 'aspectRatio');
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-hex').textContent = readValue('name', 'colour');
         document.getElementById('qr-name-gap-val').textContent = readValue('name', 'gapPct') + '%';
@@ -2437,7 +2439,7 @@
         document.getElementById('qr-area-centreLogoSize').value = readValue('qrArea', 'centreLogoSizePct');
         document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
         document.getElementById('qr-area-valign').value = readValue('qrArea', 'verticalAlign');
-        document.getElementById('qr-area-aspectRatio').value = readValue('qrArea', 'aspectRatio');
+        document.getElementById('qr-tag-aspectRatio').value = readValue('qrArea', 'aspectRatio');
 
         // Name zone
         document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
