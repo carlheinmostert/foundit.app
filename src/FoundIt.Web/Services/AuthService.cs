@@ -8,12 +8,14 @@ public class AuthService : IAuthService
 {
     private readonly HttpClient _http;
     private readonly ProtectedSessionStorage _sessionStorage;
+    private readonly IConfiguration _config;
     private string? _token;
 
-    public AuthService(HttpClient http, ProtectedSessionStorage sessionStorage)
+    public AuthService(HttpClient http, ProtectedSessionStorage sessionStorage, IConfiguration config)
     {
         _http = http;
         _sessionStorage = sessionStorage;
+        _config = config;
     }
 
     public bool IsAuthenticated => !string.IsNullOrEmpty(_token);
@@ -63,6 +65,23 @@ public class AuthService : IAuthService
         {
             // ProtectedSessionStorage is not available during Blazor Server prerender;
             // this is expected and safe to ignore.
+        }
+
+        // Dev auto-login: if no session restored and auto-login is configured, login automatically
+        if (!IsAuthenticated)
+        {
+            var autoLoginEnabled = _config.GetValue<bool>("DevAutoLogin:Enabled");
+            var autoLoginEmail = _config["DevAutoLogin:Email"];
+            var autoLoginPassword = _config["DevAutoLogin:Password"];
+
+            if (autoLoginEnabled && !string.IsNullOrEmpty(autoLoginEmail) && !string.IsNullOrEmpty(autoLoginPassword))
+            {
+                try
+                {
+                    await LoginAsync(autoLoginEmail, autoLoginPassword);
+                }
+                catch { /* auto-login failed, user will see login page */ }
+            }
         }
     }
 
