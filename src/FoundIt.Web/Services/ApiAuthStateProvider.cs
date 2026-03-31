@@ -16,23 +16,9 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
         _authService.OnAuthStateChanged += HandleAuthStateChanged;
     }
 
-    public override async Task<AuthenticationState> GetAuthenticationStateAsync()
+    public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         var token = _authService.GetToken();
-
-        // If no token, try auto-login (dev mode) before returning anonymous
-        if (string.IsNullOrEmpty(token))
-        {
-            try
-            {
-                await _authService.RestoreSessionAsync();
-                token = _authService.GetToken();
-            }
-            catch
-            {
-                // RestoreSession may fail during prerender — that's OK
-            }
-        }
 
         if (string.IsNullOrEmpty(token))
         {

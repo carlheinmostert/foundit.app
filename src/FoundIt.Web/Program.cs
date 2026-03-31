@@ -39,8 +39,12 @@ builder.Services.AddScoped(sp =>
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<AuthenticationStateProvider, ApiAuthStateProvider>();
+var devAutoLogin = builder.Configuration.GetValue<bool>("DevAutoLogin:Enabled");
 builder.Services.AddAuthentication("Cookies")
-    .AddCookie("Cookies", options => { options.LoginPath = "/login"; });
+    .AddCookie("Cookies", options =>
+    {
+        options.LoginPath = devAutoLogin ? null : "/login";
+    });
 builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<IApiClient, ApiClient>();
 builder.Services.Configure<FeatureFlags>(builder.Configuration.GetSection("Features"));
