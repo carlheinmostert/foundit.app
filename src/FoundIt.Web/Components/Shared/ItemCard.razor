@@ -77,7 +77,8 @@
         @if (IsDraft)
         {
             <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true" style="margin-top:auto;">
-                Allocate credit
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
+                Allocate QR tag credit
             </button>
         }
         else if (IsActive)

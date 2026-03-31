@@ -332,7 +332,7 @@ else
     private async Task HandleAllocateCredit(ItemDto item)
     {
         var confirm = await JS.InvokeAsync<bool>("confirm",
-            $"Activate \"{item.Name}\"?\n\nThis will use 1 tag credit to generate a QR tag for this item.\n\nThe credit cannot be refunded.\n\nContinue?");
+            $"Activate \"{item.Name}\"?\n\nThis will use 1 QR tag credit to generate a QR tag for this item.\n\nThe credit cannot be refunded.\n\nContinue?");
 
         if (!confirm) return;
 

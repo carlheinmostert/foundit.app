@@ -40,9 +40,9 @@
         <div class="credit-bar-sticky">
             <div class="free-reminder-bar">
                 <button class="btn-add-more" @onclick="HandleAddItemClicked">+ Add Item</button>
-                <span class="reminder-text">You have <strong>@_credits tag credit@(_credits != 1 ? "s" : "")</strong> remaining</span>
-                <a href="/credits" class="btn-buy-credits">Order Credits</a>
-                <a href="/prints" class="btn-order-prints-bar">Order Prints</a>
+                <span class="reminder-text">You have <strong>@_credits QR tag credit@(_credits != 1 ? "s" : "")</strong> remaining</span>
+                <a href="/credits" class="btn-buy-credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>Order QR Tag Credits</a>
+                <a href="/prints" class="btn-order-prints-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Order Prints</a>
             </div>
         </div>
     </Authorized>
