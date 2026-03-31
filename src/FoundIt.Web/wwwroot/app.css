@@ -579,13 +579,17 @@ h1:focus { outline: none; }
     border: 2px dashed #d0cdc8;
 }
 
+.card-action-btn {
+    margin-top: auto;
+    padding-top: 12px;
+}
+
 .btn-get-tag {
     display: block;
     width: 100%;
     padding: 8px;
     background: var(--lime);
     color: var(--navy);
-    margin-top: 12px;
     border: none;
     border-radius: 8px;
     font-family: 'DM Sans', sans-serif;
@@ -603,14 +607,12 @@ h1:focus { outline: none; }
     background: var(--white, #fff);
     color: var(--navy);
     border: 2px solid var(--lime);
-    margin-top: 12px;
     border-radius: 8px;
     font-family: 'DM Sans', sans-serif;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
-    margin-top: 8px;
 }
 
 .btn-order-prints:hover {
