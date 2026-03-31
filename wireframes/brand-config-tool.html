@@ -520,6 +520,198 @@
             font-weight: 700;
             margin-top: 12px;
         }
+
+        /* ===== QR SHAPE VARIANTS ===== */
+        .qr-preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .qr-preview-item {
+            cursor: pointer;
+            padding: 8px;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            transition: border-color 0.2s;
+            text-align: center;
+        }
+        .qr-preview-item:hover {
+            border-color: rgba(127,255,79,0.4);
+        }
+        .qr-preview-item.selected {
+            border-color: #7fff4f;
+        }
+        .qr-preview-item .shape-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            color: #0d1f3c;
+            margin-top: 8px;
+        }
+        .qr-tag.portrait {
+            width: 200px;
+        }
+        .qr-tag.portrait .qr-banner {
+            padding: 10px 14px;
+        }
+        .qr-tag.portrait .qr-code-frame {
+            width: 140px;
+            height: 140px;
+            padding: 8px;
+        }
+        .qr-tag.portrait .qr-body {
+            padding: 16px;
+        }
+        .qr-tag.portrait .qr-person-name {
+            font-size: 13px;
+        }
+        .qr-tag.circle {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            position: relative;
+        }
+        .qr-tag.circle .qr-banner {
+            border-radius: 0;
+            padding: 10px 16px;
+            min-height: 44px;
+        }
+        .qr-tag.circle .qr-body {
+            padding: 8px;
+            flex: 1;
+            justify-content: center;
+        }
+        .qr-tag.circle .qr-code-frame {
+            width: 120px;
+            height: 120px;
+            padding: 6px;
+        }
+        .qr-tag.circle .qr-person-name {
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        /* ===== SHAPE OVERRIDES ===== */
+        .shape-overrides {
+            margin-top: 14px;
+            border: 1.5px solid #e0ddd8;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .shape-overrides-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #faf8f4;
+            cursor: pointer;
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: #0d1f3c;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .shape-overrides-header .toggle-arrow {
+            font-size: 12px;
+            color: #8a8f9a;
+            transition: transform 0.2s;
+        }
+        .shape-overrides-header .toggle-arrow.open {
+            transform: rotate(90deg);
+        }
+        .shape-overrides-body {
+            display: none;
+        }
+        .shape-overrides-body.open {
+            display: block;
+        }
+        .shape-override-row {
+            border-top: 1px solid #e0ddd8;
+        }
+        .shape-override-row-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .shape-override-row-header:hover {
+            background: #faf8f4;
+        }
+        .shape-override-row-header .shape-name {
+            font-weight: 600;
+        }
+        .shape-override-row-header .override-count {
+            font-size: 11px;
+            color: #8a8f9a;
+        }
+        .shape-override-detail {
+            display: none;
+            padding: 4px 14px 10px 14px;
+            background: #faf8f4;
+        }
+        .shape-override-detail.open {
+            display: block;
+        }
+        .override-entry {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .override-entry .override-param-name {
+            font-weight: 600;
+            min-width: 120px;
+        }
+        .override-entry input[type="range"] {
+            flex: 1;
+            min-width: 60px;
+            accent-color: #7fff4f;
+        }
+        .override-entry input[type="text"] {
+            width: 60px;
+            padding: 3px 6px;
+            border: 1px solid #e0ddd8;
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+        }
+        .override-entry .override-global-hint {
+            font-size: 10px;
+            color: #8a8f9a;
+        }
+        .override-entry .override-remove {
+            background: none;
+            border: none;
+            color: #ff5555;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            padding: 2px 6px;
+        }
+        .override-entry .override-remove:hover {
+            text-decoration: underline;
+        }
+        .override-add-row {
+            margin-top: 6px;
+        }
+        .override-add-row select {
+            padding: 4px 8px;
+            border: 1px solid #e0ddd8;
+            border-radius: 6px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+            background: #ffffff;
+        }
     </style>
 </head>
 <body>
@@ -749,7 +941,7 @@
 
     <!-- TAB 4: QR TAG DESIGN -->
     <div class="tab-panel" id="panel-qrtag">
-        <div class="panel-layout">
+        <div class="panel-layout" style="grid-template-columns: 340px 1fr;">
             <div class="controls-card">
                 <h2>QR Tag Design</h2>
                 <div class="control-row">
@@ -804,13 +996,6 @@
                     <input type="range" id="qr-logoSize" min="5" max="30" step="1" value="12" oninput="onQrChange()">
                     <span class="val-display" id="qr-logoSize-val">12%</span>
                 </div>
-                <div class="control-row">
-                    <span class="control-label">Shape</span>
-                    <select id="qr-shape" onchange="onQrChange()">
-                        <option value="square" selected>Square</option>
-                        <option value="rectangle">Rectangle (landscape)</option>
-                    </select>
-                </div>
                 <hr class="section-divider">
                 <div class="control-row">
                     <span class="control-label">First name</span>
@@ -841,96 +1026,19 @@
                     <input type="range" id="qr-nameSize" min="3" max="10" step="0.5" value="5" oninput="onQrChange()">
                     <span class="val-display" id="qr-nameSize-val">5%</span>
                 </div>
+
+                <!-- Shape Overrides -->
+                <div class="shape-overrides">
+                    <div class="shape-overrides-header" onclick="toggleShapeOverrides()">
+                        <span>Shape Overrides</span>
+                        <span class="toggle-arrow" id="shapeOverridesArrow">&#9654;</span>
+                    </div>
+                    <div class="shape-overrides-body" id="shapeOverridesBody"></div>
+                </div>
             </div>
             <div class="preview-card">
-                <h2>Preview</h2>
-                <div class="qr-preview-wrap">
-                    <div>
-                        <div class="qr-tag" id="qrTagPreview">
-                            <div class="qr-banner">
-                                <div class="logo">
-                                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-                                        <path class="banner-tick" d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="#0d1f3c" stroke-width="4" stroke-linecap="round"/>
-                                    </svg>
-                                </div>
-                                <div class="brand-text">
-                                    <div class="brand-name" id="qr-brandName">FoundIt.app</div>
-                                    <div class="brand-tagline">Lost &nbsp;&middot;&nbsp; Found &nbsp;&middot;&nbsp; Returned</div>
-                                </div>
-                            </div>
-                            <div class="qr-body" id="qr-tagBody">
-                                <div class="qr-code-frame">
-                                    <svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
-                                        <rect width="210" height="210" fill="white" rx="4"/>
-                                        <!-- Position markers -->
-                                        <rect class="qr-module" x="0" y="0" width="70" height="70" rx="8"/>
-                                        <rect x="8" y="8" width="54" height="54" rx="4" fill="white"/>
-                                        <rect class="qr-module" x="18" y="18" width="34" height="34" rx="2"/>
-                                        <rect class="qr-module" x="140" y="0" width="70" height="70" rx="8"/>
-                                        <rect x="148" y="8" width="54" height="54" rx="4" fill="white"/>
-                                        <rect class="qr-module" x="158" y="18" width="34" height="34" rx="2"/>
-                                        <rect class="qr-module" x="0" y="140" width="70" height="70" rx="8"/>
-                                        <rect x="8" y="148" width="54" height="54" rx="4" fill="white"/>
-                                        <rect class="qr-module" x="18" y="158" width="34" height="34" rx="2"/>
-                                        <!-- Data modules -->
-                                        <rect class="qr-module" x="80" y="10" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="94" y="10" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="108" y="10" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="122" y="10" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="80" y="24" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="108" y="24" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="80" y="38" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="94" y="38" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="122" y="38" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="80" y="52" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="108" y="52" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="122" y="52" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="10" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="24" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="38" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="52" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="164" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="192" y="80" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="10" y="94" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="38" y="94" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="94" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="178" y="94" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="10" y="108" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="24" y="108" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="108" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="164" y="108" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="192" y="108" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="10" y="122" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="38" y="122" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="122" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="178" y="122" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="150" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="164" y="150" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="192" y="150" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="164" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="178" y="164" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="150" y="178" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="164" y="178" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="192" y="178" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="178" y="192" width="8" height="8" rx="1"/>
-                                        <rect class="qr-module" x="192" y="192" width="8" height="8" rx="1"/>
-                                        <!-- Centre logo -->
-                                        <rect x="75" y="75" width="60" height="60" rx="10" fill="white"/>
-                                        <rect x="77" y="77" width="56" height="56" rx="8" fill="none" stroke="#e0e0e0" stroke-width="0.5"/>
-                                        <rect class="qr-logo-bg" x="81" y="81" width="48" height="48" rx="7"/>
-                                        <path d="M93 109 C96 115 99 117 102 114 C106 108 112 99 118 97" fill="none" stroke="#7fff4f" stroke-width="4" stroke-linecap="round"/>
-                                    </svg>
-                                </div>
-                                <div class="qr-person-name" id="qr-nameDisplay">Emma</div>
-                            </div>
-                        </div>
-                        <div style="text-align:center; margin-top:10px;">
-                            <div style="font-family:'Fraunces',serif; font-weight:700; font-size:14px;" id="qr-previewTitle">With Name</div>
-                            <div style="font-size:11px; color:#8a8f9a;" id="qr-previewDesc">ShowNameOnTag = ON</div>
-                        </div>
-                    </div>
-                </div>
+                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit overrides)</span></h2>
+                <div class="qr-preview-grid" id="qrPreviewGrid"></div>
             </div>
         </div>
     </div>
@@ -1062,7 +1170,13 @@
             nameFont: "DM Sans, sans-serif",
             nameBold: false,
             defaultShowSurname: true,
-            shape: "square"
+            shape: "square",
+            shapes: {
+                square: {},
+                rectangleLandscape: {},
+                rectanglePortrait: {},
+                circle: {}
+            }
         },
         components: {
             buttonRadiusPct: 2.5,
@@ -1253,6 +1367,22 @@
     }
 
     // ===== QR TAG TAB =====
+    var _selectedShape = 'square';
+    var SHAPE_DEFS = [
+        { key: 'square', label: 'Square', cssClass: '' },
+        { key: 'rectangleLandscape', label: 'Landscape', cssClass: 'rectangle' },
+        { key: 'rectanglePortrait', label: 'Portrait', cssClass: 'portrait' },
+        { key: 'circle', label: 'Circle', cssClass: 'circle' }
+    ];
+    var OVERRIDEABLE_PARAMS = [
+        { key: 'titleSizePct', label: 'Title size %', min: 3, max: 12, step: 0.5 },
+        { key: 'titleLetterSpacingPct', label: 'Letter spacing %', min: -1, max: 2, step: 0.1 },
+        { key: 'titleTaglineGapPct', label: 'Title-tagline gap %', min: 0, max: 5, step: 0.5 },
+        { key: 'taglineSizePct', label: 'Tagline size %', min: 1, max: 6, step: 0.5 },
+        { key: 'bannerLogoSizePct', label: 'Logo size %', min: 5, max: 30, step: 1 },
+        { key: 'nameSizePct', label: 'Name size %', min: 3, max: 10, step: 0.5 }
+    ];
+
     function onQrBgSlider() {
         var lightness = parseInt(document.getElementById('qr-bgLightness').value);
         var r = Math.round(13 + lightness * 0.5);
@@ -1266,6 +1396,43 @@
         var h = n.toString(16);
         return h.length < 2 ? '0' + h : h;
     }
+
+    function getEffectiveQrConfig(shapeName) {
+        var base = {};
+        for (var key in config.qrTag) {
+            if (key !== 'shapes') base[key] = config.qrTag[key];
+        }
+        var overrides = (config.qrTag.shapes && config.qrTag.shapes[shapeName]) ? config.qrTag.shapes[shapeName] : {};
+        for (var key in overrides) {
+            base[key] = overrides[key];
+        }
+        return base;
+    }
+
+    function ensureShapesObj() {
+        if (!config.qrTag.shapes) {
+            config.qrTag.shapes = { square: {}, rectangleLandscape: {}, rectanglePortrait: {}, circle: {} };
+        }
+        for (var i = 0; i < SHAPE_DEFS.length; i++) {
+            var k = SHAPE_DEFS[i].key;
+            if (!config.qrTag.shapes[k]) config.qrTag.shapes[k] = {};
+        }
+    }
+
+    function selectShape(shapeName) {
+        _selectedShape = shapeName;
+        // Update selection highlight
+        var items = document.querySelectorAll('.qr-preview-item');
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].getAttribute('data-shape') === shapeName) {
+                items[i].classList.add('selected');
+            } else {
+                items[i].classList.remove('selected');
+            }
+        }
+        renderShapeOverridesUI();
+    }
+
     function onQrChange() {
         var q = config.qrTag;
         var bgColor = document.getElementById('qr-bgColor').value;
@@ -1278,7 +1445,6 @@
         q.titleTaglineGapPct = parseFloat(document.getElementById('qr-titleTaglineGap').value);
         q.taglineSizePct = parseFloat(document.getElementById('qr-taglineSize').value);
         q.bannerLogoSizePct = parseInt(document.getElementById('qr-logoSize').value);
-        q.shape = document.getElementById('qr-shape').value;
         q.nameFont = document.getElementById('qr-nameFont').value;
         q.nameBold = document.getElementById('qr-nameBold').checked;
         q.nameSizePct = parseFloat(document.getElementById('qr-nameSize').value);
@@ -1298,86 +1464,259 @@
         document.getElementById('qr-logoSize-val').textContent = q.bannerLogoSizePct + '%';
         document.getElementById('qr-nameSize-val').textContent = q.nameSizePct + '%';
 
+        ensureShapesObj();
         renderQrPreview();
+        renderShapeOverridesUI();
     }
-    function renderQrPreview() {
-        var q = config.qrTag;
-        var tagEl = document.getElementById('qrTagPreview');
-        var tagWidth = tagEl.offsetWidth || 300;
 
-        // Background
-        document.getElementById('qr-tagBody').style.backgroundColor = q.backgroundColour;
+    function buildQrCodeSvg(moduleColour) {
+        return '<svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">'
+            + '<rect width="210" height="210" fill="white" rx="4"/>'
+            + '<rect class="qr-module" x="0" y="0" width="70" height="70" rx="8" fill="' + moduleColour + '"/>'
+            + '<rect x="8" y="8" width="54" height="54" rx="4" fill="white"/>'
+            + '<rect class="qr-module" x="18" y="18" width="34" height="34" rx="2" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="140" y="0" width="70" height="70" rx="8" fill="' + moduleColour + '"/>'
+            + '<rect x="148" y="8" width="54" height="54" rx="4" fill="white"/>'
+            + '<rect class="qr-module" x="158" y="18" width="34" height="34" rx="2" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="0" y="140" width="70" height="70" rx="8" fill="' + moduleColour + '"/>'
+            + '<rect x="8" y="148" width="54" height="54" rx="4" fill="white"/>'
+            + '<rect class="qr-module" x="18" y="158" width="34" height="34" rx="2" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="80" y="10" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="94" y="10" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="108" y="10" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="122" y="10" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="80" y="24" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="108" y="24" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="80" y="38" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="94" y="38" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="122" y="38" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="80" y="52" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="108" y="52" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="122" y="52" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="10" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="24" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="38" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="52" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="164" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="192" y="80" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="10" y="94" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="38" y="94" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="94" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="178" y="94" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="10" y="108" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="24" y="108" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="108" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="164" y="108" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="192" y="108" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="10" y="122" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="38" y="122" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="122" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="178" y="122" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="150" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="164" y="150" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="192" y="150" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="164" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="178" y="164" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="150" y="178" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="164" y="178" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="192" y="178" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="178" y="192" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect class="qr-module" x="192" y="192" width="8" height="8" rx="1" fill="' + moduleColour + '"/>'
+            + '<rect x="75" y="75" width="60" height="60" rx="10" fill="white"/>'
+            + '<rect x="77" y="77" width="56" height="56" rx="8" fill="none" stroke="#e0e0e0" stroke-width="0.5"/>'
+            + '<rect class="qr-logo-bg" x="81" y="81" width="48" height="48" rx="7" fill="' + moduleColour + '"/>'
+            + '<path d="M93 109 C96 115 99 117 102 114 C106 108 112 99 118 97" fill="none" stroke="#7fff4f" stroke-width="4" stroke-linecap="round"/>'
+            + '</svg>';
+    }
 
-        // QR modules
-        var modules = document.querySelectorAll('#qrTagPreview .qr-module');
-        for (var i = 0; i < modules.length; i++) {
-            modules[i].setAttribute('fill', q.qrModuleColour);
-        }
+    function buildShapeHtml(shapeDef, q) {
+        var shapeKey = shapeDef.key;
+        var cssClass = shapeDef.cssClass;
+        var isSelected = (_selectedShape === shapeKey);
 
-        // Centre logo bg
-        var logoBgs = document.querySelectorAll('#qrTagPreview .qr-logo-bg');
-        for (var i = 0; i < logoBgs.length; i++) {
-            logoBgs[i].setAttribute('fill', q.qrModuleColour);
-        }
-
-        // Banner tick
-        var ticks = document.querySelectorAll('#qrTagPreview .banner-tick');
-        for (var i = 0; i < ticks.length; i++) {
-            ticks[i].setAttribute('stroke', q.backgroundColour);
-        }
-
-        // Shape
-        if (q.shape === 'rectangle') {
-            tagEl.classList.add('rectangle');
-        } else {
-            tagEl.classList.remove('rectangle');
-        }
-        tagWidth = tagEl.offsetWidth || 300;
-
-        // Brand name
-        var brandNameEl = document.getElementById('qr-brandName');
-        brandNameEl.textContent = q.companyName;
-        brandNameEl.style.fontFamily = q.titleFont;
-        brandNameEl.style.fontSize = Math.max(Math.round(tagWidth * q.titleSizePct / 100), 8) + 'px';
-        brandNameEl.style.letterSpacing = (tagWidth * q.titleLetterSpacingPct / 100).toFixed(1) + 'px';
-        brandNameEl.style.fontWeight = q.titleBold ? '700' : '400';
-
-        // Tagline
-        var taglineEl = tagEl.querySelector('.brand-tagline');
-        taglineEl.style.fontSize = Math.max(Math.round(tagWidth * q.taglineSizePct / 100), 7) + 'px';
-        taglineEl.style.marginTop = Math.round(tagWidth * q.titleTaglineGapPct / 100) + 'px';
-        taglineEl.style.letterSpacing = (tagWidth * 0.005).toFixed(1) + 'px';
-
-        // Logo size
-        var logoEl = tagEl.querySelector('.qr-banner .logo');
-        var logoSizePx = Math.round(tagWidth * q.bannerLogoSizePct / 100);
-        logoEl.style.width = logoSizePx + 'px';
-        logoEl.style.height = logoSizePx + 'px';
-
-        // Name
+        // Compute name
         var showName = document.getElementById('qr-showName').checked;
         var firstName = document.getElementById('qr-firstName').value.trim();
         var surname = document.getElementById('qr-surname').value.trim();
         var showSurname = document.getElementById('qr-showSurname').checked;
-        var nameEl = document.getElementById('qr-nameDisplay');
         var fullName = firstName;
-        if (showSurname && surname) {
-            fullName += ' ' + surname;
-        }
-        nameEl.style.fontFamily = q.nameFont;
-        nameEl.style.fontSize = Math.max(Math.round(tagWidth * q.nameSizePct / 100), 8) + 'px';
-        nameEl.style.fontWeight = q.nameBold ? '700' : '400';
+        if (showSurname && surname) fullName += ' ' + surname;
+
+        var tagClasses = 'qr-tag';
+        if (cssClass) tagClasses += ' ' + cssClass;
+
+        var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectShape(\'' + shapeKey + '\')">';
+        html += '<div class="' + tagClasses + '">';
+
+        // Banner
+        html += '<div class="qr-banner">';
+        html += '<div class="logo" style="width:' + Math.round(300 * q.bannerLogoSizePct / 100) + 'px; height:' + Math.round(300 * q.bannerLogoSizePct / 100) + 'px;">';
+        html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">';
+        html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + q.backgroundColour + '" stroke-width="4" stroke-linecap="round"/>';
+        html += '</svg></div>';
+        html += '<div class="brand-text">';
+        html += '<div class="brand-name" style="font-family:' + q.titleFont + '; font-size:' + Math.max(Math.round(300 * q.titleSizePct / 100), 8) + 'px; letter-spacing:' + (300 * q.titleLetterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.titleBold ? '700' : '400') + ';">' + q.companyName + '</div>';
+        html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(300 * q.taglineSizePct / 100), 7) + 'px; margin-top:' + Math.round(300 * q.titleTaglineGapPct / 100) + 'px;">Lost &nbsp;&middot;&nbsp; Found &nbsp;&middot;&nbsp; Returned</div>';
+        html += '</div></div>';
+
+        // Body
+        html += '<div class="qr-body" style="background-color:' + q.backgroundColour + ';">';
+        html += '<div class="qr-code-frame">';
+        html += buildQrCodeSvg(q.qrModuleColour);
+        html += '</div>';
 
         if (showName && fullName) {
-            nameEl.textContent = fullName;
-            nameEl.classList.remove('hidden');
-            document.getElementById('qr-previewTitle').textContent = 'With Name';
-            document.getElementById('qr-previewDesc').textContent = 'ShowNameOnTag = ON' + (showSurname ? ' + Surname' : '');
-        } else {
-            nameEl.classList.add('hidden');
-            document.getElementById('qr-previewTitle').textContent = 'Without Name';
-            document.getElementById('qr-previewDesc').textContent = 'ShowNameOnTag = OFF';
+            html += '<div class="qr-person-name" style="font-family:' + q.nameFont + '; font-size:' + Math.max(Math.round(300 * q.nameSizePct / 100), 8) + 'px; font-weight:' + (q.nameBold ? '700' : '400') + ';">' + fullName + '</div>';
         }
+
+        html += '</div></div>';
+        html += '<div class="shape-label">' + shapeDef.label + '</div>';
+        html += '</div>';
+        return html;
+    }
+
+    function renderQrPreview() {
+        ensureShapesObj();
+        var grid = document.getElementById('qrPreviewGrid');
+        var html = '';
+        for (var i = 0; i < SHAPE_DEFS.length; i++) {
+            var def = SHAPE_DEFS[i];
+            var effective = getEffectiveQrConfig(def.key);
+            html += buildShapeHtml(def, effective);
+        }
+        grid.innerHTML = html;
+    }
+
+    // ===== SHAPE OVERRIDES UI =====
+    var _shapeOverridesOpen = false;
+    var _expandedOverrideShape = null;
+
+    function toggleShapeOverrides() {
+        _shapeOverridesOpen = !_shapeOverridesOpen;
+        var arrow = document.getElementById('shapeOverridesArrow');
+        var body = document.getElementById('shapeOverridesBody');
+        if (_shapeOverridesOpen) {
+            arrow.classList.add('open');
+            body.classList.add('open');
+        } else {
+            arrow.classList.remove('open');
+            body.classList.remove('open');
+        }
+        renderShapeOverridesUI();
+    }
+
+    function toggleOverrideShapeRow(shapeKey) {
+        if (_expandedOverrideShape === shapeKey) {
+            _expandedOverrideShape = null;
+        } else {
+            _expandedOverrideShape = shapeKey;
+        }
+        renderShapeOverridesUI();
+    }
+
+    function countOverrides(shapeKey) {
+        ensureShapesObj();
+        var ov = config.qrTag.shapes[shapeKey];
+        if (!ov) return 0;
+        var count = 0;
+        for (var k in ov) {
+            if (ov.hasOwnProperty(k)) count++;
+        }
+        return count;
+    }
+
+    function addShapeOverride(shapeKey, paramKey) {
+        ensureShapesObj();
+        // Set initial value to the current global value
+        config.qrTag.shapes[shapeKey][paramKey] = config.qrTag[paramKey];
+        _expandedOverrideShape = shapeKey;
+        renderShapeOverridesUI();
+        renderQrPreview();
+        markDirty();
+    }
+
+    function removeShapeOverride(shapeKey, paramKey) {
+        ensureShapesObj();
+        delete config.qrTag.shapes[shapeKey][paramKey];
+        renderShapeOverridesUI();
+        renderQrPreview();
+        markDirty();
+    }
+
+    function onShapeOverrideChange(shapeKey, paramKey, value) {
+        ensureShapesObj();
+        config.qrTag.shapes[shapeKey][paramKey] = parseFloat(value);
+        renderQrPreview();
+        markDirty();
+        // Update the value display next to the slider
+        var valEl = document.getElementById('sov-val-' + shapeKey + '-' + paramKey);
+        if (valEl) valEl.textContent = parseFloat(value).toFixed(1) + '%';
+    }
+
+    function renderShapeOverridesUI() {
+        ensureShapesObj();
+        var body = document.getElementById('shapeOverridesBody');
+        var html = '';
+        var shapeLabels = { square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle' };
+
+        for (var si = 0; si < SHAPE_DEFS.length; si++) {
+            var shapeKey = SHAPE_DEFS[si].key;
+            var label = shapeLabels[shapeKey];
+            var n = countOverrides(shapeKey);
+            var isExpanded = (_expandedOverrideShape === shapeKey);
+            var countText = n === 0 ? '(using defaults)' : '[' + n + ' override' + (n > 1 ? 's' : '') + ']';
+
+            html += '<div class="shape-override-row">';
+            html += '<div class="shape-override-row-header" onclick="toggleOverrideShapeRow(\'' + shapeKey + '\')">';
+            html += '<span class="shape-name">' + label + '</span>';
+            html += '<span class="override-count">' + countText + '</span>';
+            html += '</div>';
+
+            html += '<div class="shape-override-detail' + (isExpanded ? ' open' : '') + '">';
+
+            // Show existing overrides
+            var overrides = config.qrTag.shapes[shapeKey];
+            for (var paramKey in overrides) {
+                if (!overrides.hasOwnProperty(paramKey)) continue;
+                var paramDef = null;
+                for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
+                    if (OVERRIDEABLE_PARAMS[pi].key === paramKey) { paramDef = OVERRIDEABLE_PARAMS[pi]; break; }
+                }
+                if (!paramDef) continue;
+                var val = overrides[paramKey];
+                var globalVal = config.qrTag[paramKey];
+                html += '<div class="override-entry">';
+                html += '<span class="override-param-name">' + paramDef.label + '</span>';
+                html += '<input type="range" min="' + paramDef.min + '" max="' + paramDef.max + '" step="' + paramDef.step + '" value="' + val + '" oninput="onShapeOverrideChange(\'' + shapeKey + '\', \'' + paramKey + '\', this.value)">';
+                html += '<span class="val-display" id="sov-val-' + shapeKey + '-' + paramKey + '">' + parseFloat(val).toFixed(1) + '%</span>';
+                html += '<span class="override-global-hint">global: ' + parseFloat(globalVal).toFixed(1) + '%</span>';
+                html += '<button class="override-remove" onclick="removeShapeOverride(\'' + shapeKey + '\', \'' + paramKey + '\')">&times; Remove</button>';
+                html += '</div>';
+            }
+
+            // "Add override" dropdown — only show params not already overridden
+            var available = [];
+            for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
+                var pk = OVERRIDEABLE_PARAMS[pi].key;
+                if (!overrides || !overrides.hasOwnProperty(pk)) {
+                    available.push(OVERRIDEABLE_PARAMS[pi]);
+                }
+            }
+            if (available.length > 0) {
+                html += '<div class="override-add-row">';
+                html += '<select onchange="if(this.value){addShapeOverride(\'' + shapeKey + '\', this.value); this.value=\'\';}">';
+                html += '<option value="">Add override...</option>';
+                for (var ai = 0; ai < available.length; ai++) {
+                    html += '<option value="' + available[ai].key + '">' + available[ai].label + '</option>';
+                }
+                html += '</select></div>';
+            }
+
+            html += '</div></div>';
+        }
+
+        body.innerHTML = html;
     }
 
     // ===== COMPONENTS TAB =====
@@ -1623,7 +1962,6 @@
         document.getElementById('qr-titleTaglineGap').value = q.titleTaglineGapPct;
         document.getElementById('qr-taglineSize').value = q.taglineSizePct;
         document.getElementById('qr-logoSize').value = q.bannerLogoSizePct;
-        document.getElementById('qr-shape').value = q.shape;
         document.getElementById('qr-nameFont').value = "'" + q.nameFont.split(',')[0].trim() + "', " + q.nameFont.split(',')[1].trim();
         document.getElementById('qr-nameBold').checked = q.nameBold;
         document.getElementById('qr-nameSize').value = q.nameSizePct;
@@ -1634,6 +1972,9 @@
         document.getElementById('qr-taglineSize-val').textContent = q.taglineSizePct + '%';
         document.getElementById('qr-logoSize-val').textContent = q.bannerLogoSizePct + '%';
         document.getElementById('qr-nameSize-val').textContent = q.nameSizePct + '%';
+
+        ensureShapesObj();
+        renderShapeOverridesUI();
 
         var comp = config.components;
         document.getElementById('comp-btnRadius').value = comp.buttonRadiusPct;
