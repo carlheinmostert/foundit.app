@@ -1114,6 +1114,7 @@
                         <div class="control-row">
                             <span class="control-label"></span>
                             <label class="inline-label"><input type="checkbox" id="qr-name-showSurname" checked onchange="onQrChange()"> Show surname</label>
+                            <label class="inline-label" style="margin-left:12px;"><input type="checkbox" id="qr-name-surnameBelow" onchange="onQrChange()"> Surname below</label>
                         </div>
                         <div class="control-row">
                             <span class="control-label">Font</span>
@@ -1270,7 +1271,7 @@
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
             qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5 },
-            name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, firstName: "Emma", surname: "Johnson" },
+            name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson" },
             shapes: {
                 square: {},
                 rectangleLandscape: {},
@@ -1665,6 +1666,7 @@
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
             ['qr-name-showSurname', 'name', 'showSurname'],
+            ['qr-name-surnameBelow', 'name', 'surnameBelow'],
             ['qr-name-font', 'name', 'font'],
             ['qr-name-size', 'name', 'sizePct'],
             ['qr-name-bold', 'name', 'bold'],
@@ -1768,6 +1770,7 @@
         writeValue('name', 'firstName', document.getElementById('qr-name-firstName').value);
         writeValue('name', 'surname', document.getElementById('qr-name-surname').value);
         writeValue('name', 'showSurname', document.getElementById('qr-name-showSurname').checked);
+        writeValue('name', 'surnameBelow', document.getElementById('qr-name-surnameBelow').checked);
         writeValue('name', 'font', document.getElementById('qr-name-font').value);
         writeValue('name', 'sizePct', parseFloat(document.getElementById('qr-name-size').value));
         writeValue('name', 'bold', document.getElementById('qr-name-bold').checked);
@@ -1919,7 +1922,7 @@
         // Body
         var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px;';
         if (cssClass === 'circle') {
-            bodyStyle += ' flex:1; overflow:hidden;';
+            bodyStyle += ' flex:1; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;';
         }
         html += '<div class="qr-body" style="' + bodyStyle + '">';
         html += '<div class="qr-code-frame">';
@@ -1927,7 +1930,12 @@
         html += '</div>';
 
         if (showName && fullName) {
-            html += '<div class="qr-person-name" style="font-family:' + q.name.font + '; font-size:' + Math.max(Math.round(baseSize * q.name.sizePct / 100), 8) + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + q.name.colour + '; margin-top:' + Math.round(baseSize * q.name.gapPct / 100) + 'px;">' + fullName + '</div>';
+            var nameStyle = 'font-family:' + q.name.font + '; font-size:' + Math.max(Math.round(baseSize * q.name.sizePct / 100), 8) + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + q.name.colour + '; margin-top:' + Math.round(baseSize * q.name.gapPct / 100) + 'px; text-align:center;';
+            if (q.name.surnameBelow && showSurname && surname) {
+                html += '<div class="qr-person-name" style="' + nameStyle + '">' + firstName + '<br><span style="font-size:85%; opacity:0.8;">' + surname + '</span></div>';
+            } else {
+                html += '<div class="qr-person-name" style="' + nameStyle + '">' + fullName + '</div>';
+            }
         }
 
         html += '</div></div>';
@@ -2330,6 +2338,7 @@
         document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
         document.getElementById('qr-name-surname').value = readValue('name', 'surname');
         document.getElementById('qr-name-showSurname').checked = readValue('name', 'showSurname');
+        document.getElementById('qr-name-surnameBelow').checked = readValue('name', 'surnameBelow');
         document.getElementById('qr-name-font').value = readValue('name', 'font');
         document.getElementById('qr-name-size').value = readValue('name', 'sizePct');
         document.getElementById('qr-name-bold').checked = readValue('name', 'bold');
