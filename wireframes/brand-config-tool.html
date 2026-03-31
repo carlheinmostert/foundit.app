@@ -662,6 +662,33 @@
             background: transparent;
             cursor: pointer;
         }
+        .zone-shape-row {
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #f0ede8;
+        }
+        .zone-shape-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .zone-shape-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #0d1f3c;
+            margin-bottom: 4px;
+        }
+        .zone-override-add-select {
+            width: 100%;
+            padding: 3px 6px;
+            border: 1px dashed #e0ddd8;
+            border-radius: 4px;
+            font-size: 10px;
+            color: #8a8f9a;
+            background: transparent;
+            cursor: pointer;
+            margin-top: 2px;
+        }
 
         /* ===== ZONE GROUPS ===== */
         .zone-group {
@@ -1737,6 +1764,7 @@
 
     function toggleNameMode(mode) {
         _nameMode = mode;
+        renderAllZoneOverrides();
         renderQrPreview();
         // Update toggle button styles
         var btnWith = document.getElementById('btnWithName');
@@ -1801,29 +1829,32 @@
         if (!container) return;
         ensureShapesObj();
 
-        var html = '';
-        var hasOverrides = false;
+        // Show only shapes matching current name mode
+        var shapeKeys;
+        if (_nameMode === 'withName') {
+            shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle'];
+        } else {
+            shapeKeys = ['squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
+        }
 
-        // Check all shapes for overrides in this zone
-        var shapeKeys = Object.keys(config.qrTag.shapes);
+        var zoneParams = Object.keys(config.qrTag[zoneName]);
+        var html = '';
+
         for (var s = 0; s < shapeKeys.length; s++) {
             var shapeKey = shapeKeys[s];
-            var shapeOverrides = config.qrTag.shapes[shapeKey];
-            if (!shapeOverrides || !shapeOverrides[zoneName]) continue;
+            var shapeLabel = getShapeLabel(shapeKey);
+            var shapeOverrides = (config.qrTag.shapes[shapeKey] && config.qrTag.shapes[shapeKey][zoneName]) || {};
+            var overrideKeys = Object.keys(shapeOverrides);
 
-            var zoneOverrides = shapeOverrides[zoneName];
-            var keys = Object.keys(zoneOverrides);
-            if (keys.length === 0) continue;
+            html += '<div class="zone-shape-row">';
+            html += '<div class="zone-shape-label">' + shapeLabel + '</div>';
 
-            hasOverrides = true;
-            for (var k = 0; k < keys.length; k++) {
-                var param = keys[k];
-                var value = zoneOverrides[param];
+            // Existing overrides
+            for (var k = 0; k < overrideKeys.length; k++) {
+                var param = overrideKeys[k];
+                var value = shapeOverrides[param];
                 var globalValue = config.qrTag[zoneName][param];
-                var shapeLabel = getShapeLabel(shapeKey);
-
                 html += '<div class="zone-override-entry">';
-                html += '<span class="zone-override-shape">' + shapeLabel + '</span>';
                 html += '<span class="zone-override-param">' + param + ':</span>';
                 html += '<input type="text" class="zone-override-value" value="' + value + '" ';
                 html += 'oninput="onInlineOverrideChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param + '\', this.value)">';
@@ -1831,40 +1862,36 @@
                 html += '<button class="zone-override-remove" onclick="removeInlineOverride(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param + '\')">&times;</button>';
                 html += '</div>';
             }
-        }
 
-        // Add override button
-        html += '<div class="zone-override-add">';
-        html += '<select onchange="addInlineOverride(\'' + zoneName + '\', this)">';
-        html += '<option value="">+ Add shape override...</option>';
-        var allShapeKeys = ['square','rectangleLandscape','rectanglePortrait','circle','squareNoName','rectangleLandscapeNoName','rectanglePortraitNoName','circleNoName'];
-        var zoneParams = Object.keys(config.qrTag[zoneName]);
-        for (var s = 0; s < allShapeKeys.length; s++) {
-            var sk = allShapeKeys[s];
-            var sl = getShapeLabel(sk);
+            // Add override dropdown — only params not already overridden
+            var availableParams = [];
             for (var p = 0; p < zoneParams.length; p++) {
-                var param = zoneParams[p];
-                // Skip if already overridden
-                if (config.qrTag.shapes[sk] && config.qrTag.shapes[sk][zoneName] && config.qrTag.shapes[sk][zoneName][param] !== undefined) continue;
-                html += '<option value="' + sk + '|' + param + '">' + sl + ' / ' + param + '</option>';
+                if (!shapeOverrides[zoneParams[p]] && shapeOverrides[zoneParams[p]] !== 0) {
+                    availableParams.push(zoneParams[p]);
+                }
             }
+            if (availableParams.length > 0) {
+                html += '<select class="zone-override-add-select" onchange="addInlineOverride(\'' + zoneName + '\', \'' + shapeKey + '\', this)">';
+                html += '<option value="">+ Add override...</option>';
+                for (var a = 0; a < availableParams.length; a++) {
+                    html += '<option value="' + availableParams[a] + '">' + availableParams[a] + '</option>';
+                }
+                html += '</select>';
+            }
+
+            html += '</div>';
         }
-        html += '</select>';
-        html += '</div>';
 
         container.innerHTML = html;
     }
 
-    function addInlineOverride(zoneName, selectEl) {
-        var val = selectEl.value;
-        if (!val) return;
-        var parts = val.split('|');
-        var shapeKey = parts[0];
-        var param = parts[1];
+    function addInlineOverride(zoneName, shapeKey, selectEl) {
+        var param = selectEl.value;
+        if (!param) return;
         ensureShapesObj();
         if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
         if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
-        config.qrTag.shapes[shapeKey][zoneName][param] = config.qrTag[zoneName][param]; // Start with global value
+        config.qrTag.shapes[shapeKey][zoneName][param] = config.qrTag[zoneName][param];
         selectEl.value = '';
         renderAllZoneOverrides();
         renderQrPreview();
