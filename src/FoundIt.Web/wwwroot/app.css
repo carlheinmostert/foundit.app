@@ -515,76 +515,62 @@ h1:focus { outline: none; }
     padding: 12px 14px;
 }
 
-.card-name {
-    font-family: 'Fraunces', serif;
-    font-weight: 700;
-    font-size: 14px;
-    margin-bottom: 2px;
-    color: var(--navy);
-}
-
-.card-owner {
-    font-size: 11px;
-    color: var(--grey);
-    margin-bottom: 6px;
-}
-
-.card-meta {
+/* Card identity line — icon + name */
+.card-identity {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 11px;
-    color: var(--grey);
+    gap: 6px;
 }
 
-.card-meta .meta-item {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.card-meta svg {
-    width: 13px;
-    height: 13px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.5;
-}
-
-.card-meta .has-new {
-    color: var(--lime3);
+.card-identity-name {
+    font-family: 'DM Sans', sans-serif;
     font-weight: 600;
-}
-
-.card-category-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 6px;
+    font-size: 13px;
+    color: var(--navy);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .card-cat-icon {
     display: flex;
     align-items: center;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
 }
 
 .card-cat-icon svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     stroke: var(--grey);
     stroke-width: 1.5;
     fill: none;
 }
 
-.card-cat-name {
+/* Scan overlay on photo */
+.card-scan-overlay {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
     font-size: 10px;
-    color: var(--grey);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.card-scan-overlay.has-new {
+    color: var(--lime);
+    font-weight: 600;
+}
+
+.card-scan-overlay svg {
+    stroke: currentColor;
 }
 
 /* Draft card styling */

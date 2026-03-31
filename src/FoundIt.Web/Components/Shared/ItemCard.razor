@@ -1,4 +1,4 @@
-@* ItemCard — wireframe-matched card for the dashboard grid *@
+@* ItemCard — compact identity line layout *@
 
 <div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;">
     <div class="card-photo">
@@ -11,13 +11,31 @@
             <div class="placeholder-initial">@Item.Name[..1].ToUpper()</div>
         }
 
-        @* Status badge *@
+        @* Status badge — top right *@
         <span class="card-status" style="@StatusBgStyle">@Item.Status</span>
 
         @* Reward pill *@
         @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
         {
             <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
+        }
+
+        @* Scan overlay — bottom left *@
+        @if (!IsDraft)
+        {
+            <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+                @if (Item.UnreadScanCount > 0)
+                {
+                    <text>@Item.ScanCount · @Item.UnreadScanCount new</text>
+                }
+                else
+                {
+                    <text>@Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "")</text>
+                }
+            </span>
         }
 
         @* Unread dot *@
@@ -28,51 +46,11 @@
     </div>
 
     <div class="card-body" style="display:flex; flex-direction:column; flex:1;">
-        <div class="card-name">@Item.Name</div>
-
-        @if (!string.IsNullOrEmpty(Item.FamilyMemberDisplayName))
-        {
-            <div class="card-owner">@(Item.FamilyMemberDisplayName)'s item</div>
-        }
-
-        <div class="card-meta">
-            @if (IsDraft)
-            {
-                <span class="meta-item" style="color:var(--grey)">
-                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
-                    Not tagged yet
-                </span>
-            }
-            else if (Item.UnreadScanCount > 0)
-            {
-                <span class="meta-item has-new">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    @Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "") &middot; @Item.UnreadScanCount new
-                </span>
-            }
-            else if (Item.ScanCount > 0)
-            {
-                <span class="meta-item">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    @Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "")
-                </span>
-            }
-            else
-            {
-                <span class="meta-item">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    No scans
-                </span>
-            }
+        @* Identity line: category icon + item name *@
+        <div class="card-identity">
+            <span class="card-cat-icon">@((MarkupString)CategorySelector.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))</span>
+            <span class="card-identity-name">@Item.Name</span>
         </div>
-
-        @if (!string.IsNullOrEmpty(CategoryDisplay))
-        {
-            <div class="card-category-row">
-                <span class="card-cat-icon">@((MarkupString)CategorySelector.GetIcon(ParentCategoryName ?? Item.CategoryName ?? ""))</span>
-                <span class="card-cat-name">@CategoryDisplay</span>
-            </div>
-        }
 
         @if (IsDraft)
         {
