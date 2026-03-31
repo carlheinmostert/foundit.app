@@ -1,4 +1,4 @@
-@* ItemCard — compact identity line layout *@
+@* ItemCard — compact layout: icon + name in photo area *@
 @using FoundIt.Shared.Helpers
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 
@@ -10,8 +10,11 @@
         }
         else
         {
-            <div class="category-icon-hero" style="width:100%;height:100%;border-radius:0;">
-                @((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))
+            <div class="card-photo-inner">
+                <div class="card-photo-icon">
+                    @((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))
+                </div>
+                <div class="card-photo-name">@Item.Name</div>
             </div>
         }
 
@@ -50,12 +53,6 @@
     </div>
 
     <div class="card-body" style="display:flex; flex-direction:column; flex:1;">
-        @* Identity line: category icon + item name *@
-        <div class="card-identity">
-            <span class="card-cat-icon">@((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))</span>
-            <span class="card-identity-name">@Item.Name</span>
-        </div>
-
         @if (IsDraft)
         {
             <div class="card-action-btn">
