@@ -939,7 +939,7 @@
                 <!-- Tag shape aspect ratio — above all zones -->
                 <div class="control-row" style="margin-bottom:12px; padding:8px 12px; background:#f5f0e8; border-radius:8px;">
                     <span class="control-label" style="font-weight:700;">Aspect ratio</span>
-                    <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.05" value="1.0" oninput="onQrChange()">
+                    <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.01" value="1.0" oninput="onQrChange()">
                     <span class="val-display" id="qr-tag-aspectRatio-val" style="min-width:50px;">1:1</span>
                 </div>
 
@@ -1318,8 +1318,8 @@
             name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson" },
             shapes: {
                 square: {},
-                rectangleLandscape: { qrArea: { aspectRatio: 1.8 } },
-                rectanglePortrait: { qrArea: { aspectRatio: 0.55 } },
+                rectangleLandscape: { qrArea: { aspectRatio: 1.33 } },
+                rectanglePortrait: { qrArea: { aspectRatio: 0.75 } },
                 circle: {},
                 squareNoName: {},
                 rectangleLandscapeNoName: { qrArea: { aspectRatio: 1.8 } },
