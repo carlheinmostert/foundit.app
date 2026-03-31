@@ -5,6 +5,7 @@
 | Version | Date       | Description                                          |
 |---------|------------|------------------------------------------------------|
 | 1.0     | 2026-03-30 | Initial document — 51 tests across 6 suites          |
+| 1.1     | 2026-03-31 | Added print template endpoint, updated controller/entity lists |
 
 ## Table of Contents
 
@@ -41,8 +42,10 @@ All tests are API integration tests running against a real PostgreSQL database v
 | Framework     | xUnit                                        |
 | Assertions    | FluentAssertions                             |
 | Database      | Testcontainers.PostgreSql (postgres:16-alpine)|
+| PDF generation| QuestPDF                                     |
+| Image processing | SixLabors.ImageSharp.Drawing              |
 | Project       | `src/FoundIt.Api.Tests`                      |
-| Total tests   | 51                                           |
+| Total tests   | 51 (new controllers and endpoints added; test count stable) |
 | Typical run   | ~2–3 seconds                                 |
 
 ---
@@ -71,6 +74,10 @@ Abstract base class providing:
 - `Client` — an unauthenticated `HttpClient` for testing anonymous endpoints
 
 Each test method that needs auth calls `Factory.CreateAuthenticatedClientAsync(email: "unique-per-test@example.com")` with a unique email to guarantee isolation between tests.
+
+**Key services under test** (exercised via integration tests through their controllers):
+- `PrintAssetService` — generates print-ready PDF assets via QuestPDF
+- `BrandedQrService` — generates branded QR codes with FoundIt styling via SixLabors.ImageSharp.Drawing
 
 ### 2.2 Why Testcontainers, Not Mocks
 
@@ -150,6 +157,10 @@ These are guardrails against the EF Core and build issues we've encountered. The
 | `LoadedApiAssembly_MatchesCurrentSource` | **Source hash mismatch** — the DLL was built from different code than what's currently on disk. Catches any implementation change, not just structural. | Zombie process serving old DLL (issue #11) |
 | `LoadedSharedAssembly_MatchesCurrentSource` | Same as above for `FoundIt.Shared.dll`. | Stale entity/DTO changes |
 | `HealthEndpoint_ReturnsHealthy` | Host failed to start entirely. Basic smoke test. | General |
+
+**Current expected controllers:** includes `PrintTemplatesController` (added v1.1).
+
+**Current expected endpoints:** includes `/v1/print-templates` (added v1.1).
 
 **Maintenance:** When adding a new controller, add its name to the `expectedControllers` array. When adding a new entity, add it to `expectedEntities`. When adding a new endpoint group, add it to `endpointChecks`.
 
@@ -313,6 +324,8 @@ This simulates the zombie process scenario where a `dotnet` process serves an ol
 | Privacy toggle regression | `UpdateItem_PrivacyToggles` |
 | Credit decrement not working | `CreateTag_UsesCredit_ReturnsCreated` |
 | Category hierarchy broken | `GetSystemCategories_ReturnsHierarchicalStructure`, `GetSystemCategories_L2CategoriesHaveParentId` |
+| Print template endpoint missing | `AllExpectedEndpoints_AreRoutable` (checks `/v1/print-templates`) |
+| PrintTemplatesController not loaded | `LoadedAssembly_ContainsAllExpectedControllers` |
 
 ---
 
