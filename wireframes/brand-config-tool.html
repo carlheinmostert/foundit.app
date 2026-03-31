@@ -321,27 +321,27 @@
             gap: 20px;
         }
         .qr-tag {
-            width: 300px;
+            width: 200px;
             border-radius: 20px;
             overflow: hidden;
             box-shadow: 0 6px 30px rgba(0,0,0,0.3);
         }
         .qr-banner {
             background: #7fff4f;
-            padding: 14px 20px;
+            padding: 10px 14px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             position: relative;
         }
         .qr-banner .logo {
-            width: 38px;
-            height: 38px;
+            width: 26px;
+            height: 26px;
             flex-shrink: 0;
-            border-radius: 8px;
+            border-radius: 6px;
             overflow: hidden;
             position: absolute;
-            left: 16px;
+            left: 12px;
         }
         .qr-banner .logo svg {
             width: 100%;
@@ -358,14 +358,14 @@
         .qr-banner .brand-name {
             font-family: 'Fraunces', serif;
             font-weight: 700;
-            font-size: 21px;
+            font-size: 14px;
             color: #0d1f3c;
             line-height: 1;
             letter-spacing: 0.5px;
         }
         .qr-banner .brand-tagline {
             font-family: 'DM Sans', sans-serif;
-            font-size: 9px;
+            font-size: 7px;
             font-weight: 500;
             letter-spacing: 1.5px;
             text-transform: uppercase;
@@ -375,18 +375,18 @@
             width: 100%;
         }
         .qr-body {
-            padding: 24px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
             align-items: center;
             transition: background-color 0.3s;
         }
         .qr-code-frame {
-            width: 200px;
-            height: 200px;
+            width: 130px;
+            height: 130px;
             background: white;
-            border-radius: 12px;
-            padding: 12px;
+            border-radius: 10px;
+            padding: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -398,9 +398,9 @@
         .qr-person-name {
             font-family: 'DM Sans', sans-serif;
             font-weight: 500;
-            font-size: 15px;
+            font-size: 12px;
             color: white;
-            margin-top: 16px;
+            margin-top: 10px;
             letter-spacing: 0.3px;
         }
         .qr-person-name.hidden { display: none; }
@@ -411,25 +411,25 @@
         }
         .qr-tag.rectangle .qr-banner {
             justify-content: center;
-            padding: 16px 14px;
-            min-width: 130px;
+            padding: 10px 10px;
+            min-width: 90px;
         }
         .qr-tag.rectangle .qr-body {
             flex: none;
-            padding: 20px;
+            padding: 14px;
             flex-direction: row;
             align-items: center;
-            gap: 16px;
+            gap: 10px;
         }
         .qr-tag.rectangle .qr-code-frame {
-            width: 140px;
-            height: 140px;
-            padding: 8px;
+            width: 100px;
+            height: 100px;
+            padding: 6px;
             flex-shrink: 0;
         }
         .qr-tag.rectangle .qr-person-name {
             margin-top: 0;
-            font-size: 16px;
+            font-size: 11px;
         }
         .qr-tag.rectangle .qr-person-name.hidden {
             display: none;
@@ -521,12 +521,29 @@
             margin-top: 12px;
         }
 
+        /* ===== QR ROW LABELS ===== */
+        .qr-row-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            color: #8a8f9a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 16px 0 8px;
+            width: 100%;
+        }
+
+        .qr-preview-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
         /* ===== QR SHAPE VARIANTS ===== */
         .qr-preview-grid {
             display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            justify-content: center;
+            flex-direction: column;
+            gap: 0;
             align-items: flex-start;
         }
         .qr-preview-item {
@@ -551,32 +568,32 @@
             margin-top: 8px;
         }
         .qr-tag.portrait {
-            width: 200px;
+            width: 140px;
         }
         .qr-tag.portrait .qr-banner {
-            padding: 10px 14px;
+            padding: 8px 10px;
         }
         .qr-tag.portrait .qr-code-frame {
-            width: 140px;
-            height: 140px;
-            padding: 8px;
+            width: 100px;
+            height: 100px;
+            padding: 6px;
         }
         .qr-tag.portrait .qr-body {
-            padding: 16px;
+            padding: 12px;
         }
         .qr-tag.portrait .qr-person-name {
-            font-size: 13px;
+            font-size: 10px;
         }
         .qr-tag.circle {
-            width: 280px;
-            height: 280px;
+            width: 200px;
+            height: 200px;
             border-radius: 50%;
             position: relative;
         }
         .qr-tag.circle .qr-banner {
             border-radius: 0;
-            padding: 10px 16px;
-            min-height: 44px;
+            padding: 6px 12px;
+            min-height: 32px;
         }
         .qr-tag.circle .qr-body {
             padding: 8px;
@@ -584,12 +601,12 @@
             justify-content: center;
         }
         .qr-tag.circle .qr-code-frame {
-            width: 120px;
-            height: 120px;
-            padding: 6px;
+            width: 90px;
+            height: 90px;
+            padding: 4px;
         }
         .qr-tag.circle .qr-person-name {
-            font-size: 11px;
+            font-size: 9px;
             margin-top: 4px;
         }
 
@@ -1007,8 +1024,7 @@
                 </div>
                 <div class="control-row">
                     <span class="control-label"></span>
-                    <label class="inline-label"><input type="checkbox" id="qr-showName" checked onchange="onQrChange()"> Show name</label>
-                    <label class="inline-label" style="margin-left:12px;"><input type="checkbox" id="qr-showSurname" checked onchange="onQrChange()"> Show surname</label>
+                    <label class="inline-label"><input type="checkbox" id="qr-showSurname" checked onchange="onQrChange()"> Show surname</label>
                 </div>
                 <div class="control-row">
                     <span class="control-label">Name font</span>
@@ -1175,7 +1191,11 @@
                 square: {},
                 rectangleLandscape: {},
                 rectanglePortrait: {},
-                circle: {}
+                circle: {},
+                squareNoName: {},
+                rectangleLandscapeNoName: {},
+                rectanglePortraitNoName: {},
+                circleNoName: {}
             }
         },
         components: {
@@ -1374,10 +1394,16 @@
     // ===== QR TAG TAB =====
     var _selectedShape = 'square';
     var SHAPE_DEFS = [
-        { key: 'square', label: 'Square', cssClass: '' },
-        { key: 'rectangleLandscape', label: 'Landscape', cssClass: 'rectangle' },
-        { key: 'rectanglePortrait', label: 'Portrait', cssClass: 'portrait' },
-        { key: 'circle', label: 'Circle', cssClass: 'circle' }
+        // Row 1: With name
+        { key: 'square', label: 'Square', cssClass: '', showName: true, row: 'withName' },
+        { key: 'rectangleLandscape', label: 'Landscape', cssClass: 'rectangle', showName: true, row: 'withName' },
+        { key: 'rectanglePortrait', label: 'Portrait', cssClass: 'portrait', showName: true, row: 'withName' },
+        { key: 'circle', label: 'Circle', cssClass: 'circle', showName: true, row: 'withName' },
+        // Row 2: Without name
+        { key: 'squareNoName', label: 'Square', cssClass: '', showName: false, row: 'withoutName' },
+        { key: 'rectangleLandscapeNoName', label: 'Landscape', cssClass: 'rectangle', showName: false, row: 'withoutName' },
+        { key: 'rectanglePortraitNoName', label: 'Portrait', cssClass: 'portrait', showName: false, row: 'withoutName' },
+        { key: 'circleNoName', label: 'Circle', cssClass: 'circle', showName: false, row: 'withoutName' }
     ];
     var OVERRIDEABLE_PARAMS = [
         { key: 'titleSizePct', label: 'Title size %', min: 3, max: 12, step: 0.5 },
@@ -1416,7 +1442,7 @@
 
     function ensureShapesObj() {
         if (!config.qrTag.shapes) {
-            config.qrTag.shapes = { square: {}, rectangleLandscape: {}, rectanglePortrait: {}, circle: {} };
+            config.qrTag.shapes = {};
         }
         for (var i = 0; i < SHAPE_DEFS.length; i++) {
             var k = SHAPE_DEFS[i].key;
@@ -1539,9 +1565,10 @@
         var shapeKey = shapeDef.key;
         var cssClass = shapeDef.cssClass;
         var isSelected = (_selectedShape === shapeKey);
+        var baseSize = 200;
 
-        // Compute name
-        var showName = document.getElementById('qr-showName').checked;
+        // Compute name — use shapeDef.showName instead of checkbox
+        var showName = shapeDef.showName;
         var firstName = document.getElementById('qr-firstName').value.trim();
         var surname = document.getElementById('qr-surname').value.trim();
         var showSurname = document.getElementById('qr-showSurname').checked;
@@ -1556,13 +1583,13 @@
 
         // Banner
         html += '<div class="qr-banner">';
-        html += '<div class="logo" style="width:' + Math.round(300 * q.bannerLogoSizePct / 100) + 'px; height:' + Math.round(300 * q.bannerLogoSizePct / 100) + 'px;">';
+        html += '<div class="logo" style="width:' + Math.round(baseSize * q.bannerLogoSizePct / 100) + 'px; height:' + Math.round(baseSize * q.bannerLogoSizePct / 100) + 'px;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + q.backgroundColour + '" stroke-width="4" stroke-linecap="round"/>';
         html += '</svg></div>';
         html += '<div class="brand-text">';
-        html += '<div class="brand-name" style="font-family:' + q.titleFont + '; font-size:' + Math.max(Math.round(300 * q.titleSizePct / 100), 8) + 'px; letter-spacing:' + (300 * q.titleLetterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.titleBold ? '700' : '400') + ';">' + q.companyName + '</div>';
-        html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(300 * q.taglineSizePct / 100), 7) + 'px; margin-top:' + Math.round(300 * q.titleTaglineGapPct / 100) + 'px;">Lost &nbsp;&middot;&nbsp; Found &nbsp;&middot;&nbsp; Returned</div>';
+        html += '<div class="brand-name" style="font-family:' + q.titleFont + '; font-size:' + Math.max(Math.round(baseSize * q.titleSizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.titleLetterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.titleBold ? '700' : '400') + ';">' + q.companyName + '</div>';
+        html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.taglineSizePct / 100), 6) + 'px; margin-top:' + Math.round(baseSize * q.titleTaglineGapPct / 100) + 'px;">Lost &nbsp;&middot;&nbsp; Found &nbsp;&middot;&nbsp; Returned</div>';
         html += '</div></div>';
 
         // Body
@@ -1572,7 +1599,7 @@
         html += '</div>';
 
         if (showName && fullName) {
-            html += '<div class="qr-person-name" style="font-family:' + q.nameFont + '; font-size:' + Math.max(Math.round(300 * q.nameSizePct / 100), 8) + 'px; font-weight:' + (q.nameBold ? '700' : '400') + ';">' + fullName + '</div>';
+            html += '<div class="qr-person-name" style="font-family:' + q.nameFont + '; font-size:' + Math.max(Math.round(baseSize * q.nameSizePct / 100), 8) + 'px; font-weight:' + (q.nameBold ? '700' : '400') + ';">' + fullName + '</div>';
         }
 
         html += '</div></div>';
@@ -1585,11 +1612,29 @@
         ensureShapesObj();
         var grid = document.getElementById('qrPreviewGrid');
         var html = '';
+
+        // Row 1: With Name
+        html += '<div class="qr-row-label">With Name</div>';
+        html += '<div class="qr-preview-row">';
         for (var i = 0; i < SHAPE_DEFS.length; i++) {
             var def = SHAPE_DEFS[i];
+            if (def.row !== 'withName') continue;
             var effective = getEffectiveQrConfig(def.key);
             html += buildShapeHtml(def, effective);
         }
+        html += '</div>';
+
+        // Row 2: Without Name
+        html += '<div class="qr-row-label">Without Name</div>';
+        html += '<div class="qr-preview-row">';
+        for (var i = 0; i < SHAPE_DEFS.length; i++) {
+            var def = SHAPE_DEFS[i];
+            if (def.row !== 'withoutName') continue;
+            var effective = getEffectiveQrConfig(def.key);
+            html += buildShapeHtml(def, effective);
+        }
+        html += '</div>';
+
         grid.innerHTML = html;
     }
 
@@ -1663,62 +1708,72 @@
         ensureShapesObj();
         var body = document.getElementById('shapeOverridesBody');
         var html = '';
-        var shapeLabels = { square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle' };
 
-        for (var si = 0; si < SHAPE_DEFS.length; si++) {
-            var shapeKey = SHAPE_DEFS[si].key;
-            var label = shapeLabels[shapeKey];
-            var n = countOverrides(shapeKey);
-            var isExpanded = (_expandedOverrideShape === shapeKey);
-            var countText = n === 0 ? '(using defaults)' : '[' + n + ' override' + (n > 1 ? 's' : '') + ']';
+        var groups = [
+            { label: 'With Name', row: 'withName' },
+            { label: 'Without Name', row: 'withoutName' }
+        ];
 
-            html += '<div class="shape-override-row">';
-            html += '<div class="shape-override-row-header" onclick="toggleOverrideShapeRow(\'' + shapeKey + '\')">';
-            html += '<span class="shape-name">' + label + '</span>';
-            html += '<span class="override-count">' + countText + '</span>';
-            html += '</div>';
+        for (var gi = 0; gi < groups.length; gi++) {
+            var group = groups[gi];
+            html += '<div style="padding:8px 14px 4px; font-size:11px; font-weight:700; color:#8a8f9a; text-transform:uppercase; letter-spacing:1px; background:#faf8f4; border-top:1px solid #e0ddd8;">' + group.label + '</div>';
 
-            html += '<div class="shape-override-detail' + (isExpanded ? ' open' : '') + '">';
+            for (var si = 0; si < SHAPE_DEFS.length; si++) {
+                if (SHAPE_DEFS[si].row !== group.row) continue;
+                var shapeKey = SHAPE_DEFS[si].key;
+                var label = SHAPE_DEFS[si].label;
+                var n = countOverrides(shapeKey);
+                var isExpanded = (_expandedOverrideShape === shapeKey);
+                var countText = n === 0 ? '(using defaults)' : '[' + n + ' override' + (n > 1 ? 's' : '') + ']';
 
-            // Show existing overrides
-            var overrides = config.qrTag.shapes[shapeKey];
-            for (var paramKey in overrides) {
-                if (!overrides.hasOwnProperty(paramKey)) continue;
-                var paramDef = null;
-                for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
-                    if (OVERRIDEABLE_PARAMS[pi].key === paramKey) { paramDef = OVERRIDEABLE_PARAMS[pi]; break; }
-                }
-                if (!paramDef) continue;
-                var val = overrides[paramKey];
-                var globalVal = config.qrTag[paramKey];
-                html += '<div class="override-entry">';
-                html += '<span class="override-param-name">' + paramDef.label + '</span>';
-                html += '<input type="range" min="' + paramDef.min + '" max="' + paramDef.max + '" step="' + paramDef.step + '" value="' + val + '" oninput="onShapeOverrideChange(\'' + shapeKey + '\', \'' + paramKey + '\', this.value)">';
-                html += '<span class="val-display" id="sov-val-' + shapeKey + '-' + paramKey + '">' + parseFloat(val).toFixed(1) + '%</span>';
-                html += '<span class="override-global-hint">global: ' + parseFloat(globalVal).toFixed(1) + '%</span>';
-                html += '<button class="override-remove" onclick="removeShapeOverride(\'' + shapeKey + '\', \'' + paramKey + '\')">&times; Remove</button>';
+                html += '<div class="shape-override-row">';
+                html += '<div class="shape-override-row-header" onclick="toggleOverrideShapeRow(\'' + shapeKey + '\')">';
+                html += '<span class="shape-name">' + label + '</span>';
+                html += '<span class="override-count">' + countText + '</span>';
                 html += '</div>';
-            }
 
-            // "Add override" dropdown — only show params not already overridden
-            var available = [];
-            for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
-                var pk = OVERRIDEABLE_PARAMS[pi].key;
-                if (!overrides || !overrides.hasOwnProperty(pk)) {
-                    available.push(OVERRIDEABLE_PARAMS[pi]);
-                }
-            }
-            if (available.length > 0) {
-                html += '<div class="override-add-row">';
-                html += '<select onchange="if(this.value){addShapeOverride(\'' + shapeKey + '\', this.value); this.value=\'\';}">';
-                html += '<option value="">Add override...</option>';
-                for (var ai = 0; ai < available.length; ai++) {
-                    html += '<option value="' + available[ai].key + '">' + available[ai].label + '</option>';
-                }
-                html += '</select></div>';
-            }
+                html += '<div class="shape-override-detail' + (isExpanded ? ' open' : '') + '">';
 
-            html += '</div></div>';
+                // Show existing overrides
+                var overrides = config.qrTag.shapes[shapeKey];
+                for (var paramKey in overrides) {
+                    if (!overrides.hasOwnProperty(paramKey)) continue;
+                    var paramDef = null;
+                    for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
+                        if (OVERRIDEABLE_PARAMS[pi].key === paramKey) { paramDef = OVERRIDEABLE_PARAMS[pi]; break; }
+                    }
+                    if (!paramDef) continue;
+                    var val = overrides[paramKey];
+                    var globalVal = config.qrTag[paramKey];
+                    html += '<div class="override-entry">';
+                    html += '<span class="override-param-name">' + paramDef.label + '</span>';
+                    html += '<input type="range" min="' + paramDef.min + '" max="' + paramDef.max + '" step="' + paramDef.step + '" value="' + val + '" oninput="onShapeOverrideChange(\'' + shapeKey + '\', \'' + paramKey + '\', this.value)">';
+                    html += '<span class="val-display" id="sov-val-' + shapeKey + '-' + paramKey + '">' + parseFloat(val).toFixed(1) + '%</span>';
+                    html += '<span class="override-global-hint">global: ' + parseFloat(globalVal).toFixed(1) + '%</span>';
+                    html += '<button class="override-remove" onclick="removeShapeOverride(\'' + shapeKey + '\', \'' + paramKey + '\')">&times; Remove</button>';
+                    html += '</div>';
+                }
+
+                // "Add override" dropdown — only show params not already overridden
+                var available = [];
+                for (var pi = 0; pi < OVERRIDEABLE_PARAMS.length; pi++) {
+                    var pk = OVERRIDEABLE_PARAMS[pi].key;
+                    if (!overrides || !overrides.hasOwnProperty(pk)) {
+                        available.push(OVERRIDEABLE_PARAMS[pi]);
+                    }
+                }
+                if (available.length > 0) {
+                    html += '<div class="override-add-row">';
+                    html += '<select onchange="if(this.value){addShapeOverride(\'' + shapeKey + '\', this.value); this.value=\'\';}">';
+                    html += '<option value="">Add override...</option>';
+                    for (var ai = 0; ai < available.length; ai++) {
+                        html += '<option value="' + available[ai].key + '">' + available[ai].label + '</option>';
+                    }
+                    html += '</select></div>';
+                }
+
+                html += '</div></div>';
+            }
         }
 
         body.innerHTML = html;
@@ -1863,10 +1918,10 @@
                     config = parsed;
                     // Migrate: ensure qrTag.shapes exists (added in v1.1)
                     if (!config.qrTag.shapes) {
-                        config.qrTag.shapes = { square: {}, rectangleLandscape: {}, rectanglePortrait: {}, circle: {} };
+                        config.qrTag.shapes = {};
                     }
-                    // Migrate: ensure all shape keys exist
-                    var shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle'];
+                    // Migrate: ensure all 8 shape keys exist
+                    var shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle', 'squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
                     for (var i = 0; i < shapeKeys.length; i++) {
                         if (!config.qrTag.shapes[shapeKeys[i]]) config.qrTag.shapes[shapeKeys[i]] = {};
                     }
