@@ -936,9 +936,9 @@
 
                 <!-- Tag shape aspect ratio — above all zones -->
                 <div class="control-row" style="margin-bottom:12px; padding:8px 12px; background:#f5f0e8; border-radius:8px;">
-                    <span class="control-label" style="font-weight:700;">Tag shape</span>
+                    <span class="control-label" style="font-weight:700;">Aspect ratio</span>
                     <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.05" value="1.0" oninput="onQrChange()">
-                    <span class="val-display" id="qr-tag-aspectRatio-val">1.0</span>
+                    <span class="val-display" id="qr-tag-aspectRatio-val" style="min-width:50px;">1:1</span>
                 </div>
 
                 <!-- Zone: Banner -->
@@ -1856,7 +1856,7 @@
         document.getElementById('qr-area-qrSize-val').textContent = readValue('qrArea', 'qrSizePct') + '%';
         document.getElementById('qr-area-centreLogoSize-val').textContent = readValue('qrArea', 'centreLogoSizePct') + '%';
         document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = readValue('qrArea', 'centreLogoBorderRadiusPct') + '%';
-        document.getElementById('qr-tag-aspectRatio-val').textContent = readValue('qrArea', 'aspectRatio');
+        document.getElementById('qr-tag-aspectRatio-val').textContent = formatAspectRatio(readValue('qrArea', 'aspectRatio'));
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-hex').textContent = readValue('name', 'colour');
         document.getElementById('qr-name-gap-val').textContent = readValue('name', 'gapPct') + '%';
@@ -1947,14 +1947,17 @@
         if (cssClass) tagClasses += ' ' + cssClass;
 
         // Set dimensions based on shape — rectangles use aspect ratio parameter
+        // Fit tag within a consistent bounding box (baseSize x baseSize)
+        // so all shapes look roughly the same visual size in the gallery
         var tagStyle = '';
         var ratio = q.qrArea.aspectRatio || 1.0;
+        var tagWidth, tagHeight;
         if (cssClass === '') {
             // Square: always 1:1
-            tagStyle = 'width:' + baseSize + 'px; height:' + baseSize + 'px;';
+            tagWidth = baseSize;
+            tagHeight = baseSize;
         } else if (cssClass === 'rectangle' || cssClass === 'portrait') {
-            // Rectangle: use aspect ratio (width:height)
-            var tagWidth, tagHeight;
+            // Rectangle: fit within baseSize bounding box using aspect ratio
             if (ratio >= 1) {
                 tagWidth = baseSize;
                 tagHeight = Math.round(baseSize / ratio);
@@ -1962,9 +1965,13 @@
                 tagHeight = baseSize;
                 tagWidth = Math.round(baseSize * ratio);
             }
-            tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
+        } else {
+            // Circle
+            tagWidth = baseSize;
+            tagHeight = baseSize;
         }
-        // Circle uses CSS dimensions (aspect-ratio: 1)
+        tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
+        // Circle uses CSS border-radius for shape
 
         var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
         html += '<div class="' + tagClasses + '" style="' + tagStyle + '">';
@@ -2088,6 +2095,32 @@
         html += '</div>';
 
         grid.innerHTML = html;
+    }
+
+    function formatAspectRatio(val) {
+        // Convert decimal ratio to closest readable W:H format
+        var ratio = parseFloat(val);
+        if (isNaN(ratio)) return '1:1';
+        // Try common ratios
+        var common = [
+            [1, 1], [4, 3], [3, 2], [16, 9], [2, 1], [3, 1],
+            [5, 4], [5, 3], [9, 5], [7, 5], [8, 5],
+            [3, 4], [2, 3], [9, 16], [1, 2], [1, 3],
+            [4, 5], [3, 5], [5, 9], [5, 7], [5, 8]
+        ];
+        var bestMatch = '1:1';
+        var bestDiff = 999;
+        for (var i = 0; i < common.length; i++) {
+            var r = common[i][0] / common[i][1];
+            var diff = Math.abs(r - ratio);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                bestMatch = common[i][0] + ':' + common[i][1];
+            }
+        }
+        // If close enough to a common ratio, use it; otherwise show decimal
+        if (bestDiff < 0.08) return bestMatch;
+        return ratio.toFixed(1) + ':1';
     }
 
     function getShapeLabel(key) {
