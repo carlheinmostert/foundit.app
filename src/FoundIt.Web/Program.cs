@@ -1,6 +1,7 @@
 using FoundIt.Web.Components;
 using FoundIt.Web.Services;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Options;
 using MudBlazor;
 using MudBlazor.Services;
 using Serilog;
@@ -42,6 +43,7 @@ builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options => { options.LoginPath = "/login"; });
 builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<IApiClient, ApiClient>();
+builder.Services.Configure<FeatureFlags>(builder.Configuration.GetSection("Features"));
 
 try
 {

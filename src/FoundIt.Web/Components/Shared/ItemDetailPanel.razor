@@ -1,4 +1,5 @@
 @* ItemDetailPanel — custom slide-out panel matching item-detail.html wireframe *@
+@using FoundIt.Shared.Helpers
 @inject IApiClient Api
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
@@ -6,6 +7,7 @@
 @inject HttpClient Http
 @inject IAuthService AuthService
 @inject ILogger<ItemDetailPanel> Logger
+@inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 
 @if (_isOpen)
 {
@@ -34,13 +36,15 @@
             {
                 @* Item Hero Photo *@
                 <div class="item-hero">
-                    @if (_item.Photos.Count > 0)
+                    @if (_enableUserPhotos && _item.Photos.Count > 0)
                     {
                         <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
                     }
                     else
                     {
-                        <div class="placeholder-initial-lg">@_item.Name[..1].ToUpper()</div>
+                        <div class="category-icon-hero" style="width:100%;height:100%;border-radius:0;">
+                            @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                        </div>
                     }
 
                     @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
@@ -131,6 +135,8 @@
                             </div>
                         </div>
 
+                        @if (_enableUserPhotos)
+                        {
                         <div class="form-group" style="margin-bottom:16px;">
                             <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Photos <span style="color:var(--grey); font-weight:400; font-size:12px;">(optional, up to 5)</span></label>
                             <label style="display:block; border:2px dashed #d0cdc8; border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:border-color 0.2s;">
@@ -171,6 +177,7 @@
                             }
                             <div style="font-size:12px; color:var(--grey); margin-top:6px;">@(_item.Photos.Count + _draftPhotos.Count) of 5 photos</div>
                         </div>
+                        }
 
                         <button style="width:100%; padding:14px; background:var(--navy); color:white; border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; margin-bottom:10px;"
                                 @onclick="SaveDraftEdits" disabled="@_saving">
@@ -477,6 +484,7 @@
     private List<Guid> _editCategoryIds = [];
     private List<FamilyMemberDto> _familyMembers = [];
     private List<CategoryDto> _categories = [];
+    private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
     private bool _saving;
     private bool _editShowNameOnTag = true;
     private bool _editShowNameOnFinder = true;

@@ -474,6 +474,23 @@ h1:focus { outline: none; }
     opacity: 0.9;
 }
 
+/* Category icon hero — replaces photo when user photos are disabled */
+.category-icon-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    border-radius: 20%;
+}
+
+.category-icon-hero svg {
+    width: 50%;
+    height: 50%;
+    stroke: var(--lime);
+    stroke-width: 1.5;
+    fill: none;
+}
+
 .card-status {
     position: absolute;
     top: 8px;

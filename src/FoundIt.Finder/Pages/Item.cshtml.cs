@@ -1,4 +1,5 @@
 using FoundIt.Api.Data;
+using FoundIt.Shared.Helpers;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +26,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
     public decimal? RewardAmount { get; set; }
     public string? RewardCurrency { get; set; }
     public List<string> PhotoUrls { get; set; } = [];
+    public string? CategoryName { get; set; }
     public bool IsLost { get; set; }
     public bool IsAccountDeleted { get; set; }
     public bool IsInvalidTag { get; set; }
@@ -40,6 +42,9 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
                 .ThenInclude(i => i!.Photos)
             .Include(t => t.Item)
                 .ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item)
+                .ThenInclude(i => i!.Categories)
+                    .ThenInclude(c => c.Parent)
             .Include(t => t.Account)
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
@@ -112,6 +117,13 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
                 .OrderBy(p => p.SortOrder)
                 .Select(p => p.Url)
                 .ToList();
+
+            // Resolve category name for icon display (prefer parent/L1 name)
+            var category = tag.Item.Categories.FirstOrDefault();
+            if (category is not null)
+            {
+                CategoryName = category.Parent?.Name ?? category.Name;
+            }
 
             if (tag.Item.ShowNameOnFinder && tag.Item.FamilyMember is not null)
             {

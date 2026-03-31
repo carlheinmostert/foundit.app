@@ -1,4 +1,5 @@
 @* ItemModal — full-page modal overlay for viewing/editing/adding items *@
+@using FoundIt.Shared.Helpers
 @inject IApiClient Api
 @inject ISnackbar Snackbar
 @inject ILogger<ItemModal> Logger
@@ -6,6 +7,7 @@
 @inject HttpClient Http
 @inject IAuthService AuthService
 @inject IDialogService DialogService
+@inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 
 @implements IAsyncDisposable
 
@@ -57,13 +59,15 @@
 
                     @* Hero Photo *@
                     <div class="item-modal-hero">
-                        @if (_item.Photos.Count > 0)
+                        @if (_enableUserPhotos && _item.Photos.Count > 0)
                         {
                             <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
                         }
                         else
                         {
-                            <div class="placeholder-initial-lg">@_item.Name[..1].ToUpper()</div>
+                            <div class="category-icon-hero" style="width:100%;height:100%;border-radius:0;">
+                                @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                            </div>
                         }
 
                         @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
@@ -177,6 +181,8 @@
                         </div>
 
                         @* Photos — inline, no separate section *@
+                        @if (_enableUserPhotos)
+                        {
                         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:12px;">
                             @foreach (var photo in _item.Photos)
                             {
@@ -211,6 +217,7 @@
                                 </label>
                             }
                         </div>
+                        }
                     </div>
 
                     @* QR Tag *@
@@ -459,6 +466,9 @@
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback OnItemChanged { get; set; }
+
+    // Feature flags
+    private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
 
     // State
     private bool _loading;

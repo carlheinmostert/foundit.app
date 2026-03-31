@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoundIt — QR Tag Workshop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --lime: #7fff4f;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--navy);
+            padding: 40px 20px;
+        }
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--grey);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        /* ===== CONTROLS ===== */
+        .controls {
+            max-width: 500px;
+            margin: 0 auto 40px;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .control-row:last-child { margin-bottom: 0; }
+        .control-label {
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 120px;
+        }
+        .control-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--lime);
+        }
+        .control-row input[type="color"] {
+            width: 40px;
+            height: 32px;
+            border: 2px solid #e0ddd8;
+            border-radius: 8px;
+            cursor: pointer;
+            padding: 2px;
+        }
+        .color-hex {
+            font-size: 12px;
+            font-family: monospace;
+            color: var(--grey);
+            min-width: 70px;
+        }
+        .control-row input[type="text"] {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1.5px solid #e0ddd8;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+        }
+        .control-row label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .control-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--lime);
+        }
+
+        /* ===== QR TAG PREVIEW ===== */
+        .preview-area {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+
+        .qr-tag {
+            width: 300px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 6px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Green banner */
+        .qr-banner {
+            background: var(--lime);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+        .qr-banner .logo {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            position: absolute;
+            left: 16px;
+        }
+        .qr-banner .logo svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .qr-banner .brand-text {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+        }
+        .qr-banner .brand-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 21px;
+            color: var(--navy);
+            line-height: 1;
+            letter-spacing: 0.5px;
+        }
+        .qr-banner .brand-tagline {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: rgba(13, 31, 60, 0.6);
+            margin-top: 2px;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Main body */
+        .qr-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+
+        /* QR code area */
+        .qr-code-frame {
+            width: 200px;
+            height: 200px;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qr-code-frame svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Name below QR */
+        .qr-person-name {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 15px;
+            color: white;
+            margin-top: 16px;
+            letter-spacing: 0.3px;
+        }
+        .qr-person-name.hidden { display: none; }
+
+        /* Rectangle layout */
+        .qr-tag.rectangle {
+            width: auto;
+            display: inline-flex;
+            flex-direction: row;
+        }
+        .qr-tag.rectangle .qr-banner {
+            justify-content: center;
+            padding: 16px 14px;
+            min-width: 130px;
+        }
+        .qr-tag.rectangle .qr-body {
+            flex: none;
+            padding: 20px;
+            flex-direction: row;
+            align-items: center;
+            gap: 16px;
+        }
+        .qr-tag.rectangle .qr-code-frame {
+            width: 140px;
+            height: 140px;
+            padding: 8px;
+            flex-shrink: 0;
+        }
+        .qr-tag.rectangle .qr-person-name {
+            margin-top: 0;
+            font-size: 16px;
+        }
+        /* When no name in rectangle, body just wraps the QR tightly */
+        .qr-tag.rectangle .qr-person-name.hidden {
+            display: none;
+        }
+
+        /* ===== PREVIEW LABEL ===== */
+        .preview-label {
+            text-align: center;
+            margin-top: 12px;
+        }
+        .preview-label .label-title {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .preview-label .label-desc {
+            font-size: 11px;
+            color: var(--grey);
+        }
+    </style>
+</head>
+<body>
+
+<h1>QR Tag Workshop</h1>
+<p class="subtitle">Interactive preview — adjust colours and content below</p>
+
+<!-- ===== CONTROLS ===== -->
+<div class="controls">
+    <div class="control-row">
+        <span class="control-label">Background</span>
+        <input type="color" id="bgColor" value="#0d1f3c" oninput="updatePreview()">
+        <span class="color-hex" id="bgColorHex">#0d1f3c</span>
+        <input type="range" id="bgLightness" min="0" max="40" value="12" oninput="updateBgFromSlider()">
+    </div>
+    <div class="control-row">
+        <span class="control-label">QR modules</span>
+        <input type="color" id="qrColor" value="#0d1f3c" oninput="updatePreview()">
+        <span class="color-hex" id="qrColorHex">#0d1f3c</span>
+        <span style="font-size:11px; color:var(--grey);">Matches background by default</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Company name</span>
+        <input type="text" id="companyName" value="FoundIt.app" oninput="updatePreview()">
+    </div>
+    <div class="control-row">
+        <span class="control-label">Title font</span>
+        <select id="titleFont" onchange="updatePreview()" style="flex:1; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-size:13px;">
+            <option value="'Fraunces', serif" selected>Fraunces (brand)</option>
+            <option value="'Georgia', serif">Georgia</option>
+            <option value="'DM Sans', sans-serif">DM Sans</option>
+            <option value="'Helvetica Neue', sans-serif">Helvetica Neue</option>
+            <option value="'Playfair Display', serif">Playfair Display</option>
+            <option value="system-ui, sans-serif">System UI</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer; flex-shrink:0;">
+            <input type="checkbox" id="titleBold" checked onchange="updatePreview()" style="width:16px; height:16px; accent-color:var(--lime);">
+            Bold
+        </label>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Title size</span>
+        <input type="range" id="titleSize" min="3" max="12" value="7" step="0.5" oninput="updatePreview()">
+        <span class="color-hex" id="titleSizeVal">7%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Letter spacing</span>
+        <input type="range" id="titleSpacing" min="-10" max="20" value="2" step="1" oninput="updatePreview()">
+        <span class="color-hex" id="titleSpacingVal">0.2%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Logo size</span>
+        <input type="range" id="logoSize" min="5" max="30" value="12" step="1" oninput="updatePreview()">
+        <span class="color-hex" id="logoSizeVal">12%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Title-tagline gap</span>
+        <input type="range" id="titleTaglineGap" min="0" max="5" value="1" step="0.5" oninput="updatePreview()">
+        <span class="color-hex" id="titleTaglineGapVal">1%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Tagline size</span>
+        <input type="range" id="taglineSize" min="1" max="6" value="3" step="0.5" oninput="updatePreview()">
+        <span class="color-hex" id="taglineSizeVal">3%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Shape</span>
+        <select id="tagShape" onchange="updatePreview()" style="flex:1; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-size:13px;">
+            <option value="square" selected>Square</option>
+            <option value="rectangle">Rectangle (landscape)</option>
+        </select>
+    </div>
+    <div class="control-row">
+        <span class="control-label">First name</span>
+        <input type="text" id="personName" value="Emma" oninput="updatePreview()">
+    </div>
+    <div class="control-row">
+        <span class="control-label">Surname</span>
+        <input type="text" id="personSurname" value="Johnson" oninput="updatePreview()">
+    </div>
+    <div class="control-row">
+        <span class="control-label">Name font</span>
+        <select id="nameFont" onchange="updatePreview()" style="flex:1; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-size:13px;">
+            <option value="'DM Sans', sans-serif" selected>DM Sans</option>
+            <option value="'Fraunces', serif">Fraunces</option>
+            <option value="'Georgia', serif">Georgia</option>
+            <option value="'Helvetica Neue', sans-serif">Helvetica Neue</option>
+            <option value="system-ui, sans-serif">System UI</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:4px; font-size:13px; cursor:pointer; flex-shrink:0;">
+            <input type="checkbox" id="nameBold" onchange="updatePreview()" style="width:16px; height:16px; accent-color:var(--lime);">
+            Bold
+        </label>
+    </div>
+    <div class="control-row">
+        <span class="control-label">Name size</span>
+        <input type="range" id="nameSize" min="3" max="10" value="5" step="0.5" oninput="updatePreview()">
+        <span class="color-hex" id="nameSizeVal">5%</span>
+        <span style="font-size:10px; color:var(--grey);">% of tag width</span>
+    </div>
+    <div class="control-row">
+        <span class="control-label"></span>
+        <label><input type="checkbox" id="showName" checked onchange="updatePreview()"> Show name on tag</label>
+        <label style="margin-left:12px;"><input type="checkbox" id="showSurname" checked onchange="updatePreview()" style="width:16px; height:16px; accent-color:var(--lime);"> Show surname</label>
+    </div>
+</div>
+
+<!-- ===== PREVIEW ===== -->
+<div class="preview-area">
+    <!-- WITH NAME -->
+    <div>
+        <div class="qr-tag" id="tagWithName">
+            <div class="qr-banner">
+                <div class="logo">
+                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                        <path class="banner-tick" d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="#0d1f3c" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-name">FoundIt.app</div>
+                    <div class="brand-tagline">Lost &nbsp;·&nbsp; Found &nbsp;·&nbsp; Returned</div>
+                </div>
+            </div>
+            <div class="qr-body" id="qrBody">
+                <div class="qr-code-frame">
+                    <svg viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg" id="qrSvg">
+                        <rect width="210" height="210" fill="white" rx="4"/>
+                        <!-- Position markers -->
+                        <rect class="qr-module" x="0" y="0" width="70" height="70" rx="8"/>
+                        <rect x="8" y="8" width="54" height="54" rx="4" fill="white"/>
+                        <rect class="qr-module" x="18" y="18" width="34" height="34" rx="2"/>
+                        <rect class="qr-module" x="140" y="0" width="70" height="70" rx="8"/>
+                        <rect x="148" y="8" width="54" height="54" rx="4" fill="white"/>
+                        <rect class="qr-module" x="158" y="18" width="34" height="34" rx="2"/>
+                        <rect class="qr-module" x="0" y="140" width="70" height="70" rx="8"/>
+                        <rect x="8" y="148" width="54" height="54" rx="4" fill="white"/>
+                        <rect class="qr-module" x="18" y="158" width="34" height="34" rx="2"/>
+                        <!-- Data modules -->
+                        <rect class="qr-module" x="80" y="10" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="94" y="10" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="108" y="10" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="122" y="10" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="80" y="24" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="108" y="24" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="80" y="38" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="94" y="38" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="122" y="38" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="80" y="52" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="108" y="52" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="122" y="52" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="10" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="24" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="38" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="52" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="164" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="192" y="80" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="10" y="94" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="38" y="94" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="94" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="178" y="94" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="10" y="108" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="24" y="108" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="108" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="164" y="108" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="192" y="108" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="10" y="122" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="38" y="122" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="122" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="178" y="122" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="150" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="164" y="150" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="192" y="150" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="164" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="178" y="164" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="150" y="178" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="164" y="178" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="192" y="178" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="178" y="192" width="8" height="8" rx="1"/>
+                        <rect class="qr-module" x="192" y="192" width="8" height="8" rx="1"/>
+                        <!-- Centre logo — rounded rectangle with curvy tick -->
+                        <rect x="75" y="75" width="60" height="60" rx="10" fill="white"/>
+                        <rect x="77" y="77" width="56" height="56" rx="8" fill="none" stroke="#e0e0e0" stroke-width="0.5"/>
+                        <rect class="qr-logo-bg" x="81" y="81" width="48" height="48" rx="7"/>
+                        <path d="M93 109 C96 115 99 117 102 114 C106 108 112 99 118 97" fill="none" stroke="#7fff4f" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="qr-person-name" id="nameDisplay">Emma</div>
+            </div>
+        </div>
+        <div class="preview-label">
+            <div class="label-title" id="previewTitle">With Name</div>
+            <div class="label-desc" id="previewDesc">ShowNameOnTag = ON</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updatePreview() {
+        var bgColor = document.getElementById('bgColor').value;
+        var qrColor = document.getElementById('qrColor').value;
+        var showName = document.getElementById('showName').checked;
+
+        // Sync QR module color with background by default
+        document.getElementById('qrColor').value = bgColor;
+        document.getElementById('qrColorHex').textContent = bgColor;
+
+        // Update background
+        document.getElementById('qrBody').style.backgroundColor = bgColor;
+        document.getElementById('bgColorHex').textContent = bgColor;
+
+        // Update QR module colours
+        var modules = document.querySelectorAll('.qr-module');
+        modules.forEach(function(m) { m.setAttribute('fill', bgColor); });
+
+        // Update centre logo background
+        var logoBgs = document.querySelectorAll('.qr-logo-bg');
+        logoBgs.forEach(function(l) { l.setAttribute('fill', bgColor); });
+        // Update banner tick colour to match background
+        var bannerTicks = document.querySelectorAll('.banner-tick');
+        bannerTicks.forEach(function(t) { t.setAttribute('stroke', bgColor); });
+
+        // Update shape
+        var shape = document.getElementById('tagShape').value;
+        var tagEl = document.getElementById('tagWithName');
+        if (shape === 'rectangle') {
+            tagEl.classList.add('rectangle');
+        } else {
+            tagEl.classList.remove('rectangle');
+        }
+
+        // Update title font, size, spacing
+        var titleFont = document.getElementById('titleFont').value;
+        var titleSize = document.getElementById('titleSize').value;
+        var titleSpacing = document.getElementById('titleSpacing').value / 10;
+        var titleBold = document.getElementById('titleBold').checked;
+        var companyName = document.getElementById('companyName').value;
+        var tagEl = document.getElementById('tagWithName');
+        var tagWidth = tagEl.offsetWidth || 300;
+        var titleSizePct = parseFloat(document.getElementById('titleSize').value);
+        var titleSizePx = Math.round(tagWidth * titleSizePct / 100);
+        var titleSpacingPct = parseFloat(document.getElementById('titleSpacing').value) / 10;
+        var titleSpacingPx = (tagWidth * titleSpacingPct / 100).toFixed(1);
+        var brandNameEl = document.querySelector('.brand-name');
+        brandNameEl.textContent = companyName;
+        brandNameEl.style.fontFamily = titleFont;
+        brandNameEl.style.fontSize = Math.max(titleSizePx, 8) + 'px';
+        brandNameEl.style.letterSpacing = titleSpacingPx + 'px';
+        brandNameEl.style.fontWeight = titleBold ? '700' : '400';
+        document.getElementById('titleSizeVal').textContent = titleSizePct + '%';
+        document.getElementById('titleSpacingVal').textContent = titleSpacingPct.toFixed(1) + '%';
+
+        // Tagline scaled below (after logo size is computed)
+
+        // Update logo size (% of tag width)
+        var logoPct = parseInt(document.getElementById('logoSize').value);
+        var tagEl = document.getElementById('tagWithName');
+        var tagWidth = tagEl.offsetWidth || 300;
+        var logoSizePx = Math.round(tagWidth * logoPct / 100);
+        var logoEl = document.querySelector('.qr-banner .logo');
+        logoEl.style.width = logoSizePx + 'px';
+        logoEl.style.height = logoSizePx + 'px';
+        document.getElementById('logoSizeVal').textContent = logoPct + '%';
+
+        // Scale tagline — centred below the title
+        var taglineSizePct = parseFloat(document.getElementById('taglineSize').value);
+        var taglineEl = document.querySelector('.brand-tagline');
+        var taglineFontPx = Math.max(Math.round(tagWidth * taglineSizePct / 100), 7);
+        taglineEl.style.fontSize = taglineFontPx + 'px';
+        taglineEl.style.letterSpacing = (tagWidth * 0.005).toFixed(1) + 'px';
+        var gapPct = parseFloat(document.getElementById('titleTaglineGap').value);
+        taglineEl.style.marginTop = Math.round(tagWidth * gapPct / 100) + 'px';
+        document.getElementById('titleTaglineGapVal').textContent = gapPct + '%';
+        document.getElementById('taglineSizeVal').textContent = taglineSizePct + '%';
+
+        // Update name (first + optional surname)
+        var personName = document.getElementById('personName').value;
+        var personSurname = document.getElementById('personSurname').value;
+        var showSurname = document.getElementById('showSurname').checked;
+        var nameEl = document.getElementById('nameDisplay');
+        var fullName = personName.trim();
+        if (showSurname && personSurname.trim()) {
+            fullName += ' ' + personSurname.trim();
+        }
+        // Name font, size (% of tag width), bold
+        var nameFont = document.getElementById('nameFont').value;
+        var namePct = parseFloat(document.getElementById('nameSize').value);
+        var nameSizePx = Math.round(tagWidth * namePct / 100);
+        var nameBold = document.getElementById('nameBold').checked;
+        nameEl.style.fontFamily = nameFont;
+        nameEl.style.fontSize = Math.max(nameSizePx, 8) + 'px';
+        nameEl.style.fontWeight = nameBold ? '700' : '400';
+        document.getElementById('nameSizeVal').textContent = namePct + '%';
+
+        if (showName && fullName) {
+            nameEl.textContent = fullName;
+            nameEl.classList.remove('hidden');
+            document.getElementById('previewTitle').textContent = 'With Name';
+            document.getElementById('previewDesc').textContent = 'ShowNameOnTag = ON' + (showSurname ? ' + Surname' : '');
+        } else {
+            nameEl.classList.add('hidden');
+            document.getElementById('previewTitle').textContent = 'Without Name';
+            document.getElementById('previewDesc').textContent = 'ShowNameOnTag = OFF';
+        }
+    }
+
+    function updateBgFromSlider() {
+        var lightness = document.getElementById('bgLightness').value;
+        // Generate a navy-ish colour at different lightnesses
+        var r = Math.round(13 + lightness * 0.5);
+        var g = Math.round(31 + lightness * 1.2);
+        var b = Math.round(60 + lightness * 2.5);
+        var hex = '#' + [r, g, b].map(function(c) {
+            return c.toString(16).padStart(2, '0');
+        }).join('');
+        document.getElementById('bgColor').value = hex;
+        updatePreview();
+    }
+
+    // Init
+    updatePreview();
+</script>
+
+</body>
+</html>

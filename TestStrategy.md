@@ -366,4 +366,5 @@ When adding a new migration:
 | No photo upload tests | Medium | `PhotosController` upload + ImageSharp processing untested. Requires multipart form data in test client. |
 | No notification hub tests | Low | SignalR `NotificationHub` untested. Requires SignalR test client. |
 | No scan event tests | Medium | `ItemScanEventsController` and `TagScanEventsController` lack dedicated test suites. |
+| No print template tests | Medium | `PrintTemplatesController` covered by infrastructure routability but lacks dedicated CRUD test suite. PrintAssetService (QuestPDF) and BrandedQrService (ImageSharp.Drawing) untested in isolation. |
 | Source hash is macOS-only | Low | The `find | sort | shasum` command is POSIX but untested on Windows. CI would need adaptation. |

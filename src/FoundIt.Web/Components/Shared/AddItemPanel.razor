@@ -6,6 +6,7 @@
 @inject IAuthService AuthService
 @inject ILogger<AddItemPanel> Logger
 @inject IJSRuntime JS
+@inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 
 @if (IsOpen)
 {
@@ -72,6 +73,8 @@
                           @bind:event="oninput"></textarea>
             </div>
 
+            @if (FeatureFlagsOptions.Value.EnableUserPhotos)
+            {
             <div class="form-group">
                 <label>Photos <span class="optional">(optional, up to 5)</span></label>
                 <label class="photo-upload" for="photo-file-input" style="position:relative;display:block;cursor:pointer;">
@@ -103,6 +106,7 @@
                 }
                 <div class="photo-limit">@_selectedPhotos.Count of 5 photos added</div>
             </div>
+            }
 
             <div class="form-group" style="margin-bottom:16px;">
                 <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:8px;">Privacy</label>
