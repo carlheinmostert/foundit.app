@@ -610,44 +610,48 @@
             margin-top: 4px;
         }
 
-        /* ===== INLINE ZONE OVERRIDES ===== */
-        .zone-overrides {
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px dashed #e0ddd8;
-        }
-        .shape-sub-section {
-            margin-top: 6px;
-        }
-        .shape-sub-header {
-            padding: 4px 8px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #8a8f9a;
-            cursor: pointer;
-            border-radius: 4px;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        .shape-sub-header:hover { background: #f0ede8; }
-        .shape-sub-header.has-overrides { color: #0d1f3c; }
-        .shape-sub-body { padding: 6px 0 6px 12px; }
-        .override-control-row {
+        /* ===== EDIT CONTEXT BAR ===== */
+        .edit-context-bar {
             display: flex;
             align-items: center;
-            gap: 8px;
-            margin-bottom: 4px;
-            font-size: 11px;
-            transition: opacity 0.15s;
+            gap: 10px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
         }
-        .override-control-row.disabled { opacity: 0.35; }
-        .override-control-row label { min-width: 70px; color: #0d1f3c; font-weight: 500; }
-        .override-control-row input[type="range"] { flex: 1; accent-color: #7fff4f; }
-        .override-control-row input[type="color"] { width: 28px; height: 22px; border: 1px solid #e0ddd8; border-radius: 4px; padding: 1px; }
-        .override-control-row input[type="text"] { flex: 1; padding: 2px 6px; border: 1px solid #e0ddd8; border-radius: 4px; font-size: 11px; }
-        .override-control-row select { flex: 1; padding: 2px 6px; border: 1px solid #e0ddd8; border-radius: 4px; font-size: 11px; }
-        .override-control-row .val-display { min-width: 40px; color: #8a8f9a; font-size: 10px; }
-        .override-checkbox { width: 14px; height: 14px; accent-color: #7fff4f; cursor: pointer; flex-shrink: 0; }
+        .edit-context-bar.global {
+            background: #0d1f3c;
+            color: white;
+        }
+        .edit-context-bar.shape {
+            background: #7fff4f;
+            color: #0d1f3c;
+        }
+        .edit-context-bar button {
+            padding: 4px 10px;
+            border: 1px solid rgba(0,0,0,0.2);
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255,255,255,0.3);
+            color: inherit;
+        }
+        .edit-context-bar button:hover {
+            background: rgba(255,255,255,0.5);
+        }
+        .override-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: #7fff4f;
+            border-radius: 50%;
+            margin-left: 4px;
+            cursor: pointer;
+            vertical-align: middle;
+        }
 
         /* ===== ZONE GROUPS ===== */
         .zone-group {
@@ -905,6 +909,12 @@
             <div class="controls-card">
                 <h2>QR Tag Design</h2>
 
+                <div class="edit-context-bar global" id="editContextBar">
+                    <span id="editContextLabel">Editing: Global</span>
+                    <button id="btnBackToGlobal" onclick="selectEditShape(null)" style="display:none;">&#8592; Back to Global</button>
+                    <button id="btnClearOverrides" onclick="clearShapeOverrides()" style="display:none;">Clear overrides</button>
+                </div>
+
                 <!-- Zone: Banner -->
                 <div class="zone-group">
                     <div class="zone-header" onclick="toggleZone('banner')">&#9662; Banner</div>
@@ -924,7 +934,7 @@
                             <input type="range" id="qr-banner-padding" min="1" max="10" step="1" value="5" oninput="onQrChange()">
                             <span class="val-display" id="qr-banner-padding-val">5%</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-banner"></div>
+
                     </div>
                 </div>
 
@@ -947,7 +957,7 @@
                             <input type="text" id="qr-logo-colour" value="auto" oninput="onQrChange()" style="flex:0; width:80px; font-family:monospace; font-size:12px;">
                             <span style="font-size:11px; color:#8a8f9a;">auto = match bg</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-logo"></div>
+
                     </div>
                 </div>
 
@@ -988,7 +998,7 @@
                             <input type="color" id="qr-title-colour" value="#0d1f3c" oninput="onQrChange()">
                             <span class="color-hex" id="qr-title-colour-hex">#0d1f3c</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-title"></div>
+
                     </div>
                 </div>
 
@@ -1016,7 +1026,7 @@
                             <span class="color-hex" id="qr-tagline-colour-hex">rgba(13,31,60,0.6)</span>
                             <span style="font-size:11px; color:#8a8f9a;">opacity applied</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-tagline"></div>
+
                     </div>
                 </div>
 
@@ -1051,7 +1061,7 @@
                             <input type="range" id="qr-area-centreLogoBorderRadius" min="0" max="50" step="1" value="5" oninput="onQrChange()">
                             <span class="val-display" id="qr-area-centreLogoBorderRadius-val">5%</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-qrArea"></div>
+
                     </div>
                 </div>
 
@@ -1100,12 +1110,12 @@
                             <input type="range" id="qr-name-gap" min="1" max="10" step="1" value="5" oninput="onQrChange()">
                             <span class="val-display" id="qr-name-gap-val">5%</span>
                         </div>
-                        <div class="zone-overrides" id="zone-overrides-name"></div>
+
                     </div>
                 </div>
             </div>
             <div class="preview-card">
-                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(shape overrides in each zone below)</span></h2>
+                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit its overrides)</span></h2>
                 <div class="qr-preview-grid" id="qrPreviewGrid"></div>
             </div>
         </div>
@@ -1432,7 +1442,7 @@
     }
 
     // ===== QR TAG TAB =====
-    var _selectedShape = 'square';
+    var _editingShape = null; // null = global, 'square' | 'circleNoName' | etc.
     var SHAPE_DEFS = [
         // Row 1: With name
         { key: 'square', label: 'Square', cssClass: '', showName: true, row: 'withName' },
@@ -1445,50 +1455,6 @@
         { key: 'rectanglePortraitNoName', label: 'Portrait', cssClass: 'portrait', showName: false, row: 'withoutName' },
         { key: 'circleNoName', label: 'Circle', cssClass: 'circle', showName: false, row: 'withoutName' }
     ];
-    var ZONE_PARAMS = {
-        banner: [
-            { key: 'heightPct', label: 'Height', type: 'range', min: 5, max: 30, step: 1, suffix: '%' },
-            { key: 'colour', label: 'Colour', type: 'color' },
-            { key: 'paddingPct', label: 'Padding', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' }
-        ],
-        logo: [
-            { key: 'sizePct', label: 'Size', type: 'range', min: 5, max: 30, step: 1, suffix: '%' },
-            { key: 'strokeWidth', label: 'Stroke', type: 'range', min: 1, max: 8, step: 0.5, suffix: '' },
-            { key: 'colour', label: 'Colour', type: 'text' }
-        ],
-        title: [
-            { key: 'text', label: 'Text', type: 'text' },
-            { key: 'font', label: 'Font', type: 'select', options: ["'Fraunces', serif", "'Georgia', serif", "'DM Sans', sans-serif", "'Helvetica Neue', sans-serif", "system-ui, sans-serif"] },
-            { key: 'sizePct', label: 'Size', type: 'range', min: 3, max: 12, step: 0.5, suffix: '%' },
-            { key: 'letterSpacingPct', label: 'Spacing', type: 'range', min: -1, max: 2, step: 0.1, suffix: '%' },
-            { key: 'bold', label: 'Bold', type: 'checkbox' },
-            { key: 'colour', label: 'Colour', type: 'color' }
-        ],
-        tagline: [
-            { key: 'text', label: 'Text', type: 'text' },
-            { key: 'sizePct', label: 'Size', type: 'range', min: 1, max: 6, step: 0.5, suffix: '%' },
-            { key: 'gapPct', label: 'Gap', type: 'range', min: 0, max: 5, step: 0.5, suffix: '%' },
-            { key: 'colour', label: 'Colour', type: 'text' }
-        ],
-        qrArea: [
-            { key: 'backgroundColour', label: 'Background', type: 'color' },
-            { key: 'moduleColour', label: 'Modules', type: 'color' },
-            { key: 'framePaddingPct', label: 'Frame padding', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' },
-            { key: 'centreLogoSizePct', label: 'Centre logo', type: 'range', min: 5, max: 25, step: 1, suffix: '%' },
-            { key: 'centreLogoBorderRadiusPct', label: 'Logo radius', type: 'range', min: 0, max: 50, step: 1, suffix: '%' }
-        ],
-        name: [
-            { key: 'firstName', label: 'First name', type: 'text' },
-            { key: 'surname', label: 'Surname', type: 'text' },
-            { key: 'showSurname', label: 'Show surname', type: 'checkbox' },
-            { key: 'font', label: 'Font', type: 'select', options: ["'DM Sans', sans-serif", "'Fraunces', serif", "'Georgia', serif", "'Helvetica Neue', sans-serif", "system-ui, sans-serif"] },
-            { key: 'sizePct', label: 'Size', type: 'range', min: 3, max: 10, step: 0.5, suffix: '%' },
-            { key: 'bold', label: 'Bold', type: 'checkbox' },
-            { key: 'colour', label: 'Colour', type: 'color' },
-            { key: 'gapPct', label: 'Gap from QR', type: 'range', min: 1, max: 10, step: 0.5, suffix: '%' }
-        ]
-    };
-
     function toggleZone(zoneId) {
         var body = document.getElementById('zone-' + zoneId);
         body.classList.toggle('open');
@@ -1544,95 +1510,222 @@
         }
     }
 
-    function selectShape(shapeName) {
-        _selectedShape = shapeName;
-        // Update selection highlight
-        var items = document.querySelectorAll('.qr-preview-item');
-        for (var i = 0; i < items.length; i++) {
-            if (items[i].getAttribute('data-shape') === shapeName) {
-                items[i].classList.add('selected');
-            } else {
-                items[i].classList.remove('selected');
-            }
+    // ===== CONTEXT-DRIVEN EDITING =====
+    function readValue(zoneName, paramKey) {
+        if (_editingShape) {
+            var o = config.qrTag.shapes[_editingShape];
+            if (o && o[zoneName] && o[zoneName][paramKey] !== undefined) return o[zoneName][paramKey];
+        }
+        return config.qrTag[zoneName][paramKey];
+    }
+
+    function writeValue(zoneName, paramKey, value) {
+        if (_editingShape) {
+            if (!config.qrTag.shapes[_editingShape]) config.qrTag.shapes[_editingShape] = {};
+            if (!config.qrTag.shapes[_editingShape][zoneName]) config.qrTag.shapes[_editingShape][zoneName] = {};
+            config.qrTag.shapes[_editingShape][zoneName][paramKey] = value;
+        } else {
+            config.qrTag[zoneName][paramKey] = value;
+        }
+    }
+
+    function isOverride(zoneName, paramKey) {
+        if (!_editingShape) return false;
+        var o = config.qrTag.shapes[_editingShape];
+        return o && o[zoneName] && o[zoneName][paramKey] !== undefined;
+    }
+
+    function selectEditShape(shapeKey) {
+        _editingShape = shapeKey;
+        populateQrControls();
+        renderQrPreview();
+        updateContextBar();
+    }
+
+    function updateContextBar() {
+        var bar = document.getElementById('editContextBar');
+        var label = document.getElementById('editContextLabel');
+        var btnBack = document.getElementById('btnBackToGlobal');
+        var btnClear = document.getElementById('btnClearOverrides');
+
+        if (_editingShape) {
+            bar.className = 'edit-context-bar shape';
+            label.textContent = 'Editing: ' + getShapeLabel(_editingShape);
+            btnBack.style.display = '';
+            btnClear.style.display = '';
+        } else {
+            bar.className = 'edit-context-bar global';
+            label.textContent = 'Editing: Global';
+            btnBack.style.display = 'none';
+            btnClear.style.display = 'none';
+        }
+    }
+
+    function clearShapeOverrides() {
+        if (!_editingShape) return;
+        if (!confirm('Clear all overrides for ' + getShapeLabel(_editingShape) + '?')) return;
+        config.qrTag.shapes[_editingShape] = {};
+        populateQrControls();
+        renderQrPreview();
+    }
+
+    function resetOverride(zoneName, paramKey) {
+        if (!_editingShape) return;
+        var o = config.qrTag.shapes[_editingShape];
+        if (o && o[zoneName]) {
+            delete o[zoneName][paramKey];
+            if (Object.keys(o[zoneName]).length === 0) delete o[zoneName];
+        }
+        populateQrControls();
+        renderQrPreview();
+    }
+
+    function addOverrideDots() {
+        if (!_editingShape) {
+            // Remove all dots
+            var dots = document.querySelectorAll('.override-dot');
+            for (var i = 0; i < dots.length; i++) dots[i].remove();
+            return;
+        }
+        // Map of element IDs to zone/param for checking overrides
+        var mappings = [
+            ['qr-banner-height', 'banner', 'heightPct'],
+            ['qr-banner-colour', 'banner', 'colour'],
+            ['qr-banner-padding', 'banner', 'paddingPct'],
+            ['qr-logo-size', 'logo', 'sizePct'],
+            ['qr-logo-strokeWidth', 'logo', 'strokeWidth'],
+            ['qr-logo-colour', 'logo', 'colour'],
+            ['qr-title-text', 'title', 'text'],
+            ['qr-title-font', 'title', 'font'],
+            ['qr-title-size', 'title', 'sizePct'],
+            ['qr-title-letterSpacing', 'title', 'letterSpacingPct'],
+            ['qr-title-bold', 'title', 'bold'],
+            ['qr-title-colour', 'title', 'colour'],
+            ['qr-tagline-text', 'tagline', 'text'],
+            ['qr-tagline-size', 'tagline', 'sizePct'],
+            ['qr-tagline-gap', 'tagline', 'gapPct'],
+            ['qr-tagline-colour', 'tagline', 'colour'],
+            ['qr-area-bg', 'qrArea', 'backgroundColour'],
+            ['qr-area-module', 'qrArea', 'moduleColour'],
+            ['qr-area-framePadding', 'qrArea', 'framePaddingPct'],
+            ['qr-area-centreLogoSize', 'qrArea', 'centreLogoSizePct'],
+            ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
+            ['qr-name-firstName', 'name', 'firstName'],
+            ['qr-name-surname', 'name', 'surname'],
+            ['qr-name-showSurname', 'name', 'showSurname'],
+            ['qr-name-font', 'name', 'font'],
+            ['qr-name-size', 'name', 'sizePct'],
+            ['qr-name-bold', 'name', 'bold'],
+            ['qr-name-colour', 'name', 'colour'],
+            ['qr-name-gap', 'name', 'gapPct']
+        ];
+        // Remove existing dots first
+        var dots = document.querySelectorAll('.override-dot');
+        for (var i = 0; i < dots.length; i++) dots[i].remove();
+
+        for (var i = 0; i < mappings.length; i++) {
+            var elId = mappings[i][0];
+            var zone = mappings[i][1];
+            var param = mappings[i][2];
+            if (!isOverride(zone, param)) continue;
+            var el = document.getElementById(elId);
+            if (!el) continue;
+            var row = el.closest('.control-row');
+            if (!row) continue;
+            var label = row.querySelector('.control-label');
+            if (!label) continue;
+            var dot = document.createElement('span');
+            dot.className = 'override-dot';
+            dot.title = 'Overridden (click to reset)';
+            (function(z, p) {
+                dot.onclick = function(e) {
+                    e.stopPropagation();
+                    resetOverride(z, p);
+                };
+            })(zone, param);
+            label.appendChild(dot);
         }
     }
 
     function onQrChange() {
-        var q = config.qrTag;
-
         // Banner zone
-        q.banner.heightPct = parseFloat(document.getElementById('qr-banner-height').value);
-        q.banner.colour = document.getElementById('qr-banner-colour').value;
-        q.banner.paddingPct = parseFloat(document.getElementById('qr-banner-padding').value);
+        writeValue('banner', 'heightPct', parseFloat(document.getElementById('qr-banner-height').value));
+        writeValue('banner', 'colour', document.getElementById('qr-banner-colour').value);
+        writeValue('banner', 'paddingPct', parseFloat(document.getElementById('qr-banner-padding').value));
 
         // Logo zone
-        q.logo.sizePct = parseInt(document.getElementById('qr-logo-size').value);
-        q.logo.strokeWidth = parseFloat(document.getElementById('qr-logo-strokeWidth').value);
-        q.logo.colour = document.getElementById('qr-logo-colour').value;
+        writeValue('logo', 'sizePct', parseInt(document.getElementById('qr-logo-size').value));
+        writeValue('logo', 'strokeWidth', parseFloat(document.getElementById('qr-logo-strokeWidth').value));
+        writeValue('logo', 'colour', document.getElementById('qr-logo-colour').value);
 
         // Title zone
-        q.title.text = document.getElementById('qr-title-text').value;
-        q.title.font = document.getElementById('qr-title-font').value;
-        q.title.sizePct = parseFloat(document.getElementById('qr-title-size').value);
-        q.title.letterSpacingPct = parseFloat(document.getElementById('qr-title-letterSpacing').value) / 10;
-        q.title.bold = document.getElementById('qr-title-bold').checked;
-        q.title.colour = document.getElementById('qr-title-colour').value;
+        writeValue('title', 'text', document.getElementById('qr-title-text').value);
+        writeValue('title', 'font', document.getElementById('qr-title-font').value);
+        writeValue('title', 'sizePct', parseFloat(document.getElementById('qr-title-size').value));
+        writeValue('title', 'letterSpacingPct', parseFloat(document.getElementById('qr-title-letterSpacing').value) / 10);
+        writeValue('title', 'bold', document.getElementById('qr-title-bold').checked);
+        writeValue('title', 'colour', document.getElementById('qr-title-colour').value);
 
         // Tagline zone
-        q.tagline.text = document.getElementById('qr-tagline-text').value;
-        q.tagline.sizePct = parseFloat(document.getElementById('qr-tagline-size').value);
-        q.tagline.gapPct = parseFloat(document.getElementById('qr-tagline-gap').value);
+        writeValue('tagline', 'text', document.getElementById('qr-tagline-text').value);
+        writeValue('tagline', 'sizePct', parseFloat(document.getElementById('qr-tagline-size').value));
+        writeValue('tagline', 'gapPct', parseFloat(document.getElementById('qr-tagline-gap').value));
         // Tagline colour uses the colour picker but always applies opacity
         var tagColRaw = document.getElementById('qr-tagline-colour').value;
         var tR = parseInt(tagColRaw.substring(1,3), 16);
         var tG = parseInt(tagColRaw.substring(3,5), 16);
         var tB = parseInt(tagColRaw.substring(5,7), 16);
-        q.tagline.colour = 'rgba(' + tR + ',' + tG + ',' + tB + ',0.6)';
+        writeValue('tagline', 'colour', 'rgba(' + tR + ',' + tG + ',' + tB + ',0.6)');
 
         // QR Area zone
         var bgColor = document.getElementById('qr-area-bg').value;
-        q.qrArea.backgroundColour = bgColor;
-        q.qrArea.framePaddingPct = parseFloat(document.getElementById('qr-area-framePadding').value);
-        q.qrArea.centreLogoSizePct = parseInt(document.getElementById('qr-area-centreLogoSize').value);
-        q.qrArea.centreLogoBorderRadiusPct = parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value);
+        writeValue('qrArea', 'backgroundColour', bgColor);
+        writeValue('qrArea', 'framePaddingPct', parseFloat(document.getElementById('qr-area-framePadding').value));
+        writeValue('qrArea', 'centreLogoSizePct', parseInt(document.getElementById('qr-area-centreLogoSize').value));
+        writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
         // Sync module colour with bg
-        q.qrArea.moduleColour = bgColor;
+        writeValue('qrArea', 'moduleColour', bgColor);
         document.getElementById('qr-area-module').value = bgColor;
         document.getElementById('qr-area-module-hex').textContent = bgColor;
         document.getElementById('qr-area-bg-hex').textContent = bgColor;
 
         // Name zone
-        q.name.firstName = document.getElementById('qr-name-firstName').value;
-        q.name.surname = document.getElementById('qr-name-surname').value;
-        q.name.showSurname = document.getElementById('qr-name-showSurname').checked;
-        q.name.font = document.getElementById('qr-name-font').value;
-        q.name.sizePct = parseFloat(document.getElementById('qr-name-size').value);
-        q.name.bold = document.getElementById('qr-name-bold').checked;
-        q.name.colour = document.getElementById('qr-name-colour').value;
-        q.name.gapPct = parseFloat(document.getElementById('qr-name-gap').value);
+        writeValue('name', 'firstName', document.getElementById('qr-name-firstName').value);
+        writeValue('name', 'surname', document.getElementById('qr-name-surname').value);
+        writeValue('name', 'showSurname', document.getElementById('qr-name-showSurname').checked);
+        writeValue('name', 'font', document.getElementById('qr-name-font').value);
+        writeValue('name', 'sizePct', parseFloat(document.getElementById('qr-name-size').value));
+        writeValue('name', 'bold', document.getElementById('qr-name-bold').checked);
+        writeValue('name', 'colour', document.getElementById('qr-name-colour').value);
+        writeValue('name', 'gapPct', parseFloat(document.getElementById('qr-name-gap').value));
 
-        // Update value displays
-        document.getElementById('qr-banner-height-val').textContent = q.banner.heightPct + '%';
-        document.getElementById('qr-banner-colour-hex').textContent = q.banner.colour;
-        document.getElementById('qr-banner-padding-val').textContent = q.banner.paddingPct + '%';
-        document.getElementById('qr-logo-size-val').textContent = q.logo.sizePct + '%';
-        document.getElementById('qr-logo-strokeWidth-val').textContent = q.logo.strokeWidth;
-        document.getElementById('qr-title-size-val').textContent = q.title.sizePct + '%';
-        document.getElementById('qr-title-letterSpacing-val').textContent = q.title.letterSpacingPct.toFixed(1) + '%';
-        document.getElementById('qr-title-colour-hex').textContent = q.title.colour;
-        document.getElementById('qr-tagline-size-val').textContent = q.tagline.sizePct + '%';
-        document.getElementById('qr-tagline-gap-val').textContent = q.tagline.gapPct + '%';
-        document.getElementById('qr-tagline-colour-hex').textContent = q.tagline.colour;
-        document.getElementById('qr-area-framePadding-val').textContent = q.qrArea.framePaddingPct + '%';
-        document.getElementById('qr-area-centreLogoSize-val').textContent = q.qrArea.centreLogoSizePct + '%';
-        document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = q.qrArea.centreLogoBorderRadiusPct + '%';
-        document.getElementById('qr-name-size-val').textContent = q.name.sizePct + '%';
-        document.getElementById('qr-name-colour-hex').textContent = q.name.colour;
-        document.getElementById('qr-name-gap-val').textContent = q.name.gapPct + '%';
+        // Update value displays from effective values
+        updateQrValueDisplays();
 
         ensureShapesObj();
         renderQrPreview();
-        renderAllZoneShapeControls();
+        addOverrideDots();
+    }
+
+    function updateQrValueDisplays() {
+        document.getElementById('qr-banner-height-val').textContent = readValue('banner', 'heightPct') + '%';
+        document.getElementById('qr-banner-colour-hex').textContent = readValue('banner', 'colour');
+        document.getElementById('qr-banner-padding-val').textContent = readValue('banner', 'paddingPct') + '%';
+        document.getElementById('qr-logo-size-val').textContent = readValue('logo', 'sizePct') + '%';
+        document.getElementById('qr-logo-strokeWidth-val').textContent = readValue('logo', 'strokeWidth');
+        document.getElementById('qr-title-size-val').textContent = readValue('title', 'sizePct') + '%';
+        var lsp = readValue('title', 'letterSpacingPct');
+        document.getElementById('qr-title-letterSpacing-val').textContent = (typeof lsp === 'number' ? lsp.toFixed(1) : lsp) + '%';
+        document.getElementById('qr-title-colour-hex').textContent = readValue('title', 'colour');
+        document.getElementById('qr-tagline-size-val').textContent = readValue('tagline', 'sizePct') + '%';
+        document.getElementById('qr-tagline-gap-val').textContent = readValue('tagline', 'gapPct') + '%';
+        document.getElementById('qr-tagline-colour-hex').textContent = readValue('tagline', 'colour');
+        document.getElementById('qr-area-framePadding-val').textContent = readValue('qrArea', 'framePaddingPct') + '%';
+        document.getElementById('qr-area-centreLogoSize-val').textContent = readValue('qrArea', 'centreLogoSizePct') + '%';
+        document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = readValue('qrArea', 'centreLogoBorderRadiusPct') + '%';
+        document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
+        document.getElementById('qr-name-colour-hex').textContent = readValue('name', 'colour');
+        document.getElementById('qr-name-gap-val').textContent = readValue('name', 'gapPct') + '%';
     }
 
     function buildQrCodeSvg(moduleColour) {
@@ -1699,7 +1792,7 @@
     function buildShapeHtml(shapeDef, q) {
         var shapeKey = shapeDef.key;
         var cssClass = shapeDef.cssClass;
-        var isSelected = (_selectedShape === shapeKey);
+        var isSelected = (_editingShape === shapeKey);
         var baseSize = 200;
 
         // Compute name from config (nested)
@@ -1717,7 +1810,7 @@
         var tagClasses = 'qr-tag';
         if (cssClass) tagClasses += ' ' + cssClass;
 
-        var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectShape(\'' + shapeKey + '\')">';
+        var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
         html += '<div class="' + tagClasses + '">';
 
         // Banner
@@ -1752,7 +1845,6 @@
     function toggleNameMode(mode) {
         _nameMode = mode;
         renderQrPreview();
-        renderAllZoneShapeControls();
         // Update toggle button styles
         var btnWith = document.getElementById('btnWithName');
         var btnWithout = document.getElementById('btnWithoutName');
@@ -1791,152 +1883,15 @@
         html += '</div>';
 
         grid.innerHTML = html;
-        renderAllZoneShapeControls();
     }
 
-    // ===== SHAPE OVERRIDE CONTROLS =====
     function getShapeLabel(key) {
         var labels = {
             square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle',
-            squareNoName: 'Square', rectangleLandscapeNoName: 'Landscape',
-            rectanglePortraitNoName: 'Portrait', circleNoName: 'Circle'
+            squareNoName: 'Square (no name)', rectangleLandscapeNoName: 'Landscape (no name)',
+            rectanglePortraitNoName: 'Portrait (no name)', circleNoName: 'Circle (no name)'
         };
         return labels[key] || key;
-    }
-
-    var _expandedShapeInZone = {};
-
-    function toggleShapeInZone(zoneName, shapeKey) {
-        if (_expandedShapeInZone[zoneName] === shapeKey) {
-            _expandedShapeInZone[zoneName] = null;
-        } else {
-            _expandedShapeInZone[zoneName] = shapeKey;
-        }
-        renderZoneShapeControls(zoneName);
-    }
-
-    function toggleShapeOverride(shapeKey, zoneName, paramKey, checked) {
-        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
-        if (checked) {
-            if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
-            config.qrTag.shapes[shapeKey][zoneName][paramKey] = config.qrTag[zoneName][paramKey];
-        } else {
-            if (config.qrTag.shapes[shapeKey][zoneName]) {
-                delete config.qrTag.shapes[shapeKey][zoneName][paramKey];
-                if (Object.keys(config.qrTag.shapes[shapeKey][zoneName]).length === 0) {
-                    delete config.qrTag.shapes[shapeKey][zoneName];
-                }
-            }
-        }
-        renderAllZoneShapeControls();
-        renderQrPreview();
-    }
-
-    function onShapeParamChange(shapeKey, zoneName, paramKey, value) {
-        if (!config.qrTag.shapes[shapeKey]) config.qrTag.shapes[shapeKey] = {};
-        if (!config.qrTag.shapes[shapeKey][zoneName]) config.qrTag.shapes[shapeKey][zoneName] = {};
-        if (value === 'true') value = true;
-        else if (value === 'false') value = false;
-        else {
-            var numVal = parseFloat(value);
-            if (!isNaN(numVal) && String(numVal) === value) value = numVal;
-        }
-        config.qrTag.shapes[shapeKey][zoneName][paramKey] = value;
-        renderQrPreview();
-    }
-
-    function renderAllZoneShapeControls() {
-        var zones = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name'];
-        for (var i = 0; i < zones.length; i++) {
-            renderZoneShapeControls(zones[i]);
-        }
-    }
-
-    function renderZoneShapeControls(zoneName) {
-        var container = document.getElementById('zone-overrides-' + zoneName);
-        if (!container) return;
-        ensureShapesObj();
-
-        var shapeKeys;
-        if (_nameMode === 'withName') {
-            shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle'];
-        } else {
-            shapeKeys = ['squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
-        }
-
-        var params = ZONE_PARAMS[zoneName];
-        if (!params) { container.innerHTML = ''; return; }
-
-        var html = '';
-        for (var s = 0; s < shapeKeys.length; s++) {
-            var shapeKey = shapeKeys[s];
-            var shapeLabel = getShapeLabel(shapeKey);
-            var shapeOverrides = (config.qrTag.shapes[shapeKey] && config.qrTag.shapes[shapeKey][zoneName]) || {};
-            var overrideCount = Object.keys(shapeOverrides).length;
-            var isExpanded = (_expandedShapeInZone[zoneName] === shapeKey);
-
-            html += '<div class="shape-sub-section">';
-            html += '<div class="shape-sub-header' + (overrideCount > 0 ? ' has-overrides' : '') + '" onclick="toggleShapeInZone(\'' + zoneName + '\', \'' + shapeKey + '\')">';
-            html += (isExpanded ? '&#9662; ' : '&#9656; ') + shapeLabel;
-            if (overrideCount > 0) html += ' <span style="font-size:10px; font-weight:400; color:#7fff4f;">(' + overrideCount + ')</span>';
-            html += '</div>';
-
-            if (isExpanded) {
-                html += '<div class="shape-sub-body">';
-                for (var p = 0; p < params.length; p++) {
-                    var param = params[p];
-                    var hasOverride = shapeOverrides.hasOwnProperty(param.key);
-                    var currentValue = hasOverride ? shapeOverrides[param.key] : config.qrTag[zoneName][param.key];
-                    var disabledClass = hasOverride ? '' : ' disabled';
-                    var disabledAttr = hasOverride ? '' : ' disabled';
-
-                    html += '<div class="override-control-row' + disabledClass + '">';
-                    html += '<label>' + param.label + '</label>';
-
-                    if (param.type === 'range') {
-                        var displayVal = (currentValue !== undefined && currentValue !== null) ? currentValue : 0;
-                        html += '<input type="range" min="' + param.min + '" max="' + param.max + '" step="' + param.step + '" value="' + displayVal + '"' + disabledAttr;
-                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value); this.nextElementSibling.textContent=this.value+\'' + (param.suffix || '') + '\'">';
-                        html += '<span class="val-display">' + displayVal + (param.suffix || '') + '</span>';
-                    } else if (param.type === 'color') {
-                        var colVal = currentValue || '#000000';
-                        // Ensure hex for color input (skip rgba etc)
-                        if (colVal.indexOf('#') !== 0) colVal = '#000000';
-                        html += '<input type="color" value="' + colVal + '"' + disabledAttr;
-                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
-                    } else if (param.type === 'text') {
-                        var txtVal = (currentValue !== undefined && currentValue !== null) ? currentValue : '';
-                        html += '<input type="text" value="' + String(txtVal).replace(/"/g, '&quot;') + '"' + disabledAttr;
-                        html += ' oninput="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
-                    } else if (param.type === 'select') {
-                        html += '<select' + disabledAttr + ' onchange="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.value)">';
-                        for (var o = 0; o < param.options.length; o++) {
-                            var optVal = param.options[o];
-                            var optLabel = optVal.replace(/'/g, '').split(',')[0];
-                            var selected = (String(currentValue) === optVal) ? ' selected' : '';
-                            html += '<option value="' + optVal + '"' + selected + '>' + optLabel + '</option>';
-                        }
-                        html += '</select>';
-                    } else if (param.type === 'checkbox') {
-                        var chkVal = currentValue ? true : false;
-                        html += '<input type="checkbox"' + (chkVal ? ' checked' : '') + disabledAttr;
-                        html += ' onchange="onShapeParamChange(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.checked ? \'true\' : \'false\')">';
-                    }
-
-                    // Override toggle checkbox on the right
-                    html += '<input type="checkbox" class="override-checkbox"' + (hasOverride ? ' checked' : '');
-                    html += ' onchange="toggleShapeOverride(\'' + shapeKey + '\', \'' + zoneName + '\', \'' + param.key + '\', this.checked)"';
-                    html += ' title="Enable override">';
-
-                    html += '</div>';
-                }
-                html += '</div>';
-            }
-
-            html += '</div>';
-        }
-
-        container.innerHTML = html;
     }
 
     // ===== COMPONENTS TAB =====
@@ -2217,68 +2172,7 @@
         document.getElementById('logo-strokeWidth-val').textContent = l.strokeWidth;
         document.getElementById('logo-borderRadius-val').textContent = l.borderRadiusPct + '%';
 
-        var q = config.qrTag;
-        // Banner zone
-        document.getElementById('qr-banner-height').value = q.banner.heightPct;
-        document.getElementById('qr-banner-height-val').textContent = q.banner.heightPct + '%';
-        document.getElementById('qr-banner-colour').value = q.banner.colour;
-        document.getElementById('qr-banner-colour-hex').textContent = q.banner.colour;
-        document.getElementById('qr-banner-padding').value = q.banner.paddingPct;
-        document.getElementById('qr-banner-padding-val').textContent = q.banner.paddingPct + '%';
-
-        // Logo zone
-        document.getElementById('qr-logo-size').value = q.logo.sizePct;
-        document.getElementById('qr-logo-size-val').textContent = q.logo.sizePct + '%';
-        document.getElementById('qr-logo-strokeWidth').value = q.logo.strokeWidth;
-        document.getElementById('qr-logo-strokeWidth-val').textContent = q.logo.strokeWidth;
-        document.getElementById('qr-logo-colour').value = q.logo.colour;
-
-        // Title zone
-        document.getElementById('qr-title-text').value = q.title.text;
-        document.getElementById('qr-title-font').value = q.title.font;
-        document.getElementById('qr-title-size').value = q.title.sizePct;
-        document.getElementById('qr-title-size-val').textContent = q.title.sizePct + '%';
-        document.getElementById('qr-title-letterSpacing').value = q.title.letterSpacingPct * 10;
-        document.getElementById('qr-title-letterSpacing-val').textContent = q.title.letterSpacingPct.toFixed(1) + '%';
-        document.getElementById('qr-title-bold').checked = q.title.bold;
-        document.getElementById('qr-title-colour').value = q.title.colour;
-        document.getElementById('qr-title-colour-hex').textContent = q.title.colour;
-
-        // Tagline zone
-        document.getElementById('qr-tagline-text').value = q.tagline.text;
-        document.getElementById('qr-tagline-size').value = q.tagline.sizePct;
-        document.getElementById('qr-tagline-size-val').textContent = q.tagline.sizePct + '%';
-        document.getElementById('qr-tagline-gap').value = q.tagline.gapPct;
-        document.getElementById('qr-tagline-gap-val').textContent = q.tagline.gapPct + '%';
-        document.getElementById('qr-tagline-colour-hex').textContent = q.tagline.colour;
-
-        // QR Area zone
-        document.getElementById('qr-area-bg').value = q.qrArea.backgroundColour;
-        document.getElementById('qr-area-bg-hex').textContent = q.qrArea.backgroundColour;
-        document.getElementById('qr-area-module').value = q.qrArea.moduleColour;
-        document.getElementById('qr-area-module-hex').textContent = q.qrArea.moduleColour;
-        document.getElementById('qr-area-framePadding').value = q.qrArea.framePaddingPct;
-        document.getElementById('qr-area-framePadding-val').textContent = q.qrArea.framePaddingPct + '%';
-        document.getElementById('qr-area-centreLogoSize').value = q.qrArea.centreLogoSizePct;
-        document.getElementById('qr-area-centreLogoSize-val').textContent = q.qrArea.centreLogoSizePct + '%';
-        document.getElementById('qr-area-centreLogoBorderRadius').value = q.qrArea.centreLogoBorderRadiusPct;
-        document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = q.qrArea.centreLogoBorderRadiusPct + '%';
-
-        // Name zone
-        document.getElementById('qr-name-firstName').value = q.name.firstName;
-        document.getElementById('qr-name-surname').value = q.name.surname;
-        document.getElementById('qr-name-showSurname').checked = q.name.showSurname;
-        document.getElementById('qr-name-font').value = q.name.font;
-        document.getElementById('qr-name-size').value = q.name.sizePct;
-        document.getElementById('qr-name-size-val').textContent = q.name.sizePct + '%';
-        document.getElementById('qr-name-bold').checked = q.name.bold;
-        document.getElementById('qr-name-colour').value = q.name.colour;
-        document.getElementById('qr-name-colour-hex').textContent = q.name.colour;
-        document.getElementById('qr-name-gap').value = q.name.gapPct;
-        document.getElementById('qr-name-gap-val').textContent = q.name.gapPct + '%';
-
-        ensureShapesObj();
-        renderAllZoneShapeControls();
+        populateQrControls();
 
         var comp = config.components;
         document.getElementById('comp-btnRadius').value = comp.buttonRadiusPct;
@@ -2300,6 +2194,58 @@
         document.getElementById('finder-invalid-hex').textContent = f.statusColours.invalid;
         document.getElementById('finder-deleted-hex').textContent = f.statusColours.deleted;
         document.getElementById('finder-reward-hex').textContent = f.rewardBadgeColour;
+    }
+
+    function populateQrControls() {
+        // Banner zone
+        document.getElementById('qr-banner-height').value = readValue('banner', 'heightPct');
+        document.getElementById('qr-banner-colour').value = readValue('banner', 'colour');
+        document.getElementById('qr-banner-padding').value = readValue('banner', 'paddingPct');
+
+        // Logo zone
+        document.getElementById('qr-logo-size').value = readValue('logo', 'sizePct');
+        document.getElementById('qr-logo-strokeWidth').value = readValue('logo', 'strokeWidth');
+        document.getElementById('qr-logo-colour').value = readValue('logo', 'colour');
+
+        // Title zone
+        document.getElementById('qr-title-text').value = readValue('title', 'text');
+        document.getElementById('qr-title-font').value = readValue('title', 'font');
+        document.getElementById('qr-title-size').value = readValue('title', 'sizePct');
+        var lspVal = readValue('title', 'letterSpacingPct');
+        document.getElementById('qr-title-letterSpacing').value = lspVal * 10;
+        document.getElementById('qr-title-bold').checked = readValue('title', 'bold');
+        document.getElementById('qr-title-colour').value = readValue('title', 'colour');
+
+        // Tagline zone
+        document.getElementById('qr-tagline-text').value = readValue('tagline', 'text');
+        document.getElementById('qr-tagline-size').value = readValue('tagline', 'sizePct');
+        document.getElementById('qr-tagline-gap').value = readValue('tagline', 'gapPct');
+
+        // QR Area zone
+        document.getElementById('qr-area-bg').value = readValue('qrArea', 'backgroundColour');
+        document.getElementById('qr-area-module').value = readValue('qrArea', 'moduleColour');
+        document.getElementById('qr-area-framePadding').value = readValue('qrArea', 'framePaddingPct');
+        document.getElementById('qr-area-centreLogoSize').value = readValue('qrArea', 'centreLogoSizePct');
+        document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
+
+        // Name zone
+        document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
+        document.getElementById('qr-name-surname').value = readValue('name', 'surname');
+        document.getElementById('qr-name-showSurname').checked = readValue('name', 'showSurname');
+        document.getElementById('qr-name-font').value = readValue('name', 'font');
+        document.getElementById('qr-name-size').value = readValue('name', 'sizePct');
+        document.getElementById('qr-name-bold').checked = readValue('name', 'bold');
+        document.getElementById('qr-name-colour').value = readValue('name', 'colour');
+        document.getElementById('qr-name-gap').value = readValue('name', 'gapPct');
+
+        // Update value displays
+        updateQrValueDisplays();
+        // Update override dots
+        addOverrideDots();
+        // Update context bar
+        updateContextBar();
+
+        ensureShapesObj();
     }
 
     function renderAllPreviews() {
