@@ -876,6 +876,12 @@
             _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
             ShowToast(isTagToggle ? "Tag name visibility updated" : "Finder name visibility updated");
             await OnItemChanged.InvokeAsync();
+
+            // Refresh QR image when tag name toggle changes (branded QR includes/excludes name)
+            if (isTagToggle && _item?.TagId.HasValue == true)
+            {
+                await RefreshQrImage();
+            }
         }
         catch (Exception ex)
         {
@@ -1088,6 +1094,24 @@
         {
             Logger.LogWarning(ex, "Clipboard copy failed");
             ShowToast("Could not copy — link: " + url, "warning");
+        }
+    }
+
+    private async Task RefreshQrImage()
+    {
+        if (_item?.TagId is null) return;
+        try
+        {
+            var qrBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/qr");
+            if (qrBytes is not null)
+            {
+                _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to refresh QR image");
         }
     }
 
