@@ -28,11 +28,7 @@
             <div class="item-modal-header">
                 <button class="item-modal-close" @onclick="Close" aria-label="Close modal">&times;</button>
                 <span class="item-modal-title">
-                    @if (IsAddMode)
-                    {
-                        <text>Add Item</text>
-                    }
-                    else if (_item is not null)
+                    @if (_item is not null)
                     {
                         @_item.Name
                     }
@@ -41,7 +37,7 @@
                         <text>Item Detail</text>
                     }
                 </span>
-                @if (_item is not null && !IsAddMode)
+                @if (_item is not null)
                 {
                     <span class="item-modal-status @StatusBadgeClass">@_item.Status</span>
                 }
@@ -53,119 +49,6 @@
                 {
                     <div class="loading-center" style="min-height:300px;">
                         <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
-                    </div>
-                }
-                else if (IsAddMode)
-                {
-                    @* ════════ ADD MODE ════════ *@
-                    <div class="item-modal-section">
-                        @if (_creditsRemaining > 0)
-                        {
-                            <div class="free-reminder">
-                                <span class="badge">FREE</span>
-                                <span>This uses 1 of your <strong>@_creditsRemaining free credit@(_creditsRemaining != 1 ? "s" : "")</strong>. No payment needed.</span>
-                            </div>
-                        }
-
-                        <div class="form-group">
-                            <label for="modal-item-name">What is it?</label>
-                            <input id="modal-item-name"
-                                   type="text"
-                                   placeholder="e.g., Blue Nike backpack, School blazer, Water bottle"
-                                   @bind="_editName"
-                                   @bind:event="oninput"
-                                   maxlength="255"
-                                   required
-                                   aria-required="true" />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-item-owner">Who does it belong to?</label>
-                            <select id="modal-item-owner" @bind="_editFamilyMemberIdStr" aria-label="Assign to family member">
-                                <option value="">Select a family member</option>
-                                @foreach (var member in _familyMembers)
-                                {
-                                    <option value="@member.Id">@member.DisplayName</option>
-                                }
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="modal-item-desc">Description <span class="optional">(optional)</span></label>
-                            <textarea id="modal-item-desc"
-                                      placeholder="Any details to help identify it — colour, brand, markings, size..."
-                                      @bind="_editDescription"
-                                      @bind:event="oninput"></textarea>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Photos <span class="optional">(optional, up to 5)</span></label>
-                            <label class="photo-upload" for="modal-photo-input" style="position:relative;display:block;cursor:pointer;">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
-                                    <circle cx="12" cy="13" r="4"/>
-                                </svg>
-                                <div class="upload-text">
-                                    <strong>Tap to add photos</strong><br/>
-                                    Helps identify the item if it's found
-                                </div>
-                            </label>
-                            <InputFile id="modal-photo-input" OnChange="OnPhotoSelected" accept="image/*" multiple
-                                       style="display:none;" />
-                            @if (_newPhotos.Count > 0)
-                            {
-                                <div class="photo-previews" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                                    @foreach (var photo in _newPhotos)
-                                    {
-                                        <div style="position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:var(--cream);">
-                                            <img src="@photo.PreviewUrl" style="width:100%;height:100%;object-fit:cover;" alt="Preview" />
-                                            <button type="button" @onclick="() => _newPhotos.Remove(photo)"
-                                                    style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
-                                                &times;
-                                            </button>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                            <div class="photo-limit">@_newPhotos.Count of 5 photos added</div>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom:16px;">
-                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:8px;">Privacy</label>
-                            <div style="display:flex; flex-direction:column; gap:8px;">
-                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
-                                    <input type="checkbox" @bind="_editShowNameOnTag" style="width:18px; height:18px; accent-color:var(--lime);" />
-                                    Show name on QR tag
-                                    <span style="font-size:10px; color:var(--grey);">Family member name appears on printed labels</span>
-                                </label>
-                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--navy);">
-                                    <input type="checkbox" @bind="_editShowNameOnFinder" style="width:18px; height:18px; accent-color:var(--lime);" />
-                                    Show name to finders
-                                    <span style="font-size:10px; color:var(--grey);">Family member name visible when someone scans the QR</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Category <span class="optional">(recommended)</span></label>
-                            <CategorySelector Categories="_systemCategories"
-                                              SelectedCategoryId="_editCategoryId"
-                                              SelectedCategoryIdChanged="id => _editCategoryId = id" />
-                        </div>
-                    </div>
-
-                    @* Footer *@
-                    <div class="item-modal-footer">
-                        <button class="btn-save"
-                                disabled="@(!IsFormValid || _saving)"
-                                @onclick="SaveAndActivate">
-                            @(_saving && _saveMode == SaveMode.Activate ? "Saving..." : "Save & allocate credit")
-                        </button>
-                        <button class="btn-save-another"
-                                disabled="@(!IsFormValid || _saving)"
-                                @onclick="SaveAndAddAnother">
-                            @(_saving && _saveMode == SaveMode.AddAnother ? "Saving..." : "Save & add another")
-                        </button>
                     </div>
                 }
                 else if (_item is not null)
@@ -191,15 +74,7 @@
 
                     @* Action buttons — immediately below photo *@
                     <div class="item-modal-actions">
-                        @if (IsDraft)
-                        {
-                            <button class="btn-action" style="background:var(--lime); color:var(--navy); border-color:var(--lime);"
-                                    @onclick="ActivateDraft" disabled="@_saving">
-                                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-                                Activate
-                            </button>
-                        }
-                        else if (IsLost)
+                        @if (IsLost)
                         {
                             <button class="btn-action is-lost" @onclick="MarkAsFound">
                                 <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
@@ -275,29 +150,20 @@
                                    @oninput="e => OnFieldEdit(nameof(_editName), e.Value?.ToString())" />
                         </div>
 
-                        <div class="item-modal-field-row">
-                            <span class="field-label">Description</span>
-                            <textarea class="field-value-editable" rows="2"
-                                      @oninput="e => OnFieldEdit(nameof(_editDescription), e.Value?.ToString())">@_editDescription</textarea>
-                        </div>
-
-                        <div style="display:flex; gap:16px;">
-                            <div class="item-modal-field-row" style="flex:1;">
-                                <span class="field-label">Owner</span>
-                                <span class="field-value">@(_item.FamilyMemberDisplayName ?? "—")</span>
-                            </div>
-                            <div class="item-modal-field-row" style="flex:1;">
-                                <span class="field-label">Tagged</span>
-                                <span class="field-value">@_item.CreatedAt.ToString("dd MMM yyyy")</span>
-                            </div>
-                        </div>
-
                         <div class="item-modal-field-row" style="flex-direction:column; align-items:stretch;">
                             <span class="field-label">Category</span>
                             <CategorySelector Categories="_systemCategories"
                                               SelectedCategoryId="_editCategoryId"
                                               SelectedCategoryIdChanged="OnCategoryChangedInEditMode" />
                         </div>
+
+                        <div class="item-modal-field-row" style="margin-top:16px;">
+                            <span class="field-label">Description</span>
+                            <textarea class="field-value-editable" rows="2"
+                                      placeholder="Describe the item — colour, brand, markings..."
+                                      @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
+                        </div>
+
                     </div>
 
                     @* Photos *@
@@ -411,6 +277,25 @@
                                 Order Print
                             </button>
                         }
+                    </div>
+
+                    @* Info — read-only metadata *@
+                    <div class="item-modal-section">
+                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Info</div>
+                        <div style="display:flex; gap:16px;">
+                            <div class="item-modal-field-row" style="flex:1;">
+                                <span class="field-label">Owner</span>
+                                <span class="field-value">@(_item.FamilyMemberDisplayName ?? "—")</span>
+                            </div>
+                            <div class="item-modal-field-row" style="flex:1;">
+                                <span class="field-label">Tagged</span>
+                                <span class="field-value">@_item.CreatedAt.ToString("dd MMM yyyy")</span>
+                            </div>
+                            <div class="item-modal-field-row" style="flex:1;">
+                                <span class="field-label">Status</span>
+                                <span class="field-value">@_item.Status</span>
+                            </div>
+                        </div>
                     </div>
 
                     @* Activity feed *@
@@ -560,6 +445,7 @@
     private string _editDescription = string.Empty;
     private string _editFamilyMemberIdStr = string.Empty;
     private Guid? _editCategoryId;
+    private bool _descriptionTouchedByUser;
     private bool _editShowNameOnTag = true;
     private bool _editShowNameOnFinder = true;
 
@@ -621,19 +507,12 @@
             _showDeleteConfirm = false;
             await RegisterEscapeKey();
 
-            if (IsAddMode)
-            {
-                ClearForm();
-                await LoadReferenceData();
-            }
-            else
-            {
-                await LoadItemDetails();
-            }
+            await LoadItemDetails();
         }
         else if (!IsOpen && _dataLoaded)
         {
             _dataLoaded = false;
+            _descriptionTouchedByUser = false;
             await UnregisterEscapeKey();
         }
     }
@@ -735,6 +614,10 @@
                 _editShowNameOnTag = _item.ShowNameOnTag;
                 _editShowNameOnFinder = _item.ShowNameOnFinder;
                 _editCategoryId = _item.CategoryId;
+                // If item already has a non-default description, mark as user-touched
+                _descriptionTouchedByUser = !string.IsNullOrWhiteSpace(_item.Description)
+                    && !_systemCategories.Any(c => c.Name == _item.Description)
+                    && !_systemCategories.SelectMany(c => c.Children).Any(c => c.Name == _item.Description);
             }
 
             // Mark scan events as read
@@ -795,9 +678,30 @@
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
     }
 
+    private void OnDescriptionEdit(string? value)
+    {
+        _descriptionTouchedByUser = true;
+        OnFieldEdit(nameof(_editDescription), value);
+    }
+
+    private string? ResolveCategoryName(Guid categoryId)
+    {
+        // Check L1
+        var l1 = _systemCategories.FirstOrDefault(c => c.Id == categoryId);
+        if (l1 is not null) return l1.Name;
+
+        // Check L2
+        foreach (var parent in _systemCategories)
+        {
+            var child = parent.Children.FirstOrDefault(c => c.Id == categoryId);
+            if (child is not null) return child.Name;
+        }
+        return null;
+    }
+
     private async Task AutoSaveFields()
     {
-        if (_item is null || IsAddMode) return;
+        if (_item is null) return;
 
         try
         {
@@ -860,7 +764,18 @@
     {
         _editCategoryId = categoryId;
 
-        if (_item is null || IsAddMode) return;
+        // Auto-populate description from category name if user hasn't typed in it
+        if (!_descriptionTouchedByUser && categoryId.HasValue)
+        {
+            var catName = ResolveCategoryName(categoryId.Value);
+            if (catName is not null)
+            {
+                _editDescription = catName;
+                StateHasChanged();
+            }
+        }
+
+        if (_item is null) return;
 
         try
         {
@@ -1095,8 +1010,8 @@
             _newPhotos.Add(new PhotoPreview(uploadName, "image/jpeg", dataUrl, uploadBuffer));
         }
 
-        // In view/edit mode, upload immediately
-        if (!IsAddMode && _item is not null && _newPhotos.Count > 0)
+        // Upload immediately
+        if (_item is not null && _newPhotos.Count > 0)
         {
             await UploadPhotos(_item.Id);
             _newPhotos.Clear();

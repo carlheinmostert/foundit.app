@@ -66,13 +66,11 @@
             }
         </div>
 
-        @if (Item.Categories.Count > 0)
+        @if (!string.IsNullOrEmpty(CategoryDisplay))
         {
-            <div class="card-categories">
-                @foreach (var cat in Item.Categories)
-                {
-                    <span class="card-chip">@cat</span>
-                }
+            <div class="card-category-row">
+                <span class="card-cat-icon">@((MarkupString)CategorySelector.GetIcon(ParentCategoryName ?? Item.CategoryName ?? ""))</span>
+                <span class="card-cat-name">@CategoryDisplay</span>
             </div>
         }
 
@@ -80,6 +78,13 @@
         {
             <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true" style="margin-top:auto;">
                 Allocate credit
+            </button>
+        }
+        else if (IsActive)
+        {
+            <button class="btn-order-prints" @onclick="HandleOrderPrints" @onclick:stopPropagation="true" style="margin-top:auto;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Order Prints
             </button>
         }
     </div>
@@ -95,8 +100,12 @@
     [Parameter]
     public EventCallback<ItemDto> OnAllocateCredit { get; set; }
 
+    [Parameter]
+    public EventCallback<ItemDto> OnOrderPrints { get; set; }
+
     private bool IsLost => Item.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase);
     private bool IsDraft => Item.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase);
+    private bool IsActive => Item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase);
     private bool NeedsAttention => Item.UnreadScanCount > 0 || IsLost;
 
     private string CardClasses
@@ -108,6 +117,22 @@
             if (NeedsAttention) classes.Add("attention-item");
             if (IsDraft) classes.Add("draft");
             return string.Join(" ", classes);
+        }
+    }
+
+    private string? ParentCategoryName => Item.ParentCategoryName;
+
+    private string? CategoryDisplay
+    {
+        get
+        {
+            if (!string.IsNullOrEmpty(Item.ParentCategoryName) && !string.IsNullOrEmpty(Item.CategoryName))
+                return Item.CategoryName; // Show L2 name (icon is from L1 parent)
+            if (!string.IsNullOrEmpty(Item.CategoryName))
+                return Item.CategoryName; // L1 only
+            if (Item.Categories.Count > 0)
+                return Item.Categories[0]; // Fallback to old categories list
+            return null;
         }
     }
 
@@ -126,6 +151,11 @@
     private async Task HandleAllocateCredit()
     {
         await OnAllocateCredit.InvokeAsync(Item);
+    }
+
+    private async Task HandleOrderPrints()
+    {
+        await OnOrderPrints.InvokeAsync(Item);
     }
 
     private static string ApiPhotoUrl(string url) =>

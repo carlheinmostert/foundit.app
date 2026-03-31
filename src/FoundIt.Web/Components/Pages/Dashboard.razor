@@ -69,27 +69,28 @@ else
                 </div>
             }
 
-            @* Category filters (L1 system categories) *@
+            @* Category filters (L1 system categories as icon tiles) *@
             @if (_systemCategories.Count > 0)
             {
                 <div class="filter-divider"></div>
                 <div class="filter-group">
                     <span class="filter-label">Category:</span>
-                    <div class="filter-chips">
-                        <button class="filter-chip @(_selectedCategoryId is null ? "active" : "")"
-                                @onclick="@(() => SetCategoryFilter(null))">All</button>
+                    <div class="category-filter-icons">
+                        <button class="cat-icon-btn @(_selectedCategoryId is null ? "active" : "")"
+                                @onclick="@(() => SetCategoryFilter(null))"
+                                title="All categories">
+                            <span class="cat-icon-svg">@((MarkupString)CategorySelector.AllIcon)</span>
+                        </button>
                         @foreach (var cat in _systemCategories)
                         {
                             var catId = cat.Id;
                             var isSelected = _selectedCategoryId == catId;
                             var count = CountItemsInCategory(cat);
-                            <button class="filter-chip @(isSelected ? "active" : "")"
-                                    @onclick="@(() => SetCategoryFilter(catId))">
-                                @cat.Name
-                                @if (count > 0)
-                                {
-                                    <span class="chip-count">@count</span>
-                                }
+                            var tooltip = count > 0 ? $"{cat.Name} ({count})" : cat.Name;
+                            <button class="cat-icon-btn @(isSelected ? "active" : "")"
+                                    @onclick="@(() => SetCategoryFilter(catId))"
+                                    title="@tooltip">
+                                <span class="cat-icon-svg">@((MarkupString)CategorySelector.GetIcon(cat.Name))</span>
                             </button>
                         }
                     </div>
@@ -121,7 +122,7 @@ else
             <div class="items-grid">
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" />
+                    <ItemCard Item="@item" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" />
                 }
             </div>
         }
@@ -214,12 +215,7 @@ else
     {
         if (Layout is not null)
         {
-            Layout.OnAddItemRequested += () => InvokeAsync(() =>
-            {
-                _selectedItemId = null;
-                _modalOpen = true;
-                StateHasChanged();
-            });
+            Layout.OnAddItemRequested += () => InvokeAsync(CreateAndOpenNewItem);
         }
 
         try
@@ -292,6 +288,34 @@ else
         _selectedCategoryId = categoryId;
     }
 
+    private async Task CreateAndOpenNewItem()
+    {
+        try
+        {
+            // Find the "My Stuff" category as default
+            var myStuffCategory = _systemCategories.FirstOrDefault(c =>
+                c.Name.Equals("My Stuff", StringComparison.OrdinalIgnoreCase));
+
+            var request = new CreateItemRequest
+            {
+                Name = "My Stuff",
+                CategoryId = myStuffCategory?.Id,
+            };
+
+            var newItem = await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
+            if (newItem is not null)
+            {
+                _selectedItemId = newItem.Id;
+                _modalOpen = true;
+                await ReloadItems();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to create new item");
+        }
+    }
+
     private void OpenItemDetail(ItemDto item)
     {
         _selectedItemId = item.Id;
@@ -327,6 +351,11 @@ else
             Logger.LogError(ex, "Failed to allocate credit for item {ItemId}", item.Id);
             Snackbar.Add($"Failed to allocate credit: {ex.Message}", Severity.Error);
         }
+    }
+
+    private async Task HandleOrderPrints(ItemDto item)
+    {
+        await JS.InvokeVoidAsync("alert", "Print ordering coming soon! You'll be able to order branded QR stickers, labels, and tags for your items.");
     }
 
     private async Task ReloadItems()

@@ -1,52 +1,56 @@
-@* CategorySelector — compact icon grid for L1 categories + chip buttons for L2 *@
+@* CategorySelector — collapsible display-then-edit pattern *@
+@using FoundIt.Shared.Models.DTOs.Categories
 
-<div class="category-selector" role="radiogroup" aria-label="Category selection">
-    @* L1 category icon grid *@
-    <div class="category-grid">
-        @foreach (var cat in Categories)
+<div class="category-selector" aria-label="Category selection">
+    @* Display row: label + selected value (always visible) *@
+    <button type="button" class="category-display @(_isExpanded ? "expanded" : "")" @onclick="ToggleExpanded">
+        @if (SelectedCategoryId.HasValue)
         {
-            var isSelected = _selectedL1Id == cat.Id;
-            <button type="button"
-                    class="category-tile @(isSelected ? "selected" : "")"
-                    @onclick="@(() => SelectL1(cat))"
-                    aria-label="@cat.Name"
-                    aria-pressed="@isSelected"
-                    title="@cat.Name">
-                <span class="category-tile-icon">@((MarkupString)GetIcon(cat.Name))</span>
-                <span class="category-tile-label">@cat.Name</span>
-            </button>
+            <span class="category-display-value">@SelectionLabel</span>
         }
-    </div>
+        else
+        {
+            <span class="category-display-placeholder">Select category...</span>
+        }
+        <span class="category-display-chevron">@((MarkupString)(_isExpanded ? ChevronUp : ChevronDown))</span>
+    </button>
 
-    @* L2 chips (shown when an L1 is selected) *@
-    @if (_selectedL1 is not null)
+    @* Expandable picker (L1 grid + L2 chips) *@
+    @if (_isExpanded)
     {
-        <div class="category-l2-chips" role="radiogroup" aria-label="@_selectedL1.Name subcategories">
-            <button type="button"
-                    class="l2-chip @(SelectedCategoryId == _selectedL1.Id ? "selected" : "")"
-                    @onclick="@(() => SelectCategory(_selectedL1.Id))"
-                    aria-pressed="@(SelectedCategoryId == _selectedL1.Id)">
-                Just @_selectedL1.Name
-            </button>
-            @foreach (var child in _selectedL1.Children)
+        <div class="category-picker">
+            <div class="category-grid" role="radiogroup" aria-label="Primary categories">
+                @foreach (var cat in Categories)
+                {
+                    var isSelected = _selectedL1Id == cat.Id;
+                    <button type="button"
+                            class="category-tile @(isSelected ? "selected" : "")"
+                            @onclick="@(() => SelectL1(cat))"
+                            aria-label="@cat.Name"
+                            aria-pressed="@isSelected"
+                            title="@cat.Name">
+                        <span class="category-tile-icon">@((MarkupString)GetIcon(cat.Name))</span>
+                    </button>
+                }
+            </div>
+
+            @if (_selectedL1 is not null && _selectedL1.Children.Count > 0)
             {
-                var isChildSelected = SelectedCategoryId == child.Id;
-                <button type="button"
-                        class="l2-chip @(isChildSelected ? "selected" : "")"
-                        @onclick="@(() => SelectCategory(child.Id))"
-                        aria-pressed="@isChildSelected">
-                    @child.Name
-                </button>
+                <div class="category-l2-section">
+                    <span class="l2-hint">Pick a subcategory <span class="l2-hint-optional">(optional)</span></span>
+                    <div class="category-l2-chips" role="radiogroup" aria-label="@_selectedL1.Name subcategories">
+                        @foreach (var child in _selectedL1.Children)
+                        {
+                            var isChildSelected = SelectedCategoryId == child.Id;
+                            <button type="button"
+                                    class="l2-chip @(isChildSelected ? "selected" : "")"
+                                    @onclick="@(() => SelectL2(child.Id))">
+                                @child.Name
+                            </button>
+                        }
+                    </div>
+                </div>
             }
-        </div>
-    }
-
-    @* Selection badge *@
-    @if (SelectedCategoryId.HasValue)
-    {
-        <div class="category-selection-badge" aria-live="polite">
-            @SelectionLabel
-            <button type="button" class="badge-clear" @onclick="ClearSelection" aria-label="Clear category selection">&times;</button>
         </div>
     }
 </div>
@@ -55,7 +59,61 @@
     .category-selector {
         display: flex;
         flex-direction: column;
+        gap: 0;
+    }
+
+    .category-display {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: none;
+        padding: 2px 0;
+        cursor: pointer;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        text-align: left;
+        width: fit-content;
+        border-bottom: 1.5px dashed #aaa;
+        transition: border-color 0.15s;
+    }
+
+    .category-display:hover {
+        border-bottom-color: var(--navy, #0a1628);
+    }
+
+    .category-display.expanded {
+        border-bottom-color: var(--lime, #C1FF72);
+    }
+
+    .category-display-value {
+        color: var(--navy, #0a1628);
+        font-weight: 600;
+    }
+
+    .category-display-placeholder {
+        color: #999;
+        font-weight: 400;
+    }
+
+    .category-display-chevron {
+        display: flex;
+        align-items: center;
+    }
+
+    .category-display-chevron svg {
+        width: 14px;
+        height: 14px;
+        stroke: #999;
+        stroke-width: 2;
+        fill: none;
+    }
+
+    .category-picker {
+        display: flex;
+        flex-direction: column;
         gap: 10px;
+        padding: 10px 0 0;
     }
 
     .category-grid {
@@ -65,18 +123,16 @@
     }
 
     .category-tile {
-        width: 60px;
-        height: 60px;
+        width: 44px;
+        height: 44px;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 3px;
         border: 2px solid #e0ddd8;
         border-radius: 10px;
         background: var(--white, #fff);
         cursor: pointer;
-        padding: 4px 2px;
+        padding: 4px;
         transition: border-color 0.15s, background 0.15s;
     }
 
@@ -106,24 +162,10 @@
         fill: none;
     }
 
-    .category-tile-label {
-        font-family: 'DM Sans', sans-serif;
-        font-size: 9px;
-        font-weight: 500;
-        color: var(--navy, #0a1628);
-        text-align: center;
-        line-height: 1.1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 56px;
-    }
-
     .category-l2-chips {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        padding: 8px 0 0;
     }
 
     .l2-chip {
@@ -150,33 +192,21 @@
         font-weight: 600;
     }
 
-    .category-selection-badge {
-        display: inline-flex;
-        align-items: center;
+    .category-l2-section {
+        display: flex;
+        flex-direction: column;
         gap: 6px;
-        padding: 4px 10px;
-        background: #f5ffe6;
-        border: 1.5px solid var(--lime, #C1FF72);
-        border-radius: 16px;
+    }
+
+    .l2-hint {
         font-family: 'DM Sans', sans-serif;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--navy, #0a1628);
-        width: fit-content;
+        font-size: 11px;
+        color: #999;
+        font-weight: 400;
     }
 
-    .badge-clear {
-        background: none;
-        border: none;
-        color: var(--grey, #7a7a7a);
-        cursor: pointer;
-        font-size: 14px;
-        line-height: 1;
-        padding: 0 2px;
-    }
-
-    .badge-clear:hover {
-        color: var(--navy, #0a1628);
+    .l2-hint-optional {
+        font-style: italic;
     }
 </style>
 
@@ -184,13 +214,24 @@
     [Parameter] public Guid? SelectedCategoryId { get; set; }
     [Parameter] public EventCallback<Guid?> SelectedCategoryIdChanged { get; set; }
     [Parameter] public List<SystemCategoryDto> Categories { get; set; } = [];
+    [Parameter] public bool StartExpanded { get; set; }
 
     private Guid? _selectedL1Id;
     private SystemCategoryDto? _selectedL1;
+    private bool _isExpanded;
+    private bool _initialized;
+
+    private const string ChevronDown = """<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>""";
+    private const string ChevronUp = """<svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg>""";
 
     protected override void OnParametersSet()
     {
-        // Sync L1 selection from the bound SelectedCategoryId
+        if (!_initialized)
+        {
+            _isExpanded = StartExpanded || !SelectedCategoryId.HasValue;
+            _initialized = true;
+        }
+
         if (SelectedCategoryId.HasValue && Categories.Count > 0)
         {
             // Check if selected is an L1
@@ -220,11 +261,15 @@
         }
     }
 
+    private void ToggleExpanded()
+    {
+        _isExpanded = !_isExpanded;
+    }
+
     private void SelectL1(SystemCategoryDto cat)
     {
         if (_selectedL1Id == cat.Id)
         {
-            // Deselect
             _selectedL1 = null;
             _selectedL1Id = null;
             _ = ClearSelection();
@@ -234,22 +279,28 @@
         _selectedL1 = cat;
         _selectedL1Id = cat.Id;
 
-        // If no children, select the L1 directly
+        // Always save the L1 immediately
+        _ = SelectedCategoryIdChanged.InvokeAsync(cat.Id);
+
+        // Auto-collapse only if no children to choose from
         if (cat.Children.Count == 0)
         {
-            _ = SelectCategory(cat.Id);
+            _isExpanded = false;
         }
+        // Otherwise stay open for optional L2 selection
     }
 
-    private async Task SelectCategory(Guid categoryId)
+    private async Task SelectL2(Guid categoryId)
     {
         await SelectedCategoryIdChanged.InvokeAsync(categoryId);
+        _isExpanded = false; // Auto-collapse on L2 selection
     }
 
     private async Task ClearSelection()
     {
         _selectedL1 = null;
         _selectedL1Id = null;
+        _isExpanded = true; // Open picker so they can choose again
         await SelectedCategoryIdChanged.InvokeAsync(null);
     }
 
@@ -259,11 +310,9 @@
         {
             if (!SelectedCategoryId.HasValue || Categories.Count == 0) return "";
 
-            // Check if L1
             var l1 = Categories.FirstOrDefault(c => c.Id == SelectedCategoryId.Value);
             if (l1 is not null) return l1.Name;
 
-            // Check L2
             foreach (var parent in Categories)
             {
                 var child = parent.Children.FirstOrDefault(c => c.Id == SelectedCategoryId.Value);
@@ -274,7 +323,7 @@
         }
     }
 
-    private static readonly Dictionary<string, string> _icons = new(StringComparer.OrdinalIgnoreCase)
+    public static readonly Dictionary<string, string> Icons = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Clothing"] = """<svg viewBox="0 0 24 24"><path d="M6 2l-4 6 3 1.5V22h14V9.5L22 8l-4-6h-4a2 2 0 01-4 0H6z"/></svg>""",
         ["Bags"] = """<svg viewBox="0 0 24 24"><path d="M6 6h12v14a2 2 0 01-2 2H8a2 2 0 01-2-2V6z"/><path d="M9 6V4a3 3 0 016 0v2"/></svg>""",
@@ -288,10 +337,13 @@
         ["My Stuff"] = """<svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>""",
     };
 
-    private static string GetIcon(string categoryName)
+    public static string GetIcon(string categoryName)
     {
-        return _icons.TryGetValue(categoryName, out var svg)
+        return Icons.TryGetValue(categoryName, out var svg)
             ? svg
             : """<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>""";
     }
+
+    public static readonly string AllIcon = """<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>""";
+
 }
