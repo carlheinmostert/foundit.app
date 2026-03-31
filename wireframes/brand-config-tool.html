@@ -407,7 +407,6 @@
             flex-direction: row;
         }
         .qr-tag.rectangle .qr-banner {
-            justify-content: center;
             padding: 10px 10px;
             min-width: 90px;
         }
@@ -1904,7 +1903,10 @@
         if (vAlign === 'top') justifyContent = 'flex-start';
         else if (vAlign === 'bottom') justifyContent = 'flex-end';
 
-        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px; display:flex; flex-direction:' + bannerFlex + '; align-items:center; justify-content:' + justifyContent + '; gap:8px;">';
+        // Outer banner: always column flex for vertical alignment control
+        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px; display:flex; flex-direction:column; justify-content:' + justifyContent + '; align-items:stretch;">';
+        // Inner content: flex row/column based on logo position
+        html += '<div style="display:flex; flex-direction:' + bannerFlex + '; align-items:center; gap:8px;">';
         html += '<div style="width:' + logoSize + 'px; height:' + logoSize + 'px; flex-shrink:0; border-radius:8px; overflow:hidden;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
@@ -1912,7 +1914,7 @@
         html += '<div style="display:flex; flex-direction:column; align-items:center; text-align:center; flex:1;">';
         html += '<div class="brand-name" style="font-family:' + q.title.font + '; font-size:' + Math.max(Math.round(baseSize * q.title.sizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.title.letterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.title.bold ? '700' : '400') + '; color:' + q.title.colour + ';">' + q.title.text + '</div>';
         html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.tagline.sizePct / 100), 6) + 'px; margin-top:' + Math.round(baseSize * q.tagline.gapPct / 100) + 'px; color:' + q.tagline.colour + ';">' + q.tagline.text + '</div>';
-        html += '</div></div>';
+        html += '</div></div></div>';
 
         // Body
         var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px;';
