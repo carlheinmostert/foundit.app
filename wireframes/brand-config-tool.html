@@ -994,12 +994,14 @@
                             <span class="val-display" id="qr-banner-padding-val">5%</span>
                         </div>
                         <div class="control-row">
-                            <span class="control-label">Vertical align</span>
-                            <select id="qr-banner-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
-                                <option value="center">Center</option>
-                                <option value="top">Top</option>
-                                <option value="bottom">Bottom</option>
-                            </select>
+                            <span class="control-label">Logo X</span>
+                            <input type="range" id="qr-banner-logoX" min="0" max="100" step="1" value="5" oninput="onQrChange()">
+                            <span class="val-display" id="qr-banner-logoX-val">5%</span>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Logo Y</span>
+                            <input type="range" id="qr-banner-logoY" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-banner-logoY-val">50%</span>
                         </div>
 
                     </div>
@@ -1023,31 +1025,6 @@
                             <span class="control-label">Colour</span>
                             <input type="text" id="qr-logo-colour" value="auto" oninput="onQrChange()" style="flex:0; width:80px; font-family:monospace; font-size:12px;">
                             <span style="font-size:11px; color:#8a8f9a;">auto = match bg</span>
-                        </div>
-                        <div class="control-row">
-                            <span class="control-label">Position</span>
-                            <select id="qr-logo-position" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
-                                <option value="left">Left of title</option>
-                                <option value="top">Above title</option>
-                                <option value="bottom">Below title</option>
-                                <option value="right">Right of title</option>
-                            </select>
-                        </div>
-                        <div class="control-row">
-                            <span class="control-label">H. align</span>
-                            <select id="qr-logo-halign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
-                                <option value="left">Left</option>
-                                <option value="center" selected>Center</option>
-                                <option value="right">Right</option>
-                            </select>
-                        </div>
-                        <div class="control-row">
-                            <span class="control-label">V. align</span>
-                            <select id="qr-logo-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
-                                <option value="top">Top</option>
-                                <option value="center" selected>Center</option>
-                                <option value="bottom">Bottom</option>
-                            </select>
                         </div>
 
                     </div>
@@ -1163,12 +1140,14 @@
                             <span class="val-display" id="qr-area-centreLogoBorderRadius-val">5%</span>
                         </div>
                         <div class="control-row">
-                            <span class="control-label">Vertical align</span>
-                            <select id="qr-area-valign" oninput="onQrChange()" style="flex:1; padding:4px 8px; border:1px solid #e0ddd8; border-radius:4px; font-size:11px;">
-                                <option value="center">Center</option>
-                                <option value="top">Top</option>
-                                <option value="bottom">Bottom</option>
-                            </select>
+                            <span class="control-label">QR X</span>
+                            <input type="range" id="qr-area-qrX" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-area-qrX-val">50%</span>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">QR Y</span>
+                            <input type="range" id="qr-area-qrY" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-area-qrY-val">50%</span>
                         </div>
 
                     </div>
@@ -1341,11 +1320,11 @@
             strokeWidth: 3
         },
         qrTag: {
-            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, verticalAlign: "center" },
-            logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left", horizontalAlign: "center", verticalAlign: "center" },
+            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, logoXPct: 5, logoYPct: 50 },
+            logo: { sizePct: 12, strokeWidth: 4, colour: "auto" },
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
-            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, verticalAlign: "center", aspectRatio: 1.0 },
+            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, qrXPct: 50, qrYPct: 50, aspectRatio: 1.0 },
             name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson" },
             shapes: {
                 square: {},
@@ -1718,13 +1697,11 @@
             ['qr-banner-height', 'banner', 'heightPct'],
             ['qr-banner-colour', 'banner', 'colour'],
             ['qr-banner-padding', 'banner', 'paddingPct'],
-            ['qr-banner-valign', 'banner', 'verticalAlign'],
+            ['qr-banner-logoX', 'banner', 'logoXPct'],
+            ['qr-banner-logoY', 'banner', 'logoYPct'],
             ['qr-logo-size', 'logo', 'sizePct'],
             ['qr-logo-strokeWidth', 'logo', 'strokeWidth'],
             ['qr-logo-colour', 'logo', 'colour'],
-            ['qr-logo-position', 'logo', 'position'],
-            ['qr-logo-halign', 'logo', 'horizontalAlign'],
-            ['qr-logo-valign', 'logo', 'verticalAlign'],
             ['qr-title-text', 'title', 'text'],
             ['qr-title-font', 'title', 'font'],
             ['qr-title-size', 'title', 'sizePct'],
@@ -1742,7 +1719,8 @@
             ['qr-area-showCentreLogo', 'qrArea', 'showCentreLogo'],
             ['qr-area-centreLogoSize', 'qrArea', 'centreLogoSizePct'],
             ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
-            ['qr-area-valign', 'qrArea', 'verticalAlign'],
+            ['qr-area-qrX', 'qrArea', 'qrXPct'],
+            ['qr-area-qrY', 'qrArea', 'qrYPct'],
             ['qr-tag-aspectRatio', 'qrArea', 'aspectRatio'],
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
@@ -1808,15 +1786,13 @@
         writeValue('banner', 'heightPct', parseFloat(document.getElementById('qr-banner-height').value));
         writeValue('banner', 'colour', document.getElementById('qr-banner-colour').value);
         writeValue('banner', 'paddingPct', parseFloat(document.getElementById('qr-banner-padding').value));
-        writeValue('banner', 'verticalAlign', document.getElementById('qr-banner-valign').value);
+        writeValue('banner', 'logoXPct', parseInt(document.getElementById('qr-banner-logoX').value));
+        writeValue('banner', 'logoYPct', parseInt(document.getElementById('qr-banner-logoY').value));
 
         // Logo zone
         writeValue('logo', 'sizePct', parseInt(document.getElementById('qr-logo-size').value));
         writeValue('logo', 'strokeWidth', parseFloat(document.getElementById('qr-logo-strokeWidth').value));
         writeValue('logo', 'colour', document.getElementById('qr-logo-colour').value);
-        writeValue('logo', 'position', document.getElementById('qr-logo-position').value);
-        writeValue('logo', 'horizontalAlign', document.getElementById('qr-logo-halign').value);
-        writeValue('logo', 'verticalAlign', document.getElementById('qr-logo-valign').value);
 
         // Title zone
         writeValue('title', 'text', document.getElementById('qr-title-text').value);
@@ -1845,7 +1821,8 @@
         writeValue('qrArea', 'showCentreLogo', document.getElementById('qr-area-showCentreLogo').checked);
         writeValue('qrArea', 'centreLogoSizePct', parseInt(document.getElementById('qr-area-centreLogoSize').value));
         writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
-        writeValue('qrArea', 'verticalAlign', document.getElementById('qr-area-valign').value);
+        writeValue('qrArea', 'qrXPct', parseInt(document.getElementById('qr-area-qrX').value));
+        writeValue('qrArea', 'qrYPct', parseInt(document.getElementById('qr-area-qrY').value));
         writeValue('qrArea', 'aspectRatio', parseFloat(document.getElementById('qr-tag-aspectRatio').value));
         // Sync module colour with bg
         writeValue('qrArea', 'moduleColour', bgColor);
@@ -1876,6 +1853,8 @@
         document.getElementById('qr-banner-height-val').textContent = readValue('banner', 'heightPct') + '%';
         document.getElementById('qr-banner-colour-hex').textContent = readValue('banner', 'colour');
         document.getElementById('qr-banner-padding-val').textContent = readValue('banner', 'paddingPct') + '%';
+        document.getElementById('qr-banner-logoX-val').textContent = readValue('banner', 'logoXPct') + '%';
+        document.getElementById('qr-banner-logoY-val').textContent = readValue('banner', 'logoYPct') + '%';
         document.getElementById('qr-logo-size-val').textContent = readValue('logo', 'sizePct') + '%';
         document.getElementById('qr-logo-strokeWidth-val').textContent = readValue('logo', 'strokeWidth');
         document.getElementById('qr-title-size-val').textContent = readValue('title', 'sizePct') + '%';
@@ -1889,6 +1868,8 @@
         document.getElementById('qr-area-qrSize-val').textContent = readValue('qrArea', 'qrSizePct') + '%';
         document.getElementById('qr-area-centreLogoSize-val').textContent = readValue('qrArea', 'centreLogoSizePct') + '%';
         document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = readValue('qrArea', 'centreLogoBorderRadiusPct') + '%';
+        document.getElementById('qr-area-qrX-val').textContent = readValue('qrArea', 'qrXPct') + '%';
+        document.getElementById('qr-area-qrY-val').textContent = readValue('qrArea', 'qrYPct') + '%';
         document.getElementById('qr-tag-aspectRatio-val').textContent = formatAspectRatio(readValue('qrArea', 'aspectRatio'));
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-hex').textContent = readValue('name', 'colour');
@@ -1980,24 +1961,20 @@
         if (cssClass) tagClasses += ' ' + cssClass;
 
         // Set dimensions based on shape — rectangles use aspect ratio parameter
-        // All shapes scale to consistent height, width varies by aspect ratio
-        // This keeps the gallery balanced regardless of proportions
-        var targetHeight = baseSize;
+        // Equal-area scaling: all shapes have the same visual area
+        // A 4:3 landscape and 3:4 portrait are the same size, just rotated
+        var targetArea = baseSize * baseSize;
         var ratio = q.qrArea.aspectRatio || 1.0;
         var tagWidth, tagHeight;
 
-        if (cssClass === '') {
-            // Square: 1:1
-            tagWidth = targetHeight;
-            tagHeight = targetHeight;
-        } else if (cssClass === 'rectangle' || cssClass === 'portrait') {
-            // Width derived from height * aspect ratio
-            tagHeight = targetHeight;
-            tagWidth = Math.round(targetHeight * ratio);
+        if (cssClass === '' || cssClass === 'circle') {
+            // Square/Circle: 1:1
+            tagWidth = baseSize;
+            tagHeight = baseSize;
         } else {
-            // Circle: 1:1
-            tagWidth = targetHeight;
-            tagHeight = targetHeight;
+            // Rectangle: equal area, dimensions from aspect ratio
+            tagWidth = Math.round(Math.sqrt(targetArea * ratio));
+            tagHeight = Math.round(Math.sqrt(targetArea / ratio));
         }
 
         var tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
@@ -2009,16 +1986,10 @@
         var bannerHeight = Math.round(baseSize * q.banner.heightPct / 100);
         var bannerPadding = Math.round(baseSize * q.banner.paddingPct / 100);
         var logoSize = Math.round(baseSize * q.logo.sizePct / 100);
-        var logoPos = q.logo.position || 'left';
-        var bannerFlex = 'row';
-        if (logoPos === 'right') bannerFlex = 'row-reverse';
-        else if (logoPos === 'top') bannerFlex = 'column';
-        else if (logoPos === 'bottom') bannerFlex = 'column-reverse';
-
-        var vAlign = q.banner.verticalAlign || 'center';
-        var justifyContent = 'center';
-        if (vAlign === 'top') justifyContent = 'flex-start';
-        else if (vAlign === 'bottom') justifyContent = 'flex-end';
+        var logoXPct = q.banner.logoXPct || 5;
+        var logoYPct = q.banner.logoYPct || 50;
+        // Y: 0=bottom, 100=top -> CSS top = (100 - Y)%
+        var logoCssTop = 100 - logoYPct;
 
         // Banner sizing: landscape fills full height, others use heightPct
         var bannerSizeStyle;
@@ -2027,41 +1998,31 @@
         } else {
             bannerSizeStyle = 'height:' + bannerHeight + 'px; flex-shrink:0;';
         }
-        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; ' + bannerSizeStyle + ' padding:' + bannerPadding + 'px; display:flex; flex-direction:column; justify-content:' + justifyContent + '; align-items:stretch; overflow:hidden;">';
-        // Inner content: flex row/column based on logo position
-        // For row (left/right): align-items = verticalAlign, for column (top/bottom): align-items = horizontalAlign
-        var logoHAlign = q.logo.horizontalAlign || 'center';
-        var logoVAlign = q.logo.verticalAlign || 'center';
-        var innerAlignItems;
-        if (logoPos === 'left' || logoPos === 'right') {
-            // Row layout: align-items is cross-axis (vertical)
-            innerAlignItems = logoVAlign === 'top' ? 'flex-start' : logoVAlign === 'bottom' ? 'flex-end' : 'center';
-        } else {
-            // Column layout: align-items is cross-axis (horizontal)
-            innerAlignItems = logoHAlign === 'left' ? 'flex-start' : logoHAlign === 'right' ? 'flex-end' : 'center';
-        }
-        html += '<div style="display:flex; flex-direction:' + bannerFlex + '; align-items:' + innerAlignItems + '; gap:8px;">';
-        html += '<div style="width:' + logoSize + 'px; height:' + logoSize + 'px; flex-shrink:0; border-radius:8px; overflow:hidden;">';
+        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; ' + bannerSizeStyle + ' padding:' + bannerPadding + 'px; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden;">';
+        // Logo: absolute positioned by X/Y percentages
+        html += '<div style="position:absolute; left:' + logoXPct + '%; top:' + logoCssTop + '%; transform:translate(-50%,-50%); width:' + logoSize + 'px; height:' + logoSize + 'px; border-radius:8px; overflow:hidden;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
         html += '</svg></div>';
-        html += '<div style="display:flex; flex-direction:column; align-items:center; text-align:center; flex:1;">';
+        // Title block: centred in banner (not affected by logo)
+        html += '<div style="text-align:center;">';
         html += '<div class="brand-name" style="font-family:' + q.title.font + '; font-size:' + Math.max(Math.round(baseSize * q.title.sizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.title.letterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.title.bold ? '700' : '400') + '; color:' + q.title.colour + ';">' + q.title.text + '</div>';
         html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.tagline.sizePct / 100), 6) + 'px; margin-top:' + Math.round(baseSize * q.tagline.gapPct / 100) + 'px; color:' + q.tagline.colour + ';">' + q.tagline.text + '</div>';
-        html += '</div></div></div>';
+        html += '</div></div>';
 
         // Body
-        var qrVAlign = q.qrArea.verticalAlign || 'center';
-        var qrJustify = 'center';
-        if (qrVAlign === 'top') qrJustify = 'flex-start';
-        else if (qrVAlign === 'bottom') qrJustify = 'flex-end';
+        var qrXPct = q.qrArea.qrXPct || 50;
+        var qrYPct = q.qrArea.qrYPct || 50;
+        var qrCssTop = 100 - qrYPct;
 
-        var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px; display:flex; flex-direction:column; align-items:center; justify-content:' + qrJustify + '; flex:1;';
+        var bodyStyle = 'background-color:' + q.qrArea.backgroundColour + '; padding:' + Math.round(baseSize * q.qrArea.framePaddingPct / 100) + 'px; position:relative; flex:1;';
         if (cssClass === 'circle') {
             bodyStyle += ' overflow:hidden;';
         }
         html += '<div class="qr-body" style="' + bodyStyle + '">';
         var qrFrameSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
+        // QR content wrapper: absolute positioned by X/Y percentages
+        html += '<div style="position:absolute; left:' + qrXPct + '%; top:' + qrCssTop + '%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center;">';
         html += '<div class="qr-code-frame" style="width:' + qrFrameSize + 'px; height:' + qrFrameSize + 'px;">';
         html += buildQrCodeSvg(q.qrArea.moduleColour, q.qrArea.showCentreLogo !== false);
         html += '</div>';
@@ -2075,6 +2036,7 @@
             }
         }
 
+        html += '</div>'; // close QR content wrapper
         html += '</div></div>';
         html += '<div class="shape-label">' + shapeDef.label + '</div>';
         html += '</div>';
@@ -2321,8 +2283,8 @@
                     if (config.qrTag && !config.qrTag.banner && config.qrTag.backgroundColour !== undefined) {
                         var old = config.qrTag;
                         config.qrTag = {
-                            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, verticalAlign: "center" },
-                            logo: { sizePct: old.bannerLogoSizePct || 12, strokeWidth: 4, colour: "auto", position: "left" },
+                            banner: { heightPct: 15, colour: "#7fff4f", paddingPct: 5, logoXPct: 5, logoYPct: 50 },
+                            logo: { sizePct: old.bannerLogoSizePct || 12, strokeWidth: 4, colour: "auto" },
                             title: { text: old.companyName || "FoundIt.app", font: old.titleFont || "Fraunces, serif", sizePct: old.titleSizePct || 7, letterSpacingPct: old.titleLetterSpacingPct || 0.2, bold: old.titleBold !== false, colour: "#0d1f3c" },
                             tagline: { text: old.taglineText || "Lost \u00b7 Found \u00b7 Returned", sizePct: old.taglineSizePct || 3, gapPct: old.titleTaglineGapPct || 1, colour: "rgba(13,31,60,0.6)" },
                             qrArea: { backgroundColour: old.backgroundColour || "#0d1f3c", framePaddingPct: 4, moduleColour: old.qrModuleColour || "#0d1f3c", centreLogoSizePct: old.qrCentreLogoRadiusPct || 15, centreLogoBorderRadiusPct: 5 },
@@ -2486,15 +2448,13 @@
         document.getElementById('qr-banner-height').value = readValue('banner', 'heightPct');
         document.getElementById('qr-banner-colour').value = readValue('banner', 'colour');
         document.getElementById('qr-banner-padding').value = readValue('banner', 'paddingPct');
-        document.getElementById('qr-banner-valign').value = readValue('banner', 'verticalAlign');
+        document.getElementById('qr-banner-logoX').value = readValue('banner', 'logoXPct');
+        document.getElementById('qr-banner-logoY').value = readValue('banner', 'logoYPct');
 
         // Logo zone
         document.getElementById('qr-logo-size').value = readValue('logo', 'sizePct');
         document.getElementById('qr-logo-strokeWidth').value = readValue('logo', 'strokeWidth');
         document.getElementById('qr-logo-colour').value = readValue('logo', 'colour');
-        document.getElementById('qr-logo-position').value = readValue('logo', 'position');
-        document.getElementById('qr-logo-halign').value = readValue('logo', 'horizontalAlign');
-        document.getElementById('qr-logo-valign').value = readValue('logo', 'verticalAlign');
 
         // Title zone
         document.getElementById('qr-title-text').value = readValue('title', 'text');
@@ -2518,7 +2478,8 @@
         document.getElementById('qr-area-showCentreLogo').checked = readValue('qrArea', 'showCentreLogo');
         document.getElementById('qr-area-centreLogoSize').value = readValue('qrArea', 'centreLogoSizePct');
         document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
-        document.getElementById('qr-area-valign').value = readValue('qrArea', 'verticalAlign');
+        document.getElementById('qr-area-qrX').value = readValue('qrArea', 'qrXPct');
+        document.getElementById('qr-area-qrY').value = readValue('qrArea', 'qrYPct');
         document.getElementById('qr-tag-aspectRatio').value = readValue('qrArea', 'aspectRatio');
 
         // Name zone
