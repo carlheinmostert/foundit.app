@@ -82,16 +82,23 @@ window.setItemModalRef = function (ref) {
 };
 
 // Test the Tag — native confirm + window.open to avoid popup blocker,
-// then callback to Blazor after delay to refresh activity feed
+// then poll Blazor to refresh activity feed every 4s for 60s
 window.testTag = function (url, dotnetRef) {
     if (!confirm('Test this tag?\n\nThis will open the finder page in a new tab, simulating a real QR scan.\n\nA scan event will be recorded and appear in the Activity section.\n\nContinue?')) {
         return;
     }
     window.open(url, '_blank');
-    // Wait for the finder page to load and create the scan event, then refresh
-    setTimeout(function () {
+    // Clear any existing poll from a previous test
+    if (window._testTagPoll) clearInterval(window._testTagPoll);
+    var elapsed = 0;
+    window._testTagPoll = setInterval(function () {
+        elapsed += 4000;
         if (dotnetRef) {
             dotnetRef.invokeMethodAsync('ReloadActivity');
+        }
+        if (elapsed >= 60000) {
+            clearInterval(window._testTagPoll);
+            window._testTagPoll = null;
         }
     }, 4000);
 };
