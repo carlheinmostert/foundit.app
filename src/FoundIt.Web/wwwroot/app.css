@@ -1836,6 +1836,19 @@ h1:focus { outline: none; }
     margin-bottom: 0;
 }
 
+.field-family-select {
+    padding: 6px 10px;
+    border: 1.5px solid #e0ddd8;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--navy);
+    background: var(--white);
+    cursor: pointer;
+    min-width: 0;
+    max-width: 140px;
+}
+
 .item-modal-field-row .field-label {
     font-size: 12px;
     font-weight: 600;

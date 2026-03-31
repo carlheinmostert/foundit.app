@@ -298,14 +298,20 @@ else
     {
         try
         {
-            // Find the "My Stuff" category as default
+            // Find defaults
             var myStuffCategory = _systemCategories.FirstOrDefault(c =>
                 c.Name.Equals("My Stuff", StringComparison.OrdinalIgnoreCase));
+            var defaultMember = _familyMembers.FirstOrDefault();
+
+            var defaultName = defaultMember is not null
+                ? $"{defaultMember.DisplayName}'s My Stuff"
+                : "My Stuff";
 
             var request = new CreateItemRequest
             {
-                Name = "My Stuff",
+                Name = defaultName,
                 CategoryId = myStuffCategory?.Id,
+                FamilyMemberId = defaultMember?.Id,
             };
 
             var newItem = await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
