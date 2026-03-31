@@ -1130,6 +1130,11 @@
                                 <option value="bottom">Bottom</option>
                             </select>
                         </div>
+                        <div class="control-row">
+                            <span class="control-label">Aspect ratio</span>
+                            <input type="range" id="qr-area-aspectRatio" min="0.3" max="3.0" step="0.05" value="1.0" oninput="onQrChange()">
+                            <span class="val-display" id="qr-area-aspectRatio-val">1.0</span>
+                        </div>
 
                     </div>
                 </div>
@@ -1305,16 +1310,16 @@
             logo: { sizePct: 12, strokeWidth: 4, colour: "auto", position: "left", horizontalAlign: "center", verticalAlign: "center" },
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "#0d1f3c" },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, gapPct: 1, colour: "rgba(13,31,60,0.6)" },
-            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, verticalAlign: "center" },
+            qrArea: { backgroundColour: "#0d1f3c", framePaddingPct: 4, moduleColour: "#0d1f3c", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, verticalAlign: "center", aspectRatio: 1.0 },
             name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "#ffffff", gapPct: 5, showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson" },
             shapes: {
                 square: {},
-                rectangleLandscape: {},
-                rectanglePortrait: {},
+                rectangleLandscape: { qrArea: { aspectRatio: 1.8 } },
+                rectanglePortrait: { qrArea: { aspectRatio: 0.55 } },
                 circle: {},
                 squareNoName: {},
-                rectangleLandscapeNoName: {},
-                rectanglePortraitNoName: {},
+                rectangleLandscapeNoName: { qrArea: { aspectRatio: 1.8 } },
+                rectanglePortraitNoName: { qrArea: { aspectRatio: 0.55 } },
                 circleNoName: {}
             }
         },
@@ -1703,6 +1708,7 @@
             ['qr-area-centreLogoSize', 'qrArea', 'centreLogoSizePct'],
             ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
             ['qr-area-valign', 'qrArea', 'verticalAlign'],
+            ['qr-area-aspectRatio', 'qrArea', 'aspectRatio'],
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
             ['qr-name-showSurname', 'name', 'showSurname'],
@@ -1805,6 +1811,7 @@
         writeValue('qrArea', 'centreLogoSizePct', parseInt(document.getElementById('qr-area-centreLogoSize').value));
         writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
         writeValue('qrArea', 'verticalAlign', document.getElementById('qr-area-valign').value);
+        writeValue('qrArea', 'aspectRatio', parseFloat(document.getElementById('qr-area-aspectRatio').value));
         // Sync module colour with bg
         writeValue('qrArea', 'moduleColour', bgColor);
         document.getElementById('qr-area-module').value = bgColor;
@@ -1847,6 +1854,7 @@
         document.getElementById('qr-area-qrSize-val').textContent = readValue('qrArea', 'qrSizePct') + '%';
         document.getElementById('qr-area-centreLogoSize-val').textContent = readValue('qrArea', 'centreLogoSizePct') + '%';
         document.getElementById('qr-area-centreLogoBorderRadius-val').textContent = readValue('qrArea', 'centreLogoBorderRadiusPct') + '%';
+        document.getElementById('qr-area-aspectRatio-val').textContent = readValue('qrArea', 'aspectRatio');
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-hex').textContent = readValue('name', 'colour');
         document.getElementById('qr-name-gap-val').textContent = readValue('name', 'gapPct') + '%';
@@ -1936,17 +1944,25 @@
         var tagClasses = 'qr-tag';
         if (cssClass) tagClasses += ' ' + cssClass;
 
-        // Set fixed dimensions based on shape to maintain correct proportions
+        // Set dimensions based on shape — rectangles use aspect ratio parameter
         var tagStyle = '';
+        var ratio = q.qrArea.aspectRatio || 1.0;
         if (cssClass === '') {
-            // Square: width = height (tag is truly square)
+            // Square: always 1:1
             tagStyle = 'width:' + baseSize + 'px; height:' + baseSize + 'px;';
-        } else if (cssClass === 'portrait') {
-            // Portrait: taller than wide
-            var portraitWidth = Math.round(baseSize * 0.65);
-            tagStyle = 'width:' + portraitWidth + 'px; height:' + baseSize + 'px;';
+        } else if (cssClass === 'rectangle' || cssClass === 'portrait') {
+            // Rectangle: use aspect ratio (width:height)
+            var tagWidth, tagHeight;
+            if (ratio >= 1) {
+                tagWidth = baseSize;
+                tagHeight = Math.round(baseSize / ratio);
+            } else {
+                tagHeight = baseSize;
+                tagWidth = Math.round(baseSize * ratio);
+            }
+            tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
         }
-        // Rectangle and circle use CSS dimensions
+        // Circle uses CSS dimensions (aspect-ratio: 1)
 
         var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
         html += '<div class="' + tagClasses + '" style="' + tagStyle + '">';
@@ -2421,6 +2437,7 @@
         document.getElementById('qr-area-centreLogoSize').value = readValue('qrArea', 'centreLogoSizePct');
         document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
         document.getElementById('qr-area-valign').value = readValue('qrArea', 'verticalAlign');
+        document.getElementById('qr-area-aspectRatio').value = readValue('qrArea', 'aspectRatio');
 
         // Name zone
         document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
