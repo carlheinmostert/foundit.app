@@ -1629,8 +1629,21 @@
         renderQrPreview();
         renderCompPreview();
         renderFinderPreview();
-        saveToLocalStorage();
     }
+
+    // Auto-save after any change — wrap render functions
+    var _origRenderColour = renderColourPreview;
+    var _origRenderTypo = renderTypoPreview;
+    var _origRenderLogo = renderLogoPreview;
+    var _origRenderQr = renderQrPreview;
+    var _origRenderComp = renderCompPreview;
+    var _origRenderFinder = renderFinderPreview;
+    renderColourPreview = function() { _origRenderColour(); saveToLocalStorage(); };
+    renderTypoPreview = function() { _origRenderTypo(); saveToLocalStorage(); };
+    renderLogoPreview = function() { _origRenderLogo(); saveToLocalStorage(); };
+    renderQrPreview = function() { _origRenderQr(); saveToLocalStorage(); };
+    renderCompPreview = function() { _origRenderComp(); saveToLocalStorage(); };
+    renderFinderPreview = function() { _origRenderFinder(); saveToLocalStorage(); };
 
     // ===== INIT =====
     // Load saved config from localStorage, or use defaults
