@@ -1947,7 +1947,7 @@
         else if (vAlign === 'bottom') justifyContent = 'flex-end';
 
         // Outer banner: always column flex for vertical alignment control
-        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; min-height:' + bannerHeight + 'px; padding:' + bannerPadding + 'px; display:flex; flex-direction:column; justify-content:' + justifyContent + '; align-items:stretch;">';
+        html += '<div class="qr-banner" style="background:' + q.banner.colour + '; height:' + bannerHeight + 'px; flex-shrink:0; padding:' + bannerPadding + 'px; display:flex; flex-direction:column; justify-content:' + justifyContent + '; align-items:stretch; overflow:hidden;">';
         // Inner content: flex row/column based on logo position
         html += '<div style="display:flex; flex-direction:' + bannerFlex + '; align-items:center; gap:8px;">';
         html += '<div style="width:' + logoSize + 'px; height:' + logoSize + 'px; flex-shrink:0; border-radius:8px; overflow:hidden;">';
