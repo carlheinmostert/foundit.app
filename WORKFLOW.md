@@ -10,6 +10,7 @@
 | Version | Date | Description |
 |---------|------|-------------|
 | 0.1 | 2026-03-29 | Initial implementation workflow — 6 phases from project scaffold to launch readiness |
+| 0.2 | 2026-03-31 | Phase 4 marked complete (demo2 tag) — all checkpoint criteria verified |
 
 ---
 
@@ -349,15 +350,17 @@ This plan breaks the FoundIt MVP into **6 phases**, ordered by dependency. Each 
 ### 5.7 Checkpoint 4
 [Back to Table of Contents](#table-of-contents)
 
+> **Phase 4 complete** — verified at `demo2` tag (2026-03-31). All checkpoint criteria below confirmed passing. Bugs resolved during this phase: #13, #10, #5.
+
 **You can verify Phase 4 is complete when:**
-- [ ] You can log in to the Blazor dashboard
-- [ ] The dashboard shows item cards with correct status badges and activity indicators
-- [ ] The Attention filter auto-selects and shows items needing attention
-- [ ] Clicking a card opens the slide-out detail panel with activity feed
-- [ ] You can add a new item via the slide-out panel and it appears in the grid
-- [ ] You can mark an item as lost, set a reward, and mark it as found
-- [ ] Real-time: scanning a QR code causes the dashboard to update without page reload
-- [ ] You can manage family members from the Family page
+- [x] You can log in to the Blazor dashboard
+- [x] The dashboard shows item cards with correct status badges and activity indicators
+- [x] The Attention filter auto-selects and shows items needing attention
+- [x] Clicking a card opens the slide-out detail panel with activity feed
+- [x] You can add a new item via the slide-out panel and it appears in the grid
+- [x] You can mark an item as lost, set a reward, and mark it as found
+- [x] Real-time: scanning a QR code causes the dashboard to update without page reload
+- [x] You can manage family members from the Family page
 
 ---
 
