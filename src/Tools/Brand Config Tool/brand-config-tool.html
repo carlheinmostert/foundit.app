@@ -893,20 +893,20 @@
 
 <!-- ===== TABS ===== -->
 <div class="tab-bar">
-    <button class="tab-pill active" onclick="switchTab('colours', this)">Colours</button>
+    <button class="tab-pill" onclick="switchTab('colours', this)">Colours</button>
     <button class="tab-pill" onclick="switchTab('typography', this)">Typography</button>
     <button class="tab-pill" onclick="switchTab('logo', this)">Logo</button>
     <button class="tab-pill" onclick="switchTab('qrtag', this)">QR Tag Design</button>
     <button class="tab-pill" onclick="switchTab('components', this)">Components</button>
     <button class="tab-pill" onclick="switchTab('finder', this)">Finder Page</button>
-    <button class="tab-pill" onclick="switchTab('version', this)">Version</button>
+    <button class="tab-pill active" onclick="switchTab('version', this)">Version</button>
 </div>
 
 <!-- ===== MAIN ===== -->
 <div class="main">
 
     <!-- TAB 1: COLOURS -->
-    <div class="tab-panel active" id="panel-colours">
+    <div class="tab-panel" id="panel-colours">
         <div class="panel-layout">
             <div class="controls-card">
                 <h2>Colour Palette</h2>
@@ -1520,7 +1520,7 @@
     </div>
 
     <!-- TAB 7: VERSION -->
-    <div class="tab-panel" id="panel-version">
+    <div class="tab-panel active" id="panel-version">
         <div class="panel-layout" style="display:block; max-width:720px;">
             <div class="controls-card">
                 <h2>Version History</h2>
@@ -1602,6 +1602,22 @@
         return JSON.parse(JSON.stringify(obj));
     }
 
+    // Deep merge: target gets all keys from source, but source values win where they exist
+    // Used on load to ensure new DEFAULTS parameters are present even with an older saved config
+    function deepMerge(target, source) {
+        var result = deepClone(target);
+        for (var key in source) {
+            if (!source.hasOwnProperty(key)) continue;
+            if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])
+                && target[key] && typeof target[key] === 'object' && !Array.isArray(target[key])) {
+                result[key] = deepMerge(target[key], source[key]);
+            } else {
+                result[key] = deepClone(source[key]);
+            }
+        }
+        return result;
+    }
+
     function resolveColour(name) {
         if (!name) return '#000000';
         if (name.charAt(0) === '#' || name.indexOf('rgb') === 0) return name;
@@ -1622,6 +1638,11 @@
 
     // ===== VERSION HISTORY =====
     var VERSION_HISTORY = [
+        {
+            version: 5,
+            date: '2026-04-01',
+            changes: ['Version tab now opens by default', 'Stable filename for localStorage persistence']
+        },
         {
             version: 4,
             date: '2026-04-01',
@@ -3061,8 +3082,12 @@
     renderFinderPreview = function() { _origRenderFinder(); markDirty(); };
 
     // ===== INIT =====
-    // Load saved config from localStorage, or use defaults
+    // Load saved config from localStorage, deep-merged with DEFAULTS
+    // so new parameters added in later versions get their default values
     var hadSaved = loadFromLocalStorage();
+    if (hadSaved) {
+        config = deepMerge(DEFAULTS, config);
+    }
     populateAllControls();
     // Use original render functions for init (don't mark dirty)
     _origRenderColour();
