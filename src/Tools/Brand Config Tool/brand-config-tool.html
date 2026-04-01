@@ -665,6 +665,9 @@
         .wireframe-mode .qr-code-frame svg {
             visibility: hidden;
         }
+        .wireframe-mode .qr-code-frame .zone-label {
+            visibility: visible !important;
+        }
         .wireframe-mode .logo-zone {
             visibility: visible !important;
             background: #e4e4e4 !important;
@@ -896,6 +899,7 @@
     <button class="tab-pill" onclick="switchTab('qrtag', this)">QR Tag Design</button>
     <button class="tab-pill" onclick="switchTab('components', this)">Components</button>
     <button class="tab-pill" onclick="switchTab('finder', this)">Finder Page</button>
+    <button class="tab-pill" onclick="switchTab('version', this)">Version</button>
 </div>
 
 <!-- ===== MAIN ===== -->
@@ -1515,6 +1519,16 @@
         </div>
     </div>
 
+    <!-- TAB 7: VERSION -->
+    <div class="tab-panel" id="panel-version">
+        <div class="panel-layout" style="display:block; max-width:720px;">
+            <div class="controls-card">
+                <h2>Version History</h2>
+                <div id="version-history"></div>
+            </div>
+        </div>
+    </div>
+
 </div><!-- /main -->
 
 <script>
@@ -1605,6 +1619,63 @@
     }
 
     var config = deepClone(DEFAULTS);
+
+    // ===== VERSION HISTORY =====
+    var VERSION_HISTORY = [
+        {
+            version: 4,
+            date: '2026-04-01',
+            changes: ['Testing the updated publish process']
+        },
+        {
+            version: 3,
+            date: '2026-04-01',
+            changes: ['Test publish (no changes)']
+        },
+        {
+            version: 2,
+            date: '2026-04-01',
+            changes: [
+                'Added wireframe toggle with zone labels for Banner, Logo, Title, Tagline, QR Code, and Name zones',
+                'Wireframe button placed next to Preview heading',
+                'Landscape banner shows right border in wireframe mode'
+            ]
+        },
+        {
+            version: 1,
+            date: '2026-03-31',
+            changes: ['Initial release']
+        }
+    ];
+
+    function renderVersionHistory() {
+        var el = document.getElementById('version-history');
+        if (!el) return;
+        var html = '';
+        for (var i = 0; i < VERSION_HISTORY.length; i++) {
+            var v = VERSION_HISTORY[i];
+            var isCurrent = (i === 0);
+            html += '<div style="' + (i > 0 ? 'border-top:1px solid #e0ddd8; padding-top:16px; margin-top:16px;' : '') + '">';
+            html += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">';
+            html += '<span style="font-family:\'DM Sans\',sans-serif; font-weight:700; font-size:16px; color:#0d1f3c;">v' + v.version + '</span>';
+            html += '<span style="font-family:\'DM Sans\',sans-serif; font-size:12px; color:#8a8f9a;">' + v.date + '</span>';
+            if (isCurrent) {
+                html += '<span style="background:#7fff4f; color:#0d1f3c; font-family:\'DM Sans\',sans-serif; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px;">CURRENT</span>';
+            }
+            html += '</div>';
+            html += '<ul style="margin:0; padding-left:20px; font-family:\'DM Sans\',sans-serif; font-size:13px; color:#444; line-height:1.8;">';
+            for (var j = 0; j < v.changes.length; j++) {
+                html += '<li>' + v.changes[j] + '</li>';
+            }
+            html += '</ul></div>';
+        }
+        el.innerHTML = html;
+    }
+
+    // Render on load
+    document.addEventListener('DOMContentLoaded', function() {
+        renderVersionHistory();
+    });
 
     // ===== TAB SWITCHING =====
     function switchTab(id, btn) {
@@ -2380,12 +2451,12 @@
         }
 
         html += '<div class="qr-body" style="' + bodyStyle + '">';
-        html += '<span class="zone-label">QR Code</span>';
         var qrFrameSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
         // QR code: absolute positioned by X/Y percentages
         html += '<div style="position:absolute; left:' + qrXPct + '%; top:' + qrCssTop + '%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center;">';
-        html += '<div class="qr-code-frame" style="width:' + qrFrameSize + 'px; height:' + qrFrameSize + 'px;">';
+        html += '<div class="qr-code-frame" style="width:' + qrFrameSize + 'px; height:' + qrFrameSize + 'px; position:relative;">';
         html += buildQrCodeSvg(moduleHex, q.qrArea.showCentreLogo !== false, q.qrArea.centreLogoSizePct, q.qrArea.centreLogoBorderRadiusPct);
+        html += '<span class="zone-label" style="top:50%;left:50%;">QR Code</span>';
         html += '</div>';
         html += '</div>'; // close QR wrapper
         html += '</div>'; // close body
