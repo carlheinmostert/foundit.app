@@ -15,6 +15,7 @@ Copy the brand config tool from the development source to the published folder w
 - **Version file:** `src/Tools/Brand Config Tool/VERSION`
 - **Published folder:** `Brand/Published Brand Config Tool/`
 - **Stable filename:** `Brand/Published Brand Config Tool/brand-config-tool-latest.html`
+- **History folder:** `Brand/Published Brand Config Tool/history/`
 - **Changelog:** `Brand/Published Brand Config Tool/CHANGELOG.md`
 
 ## Process
@@ -45,10 +46,11 @@ Increment the version number by 1. This is the new version number for this publi
 
 ### Step 5: Copy Files
 
-1. Copy `src/Tools/Brand Config Tool/brand-config-tool.html` to `Brand/Published Brand Config Tool/brand-config-tool-v{NEW_VERSION}.html`
-2. Copy `src/Tools/Brand Config Tool/brand-config-tool.html` to `Brand/Published Brand Config Tool/brand-config-tool-latest.html`
+1. Ensure the history folder exists: `Brand/Published Brand Config Tool/history/` (create with `mkdir -p` if needed)
+2. Copy `src/Tools/Brand Config Tool/brand-config-tool.html` to `Brand/Published Brand Config Tool/history/brand-config-tool-v{NEW_VERSION}.html`
+3. Copy `src/Tools/Brand Config Tool/brand-config-tool.html` to `Brand/Published Brand Config Tool/brand-config-tool-latest.html`
 
-Use the Write tool to create these files (read the source first, then write to both destinations).
+The versioned archive goes in `history/` so Anya only sees `brand-config-tool-latest.html` in the main folder.
 
 ### Step 6: Update VERSION File
 
@@ -81,7 +83,7 @@ Publish brand-config-tool v{NEW_VERSION}
 ```
 
 Files to stage:
-- `Brand/Published Brand Config Tool/brand-config-tool-v{NEW_VERSION}.html`
+- `Brand/Published Brand Config Tool/history/brand-config-tool-v{NEW_VERSION}.html`
 - `Brand/Published Brand Config Tool/brand-config-tool-latest.html`
 - `Brand/Published Brand Config Tool/CHANGELOG.md`
 - `src/Tools/Brand Config Tool/VERSION`
