@@ -394,15 +394,20 @@
             width: 100%;
             height: 100%;
         }
-        .qr-person-name {
-            font-family: 'DM Sans', sans-serif;
-            font-weight: 500;
-            font-size: 12px;
-            color: white;
-            margin-top: 10px;
-            letter-spacing: 0.3px;
+        .name-footer {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
         }
-        .qr-person-name.hidden { display: none; }
+        .qr-body-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
         .qr-tag.rectangle {
             width: auto;
             display: inline-flex;
@@ -424,13 +429,6 @@
             height: 100px;
             padding: 6px;
             flex-shrink: 0;
-        }
-        .qr-tag.rectangle .qr-person-name {
-            margin-top: 0;
-            font-size: 11px;
-        }
-        .qr-tag.rectangle .qr-person-name.hidden {
-            display: none;
         }
 
         /* ===== COMPONENT PREVIEW ===== */
@@ -581,9 +579,6 @@
         .qr-tag.portrait .qr-body {
             padding: 12px;
         }
-        .qr-tag.portrait .qr-person-name {
-            font-size: 10px;
-        }
         .qr-tag.circle {
             width: 200px;
             height: 200px;
@@ -611,10 +606,6 @@
             width: 90px;
             height: 90px;
             padding: 4px;
-        }
-        .qr-tag.circle .qr-person-name {
-            font-size: 9px;
-            margin-top: 4px;
         }
 
         /* ===== EDIT CONTEXT BAR ===== */
@@ -716,6 +707,71 @@
             display: none;
         }
         .zone-body.open { display: block; }
+        .zone-group-parent {
+            border: 1px solid #e0ddd8;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        .zone-header-parent {
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0d1f3c;
+            background: #e8e3da;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .zone-header-parent:hover { background: #ddd8cf; }
+        .zone-children {
+            display: none;
+            padding: 4px 4px 4px 8px;
+        }
+        .zone-children.open { display: block; }
+        .zone-group-child {
+            border: 1px solid #e8e3da;
+        }
+        .zone-header-child {
+            font-size: 11px;
+            background: #f0ece4;
+        }
+        .zone-header-child:hover { background: #e8e3da; }
+        /* Dual-range slider thumbs */
+        .dual-range-container input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #0d1f3c;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            cursor: pointer;
+            pointer-events: auto;
+            position: relative;
+            z-index: 10;
+        }
+        .dual-range-container input[type=range]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #0d1f3c;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .dual-range-container input[type=range]::-webkit-slider-runnable-track {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            height: 4px;
+        }
+        .dual-range-container input[type=range]::-moz-range-track {
+            background: transparent;
+            height: 4px;
+        }
     </style>
 </head>
 <body>
@@ -972,17 +1028,38 @@
                         <button class="ratio-preset" onclick="setAspectRatio(2.0)">2:1</button>
                     </div>
                     <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.01" value="1.0" oninput="onQrChange()" style="width:100%;">
+
+                    <div style="margin-top:12px; border-top:1px solid #e0ddd8; padding-top:10px;">
+                        <div class="control-row" style="margin-bottom:6px;">
+                            <span class="control-label" style="font-weight:700;">Zone distribution</span>
+                            <span class="val-display" id="zone-dist-val" style="min-width:120px; font-weight:700; font-size:11px;">15 / 73 / 12</span>
+                        </div>
+                        <div class="dual-range-container" style="position:relative; height:28px; margin-bottom:4px;">
+                            <div class="dual-range-track" id="zoneDist-track" style="position:absolute; top:12px; left:0; right:0; height:4px; background:#e0ddd8; border-radius:2px;">
+                                <div id="zoneDist-fill-banner" style="position:absolute; top:0; left:0; height:100%; background:#7fff4f; border-radius:2px 0 0 2px;"></div>
+                                <div id="zoneDist-fill-qr" style="position:absolute; top:0; height:100%; background:#0d1f3c;"></div>
+                                <div id="zoneDist-fill-name" style="position:absolute; top:0; right:0; height:100%; background:#8a8f9a; border-radius:0 2px 2px 0;"></div>
+                            </div>
+                            <input type="range" id="qr-banner-height" min="5" max="50" step="1" value="15" oninput="onZoneDistChange()" style="position:absolute; top:0; left:0; width:100%; pointer-events:none; -webkit-appearance:none; appearance:none; background:transparent; z-index:2;">
+                            <input type="range" id="qr-name-nameHeight" min="5" max="50" step="1" value="12" oninput="onZoneDistChange()" style="position:absolute; top:0; left:0; width:100%; pointer-events:none; -webkit-appearance:none; appearance:none; background:transparent; z-index:3; direction:rtl;">
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:10px; color:#8a8f9a;">
+                            <span>Banner</span>
+                            <span>QR Code</span>
+                            <span>Name</span>
+                        </div>
+                    </div>
                 </div>
 
+                <!-- Zone Group: Banner Zone (parent) -->
+                <div class="zone-group-parent">
+                    <div class="zone-header zone-header-parent" id="zone-header-bannerZone" onclick="toggleZoneParent('bannerZone')">&#9662; Banner Zone</div>
+                    <div class="zone-children" id="zone-children-bannerZone">
+
                 <!-- Zone: Banner -->
-                <div class="zone-group">
-                    <div class="zone-header" id="zone-header-banner" onclick="toggleZone('banner')">&#9662; Banner</div>
+                <div class="zone-group zone-group-child">
+                    <div class="zone-header zone-header-child" id="zone-header-banner" onclick="toggleZone('banner')">&#9662; Banner</div>
                     <div class="zone-body" id="zone-banner">
-                        <div class="control-row">
-                            <span class="control-label">Size</span>
-                            <input type="range" id="qr-banner-height" min="5" max="50" step="1" value="15" oninput="onQrChange()">
-                            <span class="val-display" id="qr-banner-height-val">15%</span>
-                        </div>
                         <div class="control-row">
                             <span class="control-label">Colour</span>
                             <select id="qr-banner-colour" onchange="onQrChange()">
@@ -1001,8 +1078,8 @@
                 </div>
 
                 <!-- Zone: Logo -->
-                <div class="zone-group">
-                    <div class="zone-header" id="zone-header-logo" onclick="toggleZone('logo')">&#9662; Logo</div>
+                <div class="zone-group zone-group-child">
+                    <div class="zone-header zone-header-child" id="zone-header-logo" onclick="toggleZone('logo')">&#9662; Logo</div>
                     <div class="zone-body" id="zone-logo">
                         <div class="control-row">
                             <span class="control-label">Size</span>
@@ -1034,8 +1111,8 @@
                 </div>
 
                 <!-- Zone: Title -->
-                <div class="zone-group">
-                    <div class="zone-header" id="zone-header-title" onclick="toggleZone('title')">&#9662; Title</div>
+                <div class="zone-group zone-group-child">
+                    <div class="zone-header zone-header-child" id="zone-header-title" onclick="toggleZone('title')">&#9662; Title</div>
                     <div class="zone-body" id="zone-title">
                         <div class="control-row">
                             <span class="control-label">Text</span>
@@ -1093,8 +1170,8 @@
                 </div>
 
                 <!-- Zone: Tagline -->
-                <div class="zone-group">
-                    <div class="zone-header" id="zone-header-tagline" onclick="toggleZone('tagline')">&#9662; Tagline</div>
+                <div class="zone-group zone-group-child">
+                    <div class="zone-header zone-header-child" id="zone-header-tagline" onclick="toggleZone('tagline')">&#9662; Tagline</div>
                     <div class="zone-body" id="zone-tagline">
                         <div class="control-row">
                             <span class="control-label">Text</span>
@@ -1133,9 +1210,12 @@
                     </div>
                 </div>
 
-                <!-- Zone: QR Code Area -->
+                    </div> <!-- close zone-children-bannerZone -->
+                </div> <!-- close zone-group-parent -->
+
+                <!-- Zone: QR Code Zone -->
                 <div class="zone-group">
-                    <div class="zone-header" id="zone-header-qrArea" onclick="toggleZone('qrArea')">&#9662; QR Code Area</div>
+                    <div class="zone-header" id="zone-header-qrArea" onclick="toggleZone('qrArea')">&#9662; QR Code Zone</div>
                     <div class="zone-body" id="zone-qrArea">
                         <div class="control-row">
                             <span class="control-label">Background</span>
@@ -1183,9 +1263,9 @@
                     </div>
                 </div>
 
-                <!-- Zone: Name -->
+                <!-- Zone: Name Zone -->
                 <div class="zone-group">
-                    <div class="zone-header" id="zone-header-name" onclick="toggleZone('name')">&#9662; Name</div>
+                    <div class="zone-header" id="zone-header-name" onclick="toggleZone('name')">&#9662; Name Zone</div>
                     <div class="zone-body" id="zone-name">
                         <div class="control-row">
                             <span class="control-label">First name</span>
@@ -1233,14 +1313,22 @@
                             <span class="colour-swatch" id="qr-name-colour-swatch" style="display:inline-block; width:24px; height:24px; border-radius:6px; border:2px solid #e0ddd8; background:#ffffff;"></span>
                         </div>
                         <div class="control-row">
+                            <span class="control-label">Background</span>
+                            <select id="qr-name-backgroundColour" onchange="onQrChange()">
+                                <option value="navy" selected>navy</option>
+                                <option value="lime">lime</option>
+                                <option value="cream">cream</option>
+                                <option value="white">white</option>
+                                <option value="grey">grey</option>
+                                <option value="red">red</option>
+                                <option value="rewardGold">rewardGold</option>
+                            </select>
+                            <span class="colour-swatch" id="qr-name-backgroundColour-swatch" style="display:inline-block; width:24px; height:24px; border-radius:6px; border:2px solid #e0ddd8; background:#0d1f3c;"></span>
+                        </div>
+                        <div class="control-row">
                             <span class="control-label">Name X</span>
                             <input type="range" id="qr-name-nameX" min="0" max="100" step="1" value="50" oninput="onQrChange()">
                             <span class="val-display" id="qr-name-nameX-val">50%</span>
-                        </div>
-                        <div class="control-row">
-                            <span class="control-label">Name Y</span>
-                            <input type="range" id="qr-name-nameY" min="0" max="100" step="1" value="10" oninput="onQrChange()">
-                            <span class="val-display" id="qr-name-nameY-val">10%</span>
                         </div>
 
                     </div>
@@ -1368,12 +1456,12 @@
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "navy", titleXPct: 50, titleYPct: 50 },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, colour: "navy", taglineXPct: 50, taglineYPct: 35 },
             qrArea: { backgroundColour: "navy", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, qrXPct: 50, qrYPct: 50, aspectRatio: 1.0 },
-            name: { font: "DM Sans, sans-serif", sizePct: 5, bold: false, colour: "white", showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson", nameXPct: 50, nameYPct: 10 },
+            name: { font: "DM Sans, sans-serif", heightPct: 12, sizePct: 5, bold: false, colour: "white", backgroundColour: "navy", showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson", nameXPct: 50 },
             shapes: {
                 square: {},
-                rectangleLandscape: { qrArea: { aspectRatio: 1.33 } },
+                rectangleLandscape: { qrArea: { aspectRatio: 1.33 }, name: { heightPct: 15 } },
                 rectanglePortrait: { qrArea: { aspectRatio: 0.75 } },
-                circle: {},
+                circle: { name: { heightPct: 10 } },
                 squareNoName: {},
                 rectangleLandscapeNoName: { qrArea: { aspectRatio: 1.8 } },
                 rectanglePortraitNoName: { qrArea: { aspectRatio: 0.55 } },
@@ -1617,6 +1705,61 @@
         }
     }
 
+    function toggleZoneParent(parentId) {
+        var children = document.getElementById('zone-children-' + parentId);
+        var isOpen = children.classList.contains('open');
+        if (isOpen) {
+            children.classList.remove('open');
+            // Also close any open child zones
+            var openChildren = children.querySelectorAll('.zone-body.open');
+            for (var i = 0; i < openChildren.length; i++) {
+                openChildren[i].classList.remove('open');
+            }
+        } else {
+            children.classList.add('open');
+        }
+    }
+
+    function onZoneDistChange() {
+        var bannerSlider = document.getElementById('qr-banner-height');
+        var nameSlider = document.getElementById('qr-name-nameHeight');
+        var bannerVal = parseInt(bannerSlider.value);
+        var nameVal = parseInt(nameSlider.value);
+        // Prevent overlap: banner + name can't exceed 80%
+        if (bannerVal + nameVal > 80) {
+            nameVal = 80 - bannerVal;
+            nameSlider.value = nameVal;
+        }
+        onQrChange();
+        updateZoneDistDisplay();
+    }
+
+    function updateZoneDistDisplay() {
+        var bannerPct = readValue('banner', 'heightPct');
+        var hasName = (_nameMode === 'withName');
+        var namePct = hasName ? readValue('name', 'heightPct') : 0;
+        var qrPct = 100 - bannerPct - namePct;
+        // Update label
+        if (hasName) {
+            document.getElementById('zone-dist-val').textContent = bannerPct + ' / ' + qrPct + ' / ' + namePct;
+        } else {
+            document.getElementById('zone-dist-val').textContent = bannerPct + ' / ' + qrPct;
+        }
+        // Update track fills
+        document.getElementById('zoneDist-fill-banner').style.width = bannerPct + '%';
+        document.getElementById('zoneDist-fill-qr').style.left = bannerPct + '%';
+        document.getElementById('zoneDist-fill-qr').style.width = qrPct + '%';
+        document.getElementById('zoneDist-fill-name').style.left = (bannerPct + qrPct) + '%';
+        document.getElementById('zoneDist-fill-name').style.width = namePct + '%';
+        // Sync slider positions
+        document.getElementById('qr-banner-height').value = bannerPct;
+        document.getElementById('qr-name-nameHeight').value = hasName ? namePct : 0;
+        // Disable name thumb when in withoutName mode
+        var nameSlider = document.getElementById('qr-name-nameHeight');
+        nameSlider.style.opacity = hasName ? '1' : '0';
+        nameSlider.style.pointerEvents = hasName ? '' : 'none';
+    }
+
     function padHex(n) {
         var h = n.toString(16);
         return h.length < 2 ? '0' + h : h;
@@ -1685,9 +1828,11 @@
                 config.qrTag.shapes[_editingShape][zoneName][paramKey] = value;
             }
         } else {
+            var oldGlobal = config.qrTag[zoneName][paramKey];
             config.qrTag[zoneName][paramKey] = value;
-            // When changing global, clear any per-shape overrides so the new global value propagates
-            if (config.qrTag.shapes) {
+            // Only clear per-shape overrides if the global value actually changed
+            var changed = (String(oldGlobal) !== String(value));
+            if (changed && config.qrTag.shapes) {
                 var shapeKeys = Object.keys(config.qrTag.shapes);
                 for (var si = 0; si < shapeKeys.length; si++) {
                     var so = config.qrTag.shapes[shapeKeys[si]];
@@ -1800,8 +1945,9 @@
             ['qr-name-size', 'name', 'sizePct'],
             ['qr-name-bold', 'name', 'bold'],
             ['qr-name-colour', 'name', 'colour'],
+            ['qr-name-backgroundColour', 'name', 'backgroundColour'],
             ['qr-name-nameX', 'name', 'nameXPct'],
-            ['qr-name-nameY', 'name', 'nameYPct']
+            ['qr-name-nameHeight', 'name', 'heightPct']
         ];
         // Remove existing dots first
         var dots = document.querySelectorAll('.override-dot');
@@ -1901,8 +2047,9 @@
         writeValue('name', 'sizePct', parseFloat(document.getElementById('qr-name-size').value));
         writeValue('name', 'bold', document.getElementById('qr-name-bold').checked);
         writeValue('name', 'colour', document.getElementById('qr-name-colour').value);
+        writeValue('name', 'backgroundColour', document.getElementById('qr-name-backgroundColour').value);
         writeValue('name', 'nameXPct', parseInt(document.getElementById('qr-name-nameX').value));
-        writeValue('name', 'nameYPct', parseInt(document.getElementById('qr-name-nameY').value));
+        writeValue('name', 'heightPct', parseInt(document.getElementById('qr-name-nameHeight').value));
 
         // Update value displays from effective values
         updateQrValueDisplays();
@@ -1913,7 +2060,6 @@
     }
 
     function updateQrValueDisplays() {
-        document.getElementById('qr-banner-height-val').textContent = readValue('banner', 'heightPct') + '%';
         document.getElementById('qr-banner-colour-swatch').style.background = resolveColour(readValue('banner', 'colour'));
         document.getElementById('qr-banner-logoX-val').textContent = readValue('banner', 'logoXPct') + '%';
         document.getElementById('qr-banner-logoY-val').textContent = readValue('banner', 'logoYPct') + '%';
@@ -1938,8 +2084,9 @@
         document.getElementById('qr-tag-aspectRatio-val').textContent = formatAspectRatio(readValue('qrArea', 'aspectRatio'));
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-swatch').style.background = resolveColour(readValue('name', 'colour'));
+        document.getElementById('qr-name-backgroundColour-swatch').style.background = resolveColour(readValue('name', 'backgroundColour'));
         document.getElementById('qr-name-nameX-val').textContent = readValue('name', 'nameXPct') + '%';
-        document.getElementById('qr-name-nameY-val').textContent = readValue('name', 'nameYPct') + '%';
+        updateZoneDistDisplay();
     }
 
     function buildQrCodeSvg(moduleColour, showLogo, centreLogoSizePct, centreLogoBorderRadiusPct) {
@@ -2104,7 +2251,17 @@
 
         html += '</div>'; // close banner
 
-        // Body
+        // Calculate name footer height
+        var nameFooterHeight = 0;
+        if (showName && fullName) {
+            if (cssClass === 'rectangle') {
+                nameFooterHeight = Math.round(tagHeight * (q.name.heightPct || 12) / 100);
+            } else {
+                nameFooterHeight = Math.round(baseSize * (q.name.heightPct || 12) / 100);
+            }
+        }
+
+        // Body + Name Footer
         var qrXPct = q.qrArea.qrXPct || 50;
         var qrYPct = q.qrArea.qrYPct || 50;
         var qrCssTop = 100 - qrYPct;
@@ -2115,6 +2272,12 @@
         if (cssClass === 'circle') {
             bodyStyle += ' overflow:hidden;';
         }
+
+        // Landscape: wrap body + footer in a column container
+        if (cssClass === 'rectangle') {
+            html += '<div class="qr-body-column">';
+        }
+
         html += '<div class="qr-body" style="' + bodyStyle + '">';
         var qrFrameSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
         // QR code: absolute positioned by X/Y percentages
@@ -2123,22 +2286,31 @@
         html += buildQrCodeSvg(moduleHex, q.qrArea.showCentreLogo !== false, q.qrArea.centreLogoSizePct, q.qrArea.centreLogoBorderRadiusPct);
         html += '</div>';
         html += '</div>'; // close QR wrapper
+        html += '</div>'; // close body
 
-        // Name: separate absolute positioned element
+        // Name Footer: structural flex section
         if (showName && fullName) {
             var nameXPct = q.name.nameXPct || 50;
-            var nameYPct = q.name.nameYPct || 10;
-            var nameCssTop = 100 - nameYPct;
             var nameColourHex = resolveColour(q.name.colour);
-            var nameStyle = 'position:absolute; left:' + nameXPct + '%; top:' + nameCssTop + '%; transform:translate(-50%,-50%); font-family:' + q.name.font + '; font-size:' + Math.max(Math.round(baseSize * q.name.sizePct / 100), 8) + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + nameColourHex + '; text-align:center; white-space:nowrap;';
+            var nameFontSize = Math.max(Math.round(baseSize * q.name.sizePct / 100), 8);
+            var nameFooterBgHex = resolveColour(q.name.backgroundColour || q.qrArea.backgroundColour);
+            var footerStyle = 'height:' + nameFooterHeight + 'px; flex-shrink:0; background:' + nameFooterBgHex + '; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;';
+            html += '<div class="name-footer" style="' + footerStyle + '">';
+            var nameTextStyle = 'position:absolute; left:' + nameXPct + '%; transform:translateX(-50%); font-family:' + q.name.font + '; font-size:' + nameFontSize + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + nameColourHex + '; text-align:center; white-space:nowrap;';
             if (q.name.surnameBelow && showSurname && surname) {
-                html += '<div class="qr-person-name" style="' + nameStyle + '">' + firstName + '<br>' + surname + '</div>';
+                html += '<div style="' + nameTextStyle + '">' + firstName + '<br>' + surname + '</div>';
             } else {
-                html += '<div class="qr-person-name" style="' + nameStyle + '">' + fullName + '</div>';
+                html += '<div style="' + nameTextStyle + '">' + fullName + '</div>';
             }
+            html += '</div>'; // close name-footer
         }
 
-        html += '</div></div>';
+        // Close landscape column wrapper
+        if (cssClass === 'rectangle') {
+            html += '</div>'; // close qr-body-column
+        }
+
+        html += '</div>'; // close qr-tag
         html += '<div class="shape-label">' + shapeDef.label + '</div>';
         html += '</div>';
         return html;
@@ -2149,6 +2321,7 @@
     function toggleNameMode(mode) {
         _nameMode = mode;
         renderQrPreview();
+        updateZoneDistDisplay();
         // Update toggle button styles
         var btnWith = document.getElementById('btnWithName');
         var btnWithout = document.getElementById('btnWithoutName');
@@ -2389,7 +2562,7 @@
                             title: { text: old.companyName || "FoundIt.app", font: old.titleFont || "Fraunces, serif", sizePct: old.titleSizePct || 7, letterSpacingPct: old.titleLetterSpacingPct || 0.2, bold: old.titleBold !== false, colour: "navy", titleXPct: 50, titleYPct: 50 },
                             tagline: { text: old.taglineText || "Lost \u00b7 Found \u00b7 Returned", sizePct: old.taglineSizePct || 3, colour: "navy", taglineXPct: 50, taglineYPct: 35 },
                             qrArea: { backgroundColour: "navy", qrSizePct: 55, centreLogoSizePct: old.qrCentreLogoRadiusPct || 15, centreLogoBorderRadiusPct: 5, qrXPct: 50, qrYPct: 50, aspectRatio: 1.0 },
-                            name: { font: old.nameFont || "DM Sans, sans-serif", sizePct: old.nameSizePct || 5, bold: old.nameBold || false, colour: "white", showSurname: old.defaultShowSurname !== false, firstName: "Emma", surname: "Johnson", nameXPct: 50, nameYPct: 10 },
+                            name: { font: old.nameFont || "DM Sans, sans-serif", heightPct: 12, sizePct: old.nameSizePct || 5, bold: old.nameBold || false, colour: "white", backgroundColour: "navy", showSurname: old.defaultShowSurname !== false, firstName: "Emma", surname: "Johnson", nameXPct: 50 },
                             shapes: old.shapes || {}
                         };
                         // Migrate flat shape overrides to nested
@@ -2478,7 +2651,12 @@
                     if (config.qrTag.tagline && config.qrTag.tagline.taglineXPct === undefined) config.qrTag.tagline.taglineXPct = 50;
                     if (config.qrTag.tagline && config.qrTag.tagline.taglineYPct === undefined) config.qrTag.tagline.taglineYPct = 35;
                     if (config.qrTag.name && config.qrTag.name.nameXPct === undefined) config.qrTag.name.nameXPct = 50;
-                    if (config.qrTag.name && config.qrTag.name.nameYPct === undefined) config.qrTag.name.nameYPct = 10;
+                    // Migrate nameYPct to heightPct, add backgroundColour
+                    if (config.qrTag.name) {
+                        if (config.qrTag.name.heightPct === undefined) config.qrTag.name.heightPct = 12;
+                        if (config.qrTag.name.backgroundColour === undefined) config.qrTag.name.backgroundColour = 'navy';
+                        if (config.qrTag.name.nameYPct !== undefined) delete config.qrTag.name.nameYPct;
+                    }
 
                     // Ensure shapes object and all 8 shape keys exist
                     if (!config.qrTag.shapes) {
@@ -2487,6 +2665,12 @@
                     var shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle', 'squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
                     for (var i = 0; i < shapeKeys.length; i++) {
                         if (!config.qrTag.shapes[shapeKeys[i]]) config.qrTag.shapes[shapeKeys[i]] = {};
+                        // Migrate per-shape nameYPct to heightPct
+                        var sn = config.qrTag.shapes[shapeKeys[i]].name;
+                        if (sn && sn.nameYPct !== undefined) {
+                            delete sn.nameYPct;
+                            if (Object.keys(sn).length === 0) delete config.qrTag.shapes[shapeKeys[i]].name;
+                        }
                     }
                     return true;
                 }
@@ -2654,8 +2838,9 @@
         document.getElementById('qr-name-size').value = readValue('name', 'sizePct');
         document.getElementById('qr-name-bold').checked = readValue('name', 'bold');
         document.getElementById('qr-name-colour').value = readValue('name', 'colour');
+        document.getElementById('qr-name-backgroundColour').value = readValue('name', 'backgroundColour');
         document.getElementById('qr-name-nameX').value = readValue('name', 'nameXPct');
-        document.getElementById('qr-name-nameY').value = readValue('name', 'nameYPct');
+        document.getElementById('qr-name-nameHeight').value = readValue('name', 'heightPct');
 
         // Update value displays
         updateQrValueDisplays();
