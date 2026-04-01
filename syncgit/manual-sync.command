@@ -19,7 +19,7 @@
 # They never block the rest of the sync.
 #
 # If anything goes wrong, it writes a plain-English error to:
-#   <repo-root>/sync git/sync-logs/sync-logs.log
+#   <repo-root>/syncgit/sync-logs/sync-logs.log
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -37,7 +37,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 REPO_DIR="$(git rev-parse --show-toplevel 2>/dev/null)"
 
-LOG_DIR="$REPO_DIR/syncgit/sync-logs"
+LOG_DIR="$SCRIPT_DIR/sync-logs"   # Relative to script — immune to folder renames
 ERROR_LOG="$LOG_DIR/sync-logs.log"
 LOCK_FILE="$REPO_DIR/.git/auto-sync.lock"
 
