@@ -608,6 +608,104 @@
             padding: 4px;
         }
 
+        /* ===== WIREFRAME MODE ===== */
+        .zone-label {
+            display: none;
+        }
+        .wireframe-mode .zone-label {
+            display: block;
+        }
+        .wireframe-mode .qr-tag {
+            box-shadow: none;
+            border: 1.5px dashed #b0b0b0;
+        }
+        .wireframe-mode .qr-tag.circle {
+            border-radius: 50%;
+        }
+        .wireframe-mode .qr-banner,
+        .wireframe-mode .qr-body,
+        .wireframe-mode .name-footer {
+            background: #f0f0f0 !important;
+            border-bottom: 1px dashed #c0c0c0;
+        }
+        .wireframe-mode .name-footer {
+            border-bottom: none;
+            border-top: 1px dashed #c0c0c0;
+        }
+        .wireframe-mode .qr-tag.rectangle .qr-banner {
+            border-bottom: none;
+            border-right: 1px dashed #c0c0c0;
+        }
+        .wireframe-mode .qr-banner *:not(.zone-label),
+        .wireframe-mode .qr-body *:not(.zone-label):not(.qr-code-frame),
+        .wireframe-mode .name-footer *:not(.zone-label) {
+            visibility: hidden;
+        }
+        .wireframe-mode .zone-label {
+            visibility: visible !important;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 600;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .wireframe-mode .qr-code-frame {
+            visibility: visible !important;
+            background: #e4e4e4 !important;
+            border: 1.5px dashed #b0b0b0;
+            box-shadow: none;
+        }
+        .wireframe-mode .qr-code-frame svg {
+            visibility: hidden;
+        }
+        .wireframe-mode .logo-zone {
+            visibility: visible !important;
+            background: #e4e4e4 !important;
+            border: 1.5px dashed #b0b0b0;
+        }
+        .wireframe-mode .logo-zone svg {
+            visibility: hidden;
+        }
+        .wireframe-mode .logo-zone .zone-label {
+            visibility: visible !important;
+            font-size: 7px;
+        }
+        .wireframe-mode .title-zone {
+            visibility: visible !important;
+            background: #e4e4e4 !important;
+            border: 1.5px dashed #b0b0b0;
+            border-radius: 4px;
+            padding: 2px 8px;
+        }
+        .wireframe-mode .title-zone .brand-name {
+            visibility: hidden;
+        }
+        .wireframe-mode .title-zone .zone-label {
+            visibility: visible !important;
+            font-size: 7px;
+        }
+        .wireframe-mode .tagline-zone {
+            visibility: visible !important;
+            background: #e4e4e4 !important;
+            border: 1.5px dashed #b0b0b0;
+            border-radius: 4px;
+            padding: 2px 8px;
+        }
+        .wireframe-mode .tagline-zone .brand-tagline {
+            visibility: hidden;
+        }
+        .wireframe-mode .tagline-zone .zone-label {
+            visibility: visible !important;
+            font-size: 7px;
+        }
+
         /* ===== EDIT CONTEXT BAR ===== */
         .ratio-preset {
             padding: 3px 8px;
@@ -1335,7 +1433,7 @@
                 </div>
             </div>
             <div class="preview-card">
-                <h2>Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit its overrides)</span></h2>
+                <h2 style="display:flex; align-items:center; gap:12px;">Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit its overrides)</span><button id="btnWireframeHeader" onclick="toggleWireframe()" style="margin-left:auto; padding:5px 14px; border:2px solid #e0ddd8; border-radius:20px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; cursor:pointer; background:transparent; color:#8a8f9a;">Wireframe</button></h2>
                 <div class="qr-preview-grid" id="qrPreviewGrid"></div>
             </div>
         </div>
@@ -2224,19 +2322,21 @@
             bannerSizeStyle = 'height:' + bannerHeight + 'px; flex-shrink:0;';
         }
         html += '<div class="qr-banner" style="background:' + bannerBgHex + '; ' + bannerSizeStyle + ' position:relative; overflow:hidden;">';
+        html += '<span class="zone-label">Banner</span>';
 
         // Logo: absolute positioned by X/Y percentages
-        html += '<div style="position:absolute; left:' + logoXPct + '%; top:' + logoCssTop + '%; transform:translate(-50%,-50%); width:' + logoSize + 'px; height:' + logoSize + 'px; border-radius:8px; overflow:hidden;">';
+        html += '<div class="logo-zone" style="position:absolute; left:' + logoXPct + '%; top:' + logoCssTop + '%; transform:translate(-50%,-50%); width:' + logoSize + 'px; height:' + logoSize + 'px; border-radius:8px; overflow:hidden;">';
         html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
         html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
-        html += '</svg></div>';
+        html += '</svg><span class="zone-label" style="top:50%;left:50%;">Logo</span></div>';
 
         // Title: absolute positioned by X/Y percentages
         var titleXPct = q.title.titleXPct || 50;
         var titleYPct = q.title.titleYPct || 50;
         var titleCssTop = 100 - titleYPct;
         var titleColourHex = resolveColour(q.title.colour);
-        html += '<div style="position:absolute; left:' + titleXPct + '%; top:' + titleCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+        html += '<div class="title-zone" style="position:absolute; left:' + titleXPct + '%; top:' + titleCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+        html += '<span class="zone-label" style="top:50%;left:50%;">Title</span>';
         html += '<div class="brand-name" style="font-family:' + q.title.font + '; font-size:' + Math.max(Math.round(baseSize * q.title.sizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.title.letterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.title.bold ? '700' : '400') + '; color:' + titleColourHex + ';">' + q.title.text + '</div>';
         html += '</div>';
 
@@ -2245,7 +2345,8 @@
         var taglineYPct = q.tagline.taglineYPct || 35;
         var taglineCssTop = 100 - taglineYPct;
         var taglineColourResolved = resolveColourWithAlpha(q.tagline.colour, 0.6);
-        html += '<div style="position:absolute; left:' + taglineXPct + '%; top:' + taglineCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+        html += '<div class="tagline-zone" style="position:absolute; left:' + taglineXPct + '%; top:' + taglineCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+        html += '<span class="zone-label" style="top:50%;left:50%;">Tagline</span>';
         html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.tagline.sizePct / 100), 6) + 'px; color:' + taglineColourResolved + ';">' + q.tagline.text + '</div>';
         html += '</div>';
 
@@ -2279,6 +2380,7 @@
         }
 
         html += '<div class="qr-body" style="' + bodyStyle + '">';
+        html += '<span class="zone-label">QR Code</span>';
         var qrFrameSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
         // QR code: absolute positioned by X/Y percentages
         html += '<div style="position:absolute; left:' + qrXPct + '%; top:' + qrCssTop + '%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center;">';
@@ -2296,6 +2398,7 @@
             var nameFooterBgHex = resolveColour(q.name.backgroundColour || q.qrArea.backgroundColour);
             var footerStyle = 'height:' + nameFooterHeight + 'px; flex-shrink:0; background:' + nameFooterBgHex + '; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;';
             html += '<div class="name-footer" style="' + footerStyle + '">';
+            html += '<span class="zone-label">Name</span>';
             var nameTextStyle = 'position:absolute; left:' + nameXPct + '%; transform:translateX(-50%); font-family:' + q.name.font + '; font-size:' + nameFontSize + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + nameColourHex + '; text-align:center; white-space:nowrap;';
             if (q.name.surnameBelow && showSurname && surname) {
                 html += '<div style="' + nameTextStyle + '">' + firstName + '<br>' + surname + '</div>';
@@ -2317,6 +2420,17 @@
     }
 
     var _nameMode = 'withName';
+    var _wireframeMode = false;
+
+    function toggleWireframe() {
+        _wireframeMode = !_wireframeMode;
+        renderQrPreview();
+        var btn = document.getElementById('btnWireframeHeader');
+        if (btn) {
+            btn.style.background = _wireframeMode ? '#7fff4f' : 'transparent';
+            btn.style.color = _wireframeMode ? '#0d1f3c' : '#8a8f9a';
+        }
+    }
 
     function toggleNameMode(mode) {
         _nameMode = mode;
@@ -2350,7 +2464,7 @@
         html += '</div>';
 
         // Show only the 4 shapes for the active mode
-        html += '<div class="qr-preview-row">';
+        html += '<div class="qr-preview-row' + (_wireframeMode ? ' wireframe-mode' : '') + '">';
         for (var i = 0; i < SHAPE_DEFS.length; i++) {
             var def = SHAPE_DEFS[i];
             if (def.row !== _nameMode) continue;
