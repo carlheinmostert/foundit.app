@@ -709,6 +709,22 @@
             font-size: 7px;
         }
 
+        /* ===== VARIANT LIST ===== */
+        .variant-list { max-height:200px; overflow-y:auto; border:1px solid #e0ddd8; border-radius:8px; }
+        .variant-item { padding:8px 12px; cursor:pointer; border-bottom:1px solid #f0ede8; }
+        .variant-item:last-child { border-bottom:none; }
+        .variant-item:hover { background:#f5f0e8; }
+        .variant-item.selected { background:#e8ffe0; border-left:3px solid #7fff4f; }
+        .variant-item-name { display:block; font-family:'DM Sans',sans-serif; font-weight:600; font-size:13px; color:#0d1f3c; }
+        .variant-item-meta { display:block; font-family:'DM Sans',sans-serif; font-size:10px; color:#8a8f9a; margin-top:2px; }
+
+        /* ===== CTA ZONE ===== */
+        .cta-zone { flex-shrink:0; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+        .wireframe-mode .cta-zone { background:#f0f0f0 !important; border-bottom:1px dashed #c0c0c0; }
+        .wireframe-mode .cta-zone *:not(.zone-label) { visibility:hidden; }
+        .wireframe-mode .cta-zone .zone-label { visibility:visible !important; }
+        .wireframe-mode .qr-tag.rectangle .cta-zone { border-bottom:none; border-right:1px dashed #c0c0c0; }
+
         /* ===== EDIT CONTEXT BAR ===== */
         .ratio-preset {
             padding: 3px 8px;
@@ -1107,17 +1123,36 @@
             <div class="controls-card">
                 <h2>QR Tag Design</h2>
 
-                <div class="edit-context-bar global" id="editContextBar">
-                    <span id="editContextLabel">Editing: Global</span>
-                    <button id="btnBackToGlobal" onclick="selectEditShape(null)" style="display:none;">&#8592; Back to Global</button>
-                    <button id="btnClearOverrides" onclick="clearShapeOverrides()" style="display:none;">Clear overrides</button>
+                <!-- Variant List -->
+                <div style="margin-bottom:16px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                        <span style="font-family:'DM Sans',sans-serif; font-weight:700; font-size:13px; color:#0d1f3c;">Variants</span>
+                        <div style="display:flex; gap:4px;">
+                            <button onclick="addVariant()" style="padding:4px 10px; border:1.5px solid #7fff4f; border-radius:12px; background:#7fff4f; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; color:#0d1f3c; cursor:pointer;">+ Add</button>
+                            <button onclick="deleteVariant()" style="padding:4px 10px; border:1.5px solid #e0ddd8; border-radius:12px; background:white; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; color:#8a8f9a; cursor:pointer;">Delete</button>
+                        </div>
+                    </div>
+                    <div id="variantList" class="variant-list"></div>
                 </div>
 
-                <!-- Tag shape aspect ratio — above all zones -->
-                <div style="margin-bottom:12px; padding:8px 12px; background:#f5f0e8; border-radius:8px;">
-                    <div class="control-row" style="margin-bottom:6px;">
-                        <span class="control-label" style="font-weight:700;">Aspect ratio</span>
-                        <span class="val-display" id="qr-tag-aspectRatio-val" style="min-width:50px; font-weight:700;">1:1</span>
+                <!-- Variant Properties -->
+                <div id="variantProperties" style="margin-bottom:16px; padding:10px 12px; background:#f5f0e8; border-radius:10px;">
+                    <div class="control-row">
+                        <span class="control-label">Name</span>
+                        <input type="text" id="variant-name" value="" oninput="onVariantPropChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px; padding:4px 8px; border:1.5px solid #d0cdc8; border-radius:8px;">
+                    </div>
+                    <div class="control-row">
+                        <span class="control-label">Layout</span>
+                        <select id="variant-layout" onchange="onVariantPropChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px; padding:4px 8px; border:1.5px solid #d0cdc8; border-radius:8px;">
+                            <option value="vertical">Vertical Stack</option>
+                            <option value="horizontal">Horizontal Split</option>
+                            <option value="circular">Circular</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <span class="control-label">Aspect Ratio</span>
+                        <input type="range" id="qr-tag-aspectRatio" min="0.4" max="2.5" step="0.01" value="1" oninput="onVariantPropChange()">
+                        <span class="val-display" id="qr-tag-aspectRatio-val">1.00</span>
                     </div>
                     <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;">
                         <button class="ratio-preset" onclick="setAspectRatio(0.5)">1:2</button>
@@ -1129,32 +1164,63 @@
                         <button class="ratio-preset" onclick="setAspectRatio(1.78)">16:9</button>
                         <button class="ratio-preset" onclick="setAspectRatio(2.0)">2:1</button>
                     </div>
-                    <input type="range" id="qr-tag-aspectRatio" min="0.3" max="3.0" step="0.01" value="1.0" oninput="onQrChange()" style="width:100%;">
+                    <div class="control-row">
+                        <span class="control-label">Zones</span>
+                        <label style="font-family:'DM Sans',sans-serif; font-size:12px; margin-right:8px;"><input type="checkbox" id="variant-zone-banner" onchange="onVariantPropChange()"> Banner</label>
+                        <label style="font-family:'DM Sans',sans-serif; font-size:12px; margin-right:8px;"><input type="checkbox" id="variant-zone-cta" onchange="onVariantPropChange()"> CTA</label>
+                        <label style="font-family:'DM Sans',sans-serif; font-size:12px;"><input type="checkbox" id="variant-zone-name" onchange="onVariantPropChange()"> Name</label>
+                    </div>
+                    <div class="control-row" id="ctaPositionRow" style="display:none;">
+                        <span class="control-label">CTA Position</span>
+                        <select id="variant-cta-position" onchange="onVariantPropChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px; padding:4px 8px; border:1.5px solid #d0cdc8; border-radius:8px;">
+                            <option value="afterBanner">After Banner</option>
+                            <option value="afterQr">After QR Code</option>
+                            <option value="afterName">After Name</option>
+                        </select>
+                    </div>
+                </div>
 
-                    <div style="margin-top:12px; border-top:1px solid #e0ddd8; padding-top:10px;">
-                        <div class="control-row" style="margin-bottom:6px;">
-                            <span class="control-label" style="font-weight:700;">Zone distribution</span>
-                            <span class="val-display" id="zone-dist-val" style="min-width:120px; font-weight:700; font-size:11px;">15 / 73 / 12</span>
-                        </div>
-                        <div class="dual-range-container" style="position:relative; height:28px; margin-bottom:4px;">
-                            <div class="dual-range-track" id="zoneDist-track" style="position:absolute; top:12px; left:0; right:0; height:4px; background:#e0ddd8; border-radius:2px;">
-                                <div id="zoneDist-fill-banner" style="position:absolute; top:0; left:0; height:100%; background:#7fff4f; border-radius:2px 0 0 2px;"></div>
-                                <div id="zoneDist-fill-qr" style="position:absolute; top:0; height:100%; background:#0d1f3c;"></div>
-                                <div id="zoneDist-fill-name" style="position:absolute; top:0; right:0; height:100%; background:#8a8f9a; border-radius:0 2px 2px 0;"></div>
-                            </div>
-                            <input type="range" id="qr-banner-height" min="5" max="50" step="1" value="15" oninput="onZoneDistChange()" style="position:absolute; top:0; left:0; width:100%; pointer-events:none; -webkit-appearance:none; appearance:none; background:transparent; z-index:2;">
-                            <input type="range" id="qr-name-nameHeight" min="5" max="50" step="1" value="12" oninput="onZoneDistChange()" style="position:absolute; top:0; left:0; width:100%; pointer-events:none; -webkit-appearance:none; appearance:none; background:transparent; z-index:3; direction:rtl;">
-                        </div>
-                        <div style="display:flex; justify-content:space-between; font-size:10px; color:#8a8f9a;">
-                            <span>Banner</span>
-                            <span>QR Code</span>
-                            <span>Name</span>
-                        </div>
+                <div class="edit-context-bar global" id="editContextBar">
+                    <span id="editContextLabel">Editing: Global</span>
+                    <button id="btnClearOverrides" onclick="clearVariantOverrides()" style="display:none;">Clear overrides</button>
+                </div>
+
+                <!-- Zone distribution -->
+                <div style="margin-bottom:12px; padding:8px 12px; background:#f5f0e8; border-radius:8px;">
+                    <div class="control-row" style="margin-bottom:6px;">
+                        <span class="control-label" style="font-weight:700;">Zone distribution</span>
+                    </div>
+                    <!-- Visual track bar -->
+                    <div id="zoneDist-track" style="display:flex; height:12px; border-radius:6px; overflow:hidden; margin-bottom:8px;">
+                        <div id="zoneDist-fill-banner" style="background:#7fff4f; transition:flex 0.2s;"></div>
+                        <div id="zoneDist-fill-cta" style="background:#ff6b6b; transition:flex 0.2s;"></div>
+                        <div id="zoneDist-fill-qr" style="background:#0d1f3c; transition:flex 0.2s;"></div>
+                        <div id="zoneDist-fill-name" style="background:#8a8f9a; transition:flex 0.2s;"></div>
+                    </div>
+                    <!-- Per-zone height sliders -->
+                    <div class="control-row" id="zoneDist-banner-row">
+                        <span class="control-label" style="color:#7fff4f; font-weight:600;">Banner</span>
+                        <input type="range" id="qr-banner-height" min="5" max="50" step="1" value="15" oninput="onZoneDistChange()">
+                        <span class="val-display" id="zoneDist-banner-val">15%</span>
+                    </div>
+                    <div class="control-row" id="zoneDist-cta-row" style="display:none;">
+                        <span class="control-label" style="color:#ff6b6b; font-weight:600;">CTA</span>
+                        <input type="range" id="qr-cta-height" min="3" max="30" step="1" value="10" oninput="onZoneDistChange()">
+                        <span class="val-display" id="zoneDist-cta-val">10%</span>
+                    </div>
+                    <div class="control-row" id="zoneDist-qr-row">
+                        <span class="control-label" style="color:#ffffff; text-shadow:0 0 2px #0d1f3c; font-weight:600;">QR Code</span>
+                        <span class="val-display" id="zoneDist-qr-val" style="font-weight:700;">73%</span>
+                    </div>
+                    <div class="control-row" id="zoneDist-name-row">
+                        <span class="control-label" style="color:#8a8f9a; font-weight:600;">Name</span>
+                        <input type="range" id="qr-name-nameHeight" min="5" max="50" step="1" value="12" oninput="onZoneDistChange()">
+                        <span class="val-display" id="zoneDist-name-val">12%</span>
                     </div>
                 </div>
 
                 <!-- Zone Group: Banner Zone (parent) -->
-                <div class="zone-group-parent">
+                <div class="zone-group-parent" id="zone-group-banner">
                     <div class="zone-header zone-header-parent" id="zone-header-bannerZone" onclick="toggleZoneParent('bannerZone')">&#9662; Banner Zone</div>
                     <div class="zone-children" id="zone-children-bannerZone">
 
@@ -1315,6 +1381,67 @@
                     </div> <!-- close zone-children-bannerZone -->
                 </div> <!-- close zone-group-parent -->
 
+                <!-- Zone: CTA -->
+                <div class="zone-group" id="zone-group-cta" style="display:none;">
+                    <div class="zone-header" onclick="toggleZone('cta')">CTA Zone</div>
+                    <div class="zone-body" id="zone-cta">
+                        <div class="control-row">
+                            <span class="control-label">Text</span>
+                            <input type="text" id="qr-cta-text" value="ClickMe, I am lost" oninput="onQrChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px;">
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Font</span>
+                            <select id="qr-cta-font" onchange="onQrChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px;">
+                                <option value="DM Sans, sans-serif">DM Sans</option>
+                                <option value="Fraunces, serif">Fraunces</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Bold</span>
+                            <input type="checkbox" id="qr-cta-bold" onchange="onQrChange()">
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Size</span>
+                            <input type="range" id="qr-cta-size" min="2" max="10" step="0.5" value="4" oninput="onQrChange()">
+                            <span class="val-display" id="qr-cta-size-val">4%</span>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Colour</span>
+                            <select id="qr-cta-colour" onchange="onQrChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px;">
+                                <option value="navy">Navy</option>
+                                <option value="lime">Lime</option>
+                                <option value="cream">Cream</option>
+                                <option value="white" selected>White</option>
+                                <option value="grey">Grey</option>
+                                <option value="red">Red</option>
+                                <option value="rewardGold">Gold</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">Background</span>
+                            <select id="qr-cta-backgroundColour" onchange="onQrChange()" style="flex:1; font-family:'DM Sans',sans-serif; font-size:12px;">
+                                <option value="navy" selected>Navy</option>
+                                <option value="lime">Lime</option>
+                                <option value="cream">Cream</option>
+                                <option value="white">White</option>
+                                <option value="grey">Grey</option>
+                                <option value="red">Red</option>
+                                <option value="rewardGold">Gold</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">CTA X</span>
+                            <input type="range" id="qr-cta-ctaX" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-cta-ctaX-val">50%</span>
+                        </div>
+                        <div class="control-row">
+                            <span class="control-label">CTA Y</span>
+                            <input type="range" id="qr-cta-ctaY" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-cta-ctaY-val">50%</span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Zone: QR Code Zone -->
                 <div class="zone-group">
                     <div class="zone-header" id="zone-header-qrArea" onclick="toggleZone('qrArea')">&#9662; QR Code Zone</div>
@@ -1366,7 +1493,7 @@
                 </div>
 
                 <!-- Zone: Name Zone -->
-                <div class="zone-group">
+                <div class="zone-group" id="zone-group-name">
                     <div class="zone-header" id="zone-header-name" onclick="toggleZone('name')">&#9662; Name Zone</div>
                     <div class="zone-body" id="zone-name">
                         <div class="control-row">
@@ -1432,12 +1559,17 @@
                             <input type="range" id="qr-name-nameX" min="0" max="100" step="1" value="50" oninput="onQrChange()">
                             <span class="val-display" id="qr-name-nameX-val">50%</span>
                         </div>
+                        <div class="control-row">
+                            <span class="control-label">Name Y</span>
+                            <input type="range" id="qr-name-nameY" min="0" max="100" step="1" value="50" oninput="onQrChange()">
+                            <span class="val-display" id="qr-name-nameY-val">50%</span>
+                        </div>
 
                     </div>
                 </div>
             </div>
             <div class="preview-card">
-                <h2 style="display:flex; align-items:center; gap:12px;">Preview <span style="font-size:12px; font-weight:400; color:#8a8f9a;">(click a shape to edit its overrides)</span><button id="btnWireframeHeader" onclick="toggleWireframe()" style="margin-left:auto; padding:5px 14px; border:2px solid #e0ddd8; border-radius:20px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; cursor:pointer; background:transparent; color:#8a8f9a;">Wireframe</button></h2>
+                <h2 style="display:flex; align-items:center; gap:12px;">Preview<button id="btnWireframeHeader" onclick="toggleWireframe()" style="margin-left:auto; padding:5px 14px; border:2px solid #e0ddd8; border-radius:20px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; cursor:pointer; background:transparent; color:#8a8f9a;">Wireframe</button><button onclick="downloadVariantSvg()" style="padding:5px 14px; border:2px solid #e0ddd8; border-radius:20px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; cursor:pointer; background:transparent; color:#8a8f9a;">Download SVG</button></h2>
                 <div class="qr-preview-grid" id="qrPreviewGrid"></div>
             </div>
         </div>
@@ -1568,17 +1700,11 @@
             title: { text: "FoundIt.app", font: "Fraunces, serif", sizePct: 7, letterSpacingPct: 0.2, bold: true, colour: "navy", titleXPct: 50, titleYPct: 50 },
             tagline: { text: "Lost \u00b7 Found \u00b7 Returned", sizePct: 3, colour: "navy", taglineXPct: 50, taglineYPct: 35 },
             qrArea: { backgroundColour: "navy", qrSizePct: 55, showCentreLogo: true, centreLogoSizePct: 15, centreLogoBorderRadiusPct: 5, qrXPct: 50, qrYPct: 50, aspectRatio: 1.0 },
-            name: { font: "DM Sans, sans-serif", heightPct: 12, sizePct: 5, bold: false, colour: "white", backgroundColour: "navy", showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson", nameXPct: 50 },
-            shapes: {
-                square: {},
-                rectangleLandscape: { qrArea: { aspectRatio: 1.33 }, name: { heightPct: 15 } },
-                rectanglePortrait: { qrArea: { aspectRatio: 0.75 } },
-                circle: { name: { heightPct: 10 } },
-                squareNoName: {},
-                rectangleLandscapeNoName: { qrArea: { aspectRatio: 1.8 } },
-                rectanglePortraitNoName: { qrArea: { aspectRatio: 0.55 } },
-                circleNoName: {}
-            }
+            name: { font: "DM Sans, sans-serif", heightPct: 12, sizePct: 5, bold: false, colour: "white", backgroundColour: "navy", showSurname: true, surnameBelow: false, firstName: "Emma", surname: "Johnson", nameXPct: 50, nameYPct: 50 },
+            cta: { heightPct: 10, text: "ClickMe, I am lost", font: "DM Sans, sans-serif", bold: false, sizePct: 4, colour: "white", backgroundColour: "navy", ctaXPct: 50, ctaYPct: 50 },
+            variants: [
+                { id: "v_default", name: "Default", layout: "vertical", aspectRatio: 1.0, zones: { banner: true, cta: false, qr: true, name: true }, ctaPosition: "afterBanner", overrides: {} }
+            ]
         },
         components: {
             buttonRadiusPct: 2.5,
@@ -1596,6 +1722,17 @@
             rewardBadgeColour: "#FFC700"
         }
     };
+
+    // Layout presets — soft-coded data describing zone arrangement
+    var LAYOUT_PRESETS = {
+        vertical:   { name: "Vertical Stack",   direction: "vertical",   clip: "none",   cssClass: "",        description: "Zones stack top to bottom" },
+        horizontal: { name: "Horizontal Split",  direction: "horizontal", clip: "none",   cssClass: "rectangle", description: "Banner is a side column, rest stacks in main column" },
+        circular:   { name: "Circular",          direction: "vertical",   clip: "circle", cssClass: "circle",  description: "Zones stack vertically, clipped to a circle" }
+    };
+
+    function generateVariantId() {
+        return 'v_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
 
     // Deep clone without structuredClone (Safari compat)
     function deepClone(obj) {
@@ -1638,6 +1775,18 @@
 
     // ===== VERSION HISTORY =====
     var VERSION_HISTORY = [
+        {
+            version: 7,
+            date: '2026-04-02',
+            changes: [
+                'You can now create your own tag variants! Click "+ Add" to create a new design, give it a name, pick a layout (vertical, horizontal, or circular), set the aspect ratio, and choose which zones to show.',
+                'New Call to Action (CTA) zone — add a text message to your tag, positioned between the banner and QR code, after the QR code, or after the name. Fully customisable text, font, size, colour, and position.',
+                'Each zone (Banner, CTA, QR Code, Name) now has its own height slider so you can control exactly how much space each one takes up.',
+                'Download SVG — export any variant as a clean SVG file for printing or sharing. Click the "Download SVG" button next to Wireframe.',
+                'Wireframe mode now shows the CTA zone with a label, just like the other zones.',
+                'Name zone now has a Y position slider for vertical positioning of the name text within its area.'
+            ]
+        },
         {
             version: 6,
             date: '2026-04-01',
@@ -1873,19 +2022,7 @@
     }
 
     // ===== QR TAG TAB =====
-    var _editingShape = null; // null = global, 'square' | 'circleNoName' | etc.
-    var SHAPE_DEFS = [
-        // Row 1: With name
-        { key: 'square', label: 'Square', cssClass: '', showName: true, row: 'withName' },
-        { key: 'rectangleLandscape', label: 'Landscape', cssClass: 'rectangle', showName: true, row: 'withName' },
-        { key: 'rectanglePortrait', label: 'Portrait', cssClass: 'portrait', showName: true, row: 'withName' },
-        { key: 'circle', label: 'Circle', cssClass: 'circle', showName: true, row: 'withName' },
-        // Row 2: Without name
-        { key: 'squareNoName', label: 'Square', cssClass: '', showName: false, row: 'withoutName' },
-        { key: 'rectangleLandscapeNoName', label: 'Landscape', cssClass: 'rectangle', showName: false, row: 'withoutName' },
-        { key: 'rectanglePortraitNoName', label: 'Portrait', cssClass: 'portrait', showName: false, row: 'withoutName' },
-        { key: 'circleNoName', label: 'Circle', cssClass: 'circle', showName: false, row: 'withoutName' }
-    ];
+    var _selectedVariantIndex = 0;
     function toggleZone(zoneId) {
         var body = document.getElementById('zone-' + zoneId);
         var isOpen = body.classList.contains('open');
@@ -1916,43 +2053,68 @@
     }
 
     function onZoneDistChange() {
-        var bannerSlider = document.getElementById('qr-banner-height');
-        var nameSlider = document.getElementById('qr-name-nameHeight');
-        var bannerVal = parseInt(bannerSlider.value);
-        var nameVal = parseInt(nameSlider.value);
-        // Prevent overlap: banner + name can't exceed 80%
-        if (bannerVal + nameVal > 80) {
-            nameVal = 80 - bannerVal;
-            nameSlider.value = nameVal;
+        var variant = (_selectedVariantIndex !== null && config.qrTag.variants) ? config.qrTag.variants[_selectedVariantIndex] : null;
+        var showBanner = !variant || variant.zones.banner;
+        var showCta = variant && variant.zones.cta;
+        var showName = !variant || variant.zones.name;
+
+        var bannerVal = showBanner ? parseInt(document.getElementById('qr-banner-height').value) : 0;
+        var ctaVal = showCta ? parseInt(document.getElementById('qr-cta-height').value) : 0;
+        var nameVal = showName ? parseInt(document.getElementById('qr-name-nameHeight').value) : 0;
+
+        // Prevent overlap: adjustable zones can't exceed 80%
+        var total = bannerVal + ctaVal + nameVal;
+        if (total > 80) {
+            // Scale down proportionally
+            var scale = 80 / total;
+            if (showBanner) { bannerVal = Math.round(bannerVal * scale); document.getElementById('qr-banner-height').value = bannerVal; }
+            if (showCta) { ctaVal = Math.round(ctaVal * scale); document.getElementById('qr-cta-height').value = ctaVal; }
+            if (showName) { nameVal = Math.round(nameVal * scale); document.getElementById('qr-name-nameHeight').value = nameVal; }
         }
+
         onQrChange();
         updateZoneDistDisplay();
     }
 
     function updateZoneDistDisplay() {
-        var bannerPct = readValue('banner', 'heightPct');
-        var hasName = (_nameMode === 'withName');
-        var namePct = hasName ? readValue('name', 'heightPct') : 0;
-        var qrPct = 100 - bannerPct - namePct;
-        // Update label
-        if (hasName) {
-            document.getElementById('zone-dist-val').textContent = bannerPct + ' / ' + qrPct + ' / ' + namePct;
-        } else {
-            document.getElementById('zone-dist-val').textContent = bannerPct + ' / ' + qrPct;
+        var variant = (_selectedVariantIndex !== null && config.qrTag.variants) ? config.qrTag.variants[_selectedVariantIndex] : null;
+        var showBanner = !variant || variant.zones.banner;
+        var showCta = variant && variant.zones.cta;
+        var showName = !variant || variant.zones.name;
+
+        var bannerPct = showBanner ? readValue('banner', 'heightPct') : 0;
+        var ctaPct = showCta ? readValue('cta', 'heightPct') : 0;
+        var namePct = showName ? readValue('name', 'heightPct') : 0;
+        var qrPct = Math.max(100 - bannerPct - ctaPct - namePct, 5);
+
+        // Update track bar (flex-based)
+        document.getElementById('zoneDist-fill-banner').style.flex = showBanner ? bannerPct : '0';
+        document.getElementById('zoneDist-fill-cta').style.flex = showCta ? ctaPct : '0';
+        document.getElementById('zoneDist-fill-qr').style.flex = qrPct;
+        document.getElementById('zoneDist-fill-name').style.flex = showName ? namePct : '0';
+
+        // Update slider values and visibility
+        var bannerRow = document.getElementById('zoneDist-banner-row');
+        var ctaRow = document.getElementById('zoneDist-cta-row');
+        var nameRow = document.getElementById('zoneDist-name-row');
+
+        if (bannerRow) bannerRow.style.display = showBanner ? '' : 'none';
+        if (ctaRow) ctaRow.style.display = showCta ? '' : 'none';
+        if (nameRow) nameRow.style.display = showName ? '' : 'none';
+
+        if (showBanner) {
+            document.getElementById('qr-banner-height').value = bannerPct;
+            document.getElementById('zoneDist-banner-val').textContent = bannerPct + '%';
         }
-        // Update track fills
-        document.getElementById('zoneDist-fill-banner').style.width = bannerPct + '%';
-        document.getElementById('zoneDist-fill-qr').style.left = bannerPct + '%';
-        document.getElementById('zoneDist-fill-qr').style.width = qrPct + '%';
-        document.getElementById('zoneDist-fill-name').style.left = (bannerPct + qrPct) + '%';
-        document.getElementById('zoneDist-fill-name').style.width = namePct + '%';
-        // Sync slider positions
-        document.getElementById('qr-banner-height').value = bannerPct;
-        document.getElementById('qr-name-nameHeight').value = hasName ? namePct : 0;
-        // Disable name thumb when in withoutName mode
-        var nameSlider = document.getElementById('qr-name-nameHeight');
-        nameSlider.style.opacity = hasName ? '1' : '0';
-        nameSlider.style.pointerEvents = hasName ? '' : 'none';
+        if (showCta) {
+            document.getElementById('qr-cta-height').value = ctaPct;
+            document.getElementById('zoneDist-cta-val').textContent = ctaPct + '%';
+        }
+        document.getElementById('zoneDist-qr-val').textContent = qrPct + '%';
+        if (showName) {
+            document.getElementById('qr-name-nameHeight').value = namePct;
+            document.getElementById('zoneDist-name-val').textContent = namePct + '%';
+        }
     }
 
     function padHex(n) {
@@ -1960,80 +2122,71 @@
         return h.length < 2 ? '0' + h : h;
     }
 
-    function getEffectiveQrConfig(shapeName) {
-        var zones = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name'];
+    function getEffectiveQrConfig(variant) {
+        var zones = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name', 'cta'];
         var base = {};
         for (var i = 0; i < zones.length; i++) {
             var z = zones[i];
             base[z] = {};
-            for (var key in config.qrTag[z]) {
-                if (config.qrTag[z].hasOwnProperty(key)) {
-                    base[z][key] = config.qrTag[z][key];
+            if (config.qrTag[z]) {
+                for (var key in config.qrTag[z]) {
+                    if (config.qrTag[z].hasOwnProperty(key)) base[z][key] = config.qrTag[z][key];
                 }
             }
         }
-        // Merge shape overrides (nested by zone)
-        var overrides = (config.qrTag.shapes && config.qrTag.shapes[shapeName]) ? config.qrTag.shapes[shapeName] : {};
+        var overrides = variant.overrides || {};
         for (var z in overrides) {
             if (!overrides.hasOwnProperty(z)) continue;
             if (!base[z]) base[z] = {};
             for (var key in overrides[z]) {
-                if (overrides[z].hasOwnProperty(key)) {
-                    base[z][key] = overrides[z][key];
-                }
+                if (overrides[z].hasOwnProperty(key)) base[z][key] = overrides[z][key];
             }
         }
         return base;
     }
 
-    function ensureShapesObj() {
-        if (!config.qrTag.shapes) {
-            config.qrTag.shapes = {};
-        }
-        for (var i = 0; i < SHAPE_DEFS.length; i++) {
-            var k = SHAPE_DEFS[i].key;
-            if (!config.qrTag.shapes[k]) config.qrTag.shapes[k] = {};
-        }
+    function ensureVariants() {
+        if (!config.qrTag.variants) config.qrTag.variants = deepClone(DEFAULTS.qrTag.variants);
     }
 
     // ===== CONTEXT-DRIVEN EDITING =====
     function readValue(zoneName, paramKey) {
-        if (_editingShape) {
-            var o = config.qrTag.shapes[_editingShape];
+        if (_selectedVariantIndex !== null && config.qrTag.variants && config.qrTag.variants[_selectedVariantIndex]) {
+            var o = config.qrTag.variants[_selectedVariantIndex].overrides;
             if (o && o[zoneName] && o[zoneName][paramKey] !== undefined) return o[zoneName][paramKey];
         }
-        return config.qrTag[zoneName][paramKey];
+        return config.qrTag[zoneName] ? config.qrTag[zoneName][paramKey] : undefined;
     }
 
     function writeValue(zoneName, paramKey, value) {
-        if (_editingShape) {
-            var globalVal = config.qrTag[zoneName][paramKey];
+        if (_selectedVariantIndex !== null && config.qrTag.variants && config.qrTag.variants[_selectedVariantIndex]) {
+            var globalVal = config.qrTag[zoneName] ? config.qrTag[zoneName][paramKey] : undefined;
+            var ov = config.qrTag.variants[_selectedVariantIndex].overrides;
             // Only create override if value differs from global
             if (value === globalVal || String(value) === String(globalVal)) {
                 // Value matches global — remove override if it exists
-                var o = config.qrTag.shapes[_editingShape];
-                if (o && o[zoneName] && o[zoneName][paramKey] !== undefined) {
-                    delete o[zoneName][paramKey];
-                    if (Object.keys(o[zoneName]).length === 0) delete o[zoneName];
+                if (ov && ov[zoneName] && ov[zoneName][paramKey] !== undefined) {
+                    delete ov[zoneName][paramKey];
+                    if (Object.keys(ov[zoneName]).length === 0) delete ov[zoneName];
                 }
             } else {
                 // Value differs from global — create override
-                if (!config.qrTag.shapes[_editingShape]) config.qrTag.shapes[_editingShape] = {};
-                if (!config.qrTag.shapes[_editingShape][zoneName]) config.qrTag.shapes[_editingShape][zoneName] = {};
-                config.qrTag.shapes[_editingShape][zoneName][paramKey] = value;
+                if (!ov) ov = config.qrTag.variants[_selectedVariantIndex].overrides = {};
+                if (!ov[zoneName]) ov[zoneName] = {};
+                ov[zoneName][paramKey] = value;
             }
         } else {
-            var oldGlobal = config.qrTag[zoneName][paramKey];
+            // Write to global and clear matching overrides across all variants
+            var oldGlobal = config.qrTag[zoneName] ? config.qrTag[zoneName][paramKey] : undefined;
+            if (!config.qrTag[zoneName]) config.qrTag[zoneName] = {};
             config.qrTag[zoneName][paramKey] = value;
-            // Only clear per-shape overrides if the global value actually changed
             var changed = (String(oldGlobal) !== String(value));
-            if (changed && config.qrTag.shapes) {
-                var shapeKeys = Object.keys(config.qrTag.shapes);
-                for (var si = 0; si < shapeKeys.length; si++) {
-                    var so = config.qrTag.shapes[shapeKeys[si]];
-                    if (so && so[zoneName] && so[zoneName][paramKey] !== undefined) {
-                        delete so[zoneName][paramKey];
-                        if (Object.keys(so[zoneName]).length === 0) delete so[zoneName];
+            if (changed && config.qrTag.variants) {
+                for (var vi = 0; vi < config.qrTag.variants.length; vi++) {
+                    var vo = config.qrTag.variants[vi].overrides;
+                    if (vo && vo[zoneName] && vo[zoneName][paramKey] !== undefined) {
+                        delete vo[zoneName][paramKey];
+                        if (Object.keys(vo[zoneName]).length === 0) delete vo[zoneName];
                     }
                 }
             }
@@ -2041,54 +2194,62 @@
     }
 
     function isOverride(zoneName, paramKey) {
-        if (!_editingShape) return false;
-        var o = config.qrTag.shapes[_editingShape];
+        if (_selectedVariantIndex === null) return false;
+        var v = config.qrTag.variants ? config.qrTag.variants[_selectedVariantIndex] : null;
+        if (!v) return false;
+        var o = v.overrides;
         return o && o[zoneName] && o[zoneName][paramKey] !== undefined;
     }
 
-    function selectEditShape(shapeKey) {
-        _editingShape = shapeKey;
+    function selectVariant(index) {
+        _selectedVariantIndex = index;
+        renderVariantList();
+        updateVariantPropertyControls();
         populateQrControls();
         renderQrPreview();
         updateContextBar();
+        updateZoneControlVisibility();
     }
 
     function updateContextBar() {
         var bar = document.getElementById('editContextBar');
         var label = document.getElementById('editContextLabel');
-        var btnBack = document.getElementById('btnBackToGlobal');
         var btnClear = document.getElementById('btnClearOverrides');
 
-        if (_editingShape) {
-            bar.className = 'edit-context-bar shape';
-            label.textContent = 'Editing: ' + getShapeLabel(_editingShape);
-            btnBack.style.display = '';
-            btnClear.style.display = '';
+        if (_selectedVariantIndex !== null && config.qrTag.variants && config.qrTag.variants[_selectedVariantIndex]) {
+            var variantName = config.qrTag.variants[_selectedVariantIndex].name;
+            var ov = config.qrTag.variants[_selectedVariantIndex].overrides;
+            var hasOverrides = ov && Object.keys(ov).length > 0;
+            bar.className = 'edit-context-bar' + (hasOverrides ? ' shape' : ' global');
+            label.textContent = 'Editing: ' + variantName;
+            btnClear.style.display = hasOverrides ? '' : 'none';
         } else {
             bar.className = 'edit-context-bar global';
             label.textContent = 'Editing: Global';
-            btnBack.style.display = 'none';
             btnClear.style.display = 'none';
         }
     }
 
-    function clearShapeOverrides() {
-        if (!_editingShape) return;
-        if (!confirm('Clear all overrides for ' + getShapeLabel(_editingShape) + '?')) return;
-        config.qrTag.shapes[_editingShape] = {};
+    function clearVariantOverrides() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var v = config.qrTag.variants[_selectedVariantIndex];
+        if (!confirm('Clear all overrides for ' + v.name + '?')) return;
+        v.overrides = {};
         populateQrControls();
         renderQrPreview();
+        updateContextBar();
     }
 
     function resetOverride(zoneName, paramKey) {
-        if (!_editingShape) return;
-        var o = config.qrTag.shapes[_editingShape];
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var o = config.qrTag.variants[_selectedVariantIndex].overrides;
         if (o && o[zoneName]) {
             delete o[zoneName][paramKey];
             if (Object.keys(o[zoneName]).length === 0) delete o[zoneName];
         }
         populateQrControls();
         renderQrPreview();
+        updateContextBar();
     }
 
     function addOverrideDots() {
@@ -2096,7 +2257,7 @@
         var badges = document.querySelectorAll('.zone-override-badge');
         for (var b = 0; b < badges.length; b++) badges[b].remove();
 
-        if (!_editingShape) {
+        if (_selectedVariantIndex === null) {
             // Remove all dots
             var dots = document.querySelectorAll('.override-dot');
             for (var i = 0; i < dots.length; i++) dots[i].remove();
@@ -2131,7 +2292,6 @@
             ['qr-area-centreLogoBorderRadius', 'qrArea', 'centreLogoBorderRadiusPct'],
             ['qr-area-qrX', 'qrArea', 'qrXPct'],
             ['qr-area-qrY', 'qrArea', 'qrYPct'],
-            ['qr-tag-aspectRatio', 'qrArea', 'aspectRatio'],
             ['qr-name-firstName', 'name', 'firstName'],
             ['qr-name-surname', 'name', 'surname'],
             ['qr-name-showSurname', 'name', 'showSurname'],
@@ -2142,7 +2302,17 @@
             ['qr-name-colour', 'name', 'colour'],
             ['qr-name-backgroundColour', 'name', 'backgroundColour'],
             ['qr-name-nameX', 'name', 'nameXPct'],
-            ['qr-name-nameHeight', 'name', 'heightPct']
+            ['qr-name-nameY', 'name', 'nameYPct'],
+            ['qr-name-nameHeight', 'name', 'heightPct'],
+            ['qr-cta-text', 'cta', 'text'],
+            ['qr-cta-font', 'cta', 'font'],
+            ['qr-cta-bold', 'cta', 'bold'],
+            ['qr-cta-size', 'cta', 'sizePct'],
+            ['qr-cta-colour', 'cta', 'colour'],
+            ['qr-cta-backgroundColour', 'cta', 'backgroundColour'],
+            ['qr-cta-ctaX', 'cta', 'ctaXPct'],
+            ['qr-cta-ctaY', 'cta', 'ctaYPct'],
+            ['qr-cta-height', 'cta', 'heightPct']
         ];
         // Remove existing dots first
         var dots = document.querySelectorAll('.override-dot');
@@ -2178,7 +2348,7 @@
             if (!zoneCounts[zone]) zoneCounts[zone] = 0;
             if (isOverride(zone, mappings[i][2])) zoneCounts[zone]++;
         }
-        var zoneNames = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name'];
+        var zoneNames = ['banner', 'logo', 'title', 'tagline', 'qrArea', 'name', 'cta'];
         for (var z = 0; z < zoneNames.length; z++) {
             var zn = zoneNames[z];
             var header = document.getElementById('zone-header-' + zn);
@@ -2194,6 +2364,8 @@
     }
 
     function onQrChange() {
+        ensureVariants();
+
         // Banner zone
         writeValue('banner', 'heightPct', parseFloat(document.getElementById('qr-banner-height').value));
         writeValue('banner', 'colour', document.getElementById('qr-banner-colour').value);
@@ -2231,7 +2403,6 @@
         writeValue('qrArea', 'centreLogoBorderRadiusPct', parseInt(document.getElementById('qr-area-centreLogoBorderRadius').value));
         writeValue('qrArea', 'qrXPct', parseInt(document.getElementById('qr-area-qrX').value));
         writeValue('qrArea', 'qrYPct', parseInt(document.getElementById('qr-area-qrY').value));
-        writeValue('qrArea', 'aspectRatio', parseFloat(document.getElementById('qr-tag-aspectRatio').value));
 
         // Name zone
         writeValue('name', 'firstName', document.getElementById('qr-name-firstName').value);
@@ -2244,12 +2415,26 @@
         writeValue('name', 'colour', document.getElementById('qr-name-colour').value);
         writeValue('name', 'backgroundColour', document.getElementById('qr-name-backgroundColour').value);
         writeValue('name', 'nameXPct', parseInt(document.getElementById('qr-name-nameX').value));
+        writeValue('name', 'nameYPct', parseInt(document.getElementById('qr-name-nameY').value));
         writeValue('name', 'heightPct', parseInt(document.getElementById('qr-name-nameHeight').value));
+
+        // CTA zone (only if visible)
+        var ctaGroup = document.getElementById('zone-group-cta');
+        if (ctaGroup && ctaGroup.style.display !== 'none') {
+            writeValue('cta', 'text', document.getElementById('qr-cta-text').value);
+            writeValue('cta', 'font', document.getElementById('qr-cta-font').value);
+            writeValue('cta', 'bold', document.getElementById('qr-cta-bold').checked);
+            writeValue('cta', 'sizePct', parseFloat(document.getElementById('qr-cta-size').value));
+            writeValue('cta', 'colour', document.getElementById('qr-cta-colour').value);
+            writeValue('cta', 'backgroundColour', document.getElementById('qr-cta-backgroundColour').value);
+            writeValue('cta', 'ctaXPct', parseInt(document.getElementById('qr-cta-ctaX').value));
+            writeValue('cta', 'ctaYPct', parseInt(document.getElementById('qr-cta-ctaY').value));
+            writeValue('cta', 'heightPct', parseFloat(document.getElementById('qr-cta-height').value));
+        }
 
         // Update value displays from effective values
         updateQrValueDisplays();
 
-        ensureShapesObj();
         renderQrPreview();
         addOverrideDots();
     }
@@ -2276,11 +2461,26 @@
         document.getElementById('qr-area-bg-swatch').style.background = resolveColour(readValue('qrArea', 'backgroundColour'));
         document.getElementById('qr-area-qrX-val').textContent = readValue('qrArea', 'qrXPct') + '%';
         document.getElementById('qr-area-qrY-val').textContent = readValue('qrArea', 'qrYPct') + '%';
-        document.getElementById('qr-tag-aspectRatio-val').textContent = formatAspectRatio(readValue('qrArea', 'aspectRatio'));
         document.getElementById('qr-name-size-val').textContent = readValue('name', 'sizePct') + '%';
         document.getElementById('qr-name-colour-swatch').style.background = resolveColour(readValue('name', 'colour'));
         document.getElementById('qr-name-backgroundColour-swatch').style.background = resolveColour(readValue('name', 'backgroundColour'));
         document.getElementById('qr-name-nameX-val').textContent = readValue('name', 'nameXPct') + '%';
+        // Name Y
+        var nameYEl = document.getElementById('qr-name-nameY-val');
+        if (nameYEl) nameYEl.textContent = readValue('name', 'nameYPct') + '%';
+        // CTA displays
+        var ctaSizeVal = document.getElementById('qr-cta-size-val');
+        if (ctaSizeVal) ctaSizeVal.textContent = readValue('cta', 'sizePct') + '%';
+        var ctaHeightVal = document.getElementById('qr-cta-height-val');
+        if (ctaHeightVal) ctaHeightVal.textContent = readValue('cta', 'heightPct') + '%';
+        var ctaXVal = document.getElementById('qr-cta-ctaX-val');
+        if (ctaXVal) ctaXVal.textContent = readValue('cta', 'ctaXPct') + '%';
+        var ctaYVal = document.getElementById('qr-cta-ctaY-val');
+        if (ctaYVal) ctaYVal.textContent = readValue('cta', 'ctaYPct') + '%';
+        // Aspect ratio display from variant, not qrArea
+        if (_selectedVariantIndex !== null && config.qrTag.variants && config.qrTag.variants[_selectedVariantIndex]) {
+            document.getElementById('qr-tag-aspectRatio-val').textContent = config.qrTag.variants[_selectedVariantIndex].aspectRatio.toFixed(2);
+        }
         updateZoneDistDisplay();
     }
 
@@ -2359,14 +2559,16 @@
             + '</svg>';
     }
 
-    function buildShapeHtml(shapeDef, q) {
-        var shapeKey = shapeDef.key;
-        var cssClass = shapeDef.cssClass;
-        var isSelected = (_editingShape === shapeKey);
-        var baseSize = 200;
+    function buildVariantHtml(variant, q) {
+        var preset = LAYOUT_PRESETS[variant.layout] || LAYOUT_PRESETS.vertical;
+        var cssClass = preset.cssClass;
+        var direction = preset.direction;
+        var baseSize = 280;
 
-        // Compute name from config (nested)
-        var showName = shapeDef.showName;
+        // Compute name from config
+        var showName = variant.zones.name;
+        var showBanner = variant.zones.banner;
+        var showCta = variant.zones.cta;
         var firstName = (q.name.firstName || '').trim();
         var surname = (q.name.surname || '').trim();
         var showSurname = q.name.showSurname;
@@ -2381,73 +2583,98 @@
         var tagClasses = 'qr-tag';
         if (cssClass) tagClasses += ' ' + cssClass;
 
-        // Set dimensions based on shape — rectangles use aspect ratio parameter
-        // Equal-area scaling: all shapes have the same visual area
-        // A 4:3 landscape and 3:4 portrait are the same size, just rotated
+        // Set dimensions based on aspect ratio
         var targetArea = baseSize * baseSize;
-        var ratio = q.qrArea.aspectRatio || 1.0;
+        var ratio = variant.aspectRatio || 1.0;
         var tagWidth, tagHeight;
 
-        if (cssClass === '' || cssClass === 'circle') {
-            // Square/Circle: 1:1
+        if (cssClass === 'circle') {
             tagWidth = baseSize;
             tagHeight = baseSize;
         } else {
-            // Rectangle: equal area, dimensions from aspect ratio
             tagWidth = Math.round(Math.sqrt(targetArea * ratio));
             tagHeight = Math.round(Math.sqrt(targetArea / ratio));
         }
 
         var tagStyle = 'width:' + tagWidth + 'px; height:' + tagHeight + 'px;';
 
-        var html = '<div class="qr-preview-item' + (isSelected ? ' selected' : '') + '" data-shape="' + shapeKey + '" onclick="selectEditShape(\'' + shapeKey + '\')">';
+        var html = '<div class="qr-preview-item">';
         html += '<div class="' + tagClasses + '" style="' + tagStyle + '">';
 
         // Banner
-        var bannerHeight = Math.round(baseSize * q.banner.heightPct / 100);
-        var logoSize = Math.round(baseSize * q.logo.sizePct / 100);
-        var logoXPct = q.banner.logoXPct || 5;
-        var logoYPct = q.banner.logoYPct || 50;
-        var logoCssTop = 100 - logoYPct;
+        if (showBanner) {
+            var bannerHeight = Math.round(baseSize * q.banner.heightPct / 100);
+            var logoSize = Math.round(baseSize * q.logo.sizePct / 100);
+            var logoXPct = q.banner.logoXPct || 5;
+            var logoYPct = q.banner.logoYPct || 50;
+            var logoCssTop = 100 - logoYPct;
 
-        var bannerBgHex = resolveColour(q.banner.colour);
-        var bannerSizeStyle;
-        if (cssClass === 'rectangle') {
-            var bannerWidth = Math.round(tagWidth * q.banner.heightPct / 100);
-            bannerSizeStyle = 'flex:none; width:' + bannerWidth + 'px;';
-        } else {
-            bannerSizeStyle = 'height:' + bannerHeight + 'px; flex-shrink:0;';
+            var bannerBgHex = resolveColour(q.banner.colour);
+            var bannerSizeStyle;
+            if (cssClass === 'rectangle') {
+                var bannerWidth = Math.round(tagWidth * q.banner.heightPct / 100);
+                bannerSizeStyle = 'flex:none; width:' + bannerWidth + 'px;';
+            } else {
+                bannerSizeStyle = 'height:' + bannerHeight + 'px; flex-shrink:0;';
+            }
+            html += '<div class="qr-banner" style="background:' + bannerBgHex + '; ' + bannerSizeStyle + ' position:relative; overflow:hidden;">';
+            html += '<span class="zone-label">Banner</span>';
+
+            // Logo
+            html += '<div class="logo-zone" style="position:absolute; left:' + logoXPct + '%; top:' + logoCssTop + '%; transform:translate(-50%,-50%); width:' + logoSize + 'px; height:' + logoSize + 'px; border-radius:8px; overflow:hidden;">';
+            html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
+            html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
+            html += '</svg><span class="zone-label" style="top:50%;left:50%;">Logo</span></div>';
+
+            // Title
+            var titleXPct = q.title.titleXPct || 50;
+            var titleYPct = q.title.titleYPct || 50;
+            var titleCssTop = 100 - titleYPct;
+            var titleColourHex = resolveColour(q.title.colour);
+            html += '<div class="title-zone" style="position:absolute; left:' + titleXPct + '%; top:' + titleCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+            html += '<span class="zone-label" style="top:50%;left:50%;">Title</span>';
+            html += '<div class="brand-name" style="font-family:' + q.title.font + '; font-size:' + Math.max(Math.round(baseSize * q.title.sizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.title.letterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.title.bold ? '700' : '400') + '; color:' + titleColourHex + ';">' + q.title.text + '</div>';
+            html += '</div>';
+
+            // Tagline
+            var taglineXPct = q.tagline.taglineXPct || 50;
+            var taglineYPct = q.tagline.taglineYPct || 35;
+            var taglineCssTop = 100 - taglineYPct;
+            var taglineColourResolved = resolveColourWithAlpha(q.tagline.colour, 0.6);
+            html += '<div class="tagline-zone" style="position:absolute; left:' + taglineXPct + '%; top:' + taglineCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
+            html += '<span class="zone-label" style="top:50%;left:50%;">Tagline</span>';
+            html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.tagline.sizePct / 100), 6) + 'px; color:' + taglineColourResolved + ';">' + q.tagline.text + '</div>';
+            html += '</div>';
+
+            html += '</div>'; // close banner
         }
-        html += '<div class="qr-banner" style="background:' + bannerBgHex + '; ' + bannerSizeStyle + ' position:relative; overflow:hidden;">';
-        html += '<span class="zone-label">Banner</span>';
 
-        // Logo: absolute positioned by X/Y percentages
-        html += '<div class="logo-zone" style="position:absolute; left:' + logoXPct + '%; top:' + logoCssTop + '%; transform:translate(-50%,-50%); width:' + logoSize + 'px; height:' + logoSize + 'px; border-radius:8px; overflow:hidden;">';
-        html += '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; display:block;">';
-        html += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round"/>';
-        html += '</svg><span class="zone-label" style="top:50%;left:50%;">Logo</span></div>';
+        // Build CTA zone HTML (inserted at configurable position)
+        var ctaHtml = '';
+        var ctaPosition = variant.ctaPosition || 'afterBanner';
+        if (showCta) {
+            var ctaHeightPct = q.cta.heightPct || 10;
+            var ctaHeight = Math.round(baseSize * ctaHeightPct / 100);
+            var ctaBg = resolveColour(q.cta.backgroundColour || 'navy');
+            var ctaXPct = q.cta.ctaXPct || 50;
+            var ctaYPct_val = q.cta.ctaYPct || 50;
+            var ctaCssTop = 100 - ctaYPct_val;
+            var ctaFont = q.cta.font || 'DM Sans, sans-serif';
+            var ctaFontSize = Math.max(Math.round(baseSize * (q.cta.sizePct || 4) / 100), 8);
+            var ctaBold = q.cta.bold ? '700' : '400';
+            var ctaColour = resolveColour(q.cta.colour || 'white');
+            var ctaText = q.cta.text || 'ClickMe, I am lost';
 
-        // Title: absolute positioned by X/Y percentages
-        var titleXPct = q.title.titleXPct || 50;
-        var titleYPct = q.title.titleYPct || 50;
-        var titleCssTop = 100 - titleYPct;
-        var titleColourHex = resolveColour(q.title.colour);
-        html += '<div class="title-zone" style="position:absolute; left:' + titleXPct + '%; top:' + titleCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
-        html += '<span class="zone-label" style="top:50%;left:50%;">Title</span>';
-        html += '<div class="brand-name" style="font-family:' + q.title.font + '; font-size:' + Math.max(Math.round(baseSize * q.title.sizePct / 100), 8) + 'px; letter-spacing:' + (baseSize * q.title.letterSpacingPct / 100).toFixed(1) + 'px; font-weight:' + (q.title.bold ? '700' : '400') + '; color:' + titleColourHex + ';">' + q.title.text + '</div>';
-        html += '</div>';
+            ctaHtml += '<div class="cta-zone" style="height:' + ctaHeight + 'px; background:' + ctaBg + '; position:relative; overflow:hidden;">';
+            ctaHtml += '<span class="zone-label">CTA</span>';
+            ctaHtml += '<div style="position:absolute; left:' + ctaXPct + '%; top:' + ctaCssTop + '%; transform:translate(-50%,-50%); font-family:' + ctaFont + '; font-size:' + ctaFontSize + 'px; font-weight:' + ctaBold + '; color:' + ctaColour + '; white-space:nowrap;">';
+            ctaHtml += ctaText;
+            ctaHtml += '</div>';
+            ctaHtml += '</div>';
+        }
 
-        // Tagline: absolute positioned by X/Y percentages
-        var taglineXPct = q.tagline.taglineXPct || 50;
-        var taglineYPct = q.tagline.taglineYPct || 35;
-        var taglineCssTop = 100 - taglineYPct;
-        var taglineColourResolved = resolveColourWithAlpha(q.tagline.colour, 0.6);
-        html += '<div class="tagline-zone" style="position:absolute; left:' + taglineXPct + '%; top:' + taglineCssTop + '%; transform:translate(-50%,-50%); text-align:center; white-space:nowrap;">';
-        html += '<span class="zone-label" style="top:50%;left:50%;">Tagline</span>';
-        html += '<div class="brand-tagline" style="font-size:' + Math.max(Math.round(baseSize * q.tagline.sizePct / 100), 6) + 'px; color:' + taglineColourResolved + ';">' + q.tagline.text + '</div>';
-        html += '</div>';
-
-        html += '</div>'; // close banner
+        // Insert CTA after banner
+        if (ctaPosition === 'afterBanner') html += ctaHtml;
 
         // Calculate name footer height
         var nameFooterHeight = 0;
@@ -2478,7 +2705,6 @@
 
         html += '<div class="qr-body" style="' + bodyStyle + '">';
         var qrFrameSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
-        // QR code: absolute positioned by X/Y percentages
         html += '<div style="position:absolute; left:' + qrXPct + '%; top:' + qrCssTop + '%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center;">';
         html += '<div class="qr-code-frame" style="width:' + qrFrameSize + 'px; height:' + qrFrameSize + 'px; position:relative;">';
         html += buildQrCodeSvg(moduleHex, q.qrArea.showCentreLogo !== false, q.qrArea.centreLogoSizePct, q.qrArea.centreLogoBorderRadiusPct);
@@ -2487,16 +2713,21 @@
         html += '</div>'; // close QR wrapper
         html += '</div>'; // close body
 
-        // Name Footer: structural flex section
+        // Insert CTA after QR
+        if (ctaPosition === 'afterQr') html += ctaHtml;
+
+        // Name Footer
         if (showName && fullName) {
             var nameXPct = q.name.nameXPct || 50;
+            var nameYPct = q.name.nameYPct || 50;
+            var nameCssTop = 100 - nameYPct;
             var nameColourHex = resolveColour(q.name.colour);
             var nameFontSize = Math.max(Math.round(baseSize * q.name.sizePct / 100), 8);
             var nameFooterBgHex = resolveColour(q.name.backgroundColour || q.qrArea.backgroundColour);
             var footerStyle = 'height:' + nameFooterHeight + 'px; flex-shrink:0; background:' + nameFooterBgHex + '; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;';
             html += '<div class="name-footer" style="' + footerStyle + '">';
             html += '<span class="zone-label">Name</span>';
-            var nameTextStyle = 'position:absolute; left:' + nameXPct + '%; transform:translateX(-50%); font-family:' + q.name.font + '; font-size:' + nameFontSize + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + nameColourHex + '; text-align:center; white-space:nowrap;';
+            var nameTextStyle = 'position:absolute; left:' + nameXPct + '%; top:' + nameCssTop + '%; transform:translate(-50%,-50%); font-family:' + q.name.font + '; font-size:' + nameFontSize + 'px; font-weight:' + (q.name.bold ? '700' : '400') + '; color:' + nameColourHex + '; text-align:center; white-space:nowrap;';
             if (q.name.surnameBelow && showSurname && surname) {
                 html += '<div style="' + nameTextStyle + '">' + firstName + '<br>' + surname + '</div>';
             } else {
@@ -2505,18 +2736,20 @@
             html += '</div>'; // close name-footer
         }
 
+        // Insert CTA after name
+        if (ctaPosition === 'afterName') html += ctaHtml;
+
         // Close landscape column wrapper
         if (cssClass === 'rectangle') {
             html += '</div>'; // close qr-body-column
         }
 
         html += '</div>'; // close qr-tag
-        html += '<div class="shape-label">' + shapeDef.label + '</div>';
+        html += '<div class="shape-label">' + variant.name + '</div>';
         html += '</div>';
         return html;
     }
 
-    var _nameMode = 'withName';
     var _wireframeMode = false;
 
     function toggleWireframe() {
@@ -2529,60 +2762,33 @@
         }
     }
 
-    function toggleNameMode(mode) {
-        _nameMode = mode;
-        renderQrPreview();
-        updateZoneDistDisplay();
-        // Update toggle button styles
-        var btnWith = document.getElementById('btnWithName');
-        var btnWithout = document.getElementById('btnWithoutName');
-        if (mode === 'withName') {
-            btnWith.style.background = '#7fff4f';
-            btnWith.style.color = '#0d1f3c';
-            btnWithout.style.background = 'transparent';
-            btnWithout.style.color = '#8a8f9a';
-        } else {
-            btnWithout.style.background = '#7fff4f';
-            btnWithout.style.color = '#0d1f3c';
-            btnWith.style.background = 'transparent';
-            btnWith.style.color = '#8a8f9a';
-        }
-    }
-
     function renderQrPreview() {
-        ensureShapesObj();
+        ensureVariants();
         var grid = document.getElementById('qrPreviewGrid');
-        var html = '';
-
-        // Toggle bar
-        html += '<div style="display:flex; gap:4px; margin-bottom:16px;">';
-        html += '<button id="btnWithName" onclick="toggleNameMode(\'withName\')" style="padding:6px 16px; border:2px solid #e0ddd8; border-radius:20px; font-family:\'DM Sans\',sans-serif; font-size:12px; font-weight:600; cursor:pointer; background:' + (_nameMode === 'withName' ? '#7fff4f' : 'transparent') + '; color:' + (_nameMode === 'withName' ? '#0d1f3c' : '#8a8f9a') + ';">With Name</button>';
-        html += '<button id="btnWithoutName" onclick="toggleNameMode(\'withoutName\')" style="padding:6px 16px; border:2px solid #e0ddd8; border-radius:20px; font-family:\'DM Sans\',sans-serif; font-size:12px; font-weight:600; cursor:pointer; background:' + (_nameMode === 'withoutName' ? '#7fff4f' : 'transparent') + '; color:' + (_nameMode === 'withoutName' ? '#0d1f3c' : '#8a8f9a') + ';">Without Name</button>';
-        html += '</div>';
-
-        // Show only the 4 shapes for the active mode
-        html += '<div class="qr-preview-row' + (_wireframeMode ? ' wireframe-mode' : '') + '">';
-        for (var i = 0; i < SHAPE_DEFS.length; i++) {
-            var def = SHAPE_DEFS[i];
-            if (def.row !== _nameMode) continue;
-            var effective = getEffectiveQrConfig(def.key);
-            html += buildShapeHtml(def, effective);
+        if (_selectedVariantIndex === null || !config.qrTag.variants.length) {
+            grid.innerHTML = '<p style="color:#8a8f9a;">No variant selected.</p>';
+            return;
         }
+        var variant = config.qrTag.variants[_selectedVariantIndex];
+        var effective = getEffectiveQrConfig(variant);
+        var html = '<div class="qr-preview-row' + (_wireframeMode ? ' wireframe-mode' : '') + '" style="justify-content:center;">';
+        html += buildVariantHtml(variant, effective);
         html += '</div>';
-
         grid.innerHTML = html;
     }
 
     function setAspectRatio(val) {
+        if (_selectedVariantIndex !== null && config.qrTag.variants) {
+            config.qrTag.variants[_selectedVariantIndex].aspectRatio = val;
+        }
         document.getElementById('qr-tag-aspectRatio').value = val;
-        onQrChange();
+        onVariantPropChange();
         // Highlight the active preset
         var presets = document.querySelectorAll('.ratio-preset');
         for (var i = 0; i < presets.length; i++) {
             presets[i].classList.remove('active');
         }
-        // Find matching preset
-        var current = readValue('qrArea', 'aspectRatio');
+        var current = (_selectedVariantIndex !== null && config.qrTag.variants) ? config.qrTag.variants[_selectedVariantIndex].aspectRatio : 1.0;
         for (var i = 0; i < presets.length; i++) {
             var presetVal = parseFloat(presets[i].getAttribute('onclick').match(/[\d.]+/)[0]);
             if (Math.abs(presetVal - current) < 0.02) {
@@ -2617,13 +2823,104 @@
         return ratio.toFixed(1) + ':1';
     }
 
-    function getShapeLabel(key) {
-        var labels = {
-            square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle',
-            squareNoName: 'Square (no name)', rectangleLandscapeNoName: 'Landscape (no name)',
-            rectanglePortraitNoName: 'Portrait (no name)', circleNoName: 'Circle (no name)'
-        };
-        return labels[key] || key;
+    // ===== NEW VARIANT FUNCTIONS =====
+    function renderVariantList() {
+        var el = document.getElementById('variantList');
+        if (!el) return;
+        var variants = config.qrTag.variants || [];
+        var html = '';
+        for (var i = 0; i < variants.length; i++) {
+            var v = variants[i];
+            var selected = (i === _selectedVariantIndex);
+            var zoneSummary = [];
+            if (v.zones.banner) zoneSummary.push('banner');
+            if (v.zones.cta) zoneSummary.push('cta');
+            if (v.zones.name) zoneSummary.push('name');
+            html += '<div class="variant-item' + (selected ? ' selected' : '') + '" onclick="selectVariant(' + i + ')">';
+            html += '<span class="variant-item-name">' + v.name + '</span>';
+            html += '<span class="variant-item-meta">' + (LAYOUT_PRESETS[v.layout] ? LAYOUT_PRESETS[v.layout].name : v.layout) + ' \u00b7 ' + zoneSummary.join(', ') + '</span>';
+            html += '</div>';
+        }
+        el.innerHTML = html;
+    }
+
+    function addVariant() {
+        ensureVariants();
+        config.qrTag.variants.push({
+            id: generateVariantId(),
+            name: "New Variant",
+            layout: "vertical",
+            aspectRatio: 1.0,
+            zones: { banner: true, cta: true, qr: true, name: true },
+            ctaPosition: "afterBanner",
+            overrides: {}
+        });
+        selectVariant(config.qrTag.variants.length - 1);
+        markDirty();
+    }
+
+    function deleteVariant() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants || !config.qrTag.variants.length) return;
+        if (!confirm('Delete variant "' + config.qrTag.variants[_selectedVariantIndex].name + '"?')) return;
+        config.qrTag.variants.splice(_selectedVariantIndex, 1);
+        if (config.qrTag.variants.length === 0) _selectedVariantIndex = null;
+        else if (_selectedVariantIndex >= config.qrTag.variants.length) _selectedVariantIndex = config.qrTag.variants.length - 1;
+        renderVariantList();
+        if (_selectedVariantIndex !== null) selectVariant(_selectedVariantIndex);
+        else renderQrPreview();
+        markDirty();
+    }
+
+    function updateVariantPropertyControls() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var v = config.qrTag.variants[_selectedVariantIndex];
+        var nameInput = document.getElementById('variant-name');
+        var layoutSelect = document.getElementById('variant-layout');
+        var arSlider = document.getElementById('qr-tag-aspectRatio');
+        if (nameInput) nameInput.value = v.name;
+        if (layoutSelect) layoutSelect.value = v.layout;
+        if (arSlider) arSlider.value = v.aspectRatio;
+        document.getElementById('variant-zone-banner').checked = v.zones.banner;
+        document.getElementById('variant-zone-cta').checked = v.zones.cta;
+        document.getElementById('variant-zone-name').checked = v.zones.name;
+        var ctaPosSelect = document.getElementById('variant-cta-position');
+        var ctaPosRow = document.getElementById('ctaPositionRow');
+        if (ctaPosSelect) ctaPosSelect.value = v.ctaPosition || 'afterBanner';
+        if (ctaPosRow) ctaPosRow.style.display = v.zones.cta ? '' : 'none';
+        var arVal = document.getElementById('qr-tag-aspectRatio-val');
+        if (arVal) arVal.textContent = v.aspectRatio.toFixed(2);
+    }
+
+    function onVariantPropChange() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var v = config.qrTag.variants[_selectedVariantIndex];
+        v.name = document.getElementById('variant-name').value || 'Unnamed';
+        v.layout = document.getElementById('variant-layout').value;
+        v.aspectRatio = parseFloat(document.getElementById('qr-tag-aspectRatio').value) || 1.0;
+        v.zones.banner = document.getElementById('variant-zone-banner').checked;
+        v.zones.cta = document.getElementById('variant-zone-cta').checked;
+        v.zones.name = document.getElementById('variant-zone-name').checked;
+        v.ctaPosition = document.getElementById('variant-cta-position').value || 'afterBanner';
+        var ctaPosRow = document.getElementById('ctaPositionRow');
+        if (ctaPosRow) ctaPosRow.style.display = v.zones.cta ? '' : 'none';
+        renderVariantList();
+        renderQrPreview();
+        updateZoneControlVisibility();
+        updateZoneDistDisplay();
+        markDirty();
+        var arVal = document.getElementById('qr-tag-aspectRatio-val');
+        if (arVal) arVal.textContent = v.aspectRatio.toFixed(2);
+    }
+
+    function updateZoneControlVisibility() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var v = config.qrTag.variants[_selectedVariantIndex];
+        var ctaGroup = document.getElementById('zone-group-cta');
+        var nameGroup = document.getElementById('zone-group-name');
+        var bannerGroup = document.getElementById('zone-group-banner');
+        if (ctaGroup) ctaGroup.style.display = v.zones.cta ? '' : 'none';
+        if (nameGroup) nameGroup.style.display = v.zones.name ? '' : 'none';
+        if (bannerGroup) bannerGroup.style.display = v.zones.banner ? '' : 'none';
     }
 
     // ===== COMPONENTS TAB =====
@@ -2862,32 +3159,223 @@
                     if (config.qrTag.tagline && config.qrTag.tagline.taglineXPct === undefined) config.qrTag.tagline.taglineXPct = 50;
                     if (config.qrTag.tagline && config.qrTag.tagline.taglineYPct === undefined) config.qrTag.tagline.taglineYPct = 35;
                     if (config.qrTag.name && config.qrTag.name.nameXPct === undefined) config.qrTag.name.nameXPct = 50;
-                    // Migrate nameYPct to heightPct, add backgroundColour
+                    // Ensure heightPct and backgroundColour exist
                     if (config.qrTag.name) {
                         if (config.qrTag.name.heightPct === undefined) config.qrTag.name.heightPct = 12;
                         if (config.qrTag.name.backgroundColour === undefined) config.qrTag.name.backgroundColour = 'navy';
-                        if (config.qrTag.name.nameYPct !== undefined) delete config.qrTag.name.nameYPct;
+                        if (config.qrTag.name.nameYPct === undefined) config.qrTag.name.nameYPct = 50;
                     }
 
-                    // Ensure shapes object and all 8 shape keys exist
-                    if (!config.qrTag.shapes) {
-                        config.qrTag.shapes = {};
-                    }
-                    var shapeKeys = ['square', 'rectangleLandscape', 'rectanglePortrait', 'circle', 'squareNoName', 'rectangleLandscapeNoName', 'rectanglePortraitNoName', 'circleNoName'];
-                    for (var i = 0; i < shapeKeys.length; i++) {
-                        if (!config.qrTag.shapes[shapeKeys[i]]) config.qrTag.shapes[shapeKeys[i]] = {};
-                        // Migrate per-shape nameYPct to heightPct
-                        var sn = config.qrTag.shapes[shapeKeys[i]].name;
-                        if (sn && sn.nameYPct !== undefined) {
-                            delete sn.nameYPct;
-                            if (Object.keys(sn).length === 0) delete config.qrTag.shapes[shapeKeys[i]].name;
+                    // Migrate shapes to variants
+                    if (config.qrTag.shapes && !config.qrTag.variants) {
+                        var oldShapes = config.qrTag.shapes;
+                        var shapeMap = {
+                            square: { layout: 'vertical', ar: 1.0, name: true },
+                            rectangleLandscape: { layout: 'horizontal', ar: 1.33, name: true },
+                            rectanglePortrait: { layout: 'vertical', ar: 0.75, name: true },
+                            circle: { layout: 'circular', ar: 1.0, name: true },
+                            squareNoName: { layout: 'vertical', ar: 1.0, name: false },
+                            rectangleLandscapeNoName: { layout: 'horizontal', ar: 1.8, name: false },
+                            rectanglePortraitNoName: { layout: 'vertical', ar: 0.55, name: false },
+                            circleNoName: { layout: 'circular', ar: 1.0, name: false }
+                        };
+                        var labels = {
+                            square: 'Square', rectangleLandscape: 'Landscape', rectanglePortrait: 'Portrait', circle: 'Circle',
+                            squareNoName: 'Square (no name)', rectangleLandscapeNoName: 'Landscape (no name)',
+                            rectanglePortraitNoName: 'Portrait (no name)', circleNoName: 'Circle (no name)'
+                        };
+                        config.qrTag.variants = [];
+                        for (var sk in shapeMap) {
+                            if (!shapeMap.hasOwnProperty(sk)) continue;
+                            var sm = shapeMap[sk];
+                            var overrides = oldShapes[sk] ? deepClone(oldShapes[sk]) : {};
+                            var ar = sm.ar;
+                            if (overrides.qrArea && overrides.qrArea.aspectRatio !== undefined) {
+                                ar = overrides.qrArea.aspectRatio;
+                                delete overrides.qrArea.aspectRatio;
+                                if (Object.keys(overrides.qrArea).length === 0) delete overrides.qrArea;
+                            }
+                            config.qrTag.variants.push({
+                                id: generateVariantId(),
+                                name: labels[sk] || sk,
+                                layout: sm.layout,
+                                aspectRatio: ar,
+                                zones: { banner: true, cta: false, qr: true, name: sm.name },
+                                ctaPosition: "afterBanner",
+                                overrides: overrides
+                            });
                         }
+                        delete config.qrTag.shapes;
+                    }
+                    // Ensure CTA defaults exist
+                    if (!config.qrTag.cta) {
+                        config.qrTag.cta = deepClone(DEFAULTS.qrTag.cta);
+                    }
+                    // Ensure nameYPct exists
+                    if (config.qrTag.name && config.qrTag.name.nameYPct === undefined) {
+                        config.qrTag.name.nameYPct = 50;
+                    }
+                    // Ensure variants exist
+                    if (!config.qrTag.variants) {
+                        config.qrTag.variants = deepClone(DEFAULTS.qrTag.variants);
                     }
                     return true;
                 }
             }
         } catch (e) { /* corrupt or unavailable */ }
         return false;
+    }
+
+    function downloadVariantSvg() {
+        if (_selectedVariantIndex === null || !config.qrTag.variants) return;
+        var variant = config.qrTag.variants[_selectedVariantIndex];
+        var q = getEffectiveQrConfig(variant);
+        var layout = LAYOUT_PRESETS[variant.layout] || LAYOUT_PRESETS.vertical;
+        var cssClass = layout.cssClass || '';
+        var isCircle = (layout.clip === 'circle');
+        var isLandscape = (layout.direction === 'horizontal');
+
+        var showBanner = variant.zones.banner;
+        var showCta = variant.zones.cta;
+        var showName = variant.zones.name;
+        var ctaPosition = variant.ctaPosition || 'afterBanner';
+
+        // Dimensions
+        var baseSize = 400;
+        var ratio = variant.aspectRatio || 1.0;
+        var w, h;
+        if (isCircle) { w = baseSize; h = baseSize; }
+        else { w = Math.round(Math.sqrt(baseSize * baseSize * ratio)); h = Math.round(Math.sqrt(baseSize * baseSize / ratio)); }
+
+        // Zone heights (vertical layout)
+        var bannerH = showBanner ? Math.round(h * (q.banner.heightPct || 15) / 100) : 0;
+        var ctaH = showCta ? Math.round(h * (q.cta.heightPct || 10) / 100) : 0;
+        var nameH = showName ? Math.round(h * (q.name.heightPct || 12) / 100) : 0;
+        var qrH = h - bannerH - ctaH - nameH;
+
+        // Colours
+        var bannerBg = resolveColour(q.banner.colour);
+        var ctaBg = resolveColour(q.cta.backgroundColour || 'navy');
+        var qrBg = resolveColour(q.qrArea.backgroundColour);
+        var nameBg = resolveColour(q.name.backgroundColour || q.qrArea.backgroundColour);
+        var titleColour = resolveColour(q.title.colour);
+        var taglineColour = resolveColourWithAlpha(q.tagline.colour, 0.6);
+        var ctaColour = resolveColour(q.cta.colour || 'white');
+        var nameColour = resolveColour(q.name.colour);
+        var logoColour = q.logo.colour;
+        if (logoColour === 'auto') logoColour = resolveColour(q.qrArea.backgroundColour);
+        else logoColour = resolveColour(logoColour);
+
+        // Name text
+        var firstName = (q.name.firstName || '').trim();
+        var surname = (q.name.surname || '').trim();
+        var fullName = firstName;
+        if (q.name.showSurname && surname) fullName += ' ' + surname;
+
+        // Font sizes
+        var titleSize = Math.max(Math.round(baseSize * (q.title.sizePct || 7) / 100), 10);
+        var taglineSize = Math.max(Math.round(baseSize * (q.tagline.sizePct || 3) / 100), 8);
+        var ctaFontSize = Math.max(Math.round(baseSize * (q.cta.sizePct || 4) / 100), 8);
+        var nameSize = Math.max(Math.round(baseSize * (q.name.sizePct || 5) / 100), 10);
+        var logoSize = Math.round(baseSize * (q.logo.sizePct || 12) / 100);
+
+        // Build SVG
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">\n';
+
+        // Clip path for shape outline
+        var radius = isCircle ? w/2 : 20;
+        svg += '<defs><clipPath id="shapeClip">';
+        if (isCircle) {
+            svg += '<circle cx="' + (w/2) + '" cy="' + (h/2) + '" r="' + (w/2) + '"/>';
+        } else {
+            svg += '<rect width="' + w + '" height="' + h + '" rx="' + radius + '"/>';
+        }
+        svg += '</clipPath></defs>\n';
+        svg += '<g clip-path="url(#shapeClip)">\n';
+
+        // Background
+        svg += '<rect width="' + w + '" height="' + h + '" fill="' + qrBg + '"/>\n';
+
+        // Zone rendering helper
+        var y = 0;
+        function renderBanner() {
+            if (!showBanner) return;
+            svg += '<rect x="0" y="' + y + '" width="' + w + '" height="' + bannerH + '" fill="' + bannerBg + '"/>\n';
+            // Logo
+            var lx = w * (q.banner.logoXPct || 5) / 100;
+            var ly = y + bannerH * (1 - (q.banner.logoYPct || 50) / 100);
+            svg += '<path d="M6 22 C10 30 14 33 18 28 C23 20 31 10 37 7" fill="none" stroke="' + logoColour + '" stroke-width="' + q.logo.strokeWidth + '" stroke-linecap="round" transform="translate(' + (lx - logoSize/2) + ',' + (ly - logoSize/2) + ') scale(' + (logoSize/40) + ')"/>\n';
+            // Title
+            var tx = w * (q.title.titleXPct || 50) / 100;
+            var ty = y + bannerH * (1 - (q.title.titleYPct || 50) / 100);
+            svg += '<text x="' + tx + '" y="' + ty + '" text-anchor="middle" dominant-baseline="central" font-family="' + (q.title.font || 'Fraunces, serif') + '" font-size="' + titleSize + '" font-weight="' + (q.title.bold ? '700' : '400') + '" letter-spacing="' + (baseSize * (q.title.letterSpacingPct || 0) / 100).toFixed(1) + '" fill="' + titleColour + '">' + (q.title.text || 'FoundIt.app') + '</text>\n';
+            // Tagline
+            var tlx = w * (q.tagline.taglineXPct || 50) / 100;
+            var tly = y + bannerH * (1 - (q.tagline.taglineYPct || 35) / 100);
+            svg += '<text x="' + tlx + '" y="' + tly + '" text-anchor="middle" dominant-baseline="central" font-family="DM Sans, sans-serif" font-size="' + taglineSize + '" fill="' + taglineColour + '">' + (q.tagline.text || '') + '</text>\n';
+            y += bannerH;
+        }
+        function renderCta() {
+            if (!showCta) return;
+            svg += '<rect x="0" y="' + y + '" width="' + w + '" height="' + ctaH + '" fill="' + ctaBg + '"/>\n';
+            var cx = w * (q.cta.ctaXPct || 50) / 100;
+            var cy = y + ctaH * (1 - (q.cta.ctaYPct || 50) / 100);
+            svg += '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-family="' + (q.cta.font || 'DM Sans, sans-serif') + '" font-size="' + ctaFontSize + '" font-weight="' + (q.cta.bold ? '700' : '400') + '" fill="' + ctaColour + '">' + (q.cta.text || '') + '</text>\n';
+            y += ctaH;
+        }
+        function renderQr() {
+            svg += '<rect x="0" y="' + y + '" width="' + w + '" height="' + qrH + '" fill="' + qrBg + '"/>\n';
+            // QR placeholder
+            var qrSize = Math.round(baseSize * (q.qrArea.qrSizePct || 55) / 100);
+            var qx = w * (q.qrArea.qrXPct || 50) / 100 - qrSize/2;
+            var qy = y + qrH * (1 - (q.qrArea.qrYPct || 50) / 100) - qrSize/2;
+            svg += '<rect x="' + qx + '" y="' + qy + '" width="' + qrSize + '" height="' + qrSize + '" rx="10" fill="white"/>\n';
+            // Simple QR pattern placeholder
+            var cs = qrSize / 7;
+            for (var r = 0; r < 7; r++) { for (var c = 0; c < 7; c++) {
+                if ((r < 3 && c < 3) || (r < 3 && c > 3) || (r > 3 && c < 3) || (r === 3 && c === 3)) {
+                    svg += '<rect x="' + (qx + c*cs + cs*0.1) + '" y="' + (qy + r*cs + cs*0.1) + '" width="' + (cs*0.8) + '" height="' + (cs*0.8) + '" fill="' + qrBg + '"/>\n';
+                }
+            }}
+            y += qrH;
+        }
+        function renderName() {
+            if (!showName || !fullName) return;
+            svg += '<rect x="0" y="' + y + '" width="' + w + '" height="' + nameH + '" fill="' + nameBg + '"/>\n';
+            var nx = w * (q.name.nameXPct || 50) / 100;
+            var ny = y + nameH * (1 - (q.name.nameYPct || 50) / 100);
+            svg += '<text x="' + nx + '" y="' + ny + '" text-anchor="middle" dominant-baseline="central" font-family="' + (q.name.font || 'DM Sans, sans-serif') + '" font-size="' + nameSize + '" font-weight="' + (q.name.bold ? '700' : '400') + '" fill="' + nameColour + '">' + fullName + '</text>\n';
+            y += nameH;
+        }
+
+        // Render zones in order based on CTA position
+        renderBanner();
+        if (ctaPosition === 'afterBanner') renderCta();
+        renderQr();
+        if (ctaPosition === 'afterQr') renderCta();
+        renderName();
+        if (ctaPosition === 'afterName') renderCta();
+
+        svg += '</g>\n';
+
+        // Outline
+        if (isCircle) {
+            svg += '<circle cx="' + (w/2) + '" cy="' + (h/2) + '" r="' + (w/2 - 1) + '" fill="none" stroke="#e0ddd8" stroke-width="1"/>\n';
+        } else {
+            svg += '<rect width="' + w + '" height="' + h + '" rx="20" fill="none" stroke="#e0ddd8" stroke-width="1"/>\n';
+        }
+        svg += '</svg>';
+
+        // Download
+        var blob = new Blob([svg], { type: 'image/svg+xml' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (variant.name || 'variant').replace(/[^a-zA-Z0-9_-]/g, '_') + '.svg';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
     }
 
     function publishConfig() {
@@ -3001,6 +3489,8 @@
     }
 
     function populateQrControls() {
+        ensureVariants();
+
         // Banner zone
         document.getElementById('qr-banner-height').value = readValue('banner', 'heightPct');
         document.getElementById('qr-banner-colour').value = readValue('banner', 'colour');
@@ -3038,7 +3528,6 @@
         document.getElementById('qr-area-centreLogoBorderRadius').value = readValue('qrArea', 'centreLogoBorderRadiusPct');
         document.getElementById('qr-area-qrX').value = readValue('qrArea', 'qrXPct');
         document.getElementById('qr-area-qrY').value = readValue('qrArea', 'qrYPct');
-        document.getElementById('qr-tag-aspectRatio').value = readValue('qrArea', 'aspectRatio');
 
         // Name zone
         document.getElementById('qr-name-firstName').value = readValue('name', 'firstName');
@@ -3052,6 +3541,28 @@
         document.getElementById('qr-name-backgroundColour').value = readValue('name', 'backgroundColour');
         document.getElementById('qr-name-nameX').value = readValue('name', 'nameXPct');
         document.getElementById('qr-name-nameHeight').value = readValue('name', 'heightPct');
+        // Name Y
+        var nameYEl = document.getElementById('qr-name-nameY');
+        if (nameYEl) nameYEl.value = readValue('name', 'nameYPct');
+
+        // CTA zone
+        var ctaText = document.getElementById('qr-cta-text');
+        if (ctaText) {
+            ctaText.value = readValue('cta', 'text') || '';
+            document.getElementById('qr-cta-font').value = readValue('cta', 'font') || 'DM Sans, sans-serif';
+            document.getElementById('qr-cta-bold').checked = readValue('cta', 'bold') || false;
+            document.getElementById('qr-cta-size').value = readValue('cta', 'sizePct') || 4;
+            document.getElementById('qr-cta-colour').value = readValue('cta', 'colour') || 'white';
+            document.getElementById('qr-cta-backgroundColour').value = readValue('cta', 'backgroundColour') || 'navy';
+            document.getElementById('qr-cta-ctaX').value = readValue('cta', 'ctaXPct') || 50;
+            document.getElementById('qr-cta-ctaY').value = readValue('cta', 'ctaYPct') || 50;
+            document.getElementById('qr-cta-height').value = readValue('cta', 'heightPct') || 10;
+        }
+
+        // Aspect ratio from variant
+        if (_selectedVariantIndex !== null && config.qrTag.variants && config.qrTag.variants[_selectedVariantIndex]) {
+            document.getElementById('qr-tag-aspectRatio').value = config.qrTag.variants[_selectedVariantIndex].aspectRatio;
+        }
 
         // Update value displays
         updateQrValueDisplays();
@@ -3059,14 +3570,21 @@
         addOverrideDots();
         // Update context bar
         updateContextBar();
-
-        ensureShapesObj();
     }
 
     function renderAllPreviews() {
         renderColourPreview();
         renderTypoPreview();
         renderLogoPreview();
+        ensureVariants();
+        if (config.qrTag.variants.length > 0 && (_selectedVariantIndex === null || _selectedVariantIndex >= config.qrTag.variants.length)) {
+            _selectedVariantIndex = 0;
+        }
+        renderVariantList();
+        if (_selectedVariantIndex !== null) {
+            updateVariantPropertyControls();
+            updateZoneControlVisibility();
+        }
         renderQrPreview();
         renderCompPreview();
         renderFinderPreview();
@@ -3093,7 +3611,14 @@
     if (hadSaved) {
         config = deepMerge(DEFAULTS, config);
     }
+    ensureVariants();
     populateAllControls();
+    renderVariantList();
+    if (config.qrTag.variants && config.qrTag.variants.length > 0) {
+        _selectedVariantIndex = 0;
+        updateVariantPropertyControls();
+        updateZoneControlVisibility();
+    }
     // Use original render functions for init (don't mark dirty)
     _origRenderColour();
     _origRenderTypo();
