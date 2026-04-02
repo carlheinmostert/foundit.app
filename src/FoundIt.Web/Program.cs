@@ -43,7 +43,7 @@ var devAutoLogin = builder.Configuration.GetValue<bool>("DevAutoLogin:Enabled");
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
     {
-        options.LoginPath = devAutoLogin ? null : "/login";
+        options.LoginPath = "/login";
     });
 builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<IApiClient, ApiClient>();

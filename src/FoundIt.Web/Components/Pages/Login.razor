@@ -3,6 +3,7 @@
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@inject IConfiguration Configuration
 
 <PageTitle>Login - FoundIt</PageTitle>
 
@@ -193,6 +194,32 @@
     private string _password = string.Empty;
     private bool _loading;
     private string? _error;
+    private bool _autoLoginAttempted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_autoLoginAttempted)
+        {
+            _autoLoginAttempted = true;
+            var enabled = Configuration.GetValue<bool>("DevAutoLogin:Enabled");
+            var email = Configuration["DevAutoLogin:Email"];
+            var password = Configuration["DevAutoLogin:Password"];
+
+            if (enabled && !string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(password))
+            {
+                try
+                {
+                    var result = await AuthService.LoginAsync(email, password);
+                    if (result.Success)
+                    {
+                        Navigation.NavigateTo("/");
+                        return;
+                    }
+                }
+                catch { /* auto-login failed, show normal login page */ }
+            }
+        }
+    }
 
     private async Task HandleKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
     {
