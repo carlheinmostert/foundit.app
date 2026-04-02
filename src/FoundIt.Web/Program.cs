@@ -33,7 +33,7 @@ builder.Services.AddMudServices(config =>
 builder.Services.AddScoped(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
-    var baseUrl = config["ApiBaseUrl"] ?? "http://localhost:5100";
+    var baseUrl = config["ApiBaseUrl"] ?? "https://api.foundit.app";
     return new HttpClient { BaseAddress = new Uri(baseUrl) };
 });
 

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="260" viewBox="0 0 700 260">
+    <style>
+        .state { fill: #0d1f3c; rx: 8; ry: 8; }
+        .state-text { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 13px; font-weight: bold; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+        .start { fill: #7fff4f; }
+        .arrow { stroke: #3a5070; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+        .trans-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #3a5070; text-anchor: middle; }
+        .note-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; text-anchor: middle; font-style: italic; }
+    </style>
+    <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3a5070" />
+        </marker>
+    </defs>
+
+    <!-- Start circle -->
+    <circle class="start" cx="40" cy="120" r="10" />
+
+    <!-- Draft state -->
+    <rect class="state" x="90" y="95" width="120" height="50" rx="8" ry="8" />
+    <text class="state-text" x="150" y="120">Draft</text>
+
+    <!-- Active state -->
+    <rect class="state" x="280" y="95" width="120" height="50" rx="8" ry="8" />
+    <text class="state-text" x="340" y="120">Active</text>
+
+    <!-- Lost state -->
+    <rect class="state" x="480" y="55" width="120" height="50" rx="8" ry="8" />
+    <text class="state-text" x="540" y="80">Lost</text>
+
+    <!-- Found (returns to Active) label -->
+    <rect class="state" x="480" y="155" width="120" height="50" rx="8" ry="8" />
+    <text class="state-text" x="540" y="180">Found</text>
+
+    <!-- Start -> Draft -->
+    <line class="arrow" x1="52" y1="120" x2="88" y2="120" />
+    <text class="trans-label" x="70" y="110">create</text>
+
+    <!-- Draft -> Active -->
+    <line class="arrow" x1="212" y1="120" x2="278" y2="120" />
+    <text class="trans-label" x="245" y="110">allocate tag</text>
+    <text class="note-label" x="245" y="146">(consumes 1 credit)</text>
+
+    <!-- Active -> Lost -->
+    <path class="arrow" d="M 400 108 L 440 108 L 440 80 L 478 80" />
+    <text class="trans-label" x="440" y="68">mark lost</text>
+
+    <!-- Lost -> Found (Active) -->
+    <path class="arrow" d="M 600 80 L 640 80 L 640 180 L 602 180" />
+    <text class="trans-label" x="660" y="130">mark found</text>
+
+    <!-- Found -> Active (resets to Active status) -->
+    <path class="arrow" d="M 480 180 L 380 180 L 380 147" />
+    <text class="note-label" x="430" y="218">Status resets to Active;</text>
+    <text class="note-label" x="430" y="232">reward cleared</text>
+</svg>

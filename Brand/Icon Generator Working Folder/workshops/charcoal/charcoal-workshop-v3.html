@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoundIt Icon Workshop — Charcoal v3 — Full Set</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=Caveat:wght@400;700&family=Karla:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: #EDEBE4; color: #1a1a1a; padding: 40px 24px; }
+  header { text-align: center; margin-bottom: 48px; }
+  header h1 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 32px; margin-bottom: 8px; }
+  header p { font-size: 13px; color: #666; max-width: 640px; margin: 0 auto; line-height: 1.6; }
+  .badge { display: inline-block; background: #1a1a1a; color: #EDEBE4; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 3px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 28px; max-width: 1200px; margin: 0 auto; }
+  .card { background: #FDFCF8; border-radius: 3px; box-shadow: 1px 1px 0px #ddd, 2px 2px 0 #e8e5dd, 0 4px 24px rgba(0,0,0,0.06); padding: 28px 24px 20px; transition: transform 0.25s, box-shadow 0.25s; }
+  .card:hover { transform: translateY(-4px) rotate(0.3deg); box-shadow: 1px 1px 0px #ccc, 4px 4px 0 #dedad2, 0 14px 36px rgba(0,0,0,0.1); }
+  .card h2 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 400; font-size: 20px; margin-bottom: 16px; text-align: center; }
+  .icon-row { display: flex; align-items: center; gap: 24px; }
+  .icon-main { width: 200px; height: 200px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .icon-main svg { width: 200px; height: 200px; outline: 1px dashed rgba(180,170,160,0.5); }
+  .icon-text { flex: 1; min-width: 0; }
+  .size-strip { display: flex; align-items: flex-end; justify-content: center; gap: 20px; padding: 16px 0; border-top: 1px solid #e8e5dd; margin-top: 12px; }
+  .size-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .size-label { font-size: 10px; color: #999; letter-spacing: 0.05em; text-transform: uppercase; }
+  .l2-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 12px; }
+  .l2-chip { font-size: 10px; color: #888; background: #f0ede6; padding: 2px 8px; border-radius: 10px; }
+  .font-sample { padding: 0; text-align: left; }
+  .font-title { font-family: 'Caveat', cursive; font-weight: 700; font-size: 28px; color: #2a2a2a; line-height: 1.2; }
+  .font-subtitle { font-family: 'Karla', sans-serif; font-weight: 400; font-size: 13px; color: #888; margin-top: 4px; }
+  .font-label { font-family: 'Karla', sans-serif; font-size: 10px; color: #bbb; letter-spacing: 0.02em; }
+  /* CSS class annotations */
+  .css-tag { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: 0.03em; color: #fff; background: #0d1f3c; padding: 1px 6px; border-radius: 2px; vertical-align: middle; margin-left: 6px; opacity: 0.7; }
+  .css-tag-outline { display: inline-block; font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: 0.03em; color: #0d1f3c; background: none; border: 1px solid rgba(13,31,60,0.3); padding: 0px 5px; border-radius: 2px; vertical-align: middle; margin-left: 6px; opacity: 0.6; }
+  .icon-main { position: relative; }
+  .icon-css-tag { position: absolute; bottom: 4px; left: 4px; font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; color: #fff; background: #0d1f3c; padding: 1px 6px; border-radius: 2px; opacity: 0.6; }
+  .hero-css-tag { position: absolute; top: 4px; left: 4px; font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; color: #fff; background: #0d1f3c; padding: 1px 6px; border-radius: 2px; opacity: 0.6; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="ch" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="5" seed="7" stitchTiles="stitch" result="grain"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.6" in="grain" result="gm"/>
+      <feComposite operator="in" in="SourceGraphic" in2="gm" result="grained"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="21" result="warp"/>
+      <feDisplacementMap in="grained" in2="warp" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="warped"/>
+      <feGaussianBlur in="warped" stdDeviation="0.28"/>
+    </filter>
+    <filter id="sm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sm2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter>
+    <filter id="sm3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+</svg>
+
+<header>
+  <span class="badge">CHARCOAL / GESTURAL — V3 FULL SET</span>
+  <h1>Icon Workshop — All 10 Categories</h1>
+  <p>Quick, confident gestural strokes with natural pressure variation. Smudge shadows + diagonal hatching. Light source top-right. Monochrome charcoal on warm paper.</p>
+  <p style="margin-top:12px;font-size:12px;color:#999;">Font pairing: <strong style="font-family:'Caveat',cursive;font-size:16px;color:#2a2a2a;">Caveat 700</strong> (title) + <strong style="font-family:'Karla',sans-serif;font-size:12px;color:#666;">Karla 400</strong> (subtitle)</p>
+</header>
+
+<div style="max-width:800px; margin:0 auto 20px; padding:20px 24px; background:#FDFCF8; border-radius:4px; border:1px solid #e8e5dd;">
+  <div style="font-family:'Fraunces',serif; font-size:22px; font-weight:700; color:#1a1a1a; margin-bottom:4px;">Charcoal / Gestural</div>
+  <div style="font-family:'DM Sans',sans-serif; font-size:13px; color:#666; line-height:1.5; margin-bottom:8px;">Hand-drawn market-sketch style with tapered strokes, charcoal grain texture, and smudge+hatch shading. Evokes a street artist's sketchbook — organic, warm, premium. Each icon is drawn in quick, confident gestural strokes with natural pressure variation. Strokes are thick where the charcoal first touches the paper and taper to a fine point as the hand lifts. Monochrome charcoal grey on warm white paper.</div>
+  <div style="font-family:'DM Sans',sans-serif; font-size:11px; color:#999; margin-bottom:4px;">viewBox: 0 0 100 100 &middot; Colour model: inline &middot; Min size: 80px &middot; Stroke approach: filled shapes &middot; Shading: smudge + hatch</div>
+</div>
+
+<div style="max-width:800px; margin:0 auto 32px; padding:16px 20px; background:#FDFCF8; border-radius:4px; border:1px solid #e8e5dd;">
+  <div style="font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; color:#0d1f3c; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.05em;">CSS Class Map — What Changes Per Icon Style</div>
+  <div style="display:flex; flex-wrap:wrap; gap:12px; font-family:'DM Sans',sans-serif; font-size:12px; color:#666; line-height:1.8;">
+    <div><span class="css-tag">.card-icon svg</span> Icon rendering in card</div>
+    <div><span class="css-tag">.card-title</span> Category name font</div>
+    <div><span class="css-tag">.card-subtitle</span> Item name font</div>
+    <div><span class="css-tag">.category-icon-hero</span> Hero container bg</div>
+    <div><span class="css-tag">.category-icon-hero svg</span> Hero icon rendering</div>
+  </div>
+  <div style="font-family:'DM Sans',sans-serif; font-size:11px; color:#aaa; margin-top:8px;">Structural classes (.card-visual, .card-visual-inner, .card-detail) don't change per style.</div>
+</div>
+
+<div class="grid">
+
+  <!-- 1. CLOTHING -->
+  <div class="card">
+    <h2>Clothing</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="28" cy="68" rx="14" ry="22" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="22" cy="54" rx="8" ry="14" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.14">
+            <line x1="20" y1="58" x2="42" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="20" y1="68" x2="50" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="22" y1="78" x2="56" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="28" y1="84" x2="60" y2="54" stroke="#111" stroke-width="0.8" stroke-linecap="round"/>
+            <line x1="20" y1="48" x2="30" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <path d="M34 22 C32 21 20 24 14 38 C13 41 14 40 16 39 C20 30 29 26 33 25 Z" fill="#1a1a1a"/>
+          <path d="M66 22 C68 21 80 24 87 38 C88 41 86 40 84 39 C80 30 71 26 67 25 Z" fill="#1a1a1a"/>
+          <path d="M30 28 C28 30 26 40 25 50 C24 60 24 72 25 82 C25 85 26 86 27 85 C27 75 27 60 28 50 C29 40 31 32 32 28 Z" fill="#1a1a1a"/>
+          <path d="M70 28 C72 30 74 40 75 50 C76 60 76 72 75 82 C75 85 74 86 73 85 C73 75 73 60 72 50 C71 40 69 32 68 28 Z" fill="#1a1a1a"/>
+          <path d="M25 83 C30 86 40 88 50 87 C60 88 70 86 75 83 C74 85 60 90 50 89 C40 90 26 85 25 83 Z" fill="#1a1a1a"/>
+          <path d="M36 20 C37 19 40 26 44 29 C48 32 52 32 56 29 C60 26 63 19 64 20 C63 22 60 28 56 31 C52 34 48 34 44 31 C40 28 37 22 36 20 Z" fill="#1a1a1a"/>
+          <path d="M34 20 C33 18 35 15 36 17 Z" fill="#1a1a1a"/>
+          <path d="M66 20 C67 18 65 15 64 17 Z" fill="#1a1a1a"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Emma's Clothing <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">School Uniform · Casual Wear · Sportswear <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="28" cy="68" rx="14" ry="22" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><path d="M34 22 C32 21 20 24 14 38 C13 41 14 40 16 39 C20 30 29 26 33 25 Z" fill="#1a1a1a"/><path d="M66 22 C68 21 80 24 87 38 C88 41 86 40 84 39 C80 30 71 26 67 25 Z" fill="#1a1a1a"/><path d="M30 28 C28 30 26 40 25 50 C24 60 24 72 25 82 C25 85 26 86 27 85 C27 75 27 60 28 50 C29 40 31 32 32 28 Z" fill="#1a1a1a"/><path d="M70 28 C72 30 74 40 75 50 C76 60 76 72 75 82 C75 85 74 86 73 85 C73 75 73 60 72 50 C71 40 69 32 68 28 Z" fill="#1a1a1a"/><path d="M25 83 C30 86 40 88 50 87 C60 88 70 86 75 83 Z" fill="#1a1a1a"/><path d="M36 20 C37 19 40 26 44 29 C48 32 52 32 56 29 C60 26 63 19 64 20 C63 22 60 28 56 31 C52 34 48 34 44 31 C40 28 37 22 36 20 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="28" cy="68" rx="14" ry="22" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="20" y1="58" x2="42" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="20" y1="68" x2="50" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="22" y1="78" x2="56" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/></g><path d="M34 22 C32 21 20 24 14 38 C13 41 14 40 16 39 C20 30 29 26 33 25 Z" fill="#1a1a1a"/><path d="M66 22 C68 21 80 24 87 38 C88 41 86 40 84 39 C80 30 71 26 67 25 Z" fill="#1a1a1a"/><path d="M30 28 C28 30 26 40 25 50 C24 60 24 72 25 82 C25 85 26 86 27 85 C27 75 27 60 28 50 C29 40 31 32 32 28 Z" fill="#1a1a1a"/><path d="M70 28 C72 30 74 40 75 50 C76 60 76 72 75 82 C75 85 74 86 73 85 C73 75 73 60 72 50 C71 40 69 32 68 28 Z" fill="#1a1a1a"/><path d="M25 83 C30 86 40 88 50 87 C60 88 70 86 75 83 Z" fill="#1a1a1a"/><path d="M36 20 C37 19 40 26 44 29 C48 32 52 32 56 29 C60 26 63 19 64 20 C63 22 60 28 56 31 C52 34 48 34 44 31 C40 28 37 22 36 20 Z" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="28" cy="68" rx="14" ry="22" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="22" cy="54" rx="8" ry="14" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="20" y1="58" x2="42" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="20" y1="68" x2="50" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="22" y1="78" x2="56" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="28" y1="84" x2="60" y2="54" stroke="#111" stroke-width="0.8" stroke-linecap="round"/><line x1="20" y1="48" x2="30" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M34 22 C32 21 20 24 14 38 C13 41 14 40 16 39 C20 30 29 26 33 25 Z" fill="#1a1a1a"/><path d="M66 22 C68 21 80 24 87 38 C88 41 86 40 84 39 C80 30 71 26 67 25 Z" fill="#1a1a1a"/><path d="M30 28 C28 30 26 40 25 50 C24 60 24 72 25 82 C25 85 26 86 27 85 C27 75 27 60 28 50 C29 40 31 32 32 28 Z" fill="#1a1a1a"/><path d="M70 28 C72 30 74 40 75 50 C76 60 76 72 75 82 C75 85 74 86 73 85 C73 75 73 60 72 50 C71 40 69 32 68 28 Z" fill="#1a1a1a"/><path d="M25 83 C30 86 40 88 50 87 C60 88 70 86 75 83 C74 85 60 90 50 89 C40 90 26 85 25 83 Z" fill="#1a1a1a"/><path d="M36 20 C37 19 40 26 44 29 C48 32 52 32 56 29 C60 26 63 19 64 20 C63 22 60 28 56 31 C52 34 48 34 44 31 C40 28 37 22 36 20 Z" fill="#1a1a1a"/><path d="M34 20 C33 18 35 15 36 17 Z" fill="#1a1a1a"/><path d="M66 20 C67 18 65 15 64 17 Z" fill="#1a1a1a"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">School Uniform</span><span class="l2-chip">Casual Wear</span><span class="l2-chip">Sportswear</span><span class="l2-chip">Outerwear</span><span class="l2-chip">Swimwear</span></div>
+  </div>
+
+  <!-- 2. BAGS -->
+  <div class="card">
+    <h2>Bags</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="26" cy="70" rx="15" ry="22" fill="#333" opacity="0.11" filter="url(#sm)"/>
+        <ellipse cx="20" cy="54" rx="9" ry="13" fill="#333" opacity="0.08" filter="url(#sm2)"/>
+        <ellipse cx="36" cy="80" rx="8" ry="6" fill="#333" opacity="0.06" filter="url(#sm3)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.15">
+            <line x1="18" y1="55" x2="38" y2="37" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="18" y1="65" x2="46" y2="39" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="18" y1="75" x2="52" y2="43" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="22" y1="82" x2="56" y2="50" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="30" y1="86" x2="62" y2="56" stroke="#111" stroke-width="0.8" stroke-linecap="round"/>
+            <line x1="18" y1="46" x2="26" y2="38" stroke="#111" stroke-width="1.3" stroke-linecap="round"/>
+          </g>
+          <path d="M43 18 C43 10 47 6 50 6 C53 6 57 10 57 18 C56 19 55 18 54 17 C54 12 52 9 50 9 C48 9 46 12 46 17 C45 18 44 19 43 18 Z" fill="#1a1a1a"/>
+          <path d="M36 26 C34 27 33 30 32 36 C31 44 31 52 32 56 C33 56 33 54 33 48 C33 40 34 32 36 28 Z" fill="#1a1a1a"/>
+          <path d="M64 26 C66 27 67 30 68 36 C69 44 69 52 68 56 C67 56 67 54 67 48 C67 40 66 32 64 28 Z" fill="#1a1a1a"/>
+          <path d="M28 30 C26 32 23 38 22 46 C21 56 21 68 22 78 C22 82 24 85 26 86 C25 84 24 80 24 76 C23 66 23 54 24 44 C25 36 27 32 29 30 Z" fill="#1a1a1a"/>
+          <path d="M72 30 C74 32 77 38 78 46 C79 56 79 68 78 78 C78 82 76 85 74 86 C75 84 76 80 76 76 C77 66 77 54 76 44 C75 36 73 32 71 30 Z" fill="#1a1a1a"/>
+          <path d="M28 30 C32 28 40 26 50 26 C60 26 68 28 72 30 C70 31 62 29 50 29 C38 29 30 31 28 30 Z" fill="#1a1a1a"/>
+          <path d="M26 86 C30 88 40 90 50 90 C60 90 70 88 74 86 C72 88 62 91 50 91 C38 91 28 88 26 86 Z" fill="#1a1a1a"/>
+          <path d="M28 62 C36 60 48 59 62 60 C68 61 72 62 74 63 C70 63 58 62 46 62 C34 62 28 63 26 64 Z" fill="#1a1a1a" opacity="0.6"/>
+          <path d="M49 59 C49 56 50 54 51 54 C52 54 52 56 52 59 C51 60 50 60 49 59 Z" fill="#1a1a1a" opacity="0.5"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Liam's Bags <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Backpack · Lunch Bag · Sports Bag <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="26" cy="70" rx="15" ry="22" fill="#333" opacity="0.11" filter="url(#sm)"/><g filter="url(#ch)"><path d="M43 18 C43 10 47 6 50 6 C53 6 57 10 57 18 C56 19 55 18 54 17 C54 12 52 9 50 9 C48 9 46 12 46 17 C45 18 44 19 43 18 Z" fill="#1a1a1a"/><path d="M28 30 C26 32 23 38 22 46 C21 56 21 68 22 78 C22 82 24 85 26 86 Z" fill="#1a1a1a"/><path d="M72 30 C74 32 77 38 78 46 C79 56 79 68 78 78 C78 82 76 85 74 86 Z" fill="#1a1a1a"/><path d="M28 30 C32 28 40 26 50 26 C60 26 68 28 72 30 Z" fill="#1a1a1a"/><path d="M26 86 C30 88 40 90 50 90 C60 90 70 88 74 86 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="26" cy="70" rx="15" ry="22" fill="#333" opacity="0.11" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.15"><line x1="18" y1="55" x2="38" y2="37" stroke="#111" stroke-width="1.2" stroke-linecap="round"/><line x1="18" y1="65" x2="46" y2="39" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="18" y1="75" x2="52" y2="43" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M43 18 C43 10 47 6 50 6 C53 6 57 10 57 18 C56 19 55 18 54 17 C54 12 52 9 50 9 C48 9 46 12 46 17 C45 18 44 19 43 18 Z" fill="#1a1a1a"/><path d="M36 26 C34 27 33 30 32 36 C31 44 31 52 32 56 C33 56 33 54 33 48 C33 40 34 32 36 28 Z" fill="#1a1a1a"/><path d="M64 26 C66 27 67 30 68 36 C69 44 69 52 68 56 C67 56 67 54 67 48 C67 40 66 32 64 28 Z" fill="#1a1a1a"/><path d="M28 30 C26 32 23 38 22 46 C21 56 21 68 22 78 C22 82 24 85 26 86 C25 84 24 80 24 76 C23 66 23 54 24 44 C25 36 27 32 29 30 Z" fill="#1a1a1a"/><path d="M72 30 C74 32 77 38 78 46 C79 56 79 68 78 78 C78 82 76 85 74 86 C75 84 76 80 76 76 C77 66 77 54 76 44 C75 36 73 32 71 30 Z" fill="#1a1a1a"/><path d="M28 30 C32 28 40 26 50 26 C60 26 68 28 72 30 Z" fill="#1a1a1a"/><path d="M26 86 C30 88 40 90 50 90 C60 90 70 88 74 86 Z" fill="#1a1a1a"/><path d="M28 62 C36 60 48 59 62 60 C68 61 72 62 74 63 Z" fill="#1a1a1a" opacity="0.6"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="26" cy="70" rx="15" ry="22" fill="#333" opacity="0.11" filter="url(#sm)"/><ellipse cx="20" cy="54" rx="9" ry="13" fill="#333" opacity="0.08" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.15"><line x1="18" y1="55" x2="38" y2="37" stroke="#111" stroke-width="1.2" stroke-linecap="round"/><line x1="18" y1="65" x2="46" y2="39" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="18" y1="75" x2="52" y2="43" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="22" y1="82" x2="56" y2="50" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="18" y1="46" x2="26" y2="38" stroke="#111" stroke-width="1.3" stroke-linecap="round"/></g><path d="M43 18 C43 10 47 6 50 6 C53 6 57 10 57 18 C56 19 55 18 54 17 C54 12 52 9 50 9 C48 9 46 12 46 17 C45 18 44 19 43 18 Z" fill="#1a1a1a"/><path d="M36 26 C34 27 33 30 32 36 C31 44 31 52 32 56 C33 56 33 54 33 48 C33 40 34 32 36 28 Z" fill="#1a1a1a"/><path d="M64 26 C66 27 67 30 68 36 C69 44 69 52 68 56 C67 56 67 54 67 48 C67 40 66 32 64 28 Z" fill="#1a1a1a"/><path d="M28 30 C26 32 23 38 22 46 C21 56 21 68 22 78 C22 82 24 85 26 86 C25 84 24 80 24 76 C23 66 23 54 24 44 C25 36 27 32 29 30 Z" fill="#1a1a1a"/><path d="M72 30 C74 32 77 38 78 46 C79 56 79 68 78 78 C78 82 76 85 74 86 C75 84 76 80 76 76 C77 66 77 54 76 44 C75 36 73 32 71 30 Z" fill="#1a1a1a"/><path d="M28 30 C32 28 40 26 50 26 C60 26 68 28 72 30 Z" fill="#1a1a1a"/><path d="M26 86 C30 88 40 90 50 90 C60 90 70 88 74 86 Z" fill="#1a1a1a"/><path d="M28 62 C36 60 48 59 62 60 C68 61 72 62 74 63 Z" fill="#1a1a1a" opacity="0.6"/><path d="M49 59 C49 56 50 54 51 54 C52 54 52 56 52 59 Z" fill="#1a1a1a" opacity="0.5"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Backpack</span><span class="l2-chip">Lunch Bag</span><span class="l2-chip">Sports Bag</span><span class="l2-chip">Travel Bag</span></div>
+  </div>
+
+  <!-- 3. ELECTRONICS — Laptop, open, gestural -->
+  <div class="card">
+    <h2>Electronics</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="28" cy="72" rx="16" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/>
+        <ellipse cx="22" cy="58" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.13">
+            <line x1="16" y1="56" x2="38" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="16" y1="64" x2="44" y2="38" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="18" y1="72" x2="50" y2="42" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="16" y1="48" x2="28" y2="36" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Screen left edge — tapered downstroke -->
+          <path d="M18 18 C17 20 16 30 16 40 C16 50 16 58 17 62 C18 62 18 58 18 48 C18 38 19 26 20 18 Z" fill="#1a1a1a"/>
+          <!-- Screen top — sweeping rightward stroke -->
+          <path d="M18 18 C28 16 42 15 56 15 C70 15 80 16 84 18 C82 19 70 18 56 18 C42 18 28 19 18 18 Z" fill="#1a1a1a"/>
+          <!-- Screen right edge -->
+          <path d="M84 18 C85 20 86 30 86 40 C86 50 86 58 85 62 C84 62 84 58 84 48 C84 38 83 26 82 18 Z" fill="#1a1a1a"/>
+          <!-- Screen bottom / hinge — heavy confident stroke -->
+          <path d="M16 62 C26 64 40 65 50 65 C60 65 74 64 84 62 C82 64 68 66 50 66 C32 66 18 64 16 62 Z" fill="#1a1a1a"/>
+          <!-- Keyboard base left -->
+          <path d="M10 70 C9 72 10 76 12 78 C12 77 11 74 12 70 Z" fill="#1a1a1a"/>
+          <!-- Base bottom — wide confident sweep -->
+          <path d="M12 78 C22 80 38 82 50 82 C62 82 78 80 88 78 C86 80 68 83 50 83 C32 83 14 80 12 78 Z" fill="#1a1a1a"/>
+          <!-- Keyboard base right -->
+          <path d="M90 70 C91 72 90 76 88 78 C88 77 89 74 88 70 Z" fill="#1a1a1a"/>
+          <!-- Base top — tapered connecting stroke -->
+          <path d="M14 68 C24 67 40 66 50 66 C60 66 76 67 86 68 C90 69 90 70 90 70 C78 69 62 68 50 68 C38 68 22 69 10 70 C10 70 10 69 14 68 Z" fill="#1a1a1a"/>
+          <!-- Screen reflection — faint diagonal mark -->
+          <path d="M26 26 C30 24 36 30 32 34 Z" fill="#1a1a1a" opacity="0.08"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Sophie's Electronics <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Laptop · Tablet · Phone <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="28" cy="72" rx="16" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><path d="M18 18 C17 20 16 30 16 40 C16 50 16 58 17 62 C18 62 18 58 18 48 C18 38 19 26 20 18 Z" fill="#1a1a1a"/><path d="M18 18 C28 16 42 15 56 15 C70 15 80 16 84 18 C82 19 70 18 56 18 C42 18 28 19 18 18 Z" fill="#1a1a1a"/><path d="M84 18 C85 20 86 30 86 40 C86 50 86 58 85 62 C84 62 84 58 84 48 C84 38 83 26 82 18 Z" fill="#1a1a1a"/><path d="M16 62 C26 64 40 65 50 65 C60 65 74 64 84 62 Z" fill="#1a1a1a"/><path d="M12 78 C22 80 38 82 50 82 C62 82 78 80 88 78 Z" fill="#1a1a1a"/><path d="M14 68 C24 67 40 66 50 66 C60 66 76 67 86 68 C90 69 90 70 90 70 C78 69 62 68 50 68 C38 68 22 69 10 70 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="28" cy="72" rx="16" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="56" x2="38" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="64" x2="44" y2="38" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M18 18 C17 20 16 30 16 40 C16 50 16 58 17 62 C18 62 18 58 18 48 C18 38 19 26 20 18 Z" fill="#1a1a1a"/><path d="M18 18 C28 16 42 15 56 15 C70 15 80 16 84 18 C82 19 70 18 56 18 C42 18 28 19 18 18 Z" fill="#1a1a1a"/><path d="M84 18 C85 20 86 30 86 40 C86 50 86 58 85 62 C84 62 84 58 84 48 C84 38 83 26 82 18 Z" fill="#1a1a1a"/><path d="M16 62 C26 64 40 65 50 65 C60 65 74 64 84 62 C82 64 68 66 50 66 C32 66 18 64 16 62 Z" fill="#1a1a1a"/><path d="M12 78 C22 80 38 82 50 82 C62 82 78 80 88 78 C86 80 68 83 50 83 C32 83 14 80 12 78 Z" fill="#1a1a1a"/><path d="M14 68 C24 67 40 66 50 66 C60 66 76 67 86 68 C90 69 90 70 90 70 C78 69 62 68 50 68 C38 68 22 69 10 70 Z" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="28" cy="72" rx="16" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><ellipse cx="22" cy="58" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="56" x2="38" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="64" x2="44" y2="38" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="18" y1="72" x2="50" y2="42" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="16" y1="48" x2="28" y2="36" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M18 18 C17 20 16 30 16 40 C16 50 16 58 17 62 C18 62 18 58 18 48 C18 38 19 26 20 18 Z" fill="#1a1a1a"/><path d="M18 18 C28 16 42 15 56 15 C70 15 80 16 84 18 C82 19 70 18 56 18 C42 18 28 19 18 18 Z" fill="#1a1a1a"/><path d="M84 18 C85 20 86 30 86 40 C86 50 86 58 85 62 C84 62 84 58 84 48 C84 38 83 26 82 18 Z" fill="#1a1a1a"/><path d="M16 62 C26 64 40 65 50 65 C60 65 74 64 84 62 C82 64 68 66 50 66 C32 66 18 64 16 62 Z" fill="#1a1a1a"/><path d="M12 78 C22 80 38 82 50 82 C62 82 78 80 88 78 C86 80 68 83 50 83 C32 83 14 80 12 78 Z" fill="#1a1a1a"/><path d="M14 68 C24 67 40 66 50 66 C60 66 76 67 86 68 C90 69 90 70 90 70 C78 69 62 68 50 68 C38 68 22 69 10 70 Z" fill="#1a1a1a"/><path d="M10 70 C9 72 10 76 12 78 Z" fill="#1a1a1a"/><path d="M90 70 C91 72 90 76 88 78 Z" fill="#1a1a1a"/><path d="M26 26 C30 24 36 30 32 34 Z" fill="#1a1a1a" opacity="0.08"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Laptop</span><span class="l2-chip">Tablet</span><span class="l2-chip">Phone</span><span class="l2-chip">Headphones</span><span class="l2-chip">Smartwatch</span></div>
+  </div>
+
+  <!-- 4. SCHOOL SUPPLIES — Pencil at angle -->
+  <div class="card">
+    <h2>School Supplies</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="26" cy="74" rx="12" ry="16" fill="#333" opacity="0.09" filter="url(#sm)"/>
+        <ellipse cx="20" cy="62" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.13">
+            <line x1="16" y1="62" x2="34" y2="46" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="16" y1="72" x2="40" y2="50" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="18" y1="80" x2="44" y2="56" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="16" y1="54" x2="24" y2="46" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Pencil body left edge — tapered -->
+          <path d="M58 10 C56 12 46 22 36 32 C28 40 22 48 20 52 C21 53 22 52 26 48 C32 42 44 28 54 16 C56 14 58 12 60 10 Z" fill="#1a1a1a"/>
+          <!-- Pencil body right edge — tapered -->
+          <path d="M72 22 C70 24 60 34 50 44 C42 52 36 60 34 64 C35 65 36 64 40 60 C46 54 58 40 68 28 C70 26 72 24 74 22 Z" fill="#1a1a1a"/>
+          <!-- Tip — tapered to sharp point -->
+          <path d="M20 52 C18 56 14 66 12 74 C12 76 13 76 14 74 C18 66 24 58 28 54 L34 64 C30 68 22 76 16 82 C14 84 14 86 16 84 C22 78 32 68 36 64 Z" fill="#1a1a1a"/>
+          <!-- Point mark -->
+          <path d="M12 74 C11 78 12 80 14 78 Z" fill="#1a1a1a"/>
+          <!-- Top end — blunt, slightly overshooting -->
+          <path d="M58 10 C62 8 68 12 72 16 C74 18 74 20 72 22 C68 18 64 14 60 12 Z" fill="#1a1a1a"/>
+          <!-- Eraser band -->
+          <path d="M64 12 C66 10 70 14 72 16 C70 18 66 14 64 16 Z" fill="#2a2a2a"/>
+          <!-- Ferrule line — quick accent -->
+          <path d="M60 14 C62 12 66 16 68 18 C66 20 62 16 60 18 Z" fill="#1a1a1a" opacity="0.5"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Jake's School Supplies <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Pencil Case · Calculator <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="26" cy="74" rx="12" ry="16" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><path d="M58 10 C56 12 46 22 36 32 C28 40 22 48 20 52 C21 53 22 52 26 48 C32 42 44 28 54 16 C56 14 58 12 60 10 Z" fill="#1a1a1a"/><path d="M72 22 C70 24 60 34 50 44 C42 52 36 60 34 64 C35 65 36 64 40 60 C46 54 58 40 68 28 C70 26 72 24 74 22 Z" fill="#1a1a1a"/><path d="M20 52 C18 56 14 66 12 74 C12 76 13 76 14 74 C18 66 24 58 28 54 L34 64 C30 68 22 76 16 82 C14 84 14 86 16 84 C22 78 32 68 36 64 Z" fill="#1a1a1a"/><path d="M58 10 C62 8 68 12 72 16 C74 18 74 20 72 22 C68 18 64 14 60 12 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="26" cy="74" rx="12" ry="16" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="62" x2="34" y2="46" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="72" x2="40" y2="50" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M58 10 C56 12 46 22 36 32 C28 40 22 48 20 52 C21 53 22 52 26 48 C32 42 44 28 54 16 C56 14 58 12 60 10 Z" fill="#1a1a1a"/><path d="M72 22 C70 24 60 34 50 44 C42 52 36 60 34 64 C35 65 36 64 40 60 C46 54 58 40 68 28 C70 26 72 24 74 22 Z" fill="#1a1a1a"/><path d="M20 52 C18 56 14 66 12 74 C12 76 13 76 14 74 C18 66 24 58 28 54 L34 64 C30 68 22 76 16 82 C14 84 14 86 16 84 C22 78 32 68 36 64 Z" fill="#1a1a1a"/><path d="M58 10 C62 8 68 12 72 16 C74 18 74 20 72 22 C68 18 64 14 60 12 Z" fill="#1a1a1a"/><path d="M64 12 C66 10 70 14 72 16 C70 18 66 14 64 16 Z" fill="#2a2a2a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="26" cy="74" rx="12" ry="16" fill="#333" opacity="0.09" filter="url(#sm)"/><ellipse cx="20" cy="62" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="62" x2="34" y2="46" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="72" x2="40" y2="50" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="18" y1="80" x2="44" y2="56" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="16" y1="54" x2="24" y2="46" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M58 10 C56 12 46 22 36 32 C28 40 22 48 20 52 C21 53 22 52 26 48 C32 42 44 28 54 16 C56 14 58 12 60 10 Z" fill="#1a1a1a"/><path d="M72 22 C70 24 60 34 50 44 C42 52 36 60 34 64 C35 65 36 64 40 60 C46 54 58 40 68 28 C70 26 72 24 74 22 Z" fill="#1a1a1a"/><path d="M20 52 C18 56 14 66 12 74 C12 76 13 76 14 74 C18 66 24 58 28 54 L34 64 C30 68 22 76 16 82 C14 84 14 86 16 84 C22 78 32 68 36 64 Z" fill="#1a1a1a"/><path d="M12 74 C11 78 12 80 14 78 Z" fill="#1a1a1a"/><path d="M58 10 C62 8 68 12 72 16 C74 18 74 20 72 22 C68 18 64 14 60 12 Z" fill="#1a1a1a"/><path d="M64 12 C66 10 70 14 72 16 C70 18 66 14 64 16 Z" fill="#2a2a2a"/><path d="M60 14 C62 12 66 16 68 18 C66 20 62 16 60 18 Z" fill="#1a1a1a" opacity="0.5"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Pencil Case</span><span class="l2-chip">Calculator</span><span class="l2-chip">Stationery Set</span></div>
+  </div>
+
+  <!-- 5. SPORTS EQUIPMENT — Olympic Rings -->
+  <div class="card">
+    <h2>Sports Equipment</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="26" cy="70" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="20" cy="56" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.13">
+            <line x1="16" y1="56" x2="34" y2="40" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="16" y1="66" x2="40" y2="44" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="18" y1="74" x2="44" y2="50" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+          </g>
+          <!-- Top row: 3 rings (centred: y26-58 top, y44-76 bottom = centre at 51) -->
+          <circle cx="26" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="50" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="74" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+          <!-- Bottom row: 2 rings -->
+          <circle cx="38" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="62" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Mia's Sports Equipment <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Cricket Bat · Soccer Boots · Tennis Racket <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="26" cy="66" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><circle cx="26" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="50" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="74" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="38" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="62" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="26" cy="66" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="52" x2="34" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="62" x2="40" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><circle cx="26" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="50" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="74" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="38" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="62" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="26" cy="66" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="20" cy="52" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="52" x2="34" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="62" x2="40" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="18" y1="70" x2="44" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/></g><circle cx="26" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="50" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="74" cy="42" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="38" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/><circle cx="62" cy="60" r="16" fill="none" stroke="#1a1a1a" stroke-width="3"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Cricket Bat</span><span class="l2-chip">Soccer Boots</span><span class="l2-chip">Tennis Racket</span><span class="l2-chip">Hockey Stick</span><span class="l2-chip">Skateboard</span></div>
+  </div>
+
+  <!-- 6. DRINKWARE — Mug with steam -->
+  <div class="card">
+    <h2>Drinkware</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="24" cy="72" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="18" cy="58" rx="8" ry="11" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.14">
+            <line x1="16" y1="56" x2="36" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="16" y1="66" x2="42" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="18" y1="76" x2="48" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="16" y1="48" x2="24" y2="40" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Cup left edge — tapered downstroke -->
+          <path d="M22 36 C20 38 19 48 19 58 C19 68 20 78 22 84 C23 86 24 86 24 84 C23 78 22 68 22 58 C22 48 23 40 24 36 Z" fill="#1a1a1a"/>
+          <!-- Cup right edge -->
+          <path d="M68 36 C70 38 71 48 71 58 C71 68 70 78 68 84 C67 86 66 86 66 84 C67 78 68 68 68 58 C68 48 67 40 66 36 Z" fill="#1a1a1a"/>
+          <!-- Cup bottom — sweeping curve -->
+          <path d="M22 84 C28 90 38 92 46 92 C54 92 64 90 68 84 C66 88 56 91 46 91 C36 91 24 88 22 84 Z" fill="#1a1a1a"/>
+          <!-- Rim — bold horizontal stroke -->
+          <path d="M20 36 C28 34 38 33 46 33 C54 33 64 34 72 36 C68 37 58 38 46 38 C34 38 24 37 20 36 Z" fill="#1a1a1a"/>
+          <!-- Handle — curving gestural stroke -->
+          <path d="M68 44 C74 44 80 48 82 54 C84 60 82 68 78 72 C74 76 70 74 68 72 C72 72 76 68 78 64 C80 58 78 50 74 48 C72 46 70 46 68 46 Z" fill="#1a1a1a"/>
+          <!-- Steam — three wavy gestural flicks -->
+          <path d="M34 30 C34 26 36 22 34 16 C33 14 35 14 36 18 C38 24 36 28 36 30 Z" fill="#1a1a1a" opacity="0.45"/>
+          <path d="M46 28 C46 24 48 18 46 12 C45 10 47 10 48 14 C50 20 48 26 48 28 Z" fill="#1a1a1a" opacity="0.35"/>
+          <path d="M58 30 C58 26 60 20 58 14 C57 12 59 12 60 16 C62 22 60 28 60 30 Z" fill="#1a1a1a" opacity="0.25"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Noah's Drinkware <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Water Bottle · Flask · Sippy Cup <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="24" cy="72" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><path d="M22 36 C20 38 19 48 19 58 C19 68 20 78 22 84 C23 86 24 86 24 84 C23 78 22 68 22 58 C22 48 23 40 24 36 Z" fill="#1a1a1a"/><path d="M68 36 C70 38 71 48 71 58 C71 68 70 78 68 84 C67 86 66 86 66 84 C67 78 68 68 68 58 C68 48 67 40 66 36 Z" fill="#1a1a1a"/><path d="M22 84 C28 90 38 92 46 92 C54 92 64 90 68 84 Z" fill="#1a1a1a"/><path d="M20 36 C28 34 38 33 46 33 C54 33 64 34 72 36 Z" fill="#1a1a1a"/><path d="M68 44 C74 44 80 48 82 54 C84 60 82 68 78 72 C74 76 70 74 68 72 C72 72 76 68 78 64 C80 58 78 50 74 48 C72 46 70 46 68 46 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="24" cy="72" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="16" y1="56" x2="36" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="66" x2="42" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M22 36 C20 38 19 48 19 58 C19 68 20 78 22 84 C23 86 24 86 24 84 C23 78 22 68 22 58 C22 48 23 40 24 36 Z" fill="#1a1a1a"/><path d="M68 36 C70 38 71 48 71 58 C71 68 70 78 68 84 C67 86 66 86 66 84 Z" fill="#1a1a1a"/><path d="M22 84 C28 90 38 92 46 92 C54 92 64 90 68 84 Z" fill="#1a1a1a"/><path d="M20 36 C28 34 38 33 46 33 C54 33 64 34 72 36 Z" fill="#1a1a1a"/><path d="M68 44 C74 44 80 48 82 54 C84 60 82 68 78 72 C74 76 70 74 68 72 C72 72 76 68 78 64 C80 58 78 50 74 48 C72 46 70 46 68 46 Z" fill="#1a1a1a"/><path d="M34 30 C34 26 36 22 34 16 C33 14 35 14 36 18 C38 24 36 28 36 30 Z" fill="#1a1a1a" opacity="0.45"/><path d="M46 28 C46 24 48 18 46 12 C45 10 47 10 48 14 C50 20 48 26 48 28 Z" fill="#1a1a1a" opacity="0.35"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="24" cy="72" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="18" cy="58" rx="8" ry="11" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="16" y1="56" x2="36" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="66" x2="42" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="18" y1="76" x2="48" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="16" y1="48" x2="24" y2="40" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M22 36 C20 38 19 48 19 58 C19 68 20 78 22 84 C23 86 24 86 24 84 C23 78 22 68 22 58 C22 48 23 40 24 36 Z" fill="#1a1a1a"/><path d="M68 36 C70 38 71 48 71 58 C71 68 70 78 68 84 C67 86 66 86 66 84 C67 78 68 68 68 58 C68 48 67 40 66 36 Z" fill="#1a1a1a"/><path d="M22 84 C28 90 38 92 46 92 C54 92 64 90 68 84 C66 88 56 91 46 91 C36 91 24 88 22 84 Z" fill="#1a1a1a"/><path d="M20 36 C28 34 38 33 46 33 C54 33 64 34 72 36 C68 37 58 38 46 38 C34 38 24 37 20 36 Z" fill="#1a1a1a"/><path d="M68 44 C74 44 80 48 82 54 C84 60 82 68 78 72 C74 76 70 74 68 72 C72 72 76 68 78 64 C80 58 78 50 74 48 C72 46 70 46 68 46 Z" fill="#1a1a1a"/><path d="M34 30 C34 26 36 22 34 16 C33 14 35 14 36 18 C38 24 36 28 36 30 Z" fill="#1a1a1a" opacity="0.45"/><path d="M46 28 C46 24 48 18 46 12 C45 10 47 10 48 14 C50 20 48 26 48 28 Z" fill="#1a1a1a" opacity="0.35"/><path d="M58 30 C58 26 60 20 58 14 C57 12 59 12 60 16 C62 22 60 28 60 30 Z" fill="#1a1a1a" opacity="0.25"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Water Bottle</span><span class="l2-chip">Flask</span><span class="l2-chip">Sippy Cup</span></div>
+  </div>
+
+  <!-- 7. LUNCHWARE — Lunch box -->
+  <div class="card">
+    <h2>Lunchware</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="26" cy="68" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="20" cy="56" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.14">
+            <line x1="14" y1="54" x2="34" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="14" y1="64" x2="40" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="16" y1="74" x2="46" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="14" y1="46" x2="22" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Box body left -->
+          <path d="M16 46 C14 48 14 58 14 68 C14 76 16 82 18 84 C17 82 16 76 16 68 C16 58 17 50 18 46 Z" fill="#1a1a1a"/>
+          <!-- Box body right -->
+          <path d="M84 46 C86 48 86 58 86 68 C86 76 84 82 82 84 C83 82 84 76 84 68 C84 58 83 50 82 46 Z" fill="#1a1a1a"/>
+          <!-- Box bottom -->
+          <path d="M18 84 C26 88 40 90 50 90 C60 90 74 88 82 84 C78 87 64 90 50 90 C36 90 22 87 18 84 Z" fill="#1a1a1a"/>
+          <!-- Lid top -->
+          <path d="M14 32 C14 28 20 24 28 24 L72 24 C80 24 86 28 86 32 C86 34 86 36 86 38 L14 38 C14 36 14 34 14 32 Z" fill="#1a1a1a"/>
+          <!-- Lid-body seam — bold horizontal -->
+          <path d="M12 40 C20 38 36 37 50 37 C64 37 80 38 88 40 C84 41 68 42 50 42 C32 42 16 41 12 40 Z" fill="#1a1a1a"/>
+          <!-- Lid bottom to box -->
+          <path d="M14 40 C14 42 14 44 14 46 C16 44 16 42 16 40 Z" fill="#1a1a1a"/>
+          <path d="M86 40 C86 42 86 44 86 46 C84 44 84 42 84 40 Z" fill="#1a1a1a"/>
+          <!-- Handle arc — confident sweeping stroke -->
+          <path d="M40 24 C40 18 44 14 50 14 C56 14 60 18 60 24 C59 24 58 20 56 18 C54 16 52 15 50 15 C48 15 46 16 44 18 C42 20 41 24 40 24 Z" fill="#1a1a1a"/>
+          <!-- Left latch — quick vertical flick -->
+          <path d="M28 38 C27 38 27 44 28 46 C29 46 29 44 29 40 Z" fill="#1a1a1a" opacity="0.6"/>
+          <!-- Right latch -->
+          <path d="M72 38 C71 38 71 44 72 46 C73 46 73 44 73 40 Z" fill="#1a1a1a" opacity="0.6"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Olivia's Lunchware <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Lunch Box · Food Container <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="26" cy="68" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><path d="M16 46 C14 48 14 58 14 68 C14 76 16 82 18 84 Z" fill="#1a1a1a"/><path d="M84 46 C86 48 86 58 86 68 C86 76 84 82 82 84 Z" fill="#1a1a1a"/><path d="M18 84 C26 88 40 90 50 90 C60 90 74 88 82 84 Z" fill="#1a1a1a"/><path d="M14 32 C14 28 20 24 28 24 L72 24 C80 24 86 28 86 32 C86 34 86 36 86 38 L14 38 Z" fill="#1a1a1a"/><path d="M12 40 C20 38 36 37 50 37 C64 37 80 38 88 40 Z" fill="#1a1a1a"/><path d="M40 24 C40 18 44 14 50 14 C56 14 60 18 60 24 C59 24 58 20 56 18 C54 16 52 15 50 15 C48 15 46 16 44 18 C42 20 41 24 40 24 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="26" cy="68" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="14" y1="54" x2="34" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="14" y1="64" x2="40" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M16 46 C14 48 14 58 14 68 C14 76 16 82 18 84 C17 82 16 76 16 68 C16 58 17 50 18 46 Z" fill="#1a1a1a"/><path d="M84 46 C86 48 86 58 86 68 C86 76 84 82 82 84 C83 82 84 76 84 68 C84 58 83 50 82 46 Z" fill="#1a1a1a"/><path d="M18 84 C26 88 40 90 50 90 C60 90 74 88 82 84 Z" fill="#1a1a1a"/><path d="M14 32 C14 28 20 24 28 24 L72 24 C80 24 86 28 86 32 C86 34 86 36 86 38 L14 38 Z" fill="#1a1a1a"/><path d="M12 40 C20 38 36 37 50 37 C64 37 80 38 88 40 Z" fill="#1a1a1a"/><path d="M40 24 C40 18 44 14 50 14 C56 14 60 18 60 24 C59 24 58 20 56 18 C54 16 52 15 50 15 C48 15 46 16 44 18 C42 20 41 24 40 24 Z" fill="#1a1a1a"/><path d="M28 38 C27 38 27 44 28 46 C29 46 29 44 29 40 Z" fill="#1a1a1a" opacity="0.6"/><path d="M72 38 C71 38 71 44 72 46 C73 46 73 44 73 40 Z" fill="#1a1a1a" opacity="0.6"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="26" cy="68" rx="14" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="20" cy="56" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="14" y1="54" x2="34" y2="36" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="14" y1="64" x2="40" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="16" y1="74" x2="46" y2="46" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="14" y1="46" x2="22" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M16 46 C14 48 14 58 14 68 C14 76 16 82 18 84 C17 82 16 76 16 68 C16 58 17 50 18 46 Z" fill="#1a1a1a"/><path d="M84 46 C86 48 86 58 86 68 C86 76 84 82 82 84 C83 82 84 76 84 68 C84 58 83 50 82 46 Z" fill="#1a1a1a"/><path d="M18 84 C26 88 40 90 50 90 C60 90 74 88 82 84 C78 87 64 90 50 90 C36 90 22 87 18 84 Z" fill="#1a1a1a"/><path d="M14 32 C14 28 20 24 28 24 L72 24 C80 24 86 28 86 32 C86 34 86 36 86 38 L14 38 C14 36 14 34 14 32 Z" fill="#1a1a1a"/><path d="M12 40 C20 38 36 37 50 37 C64 37 80 38 88 40 C84 41 68 42 50 42 C32 42 16 41 12 40 Z" fill="#1a1a1a"/><path d="M14 40 C14 42 14 44 14 46 Z" fill="#1a1a1a"/><path d="M86 40 C86 42 86 44 86 46 Z" fill="#1a1a1a"/><path d="M40 24 C40 18 44 14 50 14 C56 14 60 18 60 24 C59 24 58 20 56 18 C54 16 52 15 50 15 C48 15 46 16 44 18 C42 20 41 24 40 24 Z" fill="#1a1a1a"/><path d="M28 38 C27 38 27 44 28 46 C29 46 29 44 29 40 Z" fill="#1a1a1a" opacity="0.6"/><path d="M72 38 C71 38 71 44 72 46 C73 46 73 44 73 40 Z" fill="#1a1a1a" opacity="0.6"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Lunch Box</span><span class="l2-chip">Food Container</span></div>
+  </div>
+
+  <!-- 8. ACCESSORIES — Watch -->
+  <div class="card">
+    <h2>Accessories</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="28" cy="66" rx="12" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="22" cy="54" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.13">
+            <line x1="20" y1="54" x2="38" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="20" y1="64" x2="44" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="22" y1="72" x2="48" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="20" y1="46" x2="28" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Band top — tapered strap going up -->
+          <path d="M42 10 C41 12 40 18 40 26 C40 30 40 32 41 32 C42 30 42 22 42 16 C42 12 43 10 44 10 Z" fill="#1a1a1a"/>
+          <path d="M58 10 C59 12 60 18 60 26 C60 30 60 32 59 32 C58 30 58 22 58 16 C58 12 57 10 56 10 Z" fill="#1a1a1a"/>
+          <!-- Band bottom -->
+          <path d="M42 68 C41 70 40 78 40 86 C40 90 41 92 42 92 C42 88 42 80 42 74 C42 70 43 68 44 68 Z" fill="#1a1a1a"/>
+          <path d="M58 68 C59 70 60 78 60 86 C60 90 59 92 58 92 C58 88 58 80 58 74 C58 70 57 68 56 68 Z" fill="#1a1a1a"/>
+          <!-- Watch face — slightly irregular circle drawn in arcs -->
+          <path d="M50 26 C38 26 28 36 28 50 C28 64 38 74 50 74 C62 74 72 64 72 50 C72 36 62 26 50 26 Z M50 30 C60 30 68 38 68 50 C68 62 60 70 50 70 C40 70 32 62 32 50 C32 38 40 30 50 30 Z" fill="#1a1a1a"/>
+          <!-- Hour hand — confident tapered stroke -->
+          <path d="M49 50 L48 36 L50 35 L51 50 Z" fill="#1a1a1a"/>
+          <!-- Minute hand -->
+          <path d="M50 49 L64 48 L64 50 L50 51 Z" fill="#1a1a1a"/>
+          <!-- Center dot -->
+          <circle cx="50" cy="50" r="2" fill="#1a1a1a"/>
+          <!-- Crown — quick side mark -->
+          <path d="M72 46 C74 46 76 48 76 50 C76 52 74 54 72 54 C73 52 74 50 73 48 Z" fill="#1a1a1a"/>
+          <!-- 12 o'clock tick -->
+          <path d="M49 32 L49 36 L51 36 L51 32 Z" fill="#1a1a1a" opacity="0.5"/>
+          <!-- 3 o'clock tick -->
+          <path d="M64 49 L68 49 L68 51 L64 51 Z" fill="#1a1a1a" opacity="0.4"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Ethan's Accessories <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Watch · Sunglasses · Keys <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="28" cy="66" rx="12" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><path d="M42 10 C41 12 40 18 40 26 C40 30 40 32 41 32 C42 30 42 22 42 16 Z" fill="#1a1a1a"/><path d="M58 10 C59 12 60 18 60 26 C60 30 60 32 59 32 C58 30 58 22 58 16 Z" fill="#1a1a1a"/><path d="M42 68 C41 70 40 78 40 86 C40 90 41 92 42 92 C42 88 42 80 42 74 Z" fill="#1a1a1a"/><path d="M58 68 C59 70 60 78 60 86 C60 90 59 92 58 92 C58 88 58 80 58 74 Z" fill="#1a1a1a"/><path d="M50 26 C38 26 28 36 28 50 C28 64 38 74 50 74 C62 74 72 64 72 50 C72 36 62 26 50 26 Z M50 30 C60 30 68 38 68 50 C68 62 60 70 50 70 C40 70 32 62 32 50 C32 38 40 30 50 30 Z" fill="#1a1a1a"/><path d="M49 50 L48 36 L50 35 L51 50 Z" fill="#1a1a1a"/><path d="M50 49 L64 48 L64 50 L50 51 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="28" cy="66" rx="12" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="20" y1="54" x2="38" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="20" y1="64" x2="44" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M42 10 C41 12 40 18 40 26 C40 30 40 32 41 32 C42 30 42 22 42 16 C42 12 43 10 44 10 Z" fill="#1a1a1a"/><path d="M58 10 C59 12 60 18 60 26 C60 30 60 32 59 32 C58 30 58 22 58 16 C58 12 57 10 56 10 Z" fill="#1a1a1a"/><path d="M42 68 C41 70 40 78 40 86 C40 90 41 92 42 92 C42 88 42 80 42 74 C42 70 43 68 44 68 Z" fill="#1a1a1a"/><path d="M58 68 C59 70 60 78 60 86 C60 90 59 92 58 92 C58 88 58 80 58 74 C58 70 57 68 56 68 Z" fill="#1a1a1a"/><path d="M50 26 C38 26 28 36 28 50 C28 64 38 74 50 74 C62 74 72 64 72 50 C72 36 62 26 50 26 Z M50 30 C60 30 68 38 68 50 C68 62 60 70 50 70 C40 70 32 62 32 50 C32 38 40 30 50 30 Z" fill="#1a1a1a"/><path d="M49 50 L48 36 L50 35 L51 50 Z" fill="#1a1a1a"/><path d="M50 49 L64 48 L64 50 L50 51 Z" fill="#1a1a1a"/><circle cx="50" cy="50" r="2" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="28" cy="66" rx="12" ry="18" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="22" cy="54" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="20" y1="54" x2="38" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="20" y1="64" x2="44" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="22" y1="72" x2="48" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="20" y1="46" x2="28" y2="38" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M42 10 C41 12 40 18 40 26 C40 30 40 32 41 32 C42 30 42 22 42 16 C42 12 43 10 44 10 Z" fill="#1a1a1a"/><path d="M58 10 C59 12 60 18 60 26 C60 30 60 32 59 32 C58 30 58 22 58 16 C58 12 57 10 56 10 Z" fill="#1a1a1a"/><path d="M42 68 C41 70 40 78 40 86 C40 90 41 92 42 92 C42 88 42 80 42 74 C42 70 43 68 44 68 Z" fill="#1a1a1a"/><path d="M58 68 C59 70 60 78 60 86 C60 90 59 92 58 92 C58 88 58 80 58 74 C58 70 57 68 56 68 Z" fill="#1a1a1a"/><path d="M50 26 C38 26 28 36 28 50 C28 64 38 74 50 74 C62 74 72 64 72 50 C72 36 62 26 50 26 Z M50 30 C60 30 68 38 68 50 C68 62 60 70 50 70 C40 70 32 62 32 50 C32 38 40 30 50 30 Z" fill="#1a1a1a"/><path d="M49 50 L48 36 L50 35 L51 50 Z" fill="#1a1a1a"/><path d="M50 49 L64 48 L64 50 L50 51 Z" fill="#1a1a1a"/><circle cx="50" cy="50" r="2" fill="#1a1a1a"/><path d="M72 46 C74 46 76 48 76 50 C76 52 74 54 72 54 C73 52 74 50 73 48 Z" fill="#1a1a1a"/><path d="M49 32 L49 36 L51 36 L51 32 Z" fill="#1a1a1a" opacity="0.5"/><path d="M64 49 L68 49 L68 51 L64 51 Z" fill="#1a1a1a" opacity="0.4"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Watch</span><span class="l2-chip">Sunglasses</span><span class="l2-chip">Jewellery</span><span class="l2-chip">Keys</span><span class="l2-chip">Wallet</span></div>
+  </div>
+
+  <!-- 9. MUSICAL INSTRUMENTS — Beamed notes -->
+  <div class="card">
+    <h2>Musical Instruments</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="22" cy="80" rx="12" ry="16" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="18" cy="66" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.14">
+            <line x1="16" y1="66" x2="34" y2="50" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="16" y1="76" x2="40" y2="54" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="18" y1="84" x2="44" y2="60" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="16" y1="58" x2="24" y2="50" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Left note head — tilted oval, gestural (shifted +8) -->
+          <ellipse cx="30" cy="80" rx="13" ry="9" transform="rotate(-18 30 80)" fill="#1a1a1a"/>
+          <!-- Right note head -->
+          <ellipse cx="70" cy="70" rx="13" ry="9" transform="rotate(-18 70 70)" fill="#1a1a1a"/>
+          <!-- Left stem — tapered upstroke -->
+          <path d="M41 76 C41 66 41 52 41 36 C41 30 42 26 42 24 C43 24 43 30 43 36 C43 52 43 66 43 76 Z" fill="#1a1a1a"/>
+          <!-- Right stem — tapered upstroke -->
+          <path d="M81 66 C81 56 81 42 81 26 C81 20 82 16 82 14 C83 14 83 20 83 26 C83 42 83 56 83 66 Z" fill="#1a1a1a"/>
+          <!-- First beam — bold connecting stroke -->
+          <path d="M41 26 C51 22 63 18 81 16 C83 16 83 18 83 20 C83 22 63 24 51 26 C43 28 41 30 41 30 Z" fill="#1a1a1a"/>
+          <!-- Second beam -->
+          <path d="M41 36 C51 32 63 28 81 26 C83 26 83 28 83 30 C83 32 63 34 51 36 C43 38 41 40 41 40 Z" fill="#1a1a1a"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Ava's Musical Instruments <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Guitar · Violin · Recorder <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="22" cy="74" rx="12" ry="16" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><ellipse cx="30" cy="72" rx="13" ry="9" transform="rotate(-18 30 72)" fill="#1a1a1a"/><ellipse cx="70" cy="62" rx="13" ry="9" transform="rotate(-18 70 62)" fill="#1a1a1a"/><path d="M41 68 C41 58 41 44 41 28 C41 22 42 18 42 16 C43 16 43 22 43 28 C43 44 43 58 43 68 Z" fill="#1a1a1a"/><path d="M81 58 C81 48 81 34 81 18 C81 12 82 8 82 6 C83 6 83 12 83 18 C83 34 83 48 83 58 Z" fill="#1a1a1a"/><path d="M41 18 C51 14 63 10 81 8 C83 8 83 10 83 12 C83 14 63 16 51 18 C43 20 41 22 41 22 Z" fill="#1a1a1a"/><path d="M41 28 C51 24 63 20 81 18 C83 18 83 20 83 22 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="22" cy="74" rx="12" ry="16" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="16" y1="60" x2="34" y2="44" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="70" x2="40" y2="48" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><ellipse cx="30" cy="72" rx="13" ry="9" transform="rotate(-18 30 72)" fill="#1a1a1a"/><ellipse cx="70" cy="62" rx="13" ry="9" transform="rotate(-18 70 62)" fill="#1a1a1a"/><path d="M41 68 C41 58 41 44 41 28 C41 22 42 18 42 16 C43 16 43 22 43 28 C43 44 43 58 43 68 Z" fill="#1a1a1a"/><path d="M81 58 C81 48 81 34 81 18 C81 12 82 8 82 6 C83 6 83 12 83 18 C83 34 83 48 83 58 Z" fill="#1a1a1a"/><path d="M41 18 C51 14 63 10 81 8 C83 8 83 10 83 12 C83 14 63 16 51 18 C43 20 41 22 41 22 Z" fill="#1a1a1a"/><path d="M41 28 C51 24 63 20 81 18 C83 18 83 20 83 22 C83 24 63 26 51 28 C43 30 41 32 41 32 Z" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="22" cy="74" rx="12" ry="16" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="18" cy="60" rx="7" ry="10" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="16" y1="60" x2="34" y2="44" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="16" y1="70" x2="40" y2="48" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="18" y1="78" x2="44" y2="54" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="16" y1="52" x2="24" y2="44" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><ellipse cx="30" cy="72" rx="13" ry="9" transform="rotate(-18 30 72)" fill="#1a1a1a"/><ellipse cx="70" cy="62" rx="13" ry="9" transform="rotate(-18 70 62)" fill="#1a1a1a"/><path d="M41 68 C41 58 41 44 41 28 C41 22 42 18 42 16 C43 16 43 22 43 28 C43 44 43 58 43 68 Z" fill="#1a1a1a"/><path d="M81 58 C81 48 81 34 81 18 C81 12 82 8 82 6 C83 6 83 12 83 18 C83 34 83 48 83 58 Z" fill="#1a1a1a"/><path d="M41 18 C51 14 63 10 81 8 C83 8 83 10 83 12 C83 14 63 16 51 18 C43 20 41 22 41 22 Z" fill="#1a1a1a"/><path d="M41 28 C51 24 63 20 81 18 C83 18 83 20 83 22 C83 24 63 26 51 28 C43 30 41 32 41 32 Z" fill="#1a1a1a"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Guitar</span><span class="l2-chip">Violin</span><span class="l2-chip">Recorder</span><span class="l2-chip">Keyboard</span></div>
+  </div>
+
+  <!-- 10. MY STUFF — Isometric box -->
+  <div class="card">
+    <h2>My Stuff</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="24" cy="70" rx="14" ry="20" fill="#333" opacity="0.1" filter="url(#sm)"/>
+        <ellipse cx="18" cy="56" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.14">
+            <line x1="14" y1="56" x2="34" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="14" y1="66" x2="40" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="16" y1="76" x2="46" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="14" y1="48" x2="22" y2="40" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+          <!-- Top face left edge — tapered stroke -->
+          <path d="M50 14 C48 16 30 26 16 34 C14 35 14 34 16 32 C30 24 46 16 50 14 Z" fill="#1a1a1a"/>
+          <!-- Top face right edge -->
+          <path d="M50 14 C52 16 70 26 84 34 C86 35 86 34 84 32 C70 24 54 16 50 14 Z" fill="#1a1a1a"/>
+          <!-- Top face bottom-left -->
+          <path d="M16 34 C18 36 32 44 48 54 C50 55 50 54 48 52 C34 44 20 36 16 34 Z" fill="#1a1a1a"/>
+          <!-- Top face bottom-right -->
+          <path d="M84 34 C82 36 68 44 52 54 C50 55 50 54 52 52 C66 44 80 36 84 34 Z" fill="#1a1a1a"/>
+          <!-- Left face left edge — long tapered downstroke -->
+          <path d="M16 34 C14 36 14 50 14 62 C14 68 15 72 16 74 C17 72 17 68 17 62 C17 50 17 38 18 34 Z" fill="#1a1a1a"/>
+          <!-- Left face bottom -->
+          <path d="M16 74 C20 78 34 86 48 92 C50 93 50 92 48 90 C36 84 22 78 16 74 Z" fill="#1a1a1a"/>
+          <!-- Right face right edge -->
+          <path d="M84 34 C86 36 86 50 86 62 C86 68 85 72 84 74 C83 72 83 68 83 62 C83 50 83 38 82 34 Z" fill="#1a1a1a"/>
+          <!-- Right face bottom -->
+          <path d="M84 74 C80 78 66 86 52 92 C50 93 50 92 52 90 C64 84 78 78 84 74 Z" fill="#1a1a1a"/>
+          <!-- Center vertical line — tapered -->
+          <path d="M49 54 C49 62 49 74 49 86 C49 90 50 92 50 92 C51 92 51 90 51 86 C51 74 51 62 51 54 Z" fill="#1a1a1a"/>
+          <!-- Top peak accent — overshoot flick -->
+          <path d="M50 14 C50 12 50 10 51 10 C51 12 51 14 50 14 Z" fill="#1a1a1a"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">Isla's My Stuff <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Catch-all <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="24" cy="70" rx="14" ry="20" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><path d="M50 14 C48 16 30 26 16 34 C14 35 14 34 16 32 C30 24 46 16 50 14 Z" fill="#1a1a1a"/><path d="M50 14 C52 16 70 26 84 34 C86 35 86 34 84 32 C70 24 54 16 50 14 Z" fill="#1a1a1a"/><path d="M16 34 C18 36 32 44 48 54 C50 55 50 54 48 52 Z" fill="#1a1a1a"/><path d="M84 34 C82 36 68 44 52 54 C50 55 50 54 52 52 Z" fill="#1a1a1a"/><path d="M16 34 C14 36 14 50 14 62 C14 68 15 72 16 74 Z" fill="#1a1a1a"/><path d="M84 34 C86 36 86 50 86 62 C86 68 85 72 84 74 Z" fill="#1a1a1a"/><path d="M16 74 C20 78 34 86 48 92 C50 93 50 92 48 90 Z" fill="#1a1a1a"/><path d="M84 74 C80 78 66 86 52 92 C50 93 50 92 52 90 Z" fill="#1a1a1a"/><path d="M49 54 C49 62 49 74 49 86 C49 90 50 92 50 92 C51 92 51 90 51 86 C51 74 51 62 51 54 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="24" cy="70" rx="14" ry="20" fill="#333" opacity="0.1" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="14" y1="56" x2="34" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="14" y1="66" x2="40" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/></g><path d="M50 14 C48 16 30 26 16 34 C14 35 14 34 16 32 C30 24 46 16 50 14 Z" fill="#1a1a1a"/><path d="M50 14 C52 16 70 26 84 34 C86 35 86 34 84 32 C70 24 54 16 50 14 Z" fill="#1a1a1a"/><path d="M16 34 C18 36 32 44 48 54 C50 55 50 54 48 52 C34 44 20 36 16 34 Z" fill="#1a1a1a"/><path d="M84 34 C82 36 68 44 52 54 C50 55 50 54 52 52 C66 44 80 36 84 34 Z" fill="#1a1a1a"/><path d="M16 34 C14 36 14 50 14 62 C14 68 15 72 16 74 C17 72 17 68 17 62 C17 50 17 38 18 34 Z" fill="#1a1a1a"/><path d="M84 34 C86 36 86 50 86 62 C86 68 85 72 84 74 C83 72 83 68 83 62 C83 50 83 38 82 34 Z" fill="#1a1a1a"/><path d="M16 74 C20 78 34 86 48 92 C50 93 50 92 48 90 C36 84 22 78 16 74 Z" fill="#1a1a1a"/><path d="M84 74 C80 78 66 86 52 92 C50 93 50 92 52 90 C64 84 78 78 84 74 Z" fill="#1a1a1a"/><path d="M49 54 C49 62 49 74 49 86 C49 90 50 92 50 92 C51 92 51 90 51 86 C51 74 51 62 51 54 Z" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="24" cy="70" rx="14" ry="20" fill="#333" opacity="0.1" filter="url(#sm)"/><ellipse cx="18" cy="56" rx="8" ry="12" fill="#333" opacity="0.07" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.14"><line x1="14" y1="56" x2="34" y2="38" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><line x1="14" y1="66" x2="40" y2="42" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="16" y1="76" x2="46" y2="48" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="14" y1="48" x2="22" y2="40" stroke="#111" stroke-width="1.2" stroke-linecap="round"/></g><path d="M50 14 C48 16 30 26 16 34 C14 35 14 34 16 32 C30 24 46 16 50 14 Z" fill="#1a1a1a"/><path d="M50 14 C52 16 70 26 84 34 C86 35 86 34 84 32 C70 24 54 16 50 14 Z" fill="#1a1a1a"/><path d="M16 34 C18 36 32 44 48 54 C50 55 50 54 48 52 C34 44 20 36 16 34 Z" fill="#1a1a1a"/><path d="M84 34 C82 36 68 44 52 54 C50 55 50 54 52 52 C66 44 80 36 84 34 Z" fill="#1a1a1a"/><path d="M16 34 C14 36 14 50 14 62 C14 68 15 72 16 74 C17 72 17 68 17 62 C17 50 17 38 18 34 Z" fill="#1a1a1a"/><path d="M84 34 C86 36 86 50 86 62 C86 68 85 72 84 74 C83 72 83 68 83 62 C83 50 83 38 82 34 Z" fill="#1a1a1a"/><path d="M16 74 C20 78 34 86 48 92 C50 93 50 92 48 90 C36 84 22 78 16 74 Z" fill="#1a1a1a"/><path d="M84 74 C80 78 66 86 52 92 C50 93 50 92 52 90 C64 84 78 78 84 74 Z" fill="#1a1a1a"/><path d="M49 54 C49 62 49 74 49 86 C49 90 50 92 50 92 C51 92 51 90 51 86 C51 74 51 62 51 54 Z" fill="#1a1a1a"/><path d="M50 14 C50 12 50 10 51 10 C51 12 51 14 50 14 Z" fill="#1a1a1a"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Catch-all</span></div>
+  </div>
+
+  <!-- 11. ALL CATEGORIES — Four squares grid -->
+  <div class="card">
+    <h2>All Categories</h2>
+    <div class="icon-row">
+    <div class="icon-main"><span class="icon-css-tag">.card-icon svg</span>
+      <svg viewBox="0 0 100 100">
+        <ellipse cx="26" cy="68" rx="12" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/>
+        <ellipse cx="20" cy="54" rx="7" ry="10" fill="#333" opacity="0.06" filter="url(#sm2)"/>
+        <g filter="url(#ch)">
+          <g opacity="0.13">
+            <line x1="16" y1="54" x2="32" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/>
+            <line x1="16" y1="64" x2="38" y2="44" stroke="#111" stroke-width="0.9" stroke-linecap="round"/>
+            <line x1="16" y1="46" x2="24" y2="40" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>
+          </g>
+          <!-- Top-left square — drawn as 4 individual tapered strokes -->
+          <!-- Top edge -->
+          <path d="M12 12 C16 11 24 11 36 12 C38 12 38 13 36 14 C28 14 20 13 12 14 Z" fill="#1a1a1a"/>
+          <!-- Right edge -->
+          <path d="M36 12 C38 16 38 24 38 36 C38 38 37 38 36 36 C36 28 36 20 36 14 Z" fill="#1a1a1a"/>
+          <!-- Bottom edge -->
+          <path d="M36 36 C32 38 24 38 14 38 C12 38 12 37 14 36 C22 36 28 36 36 36 Z" fill="#1a1a1a"/>
+          <!-- Left edge -->
+          <path d="M12 36 C12 32 12 24 12 14 C12 12 13 12 14 14 C14 22 14 28 14 36 Z" fill="#1a1a1a"/>
+
+          <!-- Top-right square -->
+          <path d="M62 12 C66 11 74 11 86 12 C88 12 88 13 86 14 C78 14 70 13 62 14 Z" fill="#1a1a1a"/>
+          <path d="M86 12 C88 16 88 24 88 36 C88 38 87 38 86 36 C86 28 86 20 86 14 Z" fill="#1a1a1a"/>
+          <path d="M86 36 C82 38 74 38 64 38 C62 38 62 37 64 36 C72 36 78 36 86 36 Z" fill="#1a1a1a"/>
+          <path d="M62 36 C62 32 62 24 62 14 C62 12 63 12 64 14 C64 22 64 28 64 36 Z" fill="#1a1a1a"/>
+
+          <!-- Bottom-left square -->
+          <path d="M12 62 C16 61 24 61 36 62 C38 62 38 63 36 64 C28 64 20 63 12 64 Z" fill="#1a1a1a"/>
+          <path d="M36 62 C38 66 38 74 38 86 C38 88 37 88 36 86 C36 78 36 70 36 64 Z" fill="#1a1a1a"/>
+          <path d="M36 86 C32 88 24 88 14 88 C12 88 12 87 14 86 C22 86 28 86 36 86 Z" fill="#1a1a1a"/>
+          <path d="M12 86 C12 82 12 74 12 64 C12 62 13 62 14 64 C14 72 14 78 14 86 Z" fill="#1a1a1a"/>
+
+          <!-- Bottom-right square -->
+          <path d="M62 62 C66 61 74 61 86 62 C88 62 88 63 86 64 C78 64 70 63 62 64 Z" fill="#1a1a1a"/>
+          <path d="M86 62 C88 66 88 74 88 86 C88 88 87 88 86 86 C86 78 86 70 86 64 Z" fill="#1a1a1a"/>
+          <path d="M86 86 C82 88 74 88 64 88 C62 88 62 87 64 86 C72 86 78 86 86 86 Z" fill="#1a1a1a"/>
+          <path d="M62 86 C62 82 62 74 62 64 C62 62 63 62 64 64 C64 72 64 78 64 86 Z" fill="#1a1a1a"/>
+        </g>
+      </svg>
+    </div>
+      <div class="icon-text">
+    <div class="font-sample">
+      <div class="font-title">All Items <span class="css-tag">.card-title</span></div>
+      <div class="font-subtitle">Show everything <span class="css-tag">.card-subtitle</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="size-strip">
+      <div class="size-item"><svg viewBox="0 0 100 100" width="44" height="44"><ellipse cx="26" cy="68" rx="12" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><path d="M12 12 C16 11 24 11 36 12 C38 12 38 13 36 14 C28 14 20 13 12 14 Z" fill="#1a1a1a"/><path d="M36 12 C38 16 38 24 38 36 C38 38 37 38 36 36 Z" fill="#1a1a1a"/><path d="M36 36 C32 38 24 38 14 38 C12 38 12 37 14 36 Z" fill="#1a1a1a"/><path d="M12 36 C12 32 12 24 12 14 C12 12 13 12 14 14 Z" fill="#1a1a1a"/><path d="M62 12 C66 11 74 11 86 12 C88 12 88 13 86 14 Z" fill="#1a1a1a"/><path d="M86 12 C88 16 88 24 88 36 C88 38 87 38 86 36 Z" fill="#1a1a1a"/><path d="M86 36 C82 38 74 38 64 38 C62 38 62 37 64 36 Z" fill="#1a1a1a"/><path d="M62 36 C62 32 62 24 62 14 C62 12 63 12 64 14 Z" fill="#1a1a1a"/><path d="M12 62 C16 61 24 61 36 62 C38 62 38 63 36 64 Z" fill="#1a1a1a"/><path d="M36 62 C38 66 38 74 38 86 C38 88 37 88 36 86 Z" fill="#1a1a1a"/><path d="M36 86 C32 88 24 88 14 88 C12 88 12 87 14 86 Z" fill="#1a1a1a"/><path d="M12 86 C12 82 12 74 12 64 C12 62 13 62 14 64 Z" fill="#1a1a1a"/><path d="M62 62 C66 61 74 61 86 62 C88 62 88 63 86 64 Z" fill="#1a1a1a"/><path d="M86 62 C88 66 88 74 88 86 C88 88 87 88 86 86 Z" fill="#1a1a1a"/><path d="M86 86 C82 88 74 88 64 88 C62 88 62 87 64 86 Z" fill="#1a1a1a"/><path d="M62 86 C62 82 62 74 62 64 C62 62 63 62 64 64 Z" fill="#1a1a1a"/></g></svg><span class="size-label">44px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="80" height="80"><ellipse cx="26" cy="68" rx="12" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="54" x2="32" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="16" y1="64" x2="38" y2="44" stroke="#111" stroke-width="0.9" stroke-linecap="round"/></g><path d="M12 12 C16 11 24 11 36 12 C38 12 38 13 36 14 C28 14 20 13 12 14 Z" fill="#1a1a1a"/><path d="M36 12 C38 16 38 24 38 36 C38 38 37 38 36 36 C36 28 36 20 36 14 Z" fill="#1a1a1a"/><path d="M36 36 C32 38 24 38 14 38 C12 38 12 37 14 36 C22 36 28 36 36 36 Z" fill="#1a1a1a"/><path d="M12 36 C12 32 12 24 12 14 C12 12 13 12 14 14 C14 22 14 28 14 36 Z" fill="#1a1a1a"/><path d="M62 12 C66 11 74 11 86 12 C88 12 88 13 86 14 C78 14 70 13 62 14 Z" fill="#1a1a1a"/><path d="M86 12 C88 16 88 24 88 36 C88 38 87 38 86 36 C86 28 86 20 86 14 Z" fill="#1a1a1a"/><path d="M86 36 C82 38 74 38 64 38 C62 38 62 37 64 36 C72 36 78 36 86 36 Z" fill="#1a1a1a"/><path d="M62 36 C62 32 62 24 62 14 C62 12 63 12 64 14 C64 22 64 28 64 36 Z" fill="#1a1a1a"/><path d="M12 62 C16 61 24 61 36 62 C38 62 38 63 36 64 C28 64 20 63 12 64 Z" fill="#1a1a1a"/><path d="M36 62 C38 66 38 74 38 86 C38 88 37 88 36 86 C36 78 36 70 36 64 Z" fill="#1a1a1a"/><path d="M36 86 C32 88 24 88 14 88 C12 88 12 87 14 86 C22 86 28 86 36 86 Z" fill="#1a1a1a"/><path d="M12 86 C12 82 12 74 12 64 C12 62 13 62 14 64 C14 72 14 78 14 86 Z" fill="#1a1a1a"/><path d="M62 62 C66 61 74 61 86 62 C88 62 88 63 86 64 C78 64 70 63 62 64 Z" fill="#1a1a1a"/><path d="M86 62 C88 66 88 74 88 86 C88 88 87 88 86 86 C86 78 86 70 86 64 Z" fill="#1a1a1a"/><path d="M86 86 C82 88 74 88 64 88 C62 88 62 87 64 86 C72 86 78 86 86 86 Z" fill="#1a1a1a"/><path d="M62 86 C62 82 62 74 62 64 C62 62 63 62 64 64 C64 72 64 78 64 86 Z" fill="#1a1a1a"/></g></svg><span class="size-label">80px</span></div>
+      <div class="size-item"><svg viewBox="0 0 100 100" width="130" height="130"><ellipse cx="26" cy="68" rx="12" ry="18" fill="#333" opacity="0.09" filter="url(#sm)"/><ellipse cx="20" cy="54" rx="7" ry="10" fill="#333" opacity="0.06" filter="url(#sm2)"/><g filter="url(#ch)"><g opacity="0.13"><line x1="16" y1="54" x2="32" y2="40" stroke="#111" stroke-width="1.0" stroke-linecap="round"/><line x1="16" y1="64" x2="38" y2="44" stroke="#111" stroke-width="0.9" stroke-linecap="round"/><line x1="16" y1="46" x2="24" y2="40" stroke="#111" stroke-width="1.1" stroke-linecap="round"/></g><path d="M12 12 C16 11 24 11 36 12 C38 12 38 13 36 14 C28 14 20 13 12 14 Z" fill="#1a1a1a"/><path d="M36 12 C38 16 38 24 38 36 C38 38 37 38 36 36 C36 28 36 20 36 14 Z" fill="#1a1a1a"/><path d="M36 36 C32 38 24 38 14 38 C12 38 12 37 14 36 C22 36 28 36 36 36 Z" fill="#1a1a1a"/><path d="M12 36 C12 32 12 24 12 14 C12 12 13 12 14 14 C14 22 14 28 14 36 Z" fill="#1a1a1a"/><path d="M62 12 C66 11 74 11 86 12 C88 12 88 13 86 14 C78 14 70 13 62 14 Z" fill="#1a1a1a"/><path d="M86 12 C88 16 88 24 88 36 C88 38 87 38 86 36 C86 28 86 20 86 14 Z" fill="#1a1a1a"/><path d="M86 36 C82 38 74 38 64 38 C62 38 62 37 64 36 C72 36 78 36 86 36 Z" fill="#1a1a1a"/><path d="M62 36 C62 32 62 24 62 14 C62 12 63 12 64 14 C64 22 64 28 64 36 Z" fill="#1a1a1a"/><path d="M12 62 C16 61 24 61 36 62 C38 62 38 63 36 64 C28 64 20 63 12 64 Z" fill="#1a1a1a"/><path d="M36 62 C38 66 38 74 38 86 C38 88 37 88 36 86 C36 78 36 70 36 64 Z" fill="#1a1a1a"/><path d="M36 86 C32 88 24 88 14 88 C12 88 12 87 14 86 C22 86 28 86 36 86 Z" fill="#1a1a1a"/><path d="M12 86 C12 82 12 74 12 64 C12 62 13 62 14 64 C14 72 14 78 14 86 Z" fill="#1a1a1a"/><path d="M62 62 C66 61 74 61 86 62 C88 62 88 63 86 64 C78 64 70 63 62 64 Z" fill="#1a1a1a"/><path d="M86 62 C88 66 88 74 88 86 C88 88 87 88 86 86 C86 78 86 70 86 64 Z" fill="#1a1a1a"/><path d="M86 86 C82 88 74 88 64 88 C62 88 62 87 64 86 C72 86 78 86 86 86 Z" fill="#1a1a1a"/><path d="M62 86 C62 82 62 74 62 64 C62 62 63 62 64 64 C64 72 64 78 64 86 Z" fill="#1a1a1a"/></g></svg><span class="size-label">130px</span></div>
+    </div>
+    <div class="l2-chips"><span class="l2-chip">Shows all categories</span></div>
+  </div>
+
+</div>
+
+<footer style="text-align:center; margin-top:48px; padding:24px; color:#999; font-size:12px;">
+  Workshop v3 &middot; Charcoal / Gestural &middot; Full set: 10 L1 Categories &middot; 2026-04-02
+</footer>
+
+</body>
+</html>

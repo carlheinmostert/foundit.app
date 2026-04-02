@@ -8,6 +8,7 @@
 @inject IAuthService AuthService
 @inject IDialogService DialogService
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
+@inject IConfiguration Configuration
 
 @implements IAsyncDisposable
 
@@ -65,8 +66,14 @@
                         }
                         else
                         {
-                            <div class="category-icon-hero" style="width:100%;height:100%;border-radius:0;">
-                                @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                            <div class="hero-inner">
+                                <div class="hero-icon">
+                                    @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                                </div>
+                                <div class="hero-detail">
+                                    <div class="hero-title">@HeroL1Display</div>
+                                    <div class="hero-subtitle">@_item.Name</div>
+                                </div>
                             </div>
                         }
 
@@ -251,7 +258,7 @@
                                             <div class="qr-label">foundit.app/item/@_item.TagOpaqueId</div>
                                             <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
                                         </div>
-                                        <button onclick="window.testTag('http://localhost:5200/item/@_item.TagOpaqueId', window._itemModalRef)" title="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
+                                        <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/item/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;">
                                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                                             </svg>
@@ -438,7 +445,7 @@
                                                 @if (tmpl.AllowName && _editShowNameOnTag) { <span class="print-feat">Name</span> }
                                             </div>
                                         </div>
-                                        <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" title="Download PDF">
+                                        <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" data-tooltip="Download PDF">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
                                                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                                             </svg>
@@ -536,11 +543,22 @@
     private bool IsAddMode => !ItemId.HasValue;
     private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
+
+    private string HeroL1Display
+    {
+        get
+        {
+            var l1 = _item?.ParentCategoryName ?? _item?.CategoryName ?? "My Stuff";
+            return string.IsNullOrEmpty(_item?.FamilyMemberDisplayName)
+                ? l1
+                : $"{_item.FamilyMemberDisplayName}'s {l1}";
+        }
+    }
     private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsFormValid => !string.IsNullOrWhiteSpace(_editName);
 
-    private static string ApiPhotoUrl(string url) =>
-        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+    private string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
 
     private string CurrencySymbol => _item?.RewardCurrency switch
     {

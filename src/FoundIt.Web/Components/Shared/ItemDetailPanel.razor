@@ -8,6 +8,7 @@
 @inject IAuthService AuthService
 @inject ILogger<ItemDetailPanel> Logger
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
+@inject IConfiguration Configuration
 
 @if (_isOpen)
 {
@@ -42,8 +43,14 @@
                     }
                     else
                     {
-                        <div class="category-icon-hero" style="width:100%;height:100%;border-radius:0;">
-                            @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                        <div class="hero-inner">
+                            <div class="hero-icon">
+                                @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
+                            </div>
+                            <div class="hero-detail">
+                                <div class="hero-title">@HeroL1Display</div>
+                                <div class="hero-subtitle">@_item.Name</div>
+                            </div>
                         </div>
                     }
 
@@ -326,12 +333,12 @@
                             <div class="qr-label">QR Tag</div>
                             <div class="qr-url" style="display:flex; align-items:center; gap:6px;">
                                 <span>found.it/item/@_item.TagOpaqueId</span>
-                                <button @onclick="CopyQrUrl" title="Copy link" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
+                                <button @onclick="CopyQrUrl" data-tooltip="Copy link" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
                                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
                                     </svg>
                                 </button>
-                                <button @onclick="DownloadQr" title="Download QR" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
+                                <button @onclick="DownloadQr" data-tooltip="Download QR" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
                                         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                                     </svg>
@@ -493,10 +500,21 @@
 
     private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
+
+    private string HeroL1Display
+    {
+        get
+        {
+            var l1 = _item?.ParentCategoryName ?? _item?.CategoryName ?? "My Stuff";
+            return string.IsNullOrEmpty(_item?.FamilyMemberDisplayName)
+                ? l1
+                : $"{_item.FamilyMemberDisplayName}'s {l1}";
+        }
+    }
     private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
 
-    private static string ApiPhotoUrl(string url) =>
-        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+    private string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
 
     private string CurrencySymbol => _item?.RewardCurrency switch
     {

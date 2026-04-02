@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
+    <style>
+        .card { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; rx: 12; ry: 12; filter: url(#shadow); }
+        .card-core { stroke: none; }
+        .card-identity { stroke: none; }
+        .card-activity { stroke: none; }
+        .border-core { fill: #7fff4f; }
+        .border-identity { fill: #4fc1c1; }
+        .border-activity { fill: #ff8c42; }
+        .entity-name { font-family: 'Fraunces', 'Georgia', serif; font-size: 13px; font-weight: bold; fill: #0d1f3c; }
+        .field { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #555555; }
+        .type-ann { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #8a8f9a; }
+        .pk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #FFC700; }
+        .fk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #7ca3d4; }
+        .rel-line { stroke: #3a5070; stroke-width: 1.5; fill: none; }
+        .rel-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; font-style: italic; }
+        .mult-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 11px; font-weight: bold; fill: #0d1f3c; }
+        .zone-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #aaaaaa; text-transform: uppercase; letter-spacing: 1px; }
+        .app-box { fill: #0d1f3c; rx: 14; ry: 14; }
+        .app-label { font-family: 'Fraunces', 'Georgia', serif; font-size: 15px; font-weight: bold; fill: #7fff4f; }
+        .app-sub { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #8a8f9a; }
+    </style>
+    <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018" />
+        </filter>
+    </defs>
+
+    <!-- ============ FINDER APP (top-left) ============ -->
+    <g transform="translate(40, 40)">
+        <rect class="app-box" width="200" height="80" />
+        <text class="app-label" x="16" y="34">FoundIt.Finder</text>
+        <text class="app-sub" x="16" y="52">Razor Pages</text>
+        <text class="app-sub" x="16" y="66">Port 5200 / public</text>
+    </g>
+
+    <!-- ============ TAG (Core zone) ============ -->
+    <g transform="translate(360, 30)">
+        <rect class="card card-core" width="210" height="134" />
+        <rect class="border-core" width="210" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Tag</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="fk" x="10" y="84">FK</text><text class="field" x="26" y="84">ItemId</text><text class="type-ann" x="150" y="84">Guid? UNIQUE</text>
+        <text class="field" x="10" y="98">OpaqueId</text><text class="type-ann" x="150" y="98">string(21)</text>
+        <text class="field" x="10" y="112">Status</text><text class="type-ann" x="150" y="112">TagStatus</text>
+        <text class="field" x="10" y="126">ActivatedAt</text><text class="type-ann" x="150" y="126">DateTime?</text>
+    </g>
+
+    <!-- ============ ITEM (Core zone) ============ -->
+    <g transform="translate(360, 210)">
+        <rect class="card card-core" width="240" height="212" />
+        <rect class="border-core" width="240" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Item</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="170" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="170" y="70">Guid</text>
+        <text class="fk" x="10" y="84">FK</text><text class="field" x="26" y="84">FamilyMemberId</text><text class="type-ann" x="170" y="84">Guid?</text>
+        <text class="field" x="10" y="98">Name</text><text class="type-ann" x="170" y="98">string(255)</text>
+        <text class="field" x="10" y="112">Description</text><text class="type-ann" x="170" y="112">string?</text>
+        <text class="field" x="10" y="126">Status</text><text class="type-ann" x="170" y="126">ItemStatus</text>
+        <text class="field" x="10" y="140">RewardAmount</text><text class="type-ann" x="170" y="140">decimal(10,2)?</text>
+        <text class="field" x="10" y="154">RewardCurrency</text><text class="type-ann" x="170" y="154">string(3)?</text>
+        <text class="field" x="10" y="168">ShowNameOnFinder</text><text class="type-ann" x="170" y="168">bool</text>
+        <text class="field" x="10" y="182">LostAt</text><text class="type-ann" x="170" y="182">DateTime?</text>
+        <text class="field" x="10" y="196">FoundAt</text><text class="type-ann" x="170" y="196">DateTime?</text>
+    </g>
+
+    <!-- ============ SCAN EVENT (Activity zone) ============ -->
+    <g transform="translate(700, 30)">
+        <rect class="card card-activity" width="220" height="212" />
+        <rect class="border-activity" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Activity</text>
+        <text class="entity-name" x="10" y="40">ScanEvent</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="155" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">TagId</text><text class="type-ann" x="155" y="70">Guid</text>
+        <text class="field" x="10" y="84">Type</text><text class="type-ann" x="155" y="84">ScanEventType</text>
+        <text class="field" x="10" y="98">IpAddress</text><text class="type-ann" x="155" y="98">string(45)?</text>
+        <text class="field" x="10" y="112">LocationText</text><text class="type-ann" x="155" y="112">string?</text>
+        <text class="field" x="10" y="126">FinderName</text><text class="type-ann" x="155" y="126">string(100)?</text>
+        <text class="field" x="10" y="140">FinderContact</text><text class="type-ann" x="155" y="140">string(255)?</text>
+        <text class="field" x="10" y="154">FinderPhotoUrl</text><text class="type-ann" x="155" y="154">string(500)?</text>
+        <text class="field" x="10" y="168">GeoLatitude</text><text class="type-ann" x="155" y="168">decimal(9,6)?</text>
+        <text class="field" x="10" y="182">GeoLongitude</text><text class="type-ann" x="155" y="182">decimal(9,6)?</text>
+        <text class="field" x="10" y="196">IsRead</text><text class="type-ann" x="155" y="196">bool</text>
+    </g>
+
+    <!-- ============ ACCOUNT (Identity zone) ============ -->
+    <g transform="translate(40, 210)">
+        <rect class="card card-identity" width="170" height="106" />
+        <rect class="border-identity" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="entity-name" x="10" y="40">Account</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="100" y="56">Guid</text>
+        <text class="field" x="10" y="70">Status</text><text class="type-ann" x="100" y="70">AccountStatus</text>
+        <text class="field" x="10" y="84">DisplayName</text><text class="type-ann" x="100" y="84">string</text>
+    </g>
+
+    <!-- ============ FAMILY MEMBER (Identity zone) ============ -->
+    <g transform="translate(40, 370)">
+        <rect class="card card-identity" width="170" height="106" />
+        <rect class="border-identity" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="entity-name" x="10" y="40">FamilyMember</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="100" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="100" y="70">Guid</text>
+        <text class="field" x="10" y="84">DisplayName</text><text class="type-ann" x="100" y="84">string?</text>
+        <text class="field" x="10" y="98">Name</text><text class="type-ann" x="100" y="98">string</text>
+    </g>
+
+    <!-- ============ NOTIFICATION (Activity zone) ============ -->
+    <g transform="translate(700, 300)">
+        <rect class="card card-activity" width="220" height="134" />
+        <rect class="border-activity" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Activity</text>
+        <text class="entity-name" x="10" y="40">Notification</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="155" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="155" y="70">Guid</text>
+        <text class="field" x="10" y="84">Type</text><text class="type-ann" x="155" y="84">NotificationType</text>
+        <text class="field" x="10" y="98">Title</text><text class="type-ann" x="155" y="98">string</text>
+        <text class="field" x="10" y="112">Body</text><text class="type-ann" x="155" y="112">string?</text>
+        <text class="field" x="10" y="126">IsRead</text><text class="type-ann" x="155" y="126">bool</text>
+    </g>
+
+    <!-- ============ RELATIONSHIP LINES ============ -->
+
+    <!-- Finder App -> Tag: looks up by OpaqueId -->
+    <path class="rel-line" d="M 240 80 L 300 80 L 300 80 L 360 80" />
+    <text class="rel-label" x="270" y="72">looks up by OpaqueId</text>
+
+    <!-- Tag -> Item: 0..1 to 1 -->
+    <path class="rel-line" d="M 465 164 L 465 210" />
+    <text class="mult-label" x="472" y="176">0..1</text>
+    <text class="mult-label" x="472" y="206">1</text>
+    <text class="rel-label" x="480" y="192">linked to</text>
+
+    <!-- Tag -> ScanEvent: 1 to many -->
+    <path class="rel-line" d="M 570 80 L 700 80" />
+    <text class="mult-label" x="578" y="76">1</text>
+    <text class="mult-label" x="688" y="76">*</text>
+    <text class="rel-label" x="620" y="72">has</text>
+
+    <!-- Tag -> Account: belongs to -->
+    <path class="rel-line" d="M 360 70 L 300 70 L 300 260 L 210 260" />
+    <text class="mult-label" x="340" y="66">*</text>
+    <text class="mult-label" x="218" y="256">1</text>
+    <text class="rel-label" x="240" y="170">belongs to</text>
+
+    <!-- Item -> FamilyMember: optional -->
+    <path class="rel-line" d="M 360 300 L 280 300 L 280 420 L 210 420" />
+    <text class="mult-label" x="340" y="296">*</text>
+    <text class="mult-label" x="218" y="416">0..1</text>
+    <text class="rel-label" x="230" y="360">assigned to</text>
+
+    <!-- Notification -> Account: belongs to -->
+    <path class="rel-line" d="M 700 370 L 660 370 L 660 480 L 170 480 L 170 316" />
+    <text class="mult-label" x="688" y="366">*</text>
+    <text class="mult-label" x="178" y="316">1</text>
+    <text class="rel-label" x="380" y="474">notifies</text>
+</svg>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420">
+    <style>
+        .card { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; rx: 12; ry: 12; filter: url(#shadow); }
+        .card-core { stroke: none; }
+        .card-identity { stroke: none; }
+        .card-infra { stroke: none; }
+        .border-core { fill: #7fff4f; }
+        .border-identity { fill: #4fc1c1; }
+        .border-infra { fill: #c084fc; }
+        .entity-name { font-family: 'Fraunces', 'Georgia', serif; font-size: 13px; font-weight: bold; fill: #0d1f3c; }
+        .field { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #555555; }
+        .type-ann { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #8a8f9a; }
+        .pk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #FFC700; }
+        .fk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #7ca3d4; }
+        .rel-line { stroke: #3a5070; stroke-width: 1.5; fill: none; }
+        .rel-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; font-style: italic; }
+        .mult-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 11px; font-weight: bold; fill: #0d1f3c; }
+        .zone-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #aaaaaa; text-transform: uppercase; letter-spacing: 1px; }
+        .service-name { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; font-weight: bold; fill: #0d1f3c; }
+        .service-detail { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; }
+    </style>
+    <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018" />
+        </filter>
+    </defs>
+
+    <!-- ============ ACCOUNT (Identity zone) ============ -->
+    <g transform="translate(40, 40)">
+        <rect class="card card-identity" width="170" height="92" />
+        <rect class="border-identity" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="entity-name" x="10" y="40">Account</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="100" y="56">Guid</text>
+        <text class="field" x="10" y="70">DisplayName</text><text class="type-ann" x="100" y="70">string</text>
+        <text class="field" x="10" y="84">Status</text><text class="type-ann" x="100" y="84">enum</text>
+    </g>
+
+    <!-- ============ ITEM (Core zone) ============ -->
+    <g transform="translate(290, 30)">
+        <rect class="card card-core" width="210" height="148" />
+        <rect class="border-core" width="210" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Item</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="field" x="10" y="84">Name</text><text class="type-ann" x="150" y="84">string(255)</text>
+        <text class="field" x="10" y="98">Status</text><text class="type-ann" x="150" y="98">ItemStatus</text>
+        <text class="field" x="10" y="112">CreatedAt</text><text class="type-ann" x="150" y="112">DateTime</text>
+        <text class="field" x="10" y="126">UpdatedAt</text><text class="type-ann" x="150" y="126">DateTime</text>
+    </g>
+
+    <!-- ============ ITEM PHOTO (Core zone — focal entity) ============ -->
+    <g transform="translate(290, 240)">
+        <rect class="card card-core" width="210" height="134" />
+        <rect class="border-core" width="210" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">ItemPhoto</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">ItemId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="field" x="10" y="84">Url</text><text class="type-ann" x="150" y="84">string(500)</text>
+        <text class="field" x="10" y="98">ThumbnailUrl</text><text class="type-ann" x="150" y="98">string(500)?</text>
+        <text class="field" x="10" y="112">SortOrder</text><text class="type-ann" x="150" y="112">int</text>
+        <text class="field" x="10" y="126">CreatedAt</text><text class="type-ann" x="150" y="126">DateTime</text>
+    </g>
+
+    <!-- ============ SERVICES (Infrastructure zone) ============ -->
+    <g transform="translate(580, 40)">
+        <rect class="card card-infra" width="170" height="100" />
+        <rect class="border-infra" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Infrastructure</text>
+        <text class="service-name" x="10" y="40">ImageProcessing</text>
+        <text class="service-detail" x="10" y="56">1200px full (WebP Q80)</text>
+        <text class="service-detail" x="10" y="70">300px thumb (WebP Q70)</text>
+        <text class="service-detail" x="10" y="84">SixLabors.ImageSharp</text>
+    </g>
+
+    <g transform="translate(580, 190)">
+        <rect class="card card-infra" width="170" height="86" />
+        <rect class="border-infra" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Infrastructure</text>
+        <text class="service-name" x="10" y="40">FileStorage</text>
+        <text class="service-detail" x="10" y="56">Local disk (MVP)</text>
+        <text class="service-detail" x="10" y="70">Served via /uploads</text>
+    </g>
+
+    <g transform="translate(580, 320)">
+        <rect class="card card-infra" width="170" height="72" />
+        <rect class="border-infra" width="170" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Infrastructure</text>
+        <text class="service-name" x="10" y="40">PhotoService</text>
+        <text class="service-detail" x="10" y="56">Upload / Delete / Reorder</text>
+    </g>
+
+    <!-- ============ RELATIONSHIP LINES ============ -->
+
+    <!-- Account -> Item: 1 to many -->
+    <path class="rel-line" d="M 210 86 L 250 86 L 250 70 L 290 70" />
+    <text class="mult-label" x="218" y="82">1</text>
+    <text class="mult-label" x="278" y="66">*</text>
+    <text class="rel-label" x="250" y="56">owns</text>
+
+    <!-- Item -> ItemPhoto: 1 to many (orthogonal) -->
+    <path class="rel-line" d="M 395 178 L 395 240" />
+    <text class="mult-label" x="400" y="194">1</text>
+    <text class="mult-label" x="400" y="236">*</text>
+    <text class="rel-label" x="408" y="214">has</text>
+
+    <!-- ItemPhoto -> FileStorage: stores -->
+    <path class="rel-line" d="M 500 310 L 540 310 L 540 240 L 580 240" />
+    <text class="rel-label" x="540" y="280">stores</text>
+
+    <!-- ItemPhoto -> ImageProcessing: processes -->
+    <path class="rel-line" d="M 500 280 L 540 280 L 540 90 L 580 90" />
+    <text class="rel-label" x="545" y="186">processes</text>
+
+    <!-- PhotoService -> ItemPhoto: manages -->
+    <path class="rel-line" d="M 580 356 L 540 356 L 540 340 L 500 340" />
+    <text class="rel-label" x="520" y="366">manages</text>
+</svg>

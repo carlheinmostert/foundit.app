@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "/usr/local/share/dotnet/dotnet",
+      "runtimeArgs": ["run", "--project", "src/FoundIt.Api/FoundIt.Api.csproj", "--launch-profile", "http"],
+      "port": 5100
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "/usr/local/share/dotnet/dotnet",
+      "runtimeArgs": ["run", "--project", "src/FoundIt.Web/FoundIt.Web.csproj", "--launch-profile", "http"],
+      "port": 5022
+    },
+    {
+      "name": "finder",
+      "runtimeExecutable": "/usr/local/share/dotnet/dotnet",
+      "runtimeArgs": ["run", "--project", "src/FoundIt.Finder/FoundIt.Finder.csproj", "--launch-profile", "http"],
+      "port": 5269
+    }
+  ]
+}

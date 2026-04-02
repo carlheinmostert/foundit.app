@@ -127,9 +127,10 @@ builder.Services.AddOpenApi();
 // ---------------------------------------------------------------------------
 builder.Services.AddCors(options =>
 {
+    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["https://foundit.app"];
     options.AddPolicy("AllowOwnerApp", policy =>
     {
-        policy.WithOrigins("http://localhost:5300", "http://localhost:5200", "https://foundit.app")
+        policy.WithOrigins(origins)
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();

@@ -8,6 +8,7 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
 {
     private readonly IAuthService _authService;
     private readonly ILogger<ApiAuthStateProvider> _logger;
+    private Task<bool>? _sessionRestoreTask;
 
     public ApiAuthStateProvider(IAuthService authService, ILogger<ApiAuthStateProvider> logger)
     {
@@ -16,37 +17,62 @@ public class ApiAuthStateProvider : AuthenticationStateProvider, IDisposable
         _authService.OnAuthStateChanged += HandleAuthStateChanged;
     }
 
-    public override Task<AuthenticationState> GetAuthenticationStateAsync()
+    public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
+        // On the very first call, kick off session restore and wait for it.
+        // This ensures AuthorizeRouteView never sees "anonymous" before the
+        // session/dev-auto-login has had a chance to run.
+        // ProtectedSessionStorage is available because prerender is disabled.
+        await EnsureSessionRestoredAsync();
+
         var token = _authService.GetToken();
 
         if (string.IsNullOrEmpty(token))
         {
             var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
-            return Task.FromResult(new AuthenticationState(anonymous));
+            return new AuthenticationState(anonymous);
         }
 
         var claims = ParseClaimsFromJwt(token);
         var identity = new ClaimsIdentity(claims, "jwt");
         var user = new ClaimsPrincipal(identity);
 
-        return Task.FromResult(new AuthenticationState(user));
+        return new AuthenticationState(user);
     }
 
     /// <summary>
-    /// Call this after the circuit is established (e.g. from OnAfterRenderAsync)
-    /// to restore the session from browser storage.
+    /// Ensures RestoreSessionAsync runs exactly once and all callers await the same task.
+    /// Safe to call multiple times — only the first call does work.
+    /// </summary>
+    private Task<bool> EnsureSessionRestoredAsync()
+    {
+        return _sessionRestoreTask ??= RestoreSessionCoreAsync();
+    }
+
+    private async Task<bool> RestoreSessionCoreAsync()
+    {
+        if (_authService.IsAuthenticated) return true;
+
+        try
+        {
+            await _authService.RestoreSessionAsync();
+            return _authService.IsAuthenticated;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Session restore failed");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Call from OnAfterRenderAsync to trigger a re-evaluation of auth state
+    /// after the circuit is fully established. Safe to call multiple times.
     /// </summary>
     public async Task TryRestoreSessionAsync()
     {
-        if (_authService.IsAuthenticated) return;
-
-        await _authService.RestoreSessionAsync();
-
-        if (_authService.IsAuthenticated)
-        {
-            NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
-        }
+        await EnsureSessionRestoredAsync();
+        NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
     }
 
     private void HandleAuthStateChanged()

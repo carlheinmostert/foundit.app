@@ -3,6 +3,9 @@
 @code {
     protected override void OnInitialized()
     {
+        // By the time this runs, GetAuthenticationStateAsync has already awaited
+        // session restore (including dev auto-login). If we're here, the user is
+        // genuinely not authenticated.
         Navigation.NavigateTo("/login");
     }
 }

@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620">
+    <style>
+        .card { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; rx: 12; ry: 12; filter: url(#shadow); }
+        .border-core { fill: #7fff4f; }
+        .border-identity { fill: #4fc1c1; }
+        .border-catalogue { fill: #FFC700; }
+        .comp-name { font-family: 'Fraunces', 'Georgia', serif; font-size: 14px; font-weight: bold; fill: #0d1f3c; }
+        .comp-type { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #8a8f9a; font-style: italic; }
+        .field { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #555555; }
+        .zone-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #aaaaaa; text-transform: uppercase; letter-spacing: 1px; }
+        .section-label { font-family: 'Fraunces', 'Georgia', serif; font-size: 16px; font-weight: bold; fill: #0d1f3c; }
+        .rel-line { stroke: #3a5070; stroke-width: 1.5; fill: none; }
+        .rel-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; font-style: italic; }
+        .api-line { stroke: #3a5070; stroke-width: 1.5; fill: none; stroke-dasharray: 6,3; }
+        .event-line { stroke: #3a5070; stroke-width: 1.5; fill: none; stroke-dasharray: 2,3; }
+    </style>
+    <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018" />
+        </filter>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6" fill="none" stroke="#3a5070" stroke-width="1" />
+        </marker>
+    </defs>
+
+    <!-- ══════════ UI LAYER (left) ══════════ -->
+    <text class="section-label" x="40" y="30">UI Components</text>
+
+    <!-- Dashboard.razor -->
+    <g transform="translate(40, 50)">
+        <rect class="card" width="220" height="130" />
+        <rect class="border-core" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Page</text>
+        <text class="comp-name" x="10" y="40">Dashboard.razor</text>
+        <text class="comp-type" x="10" y="54">Route: /</text>
+        <text class="field" x="10" y="72">Status filter (5 chips)</text>
+        <text class="field" x="10" y="86">Family member filter</text>
+        <text class="field" x="10" y="100">Category filter (L1 icons)</text>
+        <text class="field" x="10" y="114">Responsive item grid</text>
+    </g>
+
+    <!-- MainLayout.razor -->
+    <g transform="translate(40, 210)">
+        <rect class="card" width="220" height="110" />
+        <rect class="border-core" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Layout</text>
+        <text class="comp-name" x="10" y="40">MainLayout.razor</text>
+        <text class="comp-type" x="10" y="54">CascadingValue</text>
+        <text class="field" x="10" y="72">Header + nav links</text>
+        <text class="field" x="10" y="86">Credit bar + Add Item btn</text>
+        <text class="field" x="10" y="100">OnAddItemRequested event</text>
+    </g>
+
+    <!-- ItemCard.razor -->
+    <g transform="translate(40, 350)">
+        <rect class="card" width="220" height="110" />
+        <rect class="border-core" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Component</text>
+        <text class="comp-name" x="10" y="40">ItemCard.razor</text>
+        <text class="comp-type" x="10" y="54">Grid card</text>
+        <text class="field" x="10" y="72">Photo / category icon</text>
+        <text class="field" x="10" y="86">Status badge, scan count</text>
+        <text class="field" x="10" y="100">Allocate / Order Prints btn</text>
+    </g>
+
+    <!-- ItemModal.razor -->
+    <g transform="translate(40, 490)">
+        <rect class="card" width="220" height="110" />
+        <rect class="border-core" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Component</text>
+        <text class="comp-name" x="10" y="40">ItemModal.razor</text>
+        <text class="comp-type" x="10" y="54">Full-page overlay</text>
+        <text class="field" x="10" y="72">Edit fields, actions, photos</text>
+        <text class="field" x="10" y="86">Activity feed tab</text>
+        <text class="field" x="10" y="100">Print preview tab</text>
+    </g>
+
+    <!-- ══════════ UI-to-UI CONNECTORS ══════════ -->
+    <!-- MainLayout -> Dashboard (cascading param) -->
+    <path class="rel-line" d="M150,210 L150,180" marker-end="url(#arrow)" />
+    <text class="rel-label" x="155" y="198">cascading</text>
+
+    <!-- Dashboard -> ItemCard (renders) -->
+    <path class="rel-line" d="M150,350 L150,320" marker-end="url(#arrow)" />
+    <text class="rel-label" x="155" y="338">renders</text>
+
+    <!-- Dashboard -> ItemModal (opens) -->
+    <path class="rel-line" d="M80,490 L80,460 L150,460 L150,180" marker-end="url(#arrow)" />
+    <path class="rel-line" d="M150,460 L150,490" />
+    <text class="rel-label" x="85" y="476">opens</text>
+
+    <!-- ══════════ API LAYER (centre) ══════════ -->
+    <text class="section-label" x="380" y="30">API Endpoints</text>
+
+    <!-- Items API -->
+    <g transform="translate(380, 50)">
+        <rect class="card" width="200" height="130" />
+        <rect class="border-core" width="200" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">v1/items</text>
+        <text class="field" x="10" y="58">GET / (list, filtered)</text>
+        <text class="field" x="10" y="72">POST / (create)</text>
+        <text class="field" x="10" y="86">PATCH /{id} (update)</text>
+        <text class="field" x="10" y="100">POST /{id}/lost</text>
+        <text class="field" x="10" y="114">POST /{id}/found</text>
+    </g>
+
+    <!-- Tags API -->
+    <g transform="translate(380, 210)">
+        <rect class="card" width="200" height="90" />
+        <rect class="border-core" width="200" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">v1/tags</text>
+        <text class="field" x="10" y="58">POST / (allocate credit)</text>
+        <text class="field" x="10" y="72">GET /{id}/qr (QR image)</text>
+    </g>
+
+    <!-- System Categories API -->
+    <g transform="translate(380, 330)">
+        <rect class="card" width="200" height="74" />
+        <rect class="border-catalogue" width="200" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Catalogue</text>
+        <text class="comp-name" x="10" y="40">v1/system-categories</text>
+        <text class="field" x="10" y="58">GET / (L1 + L2 tree)</text>
+    </g>
+
+    <!-- Family Members API -->
+    <g transform="translate(380, 430)">
+        <rect class="card" width="200" height="74" />
+        <rect class="border-identity" width="200" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="comp-name" x="10" y="40">v1/family-members</text>
+        <text class="field" x="10" y="58">GET / (list for account)</text>
+    </g>
+
+    <!-- Scan Events API -->
+    <g transform="translate(380, 530)">
+        <rect class="card" width="200" height="74" />
+        <rect class="border-core" width="200" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">v1/scan-events</text>
+        <text class="field" x="10" y="58">GET /by-item/{id}</text>
+    </g>
+
+    <!-- ══════════ UI-to-API CONNECTORS ══════════ -->
+    <!-- Dashboard -> Items API -->
+    <path class="api-line" d="M260,115 L380,115" marker-end="url(#arrow)" />
+    <text class="rel-label" x="300" y="108">HTTP/JWT</text>
+
+    <!-- Dashboard -> Tags API (allocate credit) -->
+    <path class="api-line" d="M260,140 L320,140 L320,250 L380,250" marker-end="url(#arrow)" />
+
+    <!-- Dashboard -> Categories API -->
+    <path class="api-line" d="M260,155 L310,155 L310,365 L380,365" marker-end="url(#arrow)" />
+
+    <!-- Dashboard -> Family Members API -->
+    <path class="api-line" d="M260,165 L300,165 L300,465 L380,465" marker-end="url(#arrow)" />
+
+    <!-- ItemModal -> Scan Events API -->
+    <path class="api-line" d="M260,545 L380,565" marker-end="url(#arrow)" />
+
+    <!-- ══════════ DOMAIN ENTITIES (right) ══════════ -->
+    <text class="section-label" x="700" y="30">Domain Entities</text>
+
+    <!-- Item -->
+    <g transform="translate(700, 50)">
+        <rect class="card" width="230" height="120" />
+        <rect class="border-core" width="230" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">Item</text>
+        <text class="field" x="10" y="58">Status: Draft | Active | Lost</text>
+        <text class="field" x="10" y="72">IsPinned, RewardAmount</text>
+        <text class="field" x="10" y="86">ShowNameOnTag/Finder</text>
+        <text class="field" x="10" y="100">ScanCount, UnreadScanCount</text>
+    </g>
+
+    <!-- Tag -->
+    <g transform="translate(700, 200)">
+        <rect class="card" width="230" height="90" />
+        <rect class="border-core" width="230" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">Tag</text>
+        <text class="field" x="10" y="58">OpaqueId, QR code URL</text>
+        <text class="field" x="10" y="72">1:1 with Item (UNIQUE)</text>
+    </g>
+
+    <!-- Category -->
+    <g transform="translate(700, 320)">
+        <rect class="card" width="230" height="90" />
+        <rect class="border-catalogue" width="230" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Catalogue</text>
+        <text class="comp-name" x="10" y="40">Category</text>
+        <text class="field" x="10" y="58">L1 (system) + L2 hierarchy</text>
+        <text class="field" x="10" y="72">Icon tiles for filter bar</text>
+    </g>
+
+    <!-- FamilyMember -->
+    <g transform="translate(700, 440)">
+        <rect class="card" width="230" height="90" />
+        <rect class="border-identity" width="230" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="comp-name" x="10" y="40">FamilyMember</text>
+        <text class="field" x="10" y="58">DisplayName, ItemCount</text>
+        <text class="field" x="10" y="72">Filter chips + assignment</text>
+    </g>
+
+    <!-- ScanEvent -->
+    <g transform="translate(700, 560)">
+        <rect class="card" width="230" height="50" />
+        <rect class="border-core" width="230" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="comp-name" x="10" y="40">ScanEvent</text>
+    </g>
+
+    <!-- ══════════ API-to-ENTITY CONNECTORS ══════════ -->
+    <!-- Items API -> Item -->
+    <path class="rel-line" d="M580,115 L700,110" marker-end="url(#arrow)" />
+    <!-- Tags API -> Tag -->
+    <path class="rel-line" d="M580,250 L700,245" marker-end="url(#arrow)" />
+    <!-- Categories API -> Category -->
+    <path class="rel-line" d="M580,365 L700,365" marker-end="url(#arrow)" />
+    <!-- Family API -> FamilyMember -->
+    <path class="rel-line" d="M580,465 L700,480" marker-end="url(#arrow)" />
+    <!-- Scan Events API -> ScanEvent -->
+    <path class="rel-line" d="M580,565 L700,580" marker-end="url(#arrow)" />
+
+    <!-- Item -> Tag relationship -->
+    <path class="rel-line" d="M815,170 L815,200" marker-end="url(#arrow)" />
+    <text class="rel-label" x="820" y="188">1:1</text>
+</svg>

@@ -1,11 +1,11 @@
 .item-card {
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
     height: 100%;
 }
 
 .item-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 8px 28px rgba(13, 31, 60, 0.18) !important;
+    transform: translateY(-3px) scale(1.03);
 }
 
 .item-card:focus-visible {

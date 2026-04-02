@@ -1,28 +1,26 @@
 @* ItemCard — compact layout: icon + name in photo area *@
 @using FoundIt.Shared.Helpers
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
+@inject IConfiguration Configuration
 
-<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;">
-    <div class="card-photo">
+<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;" data-tooltip="@(string.IsNullOrWhiteSpace(Item.Description) ? null : Item.Description)">
+    <div class="card-visual">
         @if (EnableUserPhotos && Item.Photos.Count > 0)
         {
             <img src="@ApiPhotoUrl(Item.Photos[0].ThumbnailUrl)" alt="@Item.Name" />
         }
         else
         {
-            <div class="card-photo-inner">
-                <div class="card-photo-icon">
+            <div class="card-visual-inner">
+                <div class="card-icon">
                     @((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))
                 </div>
-                <div class="card-photo-name">
-                    <div class="card-photo-title">@L1Display</div>
-                    <div class="card-photo-subtitle">@Item.Name</div>
+                <div class="card-detail">
+                    <div class="card-title">@L1Display</div>
+                    <div class="card-subtitle">@Item.Name</div>
                 </div>
             </div>
         }
-
-        @* Status badge — top right *@
-        <span class="card-status" style="@StatusBgStyle">@Item.Status</span>
 
         @* Reward pill *@
         @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
@@ -136,13 +134,6 @@
         }
     }
 
-    private string StatusBgStyle => Item.Status.ToLowerInvariant() switch
-    {
-        "lost" => "background:var(--red)",
-        "draft" => "background:transparent; color:#ffffff; padding:3px 0;",
-        _ => "" // default navy from CSS
-    };
-
     private async Task HandleClick()
     {
         await OnClick.InvokeAsync(Item);
@@ -158,6 +149,6 @@
         await OnOrderPrints.InvokeAsync(Item);
     }
 
-    private static string ApiPhotoUrl(string url) =>
-        url.StartsWith("http") ? url : $"http://localhost:5100{url}";
+    private string ApiPhotoUrl(string url) =>
+        url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
 }

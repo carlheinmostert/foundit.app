@@ -107,6 +107,74 @@ window.testTag = function (url, dotnetRef) {
     }, 4000);
 };
 
+// ===== Tooltip system (follows mouse, position:fixed) =====
+(function () {
+    var tip = null;
+    var timer = null;
+    var activeEl = null;
+
+    function removeTip() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (tip) { tip.remove(); tip = null; }
+        activeEl = null;
+    }
+
+    document.addEventListener('mousemove', function (e) {
+        var el = e.target.closest('[data-tooltip]');
+
+        // Left the tooltip element
+        if (activeEl && el !== activeEl) {
+            removeTip();
+        }
+
+        if (!el) return;
+        var text = el.getAttribute('data-tooltip');
+        if (!text) return;
+
+        // Update position if tip is already showing
+        if (tip && el === activeEl) {
+            var tipW = tip.offsetWidth;
+            var left = e.clientX - tipW / 2;
+            if (left < 8) left = 8;
+            if (left + tipW > window.innerWidth - 8) left = window.innerWidth - 8 - tipW;
+            tip.style.left = left + 'px';
+            tip.style.top = (e.clientY + 20) + 'px';
+            return;
+        }
+
+        // New element — start delay
+        if (el !== activeEl) {
+            removeTip();
+            activeEl = el;
+            var mx = e.clientX;
+            var my = e.clientY;
+
+            timer = setTimeout(function () {
+                tip = document.createElement('div');
+                tip.className = 'js-tooltip';
+                tip.textContent = text;
+                document.body.appendChild(tip);
+
+                var tipW = tip.offsetWidth;
+                var left = mx - tipW / 2;
+                if (left < 8) left = 8;
+                if (left + tipW > window.innerWidth - 8) left = window.innerWidth - 8 - tipW;
+                tip.style.left = left + 'px';
+                tip.style.top = (my + 20) + 'px';
+
+                requestAnimationFrame(function () {
+                    if (tip) tip.classList.add('visible');
+                });
+            }, 200);
+        }
+    });
+
+    // Catch mouse leaving the window entirely
+    document.addEventListener('mouseleave', function () {
+        removeTip();
+    });
+})();
+
 window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     const byteCharacters = atob(base64);
     const byteArrays = [];

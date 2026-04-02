@@ -29,7 +29,7 @@
                             @onclick="@(() => SelectL1(cat))"
                             aria-label="@cat.Name"
                             aria-pressed="@isSelected"
-                            title="@cat.Name">
+                            data-tooltip="@cat.Name">
                         <span class="category-tile-icon">@((MarkupString)GetIcon(cat.Name))</span>
                     </button>
                 }
@@ -338,6 +338,6 @@
 
     public static string GetIcon(string categoryName) => CategoryIcons.GetIcon(categoryName);
 
-    public static readonly string AllIcon = CategoryIcons.AllIcon;
+    public static string AllIcon => CategoryIcons.GetIcon("All");
 
 }

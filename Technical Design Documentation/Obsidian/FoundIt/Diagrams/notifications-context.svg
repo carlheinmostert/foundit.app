@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="440" viewBox="0 0 880 440">
+    <style>
+        .card { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; rx: 12; ry: 12; filter: url(#shadow); }
+        .card-core { stroke: none; }
+        .card-identity { stroke: none; }
+        .border-core { fill: #7fff4f; }
+        .border-identity { fill: #4fc1c1; }
+        .entity-name { font-family: 'Fraunces', 'Georgia', serif; font-size: 13px; font-weight: bold; fill: #0d1f3c; }
+        .field { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #555555; }
+        .type-ann { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #8a8f9a; }
+        .pk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #FFC700; }
+        .fk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #7ca3d4; }
+        .rel-line { stroke: #3a5070; stroke-width: 1.5; fill: none; }
+        .rel-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; font-style: italic; }
+        .mult-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 11px; font-weight: bold; fill: #0d1f3c; }
+        .zone-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #aaaaaa; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+    <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018" />
+        </filter>
+    </defs>
+
+    <!-- ============ NOTIFICATION (Core zone) ============ -->
+    <g transform="translate(40, 40)">
+        <rect class="card card-core" width="260" height="186" />
+        <rect class="border-core" width="260" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Notification</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="180" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="180" y="70">Guid</text>
+        <text class="field" x="10" y="84">Type</text><text class="type-ann" x="180" y="84">NotificationType</text>
+        <text class="field" x="10" y="98">Title</text><text class="type-ann" x="180" y="98">string(255)</text>
+        <text class="field" x="10" y="112">Body</text><text class="type-ann" x="180" y="112">string?</text>
+        <text class="field" x="10" y="126">Data</text><text class="type-ann" x="180" y="126">jsonb?</text>
+        <text class="field" x="10" y="140">IsRead</text><text class="type-ann" x="180" y="140">bool</text>
+        <text class="field" x="10" y="154">CreatedAt</text><text class="type-ann" x="180" y="154">DateTime</text>
+        <text class="type-ann" x="10" y="174">idx: (AccountId, IsRead)</text>
+    </g>
+
+    <!-- ============ ACCOUNT (Identity zone) ============ -->
+    <g transform="translate(430, 40)">
+        <rect class="card card-identity" width="220" height="148" />
+        <rect class="border-identity" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="entity-name" x="10" y="40">Account</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="field" x="10" y="70">DisplayName</text><text class="type-ann" x="150" y="70">string</text>
+        <text class="field" x="10" y="84">Status</text><text class="type-ann" x="150" y="84">AccountStatus</text>
+        <text class="field" x="10" y="98">NotificationPrefs</text><text class="type-ann" x="150" y="98">jsonb?</text>
+        <text class="type-ann" x="10" y="118" style="fill:#cc7700;">unused -- no UI or API</text>
+    </g>
+
+    <!-- ============ SCAN EVENT (Core zone) ============ -->
+    <g transform="translate(430, 260)">
+        <rect class="card card-core" width="220" height="148" />
+        <rect class="border-core" width="220" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">ScanEvent</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">TagId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="field" x="10" y="84">Type</text><text class="type-ann" x="150" y="84">ScanEventType</text>
+        <text class="field" x="10" y="98">GeoCity</text><text class="type-ann" x="150" y="98">string?</text>
+        <text class="field" x="10" y="112">FinderName</text><text class="type-ann" x="150" y="112">string?</text>
+        <text class="field" x="10" y="126">CreatedAt</text><text class="type-ann" x="150" y="126">DateTime</text>
+    </g>
+
+    <!-- ============ NOTIFICATION QUEUE (service box) ============ -->
+    <g transform="translate(710, 160)">
+        <rect width="150" height="80" rx="12" ry="12" fill="#f8f9fa" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="4,3" />
+        <text class="zone-label" x="10" y="20">Singleton</text>
+        <text class="entity-name" x="10" y="40">NotificationQueue</text>
+        <text class="field" x="10" y="56">Channel&lt;T&gt;</text>
+        <text class="type-ann" x="10" y="70" style="fill:#cc7700;">dead code -- unused</text>
+    </g>
+
+    <!-- ============ RELATIONSHIP LINES ============ -->
+
+    <!-- Notification -> Account: many to 1 -->
+    <path class="rel-line" d="M 300 70 L 365 70 L 365 70 L 430 70" />
+    <text class="mult-label" x="308" y="66">*</text>
+    <text class="mult-label" x="418" y="66">1</text>
+    <text class="rel-label" x="340" y="58">belongs to</text>
+
+    <!-- ScanEvent ..> Notification: triggers (dashed - no FK) -->
+    <path d="M 430 334 L 300 334 L 300 226" stroke="#3a5070" stroke-width="1.5" fill="none" stroke-dasharray="6,3" />
+    <text class="mult-label" x="306" y="240">*</text>
+    <text class="rel-label" x="320" y="328">triggers</text>
+    <text class="type-ann" x="310" y="280" style="fill:#888;">no FK</text>
+</svg>

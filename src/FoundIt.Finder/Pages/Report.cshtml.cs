@@ -25,6 +25,10 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
     public Guid TagId { get; set; }
     public bool IsInvalidTag { get; set; }
 
+    public string L1Display => string.IsNullOrEmpty(FamilyMemberDisplayName)
+        ? CategoryName ?? "My Stuff"
+        : $"{FamilyMemberDisplayName}'s {CategoryName ?? "My Stuff"}";
+
     // Form-bound properties
     [BindProperty]
     public string? LocationText { get; set; }

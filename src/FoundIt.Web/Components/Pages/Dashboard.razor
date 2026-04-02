@@ -78,7 +78,7 @@ else
                     <div class="category-filter-icons">
                         <button class="cat-icon-btn @(_selectedCategoryId is null ? "active" : "")"
                                 @onclick="@(() => SetCategoryFilter(null))"
-                                title="All categories">
+                                data-tooltip="All categories">
                             <span class="cat-icon-svg">@((MarkupString)CategorySelector.AllIcon)</span>
                         </button>
                         @foreach (var cat in _systemCategories)
@@ -89,7 +89,7 @@ else
                             var tooltip = count > 0 ? $"{cat.Name} ({count})" : cat.Name;
                             <button class="cat-icon-btn @(isSelected ? "active" : "")"
                                     @onclick="@(() => SetCategoryFilter(catId))"
-                                    title="@tooltip">
+                                    data-tooltip="@tooltip">
                                 <span class="cat-icon-svg">@((MarkupString)CategorySelector.GetIcon(cat.Name))</span>
                             </button>
                         }

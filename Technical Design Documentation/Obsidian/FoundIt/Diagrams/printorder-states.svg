@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 140" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#3a5070" stroke-width="1"/>
+    </marker>
+    <style>
+      .state { rx: 20; ry: 20; fill: #fff; stroke: #e07bff; stroke-width: 2; }
+      .state-label { font-size: 13px; font-weight: 600; fill: #1a2233; text-anchor: middle; }
+      .trans { fill: none; stroke: #3a5070; stroke-width: 1.5; }
+      .trans-label { font-size: 10px; fill: #3a5070; text-anchor: middle; }
+      .terminal { rx: 20; ry: 20; fill: #e07bff; fill-opacity: 0.12; stroke: #e07bff; stroke-width: 2; }
+      .init-dot { fill: #3a5070; }
+    </style>
+  </defs>
+
+  <!-- Initial dot -->
+  <circle cx="20" cy="70" r="6" class="init-dot"/>
+  <line x1="26" y1="70" x2="60" y2="70" class="trans" marker-end="url(#arr)"/>
+
+  <!-- Queued -->
+  <rect x="60" y="40" width="120" height="60" class="state"/>
+  <text x="120" y="76" class="state-label">Queued</text>
+
+  <!-- Arrow Queued -> Printing -->
+  <line x1="180" y1="70" x2="230" y2="70" class="trans" marker-end="url(#arr)"/>
+
+  <!-- Printing -->
+  <rect x="230" y="40" width="120" height="60" class="state"/>
+  <text x="290" y="76" class="state-label">Printing</text>
+
+  <!-- Arrow Printing -> Shipped -->
+  <line x1="350" y1="70" x2="400" y2="70" class="trans" marker-end="url(#arr)"/>
+
+  <!-- Shipped -->
+  <rect x="400" y="40" width="120" height="60" class="state"/>
+  <text x="460" y="76" class="state-label">Shipped</text>
+
+  <!-- Arrow Shipped -> Delivered -->
+  <line x1="520" y1="70" x2="570" y2="70" class="trans" marker-end="url(#arr)"/>
+
+  <!-- Delivered (terminal) -->
+  <rect x="570" y="40" width="120" height="60" class="terminal"/>
+  <text x="630" y="76" class="state-label">Delivered</text>
+</svg>

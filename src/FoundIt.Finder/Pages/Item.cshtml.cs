@@ -32,6 +32,13 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
     public bool IsInvalidTag { get; set; }
     public Guid TagId { get; set; }
 
+    /// <summary>
+    /// L1 display matching the card pattern: "{FamilyMember}'s {Category}" or just "{Category}".
+    /// </summary>
+    public string L1Display => string.IsNullOrEmpty(FamilyMemberDisplayName)
+        ? CategoryName ?? "My Stuff"
+        : $"{FamilyMemberDisplayName}'s {CategoryName ?? "My Stuff"}";
+
     public async Task<IActionResult> OnGetAsync(string opaqueId)
     {
         OpaqueId = opaqueId;

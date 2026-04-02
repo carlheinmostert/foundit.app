@@ -112,8 +112,8 @@
         /* ===== CANVAS ===== */
         .canvas {
             position: relative;
-            width: 1600px;
-            height: 1200px;
+            width: 2100px;
+            height: 1600px;
             margin: 0 auto;
         }
 
@@ -352,7 +352,7 @@
         .chevron {
             background: var(--navy2);
             color: var(--grey);
-            padding: 10px 24px 10px 32px;
+            padding: 10px 18px 10px 28px;
             clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
             cursor: pointer;
             transition: background 0.2s, color 0.2s;
@@ -418,6 +418,7 @@
         <button class="story-tab active" onclick="selectStory('all')">All Entities</button>
         <button class="story-tab" onclick="selectStory('print')">Buy Print Products</button>
         <button class="story-tab" onclick="selectStory('credit')">Buy Credit Bundle</button>
+        <button class="story-tab" onclick="selectStory('design')">Design to Print</button>
     </div>
 
     <div class="journey hidden" id="journeyBar"></div>
@@ -439,184 +440,223 @@
     <div class="canvas" id="canvas">
 
         <!-- ===== SVG RELATIONSHIPS ===== -->
-        <svg class="rels" viewBox="0 0 1600 1200">
+        <svg class="rels" viewBox="0 0 2100 1600">
 
             <!-- R1: Item -> Category — right of Item, across to left of Category -->
             <g class="rel" data-from="item" data-to="category" onclick="focusRel(this)">
-                <path d="M 570 160 L 610 160 L 610 310 L 650 310"/>
-                <text x="612" y="240" class="role">belongs to</text>
-                <text x="575" y="153" class="mult">*</text>
-                <text x="638" y="303" class="mult">1</text>
+                <path d="M 670 160 L 760 160 L 760 410 L 850 410"/>
+                <text x="762" y="290" class="role">belongs to</text>
+                <text x="675" y="153" class="mult">*</text>
+                <text x="838" y="403" class="mult">1</text>
             </g>
 
             <!-- R2: Item -> Tag — bottom of Item to top of Tag, vertical -->
             <g class="rel" data-from="item" data-to="tag" onclick="focusRel(this)">
-                <path d="M 450 225 L 450 350"/>
-                <text x="463" y="292" class="role">activated by</text>
-                <text x="435" y="240" class="mult">1</text>
-                <text x="430" y="345" class="mult">0..1</text>
+                <path d="M 550 280 L 550 460"/>
+                <text x="563" y="375" class="role">activated by</text>
+                <text x="535" y="295" class="mult">1</text>
+                <text x="530" y="455" class="mult">0..1</text>
             </g>
 
             <!-- R3: Category self-reference — orthogonal loop from right side -->
             <g class="rel" data-from="category" data-to="category" onclick="focusRel(this)">
-                <path d="M 860 310 L 900 310 L 900 380 L 860 380" class="self-ref"/>
-                <text x="910" y="350" class="role">parent / children</text>
-                <text x="865" y="305" class="mult">0..1</text>
-                <text x="865" y="395" class="mult">*</text>
+                <path d="M 1060 400 L 1100 400 L 1100 480 L 1060 480" class="self-ref"/>
+                <text x="1110" y="445" class="role">parent / children</text>
+                <text x="1065" y="395" class="mult">0..1</text>
+                <text x="1065" y="495" class="mult">*</text>
             </g>
 
             <!-- R4: Category -> ProductCategory — bottom of Category to top of ProdCat, vertical -->
             <g class="rel" data-from="category" data-to="prodcat" onclick="focusRel(this)">
-                <path d="M 760 410 L 760 480"/>
-                <text x="773" y="450" class="role">available products</text>
-                <text x="745" y="425" class="mult">1</text>
-                <text x="745" y="475" class="mult">*</text>
+                <path d="M 955 520 L 955 630"/>
+                <text x="968" y="580" class="role">available products</text>
+                <text x="940" y="535" class="mult">1</text>
+                <text x="940" y="625" class="mult">*</text>
             </g>
 
             <!-- R5: PrintProduct -> ProductCategory — left of PrintProduct to right of ProdCat, horizontal -->
             <g class="rel" data-from="printproduct" data-to="prodcat" onclick="focusRel(this)">
-                <path d="M 960 340 L 920 340 L 920 510 L 870 510"/>
-                <text x="928" y="430" class="role">offered in categories</text>
-                <text x="948" y="333" class="mult">1</text>
-                <text x="878" y="503" class="mult">*</text>
+                <path d="M 1250 690 L 1150 690 L 1150 680 L 1070 680"/>
+                <text x="1160" y="673" class="role">offered in categories</text>
+                <text x="1238" y="683" class="mult">1</text>
+                <text x="1078" y="673" class="mult">*</text>
             </g>
 
             <!-- R6: PrintProduct -> ProductTemplate — right of PrintProduct to left of ProdTemplate, horizontal -->
             <g class="rel" data-from="printproduct" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 1210 340 L 1240 340 L 1240 410 L 1280 410"/>
-                <text x="1250" y="378" class="role">priced per size</text>
-                <text x="1215" y="333" class="mult">1</text>
-                <text x="1268" y="403" class="mult">*</text>
+                <path d="M 1500 690 L 1575 690 L 1575 690 L 1650 690"/>
+                <text x="1575" y="683" class="role">priced per size</text>
+                <text x="1505" y="683" class="mult">1</text>
+                <text x="1638" y="683" class="mult">*</text>
             </g>
 
             <!-- R7: PrintTemplate -> ProductTemplate — bottom of PrintTemplate to top of ProdTemplate, vertical -->
             <g class="rel" data-from="printtemplate" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 1400 240 L 1400 380"/>
-                <text x="1413" y="315" class="role">size option</text>
-                <text x="1385" y="255" class="mult">1</text>
-                <text x="1385" y="375" class="mult">*</text>
+                <path d="M 1770 260 L 1770 630"/>
+                <text x="1783" y="450" class="role">size option</text>
+                <text x="1755" y="275" class="mult">1</text>
+                <text x="1755" y="625" class="mult">*</text>
             </g>
 
             <!-- R8: Order -> OrderItem — bottom of Order to top of OrderItem, vertical -->
             <g class="rel" data-from="order" data-to="orderitem" onclick="focusRel(this)">
-                <path d="M 1080 700 L 1080 770"/>
-                <text x="1093" y="738" class="role">contains</text>
-                <text x="1065" y="715" class="mult">1</text>
-                <text x="1065" y="765" class="mult">*</text>
+                <path d="M 1395 1000 L 1395 1060"/>
+                <text x="1408" y="1033" class="role">contains</text>
+                <text x="1380" y="1015" class="mult">1</text>
+                <text x="1380" y="1055" class="mult">*</text>
             </g>
 
-            <!-- R9: OrderItem -> PrintOrder — right of OrderItem, around Order, to left of PrintOrder -->
+            <!-- R9: OrderItem -> PrintOrder — right of OrderItem, across to left of PrintOrder -->
             <g class="rel" data-from="orderitem" data-to="printorder" onclick="focusRel(this)">
-                <path d="M 1200 860 L 1268 860 L 1268 710 L 1280 710"/>
-                <text x="1272" y="788" class="role">fulfilled by</text>
-                <text x="1208" y="853" class="mult">1</text>
-                <text x="1268" y="703" class="mult">0..1</text>
+                <path d="M 1490 1120 L 1570 1120 L 1570 1000 L 1650 1000"/>
+                <text x="1578" y="1063" class="role">fulfilled by</text>
+                <text x="1498" y="1113" class="mult">1</text>
+                <text x="1638" y="993" class="mult">0..1</text>
             </g>
 
-            <!-- R10: OrderItem -> Tag — left of OrderItem, below ScanEvent, up to Tag -->
+            <!-- R10: OrderItem -> Tag — left of OrderItem, down and across to Tag -->
+            <!-- Jump arc at (780,600) over R18 horizontal -->
             <g class="rel" data-from="orderitem" data-to="tag" onclick="focusRel(this)">
-                <path d="M 960 850 L 610 850 L 610 430 L 560 430"/>
-                <text x="618" y="640" class="role">for tag</text>
-                <text x="948" y="843" class="mult">*</text>
-                <text x="568" y="423" class="mult">1</text>
+                <path d="M 1250 1120 L 780 1120 L 780 606 A 6 6 0 0 1 780 594 L 780 540 L 660 540"/>
+                <text x="788" y="830" class="role">for tag</text>
+                <text x="1238" y="1113" class="mult">*</text>
+                <text x="668" y="533" class="mult">1</text>
             </g>
 
             <!-- R11: OrderItem -> ProductTemplate — right of OrderItem, up to ProdTemplate left -->
             <g class="rel" data-from="orderitem" data-to="prodtemplate" onclick="focusRel(this)">
-                <path d="M 1200 890 L 1265 890 L 1265 470 L 1280 470"/>
-                <text x="1273" y="680" class="role">at price</text>
-                <text x="1208" y="883" class="mult">*</text>
-                <text x="1268" y="463" class="mult">1</text>
+                <path d="M 1490 1150 L 1630 1150 L 1630 710 L 1650 710"/>
+                <text x="1638" y="930" class="role">at price</text>
+                <text x="1498" y="1143" class="mult">*</text>
+                <text x="1638" y="703" class="mult">1</text>
             </g>
 
-            <!-- R12: OrderItem -> CreditBundle — left of OrderItem, below Notification, across to CreditBundle -->
+            <!-- R12: OrderItem -> CreditBundle — left of OrderItem, down and across to CreditBundle -->
             <g class="rel" data-from="orderitem" data-to="creditbundle" onclick="focusRel(this)">
-                <path d="M 960 960 L 940 960 L 940 1050 L 580 1050 L 580 640 L 560 640"/>
-                <text x="760" y="1045" class="role">for bundle</text>
-                <text x="948" y="953" class="mult">0..*</text>
-                <text x="568" y="633" class="mult">1</text>
+                <path d="M 1250 1160 L 1220 1160 L 1220 1350 L 660 1350 L 660 810 L 660 810"/>
+                <text x="940" y="1345" class="role">for bundle</text>
+                <text x="1238" y="1153" class="mult">0..*</text>
+                <text x="668" y="803" class="mult">1</text>
             </g>
 
             <!-- R13: Order -> Invoice — right of Order, down to left of Invoice -->
+            <!-- Jump arc at (1600,1150) over R11 horizontal -->
             <g class="rel" data-from="order" data-to="invoice" onclick="focusRel(this)">
-                <path d="M 1250 660 L 1270 660 L 1270 910 L 1280 910"/>
-                <text x="1278" y="788" class="role">generates</text>
-                <text x="1253" y="653" class="mult">1</text>
-                <text x="1268" y="903" class="mult">1</text>
+                <path d="M 1540 920 L 1600 920 L 1600 1144 A 6 6 0 0 1 1600 1156 L 1600 1240 L 1650 1240"/>
+                <text x="1608" y="1080" class="role">generates</text>
+                <text x="1548" y="913" class="mult">1</text>
+                <text x="1638" y="1233" class="mult">1</text>
             </g>
 
             <!-- R14: ProductTemplate -> PrintOrder — bottom of ProdTemplate to top of PrintOrder, vertical -->
             <g class="rel" data-from="prodtemplate" data-to="printorder" onclick="focusRel(this)">
-                <path d="M 1400 510 L 1400 650"/>
-                <text x="1413" y="585" class="role">ordered as</text>
-                <text x="1385" y="525" class="mult">1</text>
-                <text x="1385" y="645" class="mult">*</text>
+                <path d="M 1775 790 L 1775 940"/>
+                <text x="1788" y="870" class="role">ordered as</text>
+                <text x="1760" y="805" class="mult">1</text>
+                <text x="1760" y="935" class="mult">*</text>
             </g>
 
             <!-- ===== NEW RELATIONSHIPS ===== -->
 
             <!-- R15: Account -> Item — right of Account to left of Item, horizontal -->
             <g class="rel" data-from="account" data-to="item" onclick="focusRel(this)">
-                <path d="M 250 140 L 330 140"/>
-                <text x="290" y="130" text-anchor="middle" class="role">owns</text>
-                <text x="258" y="158" class="mult">1</text>
-                <text x="318" y="158" class="mult">*</text>
+                <path d="M 260 160 L 430 160"/>
+                <text x="345" y="150" text-anchor="middle" class="role">owns</text>
+                <text x="268" y="178" class="mult">1</text>
+                <text x="418" y="178" class="mult">*</text>
             </g>
 
             <!-- R16: Account -> FamilyMember — bottom of Account to top of FamilyMember, vertical -->
             <g class="rel" data-from="account" data-to="familymember" onclick="focusRel(this)">
-                <path d="M 145 195 L 145 320"/>
-                <text x="158" y="260" class="role">has</text>
-                <text x="130" y="210" class="mult">1</text>
-                <text x="130" y="315" class="mult">*</text>
+                <path d="M 155 260 L 155 420"/>
+                <text x="168" y="345" class="role">has</text>
+                <text x="140" y="275" class="mult">1</text>
+                <text x="140" y="415" class="mult">*</text>
             </g>
 
             <!-- R17: Account -> AuthProvider — left side route around FamilyMember -->
             <g class="rel" data-from="account" data-to="authprovider" onclick="focusRel(this)">
-                <path d="M 40 195 L 20 195 L 20 550 L 40 550"/>
-                <text x="28" y="380" class="role">signs in via</text>
-                <text x="28" y="190" class="mult">1</text>
-                <text x="28" y="545" class="mult">*</text>
+                <path d="M 50 260 L 25 260 L 25 730 L 50 730"/>
+                <text x="33" y="500" class="role">signs in via</text>
+                <text x="33" y="255" class="mult">1</text>
+                <text x="33" y="725" class="mult">*</text>
             </g>
 
-            <!-- R18: Account -> Order — right of Account, down gap, right between Category/ProdCat rows, to Order -->
+            <!-- R18: Account -> Order — right of Account, down and across to Order left -->
+            <!-- Jump arc at (955,600) over R4 vertical -->
             <g class="rel" data-from="account" data-to="order" onclick="focusRel(this)">
-                <path d="M 250 170 L 290 170 L 290 463 L 935 463 L 935 600 L 960 600"/>
-                <text x="610" y="456" text-anchor="middle" class="role">places</text>
-                <text x="258" y="163" class="mult">1</text>
-                <text x="948" y="593" class="mult">*</text>
+                <path d="M 260 190 L 340 190 L 340 600 L 949 600 A 6 6 0 0 1 961 600 L 1200 600 L 1200 900 L 1250 900"/>
+                <text x="770" y="593" text-anchor="middle" class="role">places</text>
+                <text x="268" y="183" class="mult">1</text>
+                <text x="1238" y="893" class="mult">*</text>
             </g>
 
             <!-- R19: Account -> Notification — right of Account, across top, down right side to Notification -->
+            <!-- Jump arcs at (820,410) over R1, (820,600) over R18, (820,1120) over R10 -->
             <g class="rel" data-from="account" data-to="notification" onclick="focusRel(this)">
-                <path d="M 250 110 L 590 110 L 590 55 L 635 55 L 635 910 L 650 910"/>
-                <text x="420" y="48" text-anchor="middle" class="role">receives</text>
-                <text x="258" y="103" class="mult">1</text>
-                <text x="638" y="903" class="mult">*</text>
+                <path d="M 260 130 L 410 130 L 410 60 L 820 60 L 820 404 A 6 6 0 0 1 820 416 L 820 594 A 6 6 0 0 1 820 606 L 820 1114 A 6 6 0 0 1 820 1126 L 820 1210 L 850 1210"/>
+                <text x="610" y="53" text-anchor="middle" class="role">receives</text>
+                <text x="268" y="123" class="mult">1</text>
+                <text x="828" y="1203" class="mult">*</text>
             </g>
 
             <!-- R20: FamilyMember -> Item — right of FamilyMember, up to Item left side -->
+            <!-- Jump arc at (340,480) over R18 vertical -->
             <g class="rel" data-from="familymember" data-to="item" onclick="focusRel(this)">
-                <path d="M 250 370 L 305 370 L 305 200 L 330 200"/>
-                <text x="312" y="290" class="role">assigned to</text>
-                <text x="258" y="363" class="mult">1</text>
-                <text x="318" y="193" class="mult">*</text>
+                <path d="M 260 480 L 334 480 A 6 6 0 0 1 346 480 L 390 480 L 390 200 L 430 200"/>
+                <text x="398" y="345" class="role">assigned to</text>
+                <text x="268" y="473" class="mult">1</text>
+                <text x="418" y="193" class="mult">*</text>
             </g>
 
             <!-- R21: Item -> ItemPhoto — right of Item, across to left of ItemPhoto -->
             <g class="rel" data-from="item" data-to="itemphoto" onclick="focusRel(this)">
-                <path d="M 570 120 L 650 120"/>
-                <text x="610" y="110" text-anchor="middle" class="role">has</text>
-                <text x="578" y="138" class="mult">1</text>
-                <text x="638" y="138" class="mult">*</text>
+                <path d="M 670 140 L 850 140"/>
+                <text x="760" y="130" text-anchor="middle" class="role">has</text>
+                <text x="678" y="158" class="mult">1</text>
+                <text x="838" y="158" class="mult">*</text>
             </g>
 
-            <!-- R22: Tag -> ScanEvent — right of Tag, across to left of ScanEvent -->
+            <!-- R22: Tag -> ScanEvent — right of Tag, down and across to left of ScanEvent -->
+            <!-- Jump arcs: (740,600) over R18 horiz, (780,920) over R10 vert, (820,920) over R19 vert -->
             <g class="rel" data-from="tag" data-to="scanevent" onclick="focusRel(this)">
-                <path d="M 560 420 L 600 420 L 600 700 L 650 700"/>
-                <text x="608" y="560" class="role">records</text>
-                <text x="568" y="413" class="mult">1</text>
-                <text x="638" y="693" class="mult">*</text>
+                <path d="M 660 540 L 740 540 L 740 594 A 6 6 0 0 1 740 606 L 740 920 L 774 920 A 6 6 0 0 1 786 920 L 814 920 A 6 6 0 0 1 826 920 L 850 920"/>
+                <text x="748" y="730" class="role">records</text>
+                <text x="668" y="533" class="mult">1</text>
+                <text x="838" y="913" class="mult">*</text>
+            </g>
+
+            <!-- R23: TagVariant -> TemplateVariant — right of TagVariant to left of TemplateVariant -->
+            <g class="rel" data-from="tagvariant" data-to="templatevariant" onclick="focusRel(this)">
+                <path d="M 1500 450 L 1650 450"/>
+                <text x="1575" y="440" text-anchor="middle" class="role">compatible with</text>
+                <text x="1508" y="468" class="mult">1</text>
+                <text x="1638" y="468" class="mult">*</text>
+            </g>
+
+            <!-- R24: PrintTemplate -> TemplateVariant — bottom of PrintTemplate to top of TemplateVariant -->
+            <g class="rel" data-from="printtemplate" data-to="templatevariant" onclick="focusRel(this)">
+                <path d="M 1770 260 L 1770 400"/>
+                <text x="1783" y="335" class="role">supports</text>
+                <text x="1755" y="275" class="mult">1</text>
+                <text x="1755" y="395" class="mult">*</text>
+            </g>
+
+            <!-- R25: PrintOrder -> TagVariant — left of PrintOrder, route up to TagVariant -->
+            <!-- Jump arc at (1610,690) over R6 horizontal -->
+            <g class="rel" data-from="printorder" data-to="tagvariant" onclick="focusRel(this)">
+                <path d="M 1650 1000 L 1610 1000 L 1610 696 A 6 6 0 0 1 1610 684 L 1610 450 L 1500 450"/>
+                <text x="1618" y="725" class="role">rendered as</text>
+                <text x="1638" y="993" class="mult">*</text>
+                <text x="1508" y="443" class="mult">1</text>
+            </g>
+
+            <!-- R26: BrandConfig -> TagVariant — bottom of BrandConfig to top of TagVariant, vertical -->
+            <g class="rel" data-from="brandconfig" data-to="tagvariant" onclick="focusRel(this)">
+                <path d="M 1355 260 L 1355 340"/>
+                <text x="1368" y="305" class="role">defines variants</text>
+                <text x="1340" y="275" class="mult">1</text>
+                <text x="1340" y="335" class="mult">*</text>
             </g>
 
         </svg>
@@ -626,7 +666,7 @@
         <!-- ===== IDENTITY ZONE (left cluster) ===== -->
 
         <!-- ACCOUNT -->
-        <div class="entity identity" id="account" style="left:40px; top:80px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="account" style="left:50px; top:100px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Account</strong> — The owner/parent account. One login per account. Manages family members, items, and orders. Has a credit balance for tag activations.
             </div>
@@ -644,7 +684,7 @@
         </div>
 
         <!-- FAMILY MEMBER -->
-        <div class="entity identity" id="familymember" style="left:40px; top:320px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="familymember" style="left:50px; top:420px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>FamilyMember</strong> — A person within the account (child, spouse). Items are assigned to family members. DisplayName is what finders see (configurable for privacy).
             </div>
@@ -661,7 +701,7 @@
         </div>
 
         <!-- AUTH PROVIDER -->
-        <div class="entity identity" id="authprovider" style="left:40px; top:520px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity identity" id="authprovider" style="left:50px; top:700px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>AuthProvider</strong> — OAuth login provider linked to an Account. Multiple providers can be linked to one account for flexible sign-in.
             </div>
@@ -680,7 +720,7 @@
         <!-- ===== CORE ZONE ===== -->
 
         <!-- ITEM -->
-        <div class="entity core" id="item" style="left:330px; top:80px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="item" style="left:430px; top:100px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Item</strong> — A physical belonging registered by the owner. Must be linked to a system Category (required). Gets activated when a tag credit is consumed.
                 <br><br><strong>Changed:</strong> CategoryId is now required and links to the system-managed hierarchy. Added ShowNameOnTag/ShowNameOnFinder privacy toggles. No longer locks after activation.
@@ -701,7 +741,7 @@
         </div>
 
         <!-- TAG -->
-        <div class="entity core" id="tag" style="left:330px; top:350px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="tag" style="left:430px; top:460px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Tag</strong> — The QR code entity. One per item, permanently bound. Created when a tag credit is consumed. Generates the branded QR image (lime on black, FoundIt logo).
             </div>
@@ -719,7 +759,7 @@
         </div>
 
         <!-- ITEM PHOTO -->
-        <div class="entity core" id="itemphoto" style="left:650px; top:80px; width:200px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="itemphoto" style="left:850px; top:100px; width:200px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ItemPhoto</strong> — A photo of an item. Up to 5 per item. Auto-compressed to WebP on upload. Used on finder page and in print assets.
             </div>
@@ -737,7 +777,7 @@
         </div>
 
         <!-- SCAN EVENT -->
-        <div class="entity core" id="scanevent" style="left:650px; top:650px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="scanevent" style="left:850px; top:860px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type 'Scan' = page view. Type 'Report' = finder submitted a found report with location/contact details.
             </div>
@@ -757,7 +797,7 @@
         </div>
 
         <!-- NOTIFICATION -->
-        <div class="entity core" id="notification" style="left:650px; top:880px; width:195px;" onclick="focusEntity(this.id)">
+        <div class="entity core" id="notification" style="left:850px; top:1150px; width:195px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Notification</strong> — In-app notification sent to the owner. Triggered by scan events, reports, order updates. Pushed via SignalR in real-time.
             </div>
@@ -777,7 +817,7 @@
         <!-- ===== CATALOGUE ZONE ===== -->
 
         <!-- CATEGORY (self-referencing hierarchy) -->
-        <div class="entity catalogue" id="category" style="left:650px; top:280px; width:210px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="category" style="left:850px; top:370px; width:210px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Category</strong> — System-managed hierarchical classification. Self-referencing: ParentId points to the parent category (null = root/L1).
                 <br><br>Examples: L1 "Clothing" -> L2 "Blazer", "Shirt". L1 "Electronics" -> L2 "Laptop", "Phone".
@@ -798,7 +838,7 @@
         </div>
 
         <!-- PRODUCT CATEGORY (join) -->
-        <div class="entity catalogue" id="prodcat" style="left:650px; top:480px; width:220px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="prodcat" style="left:850px; top:630px; width:220px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ProductCategory</strong> — Join table linking Categories to PrintProducts. Determines which print formats are available for items in a given category.
                 <br><br>E.g. "Sewn-In Label" linked to "Clothing" but not "Electronics". Links at any category level — linking to L1 "Clothing" means ALL L2 children inherit it.
@@ -815,7 +855,7 @@
         </div>
 
         <!-- PRINT PRODUCT -->
-        <div class="entity catalogue" id="printproduct" style="left:960px; top:280px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity catalogue" id="printproduct" style="left:1250px; top:630px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>PrintProduct</strong> — A type of physical print. E.g. "Vinyl Sticker", "Iron-On Transfer", "Sewn-In Woven Label".
                 <br><br>Linked to categories (which items can use it) and to PrintTemplates via ProductTemplate (which sizes are available and at what price). Admin-managed.
@@ -834,32 +874,90 @@
             </div>
         </div>
 
+        <!-- BRAND CONFIG -->
+        <div class="entity catalogue" id="brandconfig" style="left:1250px; top:100px; width:210px;" onclick="focusEntity(this.id)">
+            <div class="tooltip">
+                <strong>BrandConfig</strong> — The complete brand identity system: colours, typography, logo, component styles, finder page styles, and tag configuration (zone defaults for banner, QR, name, CTA). The single source of truth managed via the brand config style engine.
+                <br><br>Contains a collection of <strong>TagVariants</strong> — each variant's overrides layer on top of the tag zone defaults stored here.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🎨</div>
+                <div class="entity-name">BrandConfig <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field">ConfigJson <span class="type">jsonb</span></div>
+                <div class="entity-field">UpdatedAt <span class="type">timestamp</span></div>
+            </div>
+        </div>
+
+        <!-- TAG VARIANT -->
+        <div class="entity catalogue" id="tagvariant" style="left:1250px; top:340px; width:250px;" onclick="focusEntity(this.id)">
+            <div class="tooltip">
+                <strong>TagVariant</strong> — A named tag design recipe: layout, aspect ratio, zone visibility, CTA position, and per-variant style overrides. Created in the brand config style engine. Paired with PrintTemplates for production.
+                <br><br>Compatibility: a variant matches a template when layout, aspect ratio, and zone visibility align with the template's constraints.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🏷</div>
+                <div class="entity-name">TagVariant <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id</div>
+                <div class="entity-field"><span class="field-fk">FK</span> BrandConfigId</div>
+                <div class="entity-field">Name <span class="type">string</span></div>
+                <div class="entity-field">Layout <span class="type">vertical|horizontal|circular</span></div>
+                <div class="entity-field">AspectRatio <span class="type">decimal</span></div>
+                <div class="entity-field">Zones <span class="type">jsonb {banner,cta,qr,name}</span></div>
+                <div class="entity-field">CtaPosition <span class="type">afterBanner|afterQr|afterName</span></div>
+                <div class="entity-field">Overrides <span class="type">jsonb</span></div>
+                <div class="entity-field">IsActive, SortOrder</div>
+            </div>
+        </div>
+
         <!-- ===== PRINT ZONE ===== -->
 
-        <!-- PRINT TEMPLATE -->
-        <div class="entity print" id="printtemplate" style="left:1280px; top:80px; width:240px;" onclick="focusEntity(this.id)">
+        <!-- TEMPLATE VARIANT -->
+        <div class="entity print" id="templatevariant" style="left:1650px; top:400px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>PrintTemplate</strong> — Physical dimensions and layout rules for a print. Defines width, height, shape, and which branding elements fit at that size.
-                <br><br>Small (20mm): QR only. Medium (40mm): QR + brand. Large (80mm+): QR + brand + tagline + name. System auto-generates a print-ready PDF for each template.
+                <strong>TemplateVariant</strong> — Compatibility junction linking PrintTemplates to TagVariants. A template is compatible with a variant when: layout matches, aspect ratios are close, and zone visibility aligns with the template's constraints.
+                <br><br>One variant per template can be marked as the default.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">🔗</div>
+                <div class="entity-name">TemplateVariant <span class="new-badge">NEW</span></div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> <span class="field-fk">FK</span> PrintTemplateId</div>
+                <div class="entity-field"><span class="field-key">PK</span> <span class="field-fk">FK</span> TagVariantId</div>
+                <div class="entity-field">IsDefault <span class="type">bool</span></div>
+            </div>
+        </div>
+
+        <!-- PRINT TEMPLATE -->
+        <div class="entity print" id="printtemplate" style="left:1650px; top:100px; width:240px;" onclick="focusEntity(this.id)">
+            <div class="tooltip">
+                <strong>PrintTemplate</strong> — Physical dimensions and constraints for a print. Defines width, height, and which variant properties it supports (layout, zones, CTA position). Used to match compatible TagVariants.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">📐</div>
-                <div class="entity-name">PrintTemplate <span class="new-badge">NEW</span></div>
+                <div class="entity-name">PrintTemplate <span class="changed-badge">CHG</span></div>
             </div>
             <div class="entity-body">
                 <div class="entity-field"><span class="field-key">PK</span> Id</div>
                 <div class="entity-field">Name <span class="type">"Small Square", "Large Rect"</span></div>
                 <div class="entity-field">WidthMm, HeightMm <span class="type">int</span></div>
-                <div class="entity-field">Shape <span class="type">Square|Rectangle</span></div>
-                <div class="entity-field">ShowBrandText <span class="type">bool</span></div>
-                <div class="entity-field">ShowTagline <span class="type">bool</span></div>
+                <div class="entity-field">Layout <span class="type">vertical|horizontal|circular</span></div>
+                <div class="entity-field">AspectRatio <span class="type">decimal</span></div>
+                <div class="entity-field">AllowBanner <span class="type">bool</span></div>
+                <div class="entity-field">AllowCta <span class="type">bool</span></div>
                 <div class="entity-field">AllowName <span class="type">bool</span></div>
+                <div class="entity-field">CtaPosition <span class="type">afterBanner|afterQr|afterName?</span></div>
                 <div class="entity-field">BleedMm <span class="type">int</span></div>
             </div>
         </div>
 
         <!-- PRODUCT TEMPLATE (pricing junction) -->
-        <div class="entity print" id="prodtemplate" style="left:1280px; top:380px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity print" id="prodtemplate" style="left:1650px; top:630px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>ProductTemplate</strong> — Pricing junction. A PrintProduct in a specific PrintTemplate size, with a price.
                 <br><br>E.g. "Vinyl Sticker" x "Small Square 20mm" = R15. "Vinyl Sticker" x "Large Square 60mm" = R35. This is the actual purchasable SKU.
@@ -879,9 +977,9 @@
         </div>
 
         <!-- PRINT ORDER -->
-        <div class="entity print" id="printorder" style="left:1280px; top:650px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity print" id="printorder" style="left:1650px; top:940px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>PrintOrder</strong> — A fulfilled print job. Created from an OrderItem (Print type). Links to ProductTemplate for format + size. Tracks production and shipping status.
+                <strong>PrintOrder</strong> — A fulfilled print job. Created from an OrderItem (Print type). Links to ProductTemplate for format + size and TagVariant for design. Tracks production and shipping status.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">🖨</div>
@@ -891,6 +989,7 @@
                 <div class="entity-field"><span class="field-key">PK</span> Id</div>
                 <div class="entity-field"><span class="field-fk">FK</span> OrderItemId</div>
                 <div class="entity-field"><span class="field-fk">FK</span> ProductTemplateId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> TagVariantId</div>
                 <div class="entity-field">Quantity <span class="type">int</span></div>
                 <div class="entity-field">Status <span class="type">Queued|Printing|Shipped|Delivered</span></div>
                 <div class="entity-field">TrackingNumber <span class="type">string?</span></div>
@@ -900,7 +999,7 @@
         <!-- ===== COMMERCE ZONE ===== -->
 
         <!-- CREDIT BUNDLE -->
-        <div class="entity commerce" id="creditbundle" style="left:330px; top:570px; width:230px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="creditbundle" style="left:430px; top:740px; width:230px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>CreditBundle</strong> — A purchasable pack of tag activation credits. E.g. "5-Pack" R49, "10-Pack" R89. Bought in a typical cart flow. Credits added to account balance on payment.
                 <br><br>The 5 free credits on signup are seeded directly, not via a bundle purchase. Credits are consumed when activating items (creating tags).
@@ -920,7 +1019,7 @@
         </div>
 
         <!-- ORDER -->
-        <div class="entity commerce" id="order" style="left:960px; top:570px; width:290px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="order" style="left:1250px; top:840px; width:290px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Order</strong> — A purchase transaction. Contains OrderItems which can be credit bundle purchases AND/OR print orders in the same cart. Processed via PayFast (ZAR) or Stripe (international, future).
                 <br><br>Two purchase flows feed into one Order via OrderItems: buying credits and buying prints. Credits are immediate. Prints go to fulfillment.
@@ -940,7 +1039,7 @@
         </div>
 
         <!-- ORDER ITEM -->
-        <div class="entity commerce" id="orderitem" style="left:960px; top:770px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="orderitem" style="left:1250px; top:1060px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased: Print (links to Tag + ProductTemplate) or CreditBundle (links to CreditBundle). ItemId is denormalised for easy querying. UnitPrice is captured at time of purchase.
             </div>
@@ -963,7 +1062,7 @@
         </div>
 
         <!-- INVOICE -->
-        <div class="entity commerce" id="invoice" style="left:1280px; top:870px; width:240px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="invoice" style="left:1650px; top:1180px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
                 <strong>Invoice</strong> — Generated automatically after payment in parallel with print asset generation. Contains billing details, line items, VAT, and a downloadable PDF. 1:1 with Order.
             </div>
@@ -1060,14 +1159,50 @@
                     },
                 },
             },
+            design: {
+                chevrons: [
+                    { num: '1', label: 'Design' },
+                    { num: '2', label: 'Link' },
+                    { num: '3', label: 'Catalogue' },
+                    { num: '4', label: 'Browse' },
+                    { num: '5', label: 'Pay' },
+                    { num: '6', label: 'Render' },
+                ],
+                steps: {
+                    1: {
+                        entities: ['brandconfig', 'tagvariant'],
+                        narrative: '<strong>Design</strong> \u2014 Admin configures the <strong>BrandConfig</strong> (global brand identity \u2014 colours, fonts, logo) and creates <strong>TagVariants</strong> (design recipes: layout, zones, aspect ratio, CTA position, per-variant overrides).',
+                    },
+                    2: {
+                        entities: ['tagvariant', 'templatevariant', 'printtemplate'],
+                        narrative: '<strong>Link</strong> \u2014 Admin links each <strong>TagVariant</strong> to compatible <strong>PrintTemplates</strong> via the <strong>TemplateVariant</strong> junction. Compatibility is based on matching layout, aspect ratio, zone visibility, and CTA position. One variant can be marked <em>IsDefault</em> per template.',
+                    },
+                    3: {
+                        entities: ['printtemplate', 'prodtemplate', 'printproduct', 'prodcat', 'category'],
+                        narrative: '<strong>Catalogue</strong> \u2014 Admin creates <strong>PrintProducts</strong> (\u201cVinyl Sticker 5-Pack\u201d, \u201cIron-On Label\u201d) and links them to <strong>PrintTemplates</strong> via <strong>ProductTemplate</strong> (with per-combination pricing in ZAR). Products are organised into <strong>Categories</strong> via <strong>ProductCategory</strong>.',
+                    },
+                    4: {
+                        entities: ['account', 'item', 'tag', 'printproduct', 'prodtemplate', 'printtemplate', 'templatevariant', 'tagvariant', 'order', 'orderitem'],
+                        narrative: '<strong>Browse</strong> \u2014 Parent browses <strong>PrintProducts</strong>, selects a size (<strong>ProductTemplate</strong>) for their <strong>Tag</strong>. The system resolves a compatible <strong>TagVariant</strong> via <strong>TemplateVariant</strong>. An <strong>OrderItem</strong> (Type: Print) is added to their <strong>Order</strong>, referencing the ProductTemplate, Tag, and Item.',
+                    },
+                    5: {
+                        entities: ['order', 'orderitem', 'invoice'],
+                        narrative: '<strong>Pay</strong> \u2014 Parent reviews the <strong>Order</strong> and pays. An <strong>Invoice</strong> is generated (1:1 with Order) containing subtotal, VAT, and total. Payment triggers fulfilment.',
+                    },
+                    6: {
+                        entities: ['printorder', 'orderitem', 'prodtemplate', 'printtemplate', 'tagvariant', 'brandconfig', 'tag', 'item', 'familymember'],
+                        narrative: '<strong>Render</strong> \u2014 A <strong>PrintOrder</strong> is created for each print <strong>OrderItem</strong>. The render pipeline combines: <strong>PrintTemplate</strong> (physical size + bleed) + <strong>TagVariant</strong> (design recipe) + <strong>BrandConfig</strong> (global brand) + <strong>Tag</strong> data (QR URL) + <strong>Item</strong>/<strong>FamilyMember</strong> (name, privacy flags) \u2192 print-ready PDF.',
+                    },
+                },
+            },
         };
 
         // All entity IDs for the "All Entities" view
         const allEntityIds = [
             'account', 'familymember', 'authprovider',
             'item', 'tag', 'itemphoto', 'scanevent', 'notification',
-            'category', 'prodcat', 'printproduct',
-            'printtemplate', 'prodtemplate', 'printorder',
+            'category', 'prodcat', 'printproduct', 'brandconfig', 'tagvariant',
+            'printtemplate', 'templatevariant', 'prodtemplate', 'printorder',
             'creditbundle', 'order', 'orderitem', 'invoice'
         ];
 

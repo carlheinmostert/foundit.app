@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="480" viewBox="0 0 880 480">
+    <style>
+        .card { fill: #ffffff; stroke: #e0e0e0; stroke-width: 1; rx: 12; ry: 12; filter: url(#shadow); }
+        .card-core { stroke: none; }
+        .card-identity { stroke: none; }
+        .border-core { fill: #7fff4f; }
+        .border-identity { fill: #4fc1c1; }
+        .entity-name { font-family: 'Fraunces', 'Georgia', serif; font-size: 13px; font-weight: bold; fill: #0d1f3c; }
+        .field { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 10px; fill: #555555; }
+        .type-ann { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #8a8f9a; }
+        .pk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #FFC700; }
+        .fk { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 8px; font-weight: bold; fill: #7ca3d4; }
+        .rel-line { stroke: #3a5070; stroke-width: 1.5; fill: none; }
+        .rel-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #888888; font-style: italic; }
+        .mult-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 11px; font-weight: bold; fill: #0d1f3c; }
+        .zone-label { font-family: 'DM Sans', 'Helvetica', sans-serif; font-size: 9px; fill: #aaaaaa; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+    <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#00000018" />
+        </filter>
+    </defs>
+
+    <!-- ============ SCAN EVENT (Core zone) ============ -->
+    <g transform="translate(40, 40)">
+        <rect class="card card-core" width="260" height="282" />
+        <rect class="border-core" width="260" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">ScanEvent</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="180" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">TagId</text><text class="type-ann" x="180" y="70">Guid</text>
+        <text class="field" x="10" y="84">Type</text><text class="type-ann" x="180" y="84">ScanEventType</text>
+        <text class="field" x="10" y="98">IpAddress</text><text class="type-ann" x="180" y="98">string(45)?</text>
+        <text class="field" x="10" y="112">GeoLatitude</text><text class="type-ann" x="180" y="112">decimal(9,6)?</text>
+        <text class="field" x="10" y="126">GeoLongitude</text><text class="type-ann" x="180" y="126">decimal(9,6)?</text>
+        <text class="field" x="10" y="140">GeoCity</text><text class="type-ann" x="180" y="140">string(100)?</text>
+        <text class="field" x="10" y="154">GeoCountry</text><text class="type-ann" x="180" y="154">string(100)?</text>
+        <text class="field" x="10" y="168">LocationText</text><text class="type-ann" x="180" y="168">string?</text>
+        <text class="field" x="10" y="182">FinderName</text><text class="type-ann" x="180" y="182">string(100)?</text>
+        <text class="field" x="10" y="196">FinderContact</text><text class="type-ann" x="180" y="196">string(255)?</text>
+        <text class="field" x="10" y="210">FinderPhotoUrl</text><text class="type-ann" x="180" y="210">string(500)?</text>
+        <text class="field" x="10" y="224">Message</text><text class="type-ann" x="180" y="224">string?</text>
+        <text class="field" x="10" y="238">IsRead</text><text class="type-ann" x="180" y="238">bool</text>
+        <text class="field" x="10" y="252">CreatedAt</text><text class="type-ann" x="180" y="252">DateTime</text>
+    </g>
+
+    <!-- ============ TAG (Core zone) ============ -->
+    <g transform="translate(430, 40)">
+        <rect class="card card-core" width="210" height="148" />
+        <rect class="border-core" width="210" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Tag</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="fk" x="10" y="84">FK</text><text class="field" x="26" y="84">ItemId</text><text class="type-ann" x="150" y="84">Guid? UNIQUE</text>
+        <text class="field" x="10" y="98">OpaqueId</text><text class="type-ann" x="150" y="98">string(21)</text>
+        <text class="field" x="10" y="112">Status</text><text class="type-ann" x="150" y="112">TagStatus</text>
+        <text class="field" x="10" y="126">ActivatedAt</text><text class="type-ann" x="150" y="126">DateTime?</text>
+        <text class="field" x="10" y="140">CreatedAt</text><text class="type-ann" x="150" y="140">DateTime</text>
+    </g>
+
+    <!-- ============ ITEM (Core zone) ============ -->
+    <g transform="translate(430, 260)">
+        <rect class="card card-core" width="210" height="120" />
+        <rect class="border-core" width="210" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Core</text>
+        <text class="entity-name" x="10" y="40">Item</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="150" y="56">Guid</text>
+        <text class="fk" x="10" y="70">FK</text><text class="field" x="26" y="70">AccountId</text><text class="type-ann" x="150" y="70">Guid</text>
+        <text class="field" x="10" y="84">Name</text><text class="type-ann" x="150" y="84">string(255)</text>
+        <text class="field" x="10" y="98">Status</text><text class="type-ann" x="150" y="98">ItemStatus</text>
+    </g>
+
+    <!-- ============ ACCOUNT (Identity zone) ============ -->
+    <g transform="translate(700, 120)">
+        <rect class="card card-identity" width="160" height="106" />
+        <rect class="border-identity" width="160" height="3" rx="12" ry="12" />
+        <text class="zone-label" x="10" y="20">Identity</text>
+        <text class="entity-name" x="10" y="40">Account</text>
+        <text class="pk" x="10" y="56">PK</text><text class="field" x="26" y="56">Id</text><text class="type-ann" x="110" y="56">Guid</text>
+        <text class="field" x="10" y="70">DisplayName</text><text class="type-ann" x="110" y="70">string</text>
+        <text class="field" x="10" y="84">Status</text><text class="type-ann" x="110" y="84">enum</text>
+    </g>
+
+    <!-- ============ RELATIONSHIP LINES ============ -->
+
+    <!-- ScanEvent -> Tag: many to 1 -->
+    <path class="rel-line" d="M 300 70 L 365 70 L 365 70 L 430 70" />
+    <text class="mult-label" x="308" y="66">*</text>
+    <text class="mult-label" x="418" y="66">1</text>
+    <text class="rel-label" x="345" y="58">belongs to</text>
+
+    <!-- Tag -> Item: 0..1 to 1 -->
+    <path class="rel-line" d="M 535 188 L 535 260" />
+    <text class="mult-label" x="542" y="202">0..1</text>
+    <text class="mult-label" x="542" y="256">1</text>
+    <text class="rel-label" x="550" y="230">linked to</text>
+
+    <!-- Tag -> Account: many to 1 -->
+    <path class="rel-line" d="M 640 70 L 670 70 L 670 170 L 700 170" />
+    <text class="mult-label" x="648" y="66">*</text>
+    <text class="mult-label" x="688" y="166">1</text>
+    <text class="rel-label" x="674" y="110">owned by</text>
+
+    <!-- Item -> Account: many to 1 -->
+    <path class="rel-line" d="M 640 310 L 760 310 L 760 226" />
+    <text class="mult-label" x="648" y="306">*</text>
+    <text class="mult-label" x="766" y="240">1</text>
+    <text class="rel-label" x="700" y="300">owned by</text>
+</svg>

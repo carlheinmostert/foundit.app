@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="#3a5070" stroke-width="1"/>
+    </marker>
+    <style>
+      .card { fill: #fff; stroke: #d0d5dd; stroke-width: 1; rx: 12; }
+      .card-title { font-size: 13px; font-weight: 700; fill: #1a2233; }
+      .card-field { font-size: 10.5px; fill: #4a5568; }
+      .card-pk { font-size: 10.5px; fill: #7a8599; font-style: italic; }
+      .connector { fill: none; stroke: #3a5070; stroke-width: 1.5; }
+      .label { font-size: 10px; fill: #3a5070; }
+      .zone-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <!-- Zone backgrounds -->
+  <rect x="10" y="40" width="440" height="460" rx="16" fill="#FFC700" fill-opacity="0.07" stroke="#FFC700" stroke-opacity="0.25" stroke-width="1"/>
+  <rect x="470" y="40" width="440" height="460" rx="16" fill="#e07bff" fill-opacity="0.07" stroke="#e07bff" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- Zone labels -->
+  <text x="230" y="24" text-anchor="middle" class="zone-label" fill="#b8960a">CATALOGUE</text>
+  <text x="690" y="24" text-anchor="middle" class="zone-label" fill="#a34dcc">PRINT</text>
+
+  <!-- ===== PrintProduct (Catalogue zone) ===== -->
+  <rect x="40" y="70" width="200" height="170" class="card"/>
+  <rect x="40" y="70" width="200" height="3" rx="12" fill="#FFC700"/>
+  <text x="140" y="95" text-anchor="middle" class="card-title">PrintProduct</text>
+  <line x1="55" y1="103" x2="225" y2="103" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="55" y="120" class="card-pk">Id : Guid PK</text>
+  <text x="55" y="135" class="card-field">Name : string (100)</text>
+  <text x="55" y="150" class="card-field">Description : string? (500)</text>
+  <text x="55" y="165" class="card-field">ImageUrl : string? (500)</text>
+  <text x="55" y="180" class="card-field">IsActive : bool</text>
+  <text x="55" y="195" class="card-field">SortOrder : int</text>
+  <text x="55" y="210" class="card-field">CreatedAt, UpdatedAt</text>
+
+  <!-- ===== Category (Catalogue zone) ===== -->
+  <rect x="40" y="290" width="200" height="140" class="card"/>
+  <rect x="40" y="290" width="200" height="3" rx="12" fill="#FFC700"/>
+  <text x="140" y="315" text-anchor="middle" class="card-title">Category</text>
+  <line x1="55" y1="323" x2="225" y2="323" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="55" y="340" class="card-pk">Id : Guid PK</text>
+  <text x="55" y="355" class="card-field">AccountId : Guid? FK</text>
+  <text x="55" y="370" class="card-field">ParentId : Guid? (self-ref)</text>
+  <text x="55" y="385" class="card-field">Name : string</text>
+  <text x="55" y="400" class="card-field">CreatedAt</text>
+
+  <!-- ===== ProductCategory (join — Catalogue zone) ===== -->
+  <rect x="280" y="290" width="150" height="105" class="card"/>
+  <rect x="280" y="290" width="150" height="3" rx="12" fill="#FFC700"/>
+  <text x="355" y="315" text-anchor="middle" class="card-title">ProductCategory</text>
+  <line x1="292" y1="323" x2="418" y2="323" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="292" y="340" class="card-pk">CategoryId : Guid FK</text>
+  <text x="292" y="355" class="card-pk">PrintProductId : Guid FK</text>
+  <text x="292" y="375" class="card-field">Composite PK</text>
+
+  <!-- ===== ProductTemplate (bridge — straddles zones) ===== -->
+  <rect x="350" y="100" width="190" height="140" class="card"/>
+  <rect x="350" y="100" width="95" height="3" rx="0" fill="#FFC700"/>
+  <rect x="445" y="100" width="95" height="3" rx="0" fill="#e07bff"/>
+  <text x="445" y="125" text-anchor="middle" class="card-title">ProductTemplate</text>
+  <line x1="365" y1="133" x2="525" y2="133" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="365" y="150" class="card-pk">Id : Guid PK</text>
+  <text x="365" y="165" class="card-pk">PrintProductId : Guid FK</text>
+  <text x="365" y="180" class="card-pk">PrintTemplateId : Guid FK</text>
+  <text x="365" y="195" class="card-field">Price : decimal (10,2)</text>
+  <text x="365" y="210" class="card-field">Currency : string (3) def "ZAR"</text>
+  <text x="365" y="225" class="card-field">IsActive : bool</text>
+
+  <!-- ===== PrintTemplate (Print zone) ===== -->
+  <rect x="590" y="70" width="210" height="210" class="card"/>
+  <rect x="590" y="70" width="210" height="3" rx="12" fill="#e07bff"/>
+  <text x="695" y="95" text-anchor="middle" class="card-title">PrintTemplate</text>
+  <line x1="605" y1="103" x2="785" y2="103" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="605" y="120" class="card-pk">Id : Guid PK</text>
+  <text x="605" y="135" class="card-field">Name : string (100)</text>
+  <text x="605" y="150" class="card-field">WidthMm, HeightMm : int</text>
+  <text x="605" y="165" class="card-field">Shape : string (20)</text>
+  <text x="605" y="180" class="card-field">ShowBrandText : bool</text>
+  <text x="605" y="195" class="card-field">ShowTagline : bool</text>
+  <text x="605" y="210" class="card-field">AllowName : bool</text>
+  <text x="605" y="225" class="card-field">BleedMm : int def 2</text>
+  <text x="605" y="240" class="card-field">IsActive : bool</text>
+  <text x="605" y="255" class="card-field">SortOrder : int</text>
+
+  <!-- ===== PrintOrder (Print zone) ===== -->
+  <rect x="590" y="330" width="210" height="160" class="card"/>
+  <rect x="590" y="330" width="210" height="3" rx="12" fill="#e07bff"/>
+  <text x="695" y="355" text-anchor="middle" class="card-title">PrintOrder</text>
+  <line x1="605" y1="363" x2="785" y2="363" stroke="#e8ecf0" stroke-width="0.75"/>
+  <text x="605" y="380" class="card-pk">Id : Guid PK</text>
+  <text x="605" y="395" class="card-pk">OrderItemId : Guid FK (1:1)</text>
+  <text x="605" y="410" class="card-pk">TagId : Guid FK</text>
+  <text x="605" y="425" class="card-field">Format : string (50)</text>
+  <text x="605" y="440" class="card-field">Status : enum (stored as string)</text>
+  <text x="605" y="455" class="card-field">TrackingNumber : string? (100)</text>
+  <text x="605" y="470" class="card-field">CreatedAt, UpdatedAt</text>
+
+  <!-- ===== Connectors ===== -->
+  <!-- PrintProduct -> ProductCategory (1:N) -->
+  <path d="M 240 200 L 260 200 L 260 340 L 280 340" class="connector" marker-end="url(#arrow)"/>
+  <text x="264" y="270" class="label">1:N</text>
+
+  <!-- Category -> ProductCategory (1:N) -->
+  <path d="M 240 340 L 280 340" class="connector" marker-end="url(#arrow)"/>
+  <text x="252" y="336" class="label">1:N</text>
+
+  <!-- PrintProduct -> ProductTemplate (1:N) -->
+  <path d="M 240 155 L 350 155" class="connector" marker-end="url(#arrow)"/>
+  <text x="285" y="148" class="label">1:N</text>
+
+  <!-- PrintTemplate -> ProductTemplate (1:N) -->
+  <path d="M 590 170 L 540 170" class="connector" marker-end="url(#arrow)"/>
+  <text x="553" y="163" class="label">1:N</text>
+</svg>
