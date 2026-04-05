@@ -1,0 +1,29 @@
+@* Breadcrumb navigation bar *@
+
+<div class="breadcrumb-bar">
+    @for (var i = 0; i < Segments.Count; i++)
+    {
+        var segment = Segments[i];
+        var isLast = i == Segments.Count - 1;
+
+        @if (i > 0)
+        {
+            <span class="breadcrumb-sep">&raquo;</span>
+        }
+
+        @if (isLast || string.IsNullOrEmpty(segment.Href))
+        {
+            <span class="breadcrumb-current">@segment.Label</span>
+        }
+        else
+        {
+            <a href="@segment.Href" class="breadcrumb-link">@segment.Label</a>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public List<BreadcrumbSegment> Segments { get; set; } = [];
+
+    public record BreadcrumbSegment(string Label, string? Href = null);
+}

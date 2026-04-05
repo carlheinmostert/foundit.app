@@ -143,7 +143,7 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> MarkAsLost(Guid id, [FromBody] MarkAsLostRequest? request)
     {
         var accountId = GetAccountId();
-        var item = await _itemService.MarkAsLostAsync(accountId, id, request?.RewardAmount, request?.RewardCurrency);
+        var item = await _itemService.MarkAsLostAsync(accountId, id, request?.LostMessage, request?.RewardAmount, request?.RewardCurrency);
 
         if (item is null)
         {
@@ -254,6 +254,7 @@ public sealed class ItemsController : ControllerBase
 
 public sealed class MarkAsLostRequest
 {
+    public string? LostMessage { get; init; }
     public decimal? RewardAmount { get; init; }
     public string? RewardCurrency { get; init; }
 }

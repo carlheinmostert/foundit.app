@@ -341,6 +341,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<DateTime?>("LostAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("LostMessage")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)

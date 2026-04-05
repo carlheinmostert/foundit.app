@@ -1,5 +1,5 @@
 ---
-name: fi:icons
+name: fi:BMS-icons
 description: >
   Generate or update SVG icons for FoundIt item categories. Produces an HTML gallery
   preview styled with FoundIt brand tokens, plus C# dictionary entries ready to paste
@@ -19,15 +19,16 @@ own reference file with construction rules, SVG examples, and integration notes.
 
 ## Before You Start
 
-1. **Read** `references/foundit-brand.md` — brand tokens, CSS icon rules, integration format
-2. **Read** `references/foundit-categories.md` — L1/L2 category manifest with icon concepts
-3. **Scan** the `references/styles/` folder to know which styles are available
+1. **Read** `.claude/skills/fi:bms/SKILL.md` § "Shared Rules" — these apply to ALL BMS sub-skills
+2. **Read** `references/foundit-brand.md` — brand tokens, CSS icon rules, integration format
+3. **Read** `references/foundit-categories.md` — L1/L2 category manifest with icon concepts
+4. **Scan** the `references/styles/` folder to know which styles are available
 
 ---
 
 ## Help & Unqualified Invocations
 
-If the skill is invoked without any qualification (e.g. just `/fi:icons` with nothing else),
+If the skill is invoked without any qualification (e.g. just `/fi:BMS-icons` with nothing else),
 or the user asks for help ("help with icons", "icon help", "how do I use this"):
 
 1. **Read** `HELP.md` from this skill's directory using the Read tool
@@ -69,7 +70,7 @@ the wrong set to production.
 
 ## Entry Point — Interactive Menu
 
-When this skill is invoked without a specific request (e.g. the user just runs `/fi:icons`
+When this skill is invoked without a specific request (e.g. the user just runs `/fi:BMS-icons`
 or says "icons" or "icon tool"), **always present the main menu**. Do not guess intent —
 show the menu and let the user choose.
 
@@ -198,7 +199,7 @@ For users who already have icons and want to re-export or integrate:
 
 | User says... | Route to |
 |-------------|----------|
-| `/fi:icons` (nothing else) | Main Menu |
+| `/fi:BMS-icons` (nothing else) | Main Menu |
 | "icons" / "icon tool" | Main Menu |
 | "list styles" / "show styles" / "what styles are there" | Styles submenu |
 | "describe charcoal" / "tell me about the outline style" | View a Style (direct) |

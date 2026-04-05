@@ -4,19 +4,11 @@
 @inject AuthenticationStateProvider AuthStateProvider
 
 <header class="header">
-    <span class="checkmark" @onclick="NavigateHome" style="cursor:pointer;">&#10004;</span>
-    <span class="brand" @onclick="NavigateHome" style="cursor:pointer;">FoundIt</span>
-    <span class="tagline">Lost &middot; Found &middot; Returned</span>
+    <img src="brand/logo-inline.svg" alt="FoundIt – Lost · Found · Returned" class="header-logo" @onclick="NavigateHome" style="cursor:pointer;" />
 
     <AuthorizeView>
         <Authorized>
             <nav class="header-nav">
-                <a href="/family">Family</a>
-                <span class="nav-sep">|</span>
-                <a href="/orders">Orders</a>
-                <span class="nav-sep">|</span>
-                <a href="/settings">Settings</a>
-
                 <button class="btn-notification" @onclick="@(() => { })">
                     <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
                     @if (_unreadCount > 0)
@@ -25,28 +17,51 @@
                     }
                 </button>
 
-                <div class="user-menu" @onclick="@(() => { })">
-                    <div class="user-avatar">@UserInitials</div>
-                    <span class="user-name">@UserFirstName</span>
-                    <span class="user-chevron">&#9660;</span>
+                <a href="/credits" class="credits-badge" title="QR tag credits remaining">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="credits-qr-icon"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                    @_credits
+                </a>
+
+                <div class="user-menu-wrapper">
+                    <div class="user-menu" @onclick="ToggleUserMenu">
+                        <div class="user-avatar">@UserInitials</div>
+                        <span class="user-name">@UserFirstName</span>
+                        <span class="user-chevron">@(_userMenuOpen ? "▲" : "▼")</span>
+                    </div>
+
+                    @if (_userMenuOpen)
+                    {
+                        <div class="user-dropdown-overlay" @onclick="CloseUserMenu"></div>
+                        <div class="user-dropdown">
+                            <div class="dropdown-user-info">
+                                <strong>@(AuthService.CurrentAccount?.DisplayName ?? "User")</strong>
+                                <span>@(AuthService.CurrentAccount?.Email ?? "")</span>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="/family" class="dropdown-item" @onclick="CloseUserMenu">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                                Family
+                            </a>
+                            <a href="/orders" class="dropdown-item" @onclick="CloseUserMenu">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                                Orders
+                            </a>
+                            <a href="/settings" class="dropdown-item" @onclick="CloseUserMenu">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                                Settings
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item dropdown-logout" @onclick="HandleLogout">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Logout
+                            </button>
+                        </div>
+                    }
                 </div>
             </nav>
         </Authorized>
     </AuthorizeView>
 </header>
-
-<AuthorizeView>
-    <Authorized>
-        <div class="credit-bar-sticky">
-            <div class="free-reminder-bar">
-                <button class="btn-add-more" @onclick="HandleAddItemClicked">+ Add Item</button>
-                <span class="reminder-text">You have <strong>@_credits QR tag credit@(_credits != 1 ? "s" : "")</strong> remaining</span>
-                <a href="/credits" class="btn-buy-credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>Order QR Tag Credits</a>
-                <a href="/prints" class="btn-order-prints-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Order Prints</a>
-            </div>
-        </div>
-    </Authorized>
-</AuthorizeView>
 
 <CascadingValue Value="this" Name="MainLayout">
     <AuthorizeView>
@@ -64,6 +79,7 @@
 
     private int _unreadCount = 0;
     private int _credits = 0;
+    private bool _userMenuOpen;
 
     private string UserFirstName => AuthService.CurrentAccount?.DisplayName?.Split(' ').FirstOrDefault() ?? "User";
     private string UserInitials
@@ -119,6 +135,9 @@
         Navigation.NavigateTo("/");
     }
 
+    private void ToggleUserMenu() => _userMenuOpen = !_userMenuOpen;
+    private void CloseUserMenu() => _userMenuOpen = false;
+
     private void HandleAddItemClicked()
     {
         OnAddItemRequested?.Invoke();
@@ -127,7 +146,7 @@
     private async Task HandleLogout()
     {
         await AuthService.LogoutAsync();
-        Navigation.NavigateTo("/login");
+        Navigation.NavigateTo("/login?manual=true");
     }
 
     public void Dispose()

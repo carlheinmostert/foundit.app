@@ -9,6 +9,7 @@ public sealed class ItemDto
     public bool IsPinned { get; set; }
     public decimal? RewardAmount { get; set; }
     public string? RewardCurrency { get; set; }
+    public string? LostMessage { get; set; }
     public DateTime? LostAt { get; set; }
     public DateTime? FoundAt { get; set; }
     public bool ShowNameOnTag { get; set; }

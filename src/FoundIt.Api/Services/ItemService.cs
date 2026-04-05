@@ -33,6 +33,7 @@ public sealed class ItemService : IItemService
             IsPinned = i.IsPinned,
             RewardAmount = i.RewardAmount,
             RewardCurrency = i.RewardCurrency,
+            LostMessage = i.LostMessage,
             LostAt = i.LostAt,
             FoundAt = i.FoundAt,
             ShowNameOnTag = i.ShowNameOnTag,
@@ -373,7 +374,7 @@ public sealed class ItemService : IItemService
         return true;
     }
 
-    public async Task<ItemDto?> MarkAsLostAsync(Guid accountId, Guid itemId, decimal? rewardAmount, string? rewardCurrency)
+    public async Task<ItemDto?> MarkAsLostAsync(Guid accountId, Guid itemId, string? lostMessage, decimal? rewardAmount, string? rewardCurrency)
     {
         var item = await _db.Items
             .FirstOrDefaultAsync(i => i.AccountId == accountId && i.Id == itemId);
@@ -386,6 +387,7 @@ public sealed class ItemService : IItemService
         var now = DateTime.UtcNow;
         item.Status = ItemStatus.Lost;
         item.LostAt = now;
+        item.LostMessage = lostMessage;
         item.RewardAmount = rewardAmount;
         item.RewardCurrency = rewardCurrency;
         item.UpdatedAt = now;

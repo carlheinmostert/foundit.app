@@ -25,6 +25,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
     public ItemStatus ItemStatus { get; set; }
     public decimal? RewardAmount { get; set; }
     public string? RewardCurrency { get; set; }
+    public string? LostMessage { get; set; }
     public List<string> PhotoUrls { get; set; } = [];
     public string? CategoryName { get; set; }
     public bool IsLost { get; set; }
@@ -120,6 +121,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
             IsLost = tag.Item.Status == ItemStatus.Lost;
             RewardAmount = tag.Item.RewardAmount;
             RewardCurrency = tag.Item.RewardCurrency;
+            LostMessage = tag.Item.LostMessage;
             PhotoUrls = tag.Item.Photos
                 .OrderBy(p => p.SortOrder)
                 .Select(p => p.Url)

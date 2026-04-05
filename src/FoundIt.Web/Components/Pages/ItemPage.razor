@@ -1,0 +1,155 @@
+@page "/items/new"
+@page "/items/{ItemIdStr}"
+@attribute [Authorize]
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemPage> Logger
+@inject ISnackbar Snackbar
+
+@implements IDisposable
+
+<PageTitle>@(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link" @onclick="HandleGoHome" @onclick:preventDefault="true">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(_itemName ?? (IsNewMode ? "New Item" : "Item"))</span>
+</div>
+
+<div class="content">
+    @if (_loading)
+    {
+        <div class="loading-center">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else if (_itemId.HasValue)
+    {
+        <ItemForm @ref="_itemForm"
+                  ItemId="@_itemId"
+                  OnDeleted="HandleDeleted"
+                  OnItemNameChanged="HandleItemNameChanged" />
+    }
+</div>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private ItemForm? _itemForm;
+    private Guid? _itemId;
+    private string? _itemName;
+    private bool _loading = true;
+    private bool _isNewItem;
+    private bool _deleted;
+
+    private bool IsNewMode => string.IsNullOrEmpty(ItemIdStr);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsNewMode)
+        {
+            _isNewItem = true;
+            await CreateNewItem();
+        }
+        else if (Guid.TryParse(ItemIdStr, out var id))
+        {
+            _itemId = id;
+        }
+        else
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        _loading = false;
+    }
+
+    private async Task HandleGoHome()
+    {
+        await CleanupAbandonedItemAsync();
+        Navigation.NavigateTo("/");
+    }
+
+    private async Task CleanupAbandonedItemAsync()
+    {
+        if (_isNewItem && !_deleted && _itemId.HasValue)
+        {
+            var hasEdits = _itemForm?.HasUserEdits ?? false;
+            if (!hasEdits)
+            {
+                Logger.LogInformation("Cleaning up abandoned new item {ItemId}", _itemId.Value);
+                try { await Api.DeleteAsync($"/v1/items/{_itemId.Value}"); }
+                catch (Exception ex) { Logger.LogWarning(ex, "Failed to cleanup abandoned item"); }
+                _itemId = null;
+            }
+        }
+    }
+
+    private async Task CreateNewItem()
+    {
+        try
+        {
+            var categories = await Api.GetAsync<List<SystemCategoryDto>>("/v1/system-categories") ?? [];
+            var familyMembers = await Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members") ?? [];
+
+            var myStuffCategory = categories.FirstOrDefault(c =>
+                c.Name.Equals("My Stuff", StringComparison.OrdinalIgnoreCase));
+            var defaultMember = familyMembers.FirstOrDefault();
+
+            var defaultName = defaultMember is not null
+                ? $"{defaultMember.DisplayName}'s My Stuff"
+                : "My Stuff";
+
+            var request = new CreateItemRequest
+            {
+                Name = defaultName,
+                CategoryId = myStuffCategory?.Id,
+                FamilyMemberId = defaultMember?.Id,
+            };
+
+            var newItem = await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
+            if (newItem is not null)
+            {
+                _itemId = newItem.Id;
+                _itemName = newItem.Name;
+            }
+            else
+            {
+                Snackbar.Add("Failed to create item", Severity.Error);
+                Navigation.NavigateTo("/");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to create new item");
+            Snackbar.Add($"Failed to create item: {ex.Message}", Severity.Error);
+            Navigation.NavigateTo("/");
+        }
+    }
+
+    private void HandleDeleted()
+    {
+        _deleted = true;
+        Navigation.NavigateTo("/");
+    }
+
+    private void HandleItemNameChanged(string name)
+    {
+        _itemName = name;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        // Safety net for browser back button — fire-and-forget
+        if (_isNewItem && !_deleted && _itemId.HasValue && _itemForm is { HasUserEdits: false })
+        {
+            var itemId = _itemId.Value;
+            _ = Task.Run(async () =>
+            {
+                try { await Api.DeleteAsync($"/v1/items/{itemId}"); }
+                catch { /* best effort */ }
+            });
+        }
+    }
+}

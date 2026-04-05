@@ -162,6 +162,21 @@ public class AuthService : IAuthService
         OnAuthStateChanged?.Invoke();
     }
 
+    public async Task RefreshAccountAsync()
+    {
+        try
+        {
+            var response = await _http.GetAsync("/v1/auth/me");
+            if (response.IsSuccessStatusCode)
+            {
+                CurrentAccount = await response.Content.ReadFromJsonAsync<AccountDto>();
+                await SaveSessionAsync();
+                OnAuthStateChanged?.Invoke();
+            }
+        }
+        catch { /* best effort */ }
+    }
+
     private async Task SaveSessionAsync()
     {
         try

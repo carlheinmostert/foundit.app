@@ -12,7 +12,7 @@ public interface IItemService
     Task<bool> DeleteAsync(Guid accountId, Guid itemId);
     Task<bool> PinAsync(Guid accountId, Guid itemId);
     Task<bool> UnpinAsync(Guid accountId, Guid itemId);
-    Task<ItemDto?> MarkAsLostAsync(Guid accountId, Guid itemId, decimal? rewardAmount, string? rewardCurrency);
+    Task<ItemDto?> MarkAsLostAsync(Guid accountId, Guid itemId, string? lostMessage, decimal? rewardAmount, string? rewardCurrency);
     Task<ItemDto?> MarkAsFoundAsync(Guid accountId, Guid itemId);
     Task<ItemDto?> UpdateRewardAsync(Guid accountId, Guid itemId, decimal amount, string currency);
     Task<ItemDto?> ReassignAsync(Guid accountId, Guid itemId, Guid? familyMemberId);

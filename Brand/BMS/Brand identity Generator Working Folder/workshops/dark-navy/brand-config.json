@@ -1,0 +1,40 @@
+{
+  "variant": "dark-navy",
+  "version": 1,
+  "colors": {
+    "bg": "#0d1f3c",
+    "module": "#7fff4f",
+    "ring": "#ffffff",
+    "tick": "#7fff4f",
+    "tagline": "#ffffff"
+  },
+  "text": {
+    "brandName": "FOUNDTHAT.APP",
+    "tagline": "LOST|FOUND|RETURNED"
+  },
+  "urls": [
+    "https://foundthat.app",
+    "https://foundthat.app/item/abc123demo"
+  ],
+  "motif": {
+    "sizeRatio": 0.24,
+    "dotRadiusRatio": 0.04,
+    "ringGapMultiplier": 2.5,
+    "checkmarkScale": 0.75,
+    "checkmarkDotMultiplier": 1.15,
+    "checkmarkSpacing": 2.2
+  },
+  "qr": {
+    "errorCorrection": "H",
+    "margin": 2,
+    "moduleCornerRadius": 0.15
+  },
+  "lockup": {
+    "motifSizeRatio": 0.85,
+    "paddingRatio": 0.08,
+    "textZoneRatio": 0.82,
+    "taglineScale": 0.595,
+    "textGapRatio": 1.2
+  },
+  "sizes": [80, 56, 40, 28]
+}

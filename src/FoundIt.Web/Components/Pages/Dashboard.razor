@@ -5,6 +5,8 @@
 @inject ISnackbar Snackbar
 @inject ILogger<Dashboard> Logger
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject IAuthService AuthService
 
 <PageTitle>Dashboard - FoundIt</PageTitle>
 
@@ -101,38 +103,31 @@ else
 
     @* Content *@
     <div class="content">
-        @if (FilteredItems.Count == 0)
+        @if (FilteredItems.Count == 0 && _items.Count > 0)
         {
             <div class="empty-state">
-                <svg viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                @if (_items.Count == 0)
-                {
-                    <p>No items yet</p>
-                    <small>Add your first item to get started with FoundIt.</small>
-                }
-                else
-                {
-                    <p>No items match your filters</p>
-                    <small>Try adjusting your filter selection.</small>
-                }
+                <img src="brand/logo.svg" alt="FoundIt" class="empty-state-logo" />
+                <p>No items match your filters</p>
+                <small>Try adjusting your filter selection.</small>
             </div>
         }
         else
         {
             <div class="items-grid">
+                <div class="item-card-ghost" @onclick="NavigateToNewItem">
+                    <div class="ghost-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    </div>
+                    <div class="ghost-label">Add Item</div>
+                </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" />
                 }
             </div>
         }
     </div>
 
-    @* Item modal (replaces detail panel + add panel) *@
-    <ItemModal ItemId="@_selectedItemId"
-               IsOpen="@_modalOpen"
-               OnClose="CloseModal"
-               OnItemChanged="ReloadItems" />
 }
 
 @code {
@@ -144,14 +139,13 @@ else
     private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
+    private int _creditsRemaining => AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+
     // Filter state
     private string _selectedStatus = "all";
     private Guid? _selectedFamilyMemberId;
     private Guid? _selectedCategoryId;
 
-    // Modal state
-    private Guid? _selectedItemId;
-    private bool _modalOpen;
 
     // Status filter definitions
     private Dictionary<string, StatusFilterDef> _statusFilters = new()
@@ -215,7 +209,7 @@ else
     {
         if (Layout is not null)
         {
-            Layout.OnAddItemRequested += () => InvokeAsync(CreateAndOpenNewItem);
+            Layout.OnAddItemRequested += () => InvokeAsync(NavigateToNewItem);
         }
 
         try
@@ -294,51 +288,14 @@ else
         _selectedCategoryId = categoryId;
     }
 
-    private async Task CreateAndOpenNewItem()
+    private void NavigateToNewItem()
     {
-        try
-        {
-            // Find defaults
-            var myStuffCategory = _systemCategories.FirstOrDefault(c =>
-                c.Name.Equals("My Stuff", StringComparison.OrdinalIgnoreCase));
-            var defaultMember = _familyMembers.FirstOrDefault();
-
-            var defaultName = defaultMember is not null
-                ? $"{defaultMember.DisplayName}'s My Stuff"
-                : "My Stuff";
-
-            var request = new CreateItemRequest
-            {
-                Name = defaultName,
-                CategoryId = myStuffCategory?.Id,
-                FamilyMemberId = defaultMember?.Id,
-            };
-
-            var newItem = await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
-            if (newItem is not null)
-            {
-                _selectedItemId = newItem.Id;
-                _modalOpen = true;
-                await ReloadItems();
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to create new item");
-        }
+        Navigation.NavigateTo("/items/new");
     }
 
     private void OpenItemDetail(ItemDto item)
     {
-        _selectedItemId = item.Id;
-        _modalOpen = true;
-    }
-
-    private async Task CloseModal()
-    {
-        _modalOpen = false;
-        _selectedItemId = null;
-        await ReloadItems();
+        Navigation.NavigateTo($"/items/{item.Id}");
     }
 
     private async Task HandleAllocateCredit(ItemDto item)
@@ -355,6 +312,7 @@ else
             if (tag is not null)
             {
                 Snackbar.Add($"\"{item.Name}\" activated with QR tag", Severity.Success);
+                await AuthService.RefreshAccountAsync();
                 await ReloadItems();
             }
         }

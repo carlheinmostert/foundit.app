@@ -1,0 +1,42 @@
+{
+  "variant": "dark-navy",
+  "version": 2,
+  "colors": {
+    "bg": "#0d1f3c",
+    "module": "#7fff4f",
+    "ring": "#ffffff",
+    "tick": "#7fff4f",
+    "tagline": "#ffffff"
+  },
+  "text": {
+    "brandName": "FOUNDLY.APP",
+    "tagline": "LOST|FOUND|RETURNED"
+  },
+  "urls": [
+    "https://foundly.app",
+    "https://foundly.app/item/abc123demo"
+  ],
+  "motif": {
+    "sizeRatio": 0.24,
+    "dotRadiusRatio": 0.04,
+    "ringGapMultiplier": 2.5,
+    "checkmarkScale": 0.75,
+    "checkmarkDotMultiplier": 1.15,
+    "checkmarkSpacing": 2.2
+  },
+  "qr": {
+    "errorCorrection": "H",
+    "margin": 2,
+    "moduleCornerRadius": 0.15
+  },
+  "sizes": [400, 280, 180],
+  "inlineLayouts": [
+    { "height": 80, "label": "XL — Hero" },
+    { "height": 56, "label": "Large — Header" },
+    { "height": 40, "label": "Medium — Nav" }
+  ],
+  "poweredBy": {
+    "text": "POWERED BY",
+    "enabled": true
+  }
+}

@@ -2,6 +2,7 @@
 @using FoundIt.Shared.Helpers
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
+@inject NavigationManager Navigation
 
 <div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;" data-tooltip="@(string.IsNullOrWhiteSpace(Item.Description) ? null : Item.Description)">
     <div class="card-visual">
@@ -28,7 +29,7 @@
             <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
         }
 
-        @* Scan overlay — bottom left *@
+        @* Scan overlay — top left *@
         @if (!IsDraft)
         {
             <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")">
@@ -46,10 +47,10 @@
             </span>
         }
 
-        @* Unread dot *@
-        @if (Item.UnreadScanCount > 0)
+        @* Status label — top right (lost items only) *@
+        @if (IsLost)
         {
-            <span class="card-unread"></span>
+            <span class="card-status">Missing</span>
         }
     </div>
 
@@ -57,10 +58,20 @@
         @if (IsDraft)
         {
             <div class="card-action-btn">
-                <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
-                    Allocate QR tag credit
-                </button>
+                @if (CreditsRemaining > 0)
+                {
+                    <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
+                        Allocate QR tag credit
+                    </button>
+                }
+                else
+                {
+                    <button class="btn-get-tag" @onclick="NavigateToCredits" @onclick:stopPropagation="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
+                        Order Item Tag Credits
+                    </button>
+                }
             </div>
         }
         else if (IsActive)
@@ -87,6 +98,9 @@
 
     [Parameter]
     public EventCallback<ItemDto> OnOrderPrints { get; set; }
+
+    [Parameter]
+    public int CreditsRemaining { get; set; }
 
     private bool EnableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
 
@@ -147,6 +161,11 @@
     private async Task HandleOrderPrints()
     {
         await OnOrderPrints.InvokeAsync(Item);
+    }
+
+    private void NavigateToCredits()
+    {
+        Navigation.NavigateTo("/credits");
     }
 
     private string ApiPhotoUrl(string url) =>

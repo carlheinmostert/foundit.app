@@ -415,11 +415,19 @@ else if (Model.IsLost)
     <div class="urgency-banner">
         <span class="missing-label">Missing Item</span>
         <div class="urgency-text">
-            @if (!string.IsNullOrEmpty(Model.FamilyMemberDisplayName))
+            @if (!string.IsNullOrEmpty(Model.LostMessage))
+            {
+                @Model.LostMessage
+            }
+            else if (!string.IsNullOrEmpty(Model.FamilyMemberDisplayName))
             {
                 <span class="name">@Model.FamilyMemberDisplayName</span> @:is missing this!<br>
+                @:Please help reunite them.
             }
-            Please help reunite them.
+            else
+            {
+                @:This item is missing! Please help reunite it with its owner.
+            }
         </div>
     </div>
 
