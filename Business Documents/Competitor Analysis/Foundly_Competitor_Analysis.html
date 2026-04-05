@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Foundly.app — Competitive Landscape Analysis</title>
 <style>
+/* Google Fonts — loads when online, falls back to system fonts for PDF/offline */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-:root{--navy:#0d1f3c;--lime:#7fff4f;--cream:#f5f0e8;--white:#fff;--grey:#8a8f9a;--red:#ff5555;--gold:#FFC700;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif}
+:root{--navy:#0d1f3c;--lime:#7fff4f;--cream:#f5f0e8;--white:#fff;--grey:#8a8f9a;--red:#ff5555;--gold:#FFC700;--font-display:'Fraunces',Georgia,serif;--font-body:'DM Sans','Helvetica Neue',Arial,sans-serif}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font-body);background:var(--cream);color:var(--navy);line-height:1.6;font-size:15px}
 header{background:var(--navy);color:var(--white);padding:3rem 2rem 2rem;text-align:center}
@@ -48,6 +49,8 @@ tr.foundly td{border-bottom-color:#5ecc30}
 .threat-high{background:#f8d7da;color:#721c24}
 .sources{font-size:.8rem;color:var(--grey);margin-top:2rem;padding-top:1rem;border-top:1px solid #d0cdc5}
 .sources a{color:var(--navy);text-decoration:underline}
+a.ref{font-size:.75rem;font-weight:400;color:var(--grey);text-decoration:none;margin-left:.4rem;vertical-align:middle}
+a.ref:hover{color:var(--lime);text-decoration:underline}
 .pricing-suggest{background:var(--lime);color:var(--navy);padding:1rem 1.5rem;border-radius:8px;font-weight:600;margin:1rem 0}
 @media(max-width:700px){.position-grid{grid-template-columns:1fr}header h1{font-size:1.6rem}table{font-size:.75rem}th,td{padding:.4rem .3rem}}
 @media print{header{background:var(--navy) !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-size:12px}.position-card.foundly-card{background:var(--navy) !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -107,7 +110,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <section id="direct">
 <h2>Category 1: Direct Competitors &mdash; QR-Based Lost-and-Found</h2>
 
-<h3>Tinyme QR Code Labels (Australia) &mdash; Closest Global Model <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>Tinyme QR Code Labels (Australia) &mdash; Closest Global Model <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://www.tinyme.com/qr-code-labels" target="_blank">&#8599; tinyme.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR sticker sheets paired with existing name label business. Finders scan and land on a "Found page" &mdash; no app needed. Managed via "QR Central" web app.</li>
 <li><strong>Pricing:</strong> From AUD $18/sheet (100+ labels). No subscription, codes never expire.</li>
@@ -116,7 +119,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> Owner's personal info disclosed directly to finder &mdash; no privacy layer. Not in SA. Ships from Australia.</li>
 </ul>
 
-<h3>BoomerangTag (UK) &mdash; WhatsApp Notifications <span class="threat-badge threat-med">Low-Med Threat</span></h3>
+<h3>BoomerangTag (UK) &mdash; WhatsApp Notifications <span class="threat-badge threat-med">Low-Med Threat</span> <a class="ref" href="https://theboomerangtag.com/" target="_blank">&#8599; boomerangtag.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR smart nametags. Finders press "Found me"; owner notified via email, WhatsApp, and SMS. Neither party shares personal details.</li>
 <li><strong>Pricing:</strong> GBP &pound;18/24-pack (~75p/tag).</li>
@@ -125,7 +128,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> UK-based, no SA presence. No iron-on labels. Limited product range.</li>
 </ul>
 
-<h3>SeQR Contact (USA) &mdash; Iron-On QR Tags <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>SeQR Contact (USA) &mdash; Iron-On QR Tags <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://www.seqrcontact.com/" target="_blank">&#8599; seqrcontact.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR labels including iron-on tags for fabric. Anonymous messaging platform.</li>
 <li><strong>Pricing:</strong> ~$10/24-pack adhesive, ~$10/6-pack iron-on.</li>
@@ -133,7 +136,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> Small brand. Not kid-focused. No SA presence.</li>
 </ul>
 
-<h3>LostIt Tag (USA) <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>LostIt Tag (USA) <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://lostittag.com/" target="_blank">&#8599; lostittag.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR stickers + mobile app. Finder scans, lands on secure page. Owner gets GPS scan location notification.</li>
 <li><strong>Pricing:</strong> Free app with 10 item credits. 15 QR stickers for $14.99. Gamified rewards.</li>
@@ -141,7 +144,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> Requires app for owner. US-centric. No iron-on labels.</li>
 </ul>
 
-<h3>ScanKeep (USA) <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>ScanKeep (USA) <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://scankeep.com/" target="_blank">&#8599; scankeep.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR stickers, tags, labels. Custom landing pages. Scan location alerts.</li>
 <li><strong>Pricing:</strong> 48 stickers ~$10-25. Free "Lite" membership for life. Premium upsell.</li>
@@ -149,7 +152,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> Not kid-focused. No iron-on. DIY guide undermines own product value.</li>
 </ul>
 
-<h3>Dynotag (USA) &mdash; Premium Segment <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>Dynotag (USA) &mdash; Premium Segment <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://dynotag.com/" target="_blank">&#8599; dynotag.com</a></h3>
 <ul>
 <li><strong>What:</strong> QR + NFC dual-tech smart tags. "Good Samaritan" reward program. Since 2011.</li>
 <li><strong>Pricing:</strong> $15-30/tag on Amazon. Lifetime cloud service included.</li>
@@ -157,7 +160,7 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <li><strong>Weaknesses:</strong> Premium pricing. Bulky physical tags unsuitable for kids' items.</li>
 </ul>
 
-<h3>ReturnMe (USA) &mdash; Managed Return Service <span class="threat-badge threat-low">Low Threat</span></h3>
+<h3>ReturnMe (USA) &mdash; Managed Return Service <span class="threat-badge threat-low">Low Threat</span> <a class="ref" href="https://www.return.me/" target="_blank">&#8599; return.me</a></h3>
 <ul>
 <li><strong>What:</strong> Metal tags + managed courier return service. ReturnMe acts as intermediary.</li>
 <li><strong>Pricing:</strong> Tags $8.99-10.99 each. $35 handling fee per return.</li>
@@ -177,14 +180,14 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <section id="bluetooth">
 <h2>Category 2: Bluetooth Trackers (Not Real Competitors)</h2>
 
-<h3>Apple AirTag</h3>
+<h3>Apple AirTag <a class="ref" href="https://www.apple.com/airtag/" target="_blank">&#8599; apple.com/airtag</a></h3>
 <ul>
 <li><strong>R500+ per tag</strong> in SA. Impractical for tagging 15-30 school items per child.</li>
 <li>Requires iPhone. Battery replacement needed. Bulky for small items.</li>
 <li><strong>Verdict:</strong> Different market entirely. A parent won't put R7,500 worth of AirTags on school supplies.</li>
 </ul>
 
-<h3>Tile (Life360)</h3>
+<h3>Tile (Life360) <a class="ref" href="https://www.tile.com/" target="_blank">&#8599; tile.com</a></h3>
 <ul>
 <li>Bluetooth trackers R400-650 each. Now also selling QR "Lost &amp; Found Labels" (15 for $14.99).</li>
 <li><strong>Verdict:</strong> Tile's new QR labels are interesting but secondary to their tracker business. No SA operations.</li>
@@ -195,34 +198,34 @@ tr.foundly td{border-bottom-color:#5ecc30}
 <h2>Category 3: SA Labeling Companies (Adjacent &mdash; No Digital Layer)</h2>
 <p>These are Foundly's most interesting competitive relationship. They own the customer (SA parents buying labels for school) but offer <strong>zero digital capability</strong>.</p>
 
-<h3>Labels4School (SA, est. 2008)</h3>
+<h3>Labels4School (SA, est. 2008) <a class="ref" href="https://www.labels4school.co.za/" target="_blank">&#8599; labels4school.co.za</a></h3>
 <ul>
 <li>Vinyl stickers, iron-on clothing labels, shoe labels, book tags.</li>
 <li>R150-500 per pack. Established brand, fast local delivery.</li>
 <li><strong>No QR. No notifications. No digital anything.</strong></li>
 </ul>
 
-<h3>ItsMine Labels (SA)</h3>
+<h3>ItsMine Labels (SA) <a class="ref" href="https://itsmine.co.za/" target="_blank">&#8599; itsmine.co.za</a></h3>
 <ul>
 <li>Personalised labels, fabric ink stamps, book covers, stickers.</li>
 <li>Fabric stamp R325, stickers R110-220/pack. Design-your-own customisation.</li>
 <li><strong>No QR. No digital component.</strong></li>
 </ul>
 
-<h3>StayStuck Labels (SA)</h3>
+<h3>StayStuck Labels (SA) <a class="ref" href="http://www.staystuck.co.za/" target="_blank">&#8599; staystuck.co.za</a></h3>
 <ul>
 <li>Starter packs: multipurpose + stationery + iron-on + shoe spots.</li>
 <li>Available in English and Afrikaans. R200-400 estimated.</li>
 <li><strong>No QR. No digital component.</strong></li>
 </ul>
 
-<h3>Smart School Labels (SA, Cape Town)</h3>
+<h3>Smart School Labels (SA, Cape Town) <a class="ref" href="https://smartschoollabels.co.za/" target="_blank">&#8599; smartschoollabels.co.za</a></h3>
 <ul>
 <li>Budget to bumper pack tiers. R50 courier fee.</li>
 <li><strong>No QR. No digital component.</strong></li>
 </ul>
 
-<h3>Mine4Sure (France, ships to SA)</h3>
+<h3>Mine4Sure (France, ships to SA) <a class="ref" href="https://www.mine4sure.com/" target="_blank">&#8599; mine4sure.com</a></h3>
 <ul>
 <li>Since 2005. 166-168 label packs. Free worldwide shipping. Eco-friendly.</li>
 <li><strong>No QR. No digital component.</strong></li>
