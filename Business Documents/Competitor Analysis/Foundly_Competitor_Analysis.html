@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foundly.app — Competitive Landscape Analysis</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+:root{--navy:#0d1f3c;--lime:#7fff4f;--cream:#f5f0e8;--white:#fff;--grey:#8a8f9a;--red:#ff5555;--gold:#FFC700;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-body);background:var(--cream);color:var(--navy);line-height:1.6;font-size:15px}
+header{background:var(--navy);color:var(--white);padding:3rem 2rem 2rem;text-align:center}
+header h1{font-family:var(--font-display);font-size:2.2rem;font-weight:700;margin-bottom:.5rem}
+header h1 span{color:var(--lime)}
+header .meta{color:var(--grey);font-size:.9rem;margin-top:.5rem}
+header .meta strong{color:var(--white)}
+nav.toc{background:var(--navy);padding:0 2rem 2rem;text-align:center}
+nav.toc a{color:var(--lime);text-decoration:none;font-size:.85rem;margin:0 .6rem;display:inline-block;padding:.2rem 0}
+nav.toc a:hover{text-decoration:underline}
+main{max-width:960px;margin:0 auto;padding:2rem 1.5rem 4rem}
+h2{font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--navy);margin:2.5rem 0 1rem;padding-bottom:.5rem;border-bottom:3px solid var(--lime)}
+h3{font-family:var(--font-display);font-size:1.15rem;font-weight:600;color:var(--navy);margin:1.5rem 0 .5rem}
+p,li{margin-bottom:.5rem}
+ul{padding-left:1.5rem}
+li strong{color:var(--navy)}
+.callout{background:var(--navy);color:var(--white);padding:1.2rem 1.5rem;border-radius:8px;margin:1.5rem 0;font-size:1rem;border-left:4px solid var(--lime)}
+.callout strong{color:var(--lime)}
+table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:.85rem;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+th{background:var(--navy);color:var(--white);padding:.6rem .5rem;text-align:left;font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em}
+td{padding:.55rem .5rem;border-bottom:1px solid #e0dcd4}
+tr:nth-child(even){background:var(--white)}
+tr:nth-child(odd){background:#faf8f4}
+tr.foundly{background:var(--lime) !important;font-weight:700;color:var(--navy)}
+tr.foundly td{border-bottom-color:#5ecc30}
+.position-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem;margin:1.5rem 0}
+.position-card{border-radius:8px;padding:1.2rem;font-size:.85rem}
+.position-card h4{font-family:var(--font-display);font-size:1rem;margin-bottom:.7rem}
+.position-card ul{padding-left:1.2rem}
+.position-card.sa{background:#e8e3da;border:2px solid var(--grey)}
+.position-card.foundly-card{background:var(--navy);color:var(--white);border:2px solid var(--lime)}
+.position-card.foundly-card h4{color:var(--lime)}
+.position-card.foundly-card .check{color:var(--lime)}
+.position-card.global{background:#e8e3da;border:2px solid var(--grey)}
+.check{color:#2a9d2a;font-weight:700}.cross{color:var(--red);font-weight:700}
+.threat-badge{display:inline-block;padding:.15rem .5rem;border-radius:4px;font-size:.75rem;font-weight:600;margin-left:.3rem}
+.threat-low{background:#d4edda;color:#155724}
+.threat-med{background:#fff3cd;color:#856404}
+.threat-high{background:#f8d7da;color:#721c24}
+.sources{font-size:.8rem;color:var(--grey);margin-top:2rem;padding-top:1rem;border-top:1px solid #d0cdc5}
+.sources a{color:var(--navy);text-decoration:underline}
+.pricing-suggest{background:var(--lime);color:var(--navy);padding:1rem 1.5rem;border-radius:8px;font-weight:600;margin:1rem 0}
+@media(max-width:700px){.position-grid{grid-template-columns:1fr}header h1{font-size:1.6rem}table{font-size:.75rem}th,td{padding:.4rem .3rem}}
+@media print{header{background:var(--navy) !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-size:12px}.position-card.foundly-card{background:var(--navy) !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<header>
+<h1><span>Foundly</span>.app</h1>
+<h1 style="font-size:1.3rem;font-weight:400;margin-top:.3rem">Competitive Landscape Analysis</h1>
+<div class="meta"><strong>Date:</strong> April 2026 &nbsp;|&nbsp; <strong>Product:</strong> QR-based lost-and-found for parents in SA &nbsp;|&nbsp; <strong>Market:</strong> Gauteng schools (initial)</div>
+</header>
+
+<nav class="toc">
+<a href="#summary">Summary</a>
+<a href="#matrix">Matrix</a>
+<a href="#direct">Direct Competitors</a>
+<a href="#bluetooth">Bluetooth</a>
+<a href="#sa-labels">SA Labels</a>
+<a href="#strategy">Strategy</a>
+<a href="#pricing">Pricing</a>
+<a href="#sources">Sources</a>
+</nav>
+
+<main>
+
+<section id="summary">
+<h2>Executive Summary</h2>
+<div class="callout"><strong>No direct competitor exists in South Africa.</strong> All QR-based lost-and-found tag services operate from the US, UK, or Australia. SA labeling companies sell traditional name labels with zero digital capability. Foundly occupies a clear gap: the first QR-powered lost-and-found service built for the South African parent market.</div>
+</section>
+
+<section id="matrix">
+<h2>Competitive Matrix</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Competitor</th><th>Type</th><th>Country</th><th>QR Tags</th><th>Iron-On</th><th>No App (Finder)</th><th>Anon Messaging</th><th>SA Presence</th><th>Price</th></tr></thead>
+<tbody>
+<tr class="foundly"><td>Foundly.app</td><td>Direct</td><td>SA</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>TBD</td></tr>
+<tr><td>Tinyme QR Labels</td><td>Direct</td><td>Australia</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>~R350/sheet</td></tr>
+<tr><td>BoomerangTag</td><td>Direct</td><td>UK</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>~R650/24-pack</td></tr>
+<tr><td>LostIt Tag</td><td>Direct</td><td>USA</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>~R275/15-pack</td></tr>
+<tr><td>SeQR Contact</td><td>Direct</td><td>USA</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>~R185/24-pack</td></tr>
+<tr><td>ScanKeep</td><td>Direct</td><td>USA</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>~R185-460</td></tr>
+<tr><td>Comeback Tag</td><td>Direct</td><td>USA</td><td>Yes</td><td>No</td><td>Yes</td><td>Email only</td><td>No</td><td>~R220/12-pack</td></tr>
+<tr><td>Dynotag</td><td>Direct</td><td>USA</td><td>QR+NFC</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>~R275-550/tag</td></tr>
+<tr><td>ReturnMe</td><td>Direct</td><td>USA</td><td>Metal</td><td>No</td><td>Yes</td><td>Managed</td><td>No</td><td>~R165/tag+R640</td></tr>
+<tr><td>Labels4School</td><td>Adjacent</td><td>SA</td><td>No</td><td>Yes</td><td>N/A</td><td>N/A</td><td>Yes</td><td>R150-500/pack</td></tr>
+<tr><td>ItsMine Labels</td><td>Adjacent</td><td>SA</td><td>No</td><td>Yes</td><td>N/A</td><td>N/A</td><td>Yes</td><td>R110-325/pack</td></tr>
+<tr><td>StayStuck</td><td>Adjacent</td><td>SA</td><td>No</td><td>Yes</td><td>N/A</td><td>N/A</td><td>Yes</td><td>R200-400/pack</td></tr>
+<tr><td>Apple AirTag</td><td>Bluetooth</td><td>USA</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>Retail</td><td>R500+/tag</td></tr>
+<tr><td>Tile</td><td>Bluetooth</td><td>USA</td><td>New</td><td>No</td><td>Yes</td><td>N/A</td><td>Limited</td><td>~R275/15-pack</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="direct">
+<h2>Category 1: Direct Competitors &mdash; QR-Based Lost-and-Found</h2>
+
+<h3>Tinyme QR Code Labels (Australia) &mdash; Closest Global Model <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR sticker sheets paired with existing name label business. Finders scan and land on a "Found page" &mdash; no app needed. Managed via "QR Central" web app.</li>
+<li><strong>Pricing:</strong> From AUD $18/sheet (100+ labels). No subscription, codes never expire.</li>
+<li><strong>Target:</strong> Parents of young kids (daycare/school), primarily Australia/US.</li>
+<li><strong>Strengths:</strong> Very close to Foundly's model. No subscription. Strong existing brand.</li>
+<li><strong>Weaknesses:</strong> Owner's personal info disclosed directly to finder &mdash; no privacy layer. Not in SA. Ships from Australia.</li>
+</ul>
+
+<h3>BoomerangTag (UK) &mdash; WhatsApp Notifications <span class="threat-badge threat-med">Low-Med Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR smart nametags. Finders press "Found me"; owner notified via email, WhatsApp, and SMS. Neither party shares personal details.</li>
+<li><strong>Pricing:</strong> GBP &pound;18/24-pack (~75p/tag).</li>
+<li><strong>Target:</strong> Families and kids, UK-focused.</li>
+<li><strong>Strengths:</strong> WhatsApp notifications (hugely relevant for SA ~95% penetration). Kid-focused. Affordable. No app needed.</li>
+<li><strong>Weaknesses:</strong> UK-based, no SA presence. No iron-on labels. Limited product range.</li>
+</ul>
+
+<h3>SeQR Contact (USA) &mdash; Iron-On QR Tags <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR labels including iron-on tags for fabric. Anonymous messaging platform.</li>
+<li><strong>Pricing:</strong> ~$10/24-pack adhesive, ~$10/6-pack iron-on.</li>
+<li><strong>Strengths:</strong> Offers iron-on fabric tags (directly validates Foundly's clothing use case). Anonymous messaging. No subscription.</li>
+<li><strong>Weaknesses:</strong> Small brand. Not kid-focused. No SA presence.</li>
+</ul>
+
+<h3>LostIt Tag (USA) <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR stickers + mobile app. Finder scans, lands on secure page. Owner gets GPS scan location notification.</li>
+<li><strong>Pricing:</strong> Free app with 10 item credits. 15 QR stickers for $14.99. Gamified rewards.</li>
+<li><strong>Strengths:</strong> Generous free tier. Community reward mechanic. GPS scan location.</li>
+<li><strong>Weaknesses:</strong> Requires app for owner. US-centric. No iron-on labels.</li>
+</ul>
+
+<h3>ScanKeep (USA) <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR stickers, tags, labels. Custom landing pages. Scan location alerts.</li>
+<li><strong>Pricing:</strong> 48 stickers ~$10-25. Free "Lite" membership for life. Premium upsell.</li>
+<li><strong>Strengths:</strong> Large product variety. Lifetime free tier.</li>
+<li><strong>Weaknesses:</strong> Not kid-focused. No iron-on. DIY guide undermines own product value.</li>
+</ul>
+
+<h3>Dynotag (USA) &mdash; Premium Segment <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> QR + NFC dual-tech smart tags. "Good Samaritan" reward program. Since 2011.</li>
+<li><strong>Pricing:</strong> $15-30/tag on Amazon. Lifetime cloud service included.</li>
+<li><strong>Strengths:</strong> NFC + QR. Established brand. Durable metal tags.</li>
+<li><strong>Weaknesses:</strong> Premium pricing. Bulky physical tags unsuitable for kids' items.</li>
+</ul>
+
+<h3>ReturnMe (USA) &mdash; Managed Return Service <span class="threat-badge threat-low">Low Threat</span></h3>
+<ul>
+<li><strong>What:</strong> Metal tags + managed courier return service. ReturnMe acts as intermediary.</li>
+<li><strong>Pricing:</strong> Tags $8.99-10.99 each. $35 handling fee per return.</li>
+<li><strong>Strengths:</strong> 80%+ recovery rate. Full logistics handling. Strong reviews.</li>
+<li><strong>Weaknesses:</strong> Way too expensive for everyday kids' items. $35 per recovery for a lunchbox is absurd.</li>
+</ul>
+
+<h3>Others Noted</h3>
+<ul>
+<li><strong>BoomerangIt (USA):</strong> ID labels + GPS trackers + managed return ($34.99 packs). Travel-focused.</li>
+<li><strong>HERQ (Global):</strong> Free app + QR tags with token rewards. Sustainability unclear.</li>
+<li><strong>Comeback Tag (USA):</strong> Amazon-only QR adhesives, $12-15/12-pack. Waterproof/dishwasher-safe.</li>
+<li><strong>RocketTags (Global):</strong> QR tags with subscription model. Pricing opaque.</li>
+</ul>
+</section>
+
+<section id="bluetooth">
+<h2>Category 2: Bluetooth Trackers (Not Real Competitors)</h2>
+
+<h3>Apple AirTag</h3>
+<ul>
+<li><strong>R500+ per tag</strong> in SA. Impractical for tagging 15-30 school items per child.</li>
+<li>Requires iPhone. Battery replacement needed. Bulky for small items.</li>
+<li><strong>Verdict:</strong> Different market entirely. A parent won't put R7,500 worth of AirTags on school supplies.</li>
+</ul>
+
+<h3>Tile (Life360)</h3>
+<ul>
+<li>Bluetooth trackers R400-650 each. Now also selling QR "Lost &amp; Found Labels" (15 for $14.99).</li>
+<li><strong>Verdict:</strong> Tile's new QR labels are interesting but secondary to their tracker business. No SA operations.</li>
+</ul>
+</section>
+
+<section id="sa-labels">
+<h2>Category 3: SA Labeling Companies (Adjacent &mdash; No Digital Layer)</h2>
+<p>These are Foundly's most interesting competitive relationship. They own the customer (SA parents buying labels for school) but offer <strong>zero digital capability</strong>.</p>
+
+<h3>Labels4School (SA, est. 2008)</h3>
+<ul>
+<li>Vinyl stickers, iron-on clothing labels, shoe labels, book tags.</li>
+<li>R150-500 per pack. Established brand, fast local delivery.</li>
+<li><strong>No QR. No notifications. No digital anything.</strong></li>
+</ul>
+
+<h3>ItsMine Labels (SA)</h3>
+<ul>
+<li>Personalised labels, fabric ink stamps, book covers, stickers.</li>
+<li>Fabric stamp R325, stickers R110-220/pack. Design-your-own customisation.</li>
+<li><strong>No QR. No digital component.</strong></li>
+</ul>
+
+<h3>StayStuck Labels (SA)</h3>
+<ul>
+<li>Starter packs: multipurpose + stationery + iron-on + shoe spots.</li>
+<li>Available in English and Afrikaans. R200-400 estimated.</li>
+<li><strong>No QR. No digital component.</strong></li>
+</ul>
+
+<h3>Smart School Labels (SA, Cape Town)</h3>
+<ul>
+<li>Budget to bumper pack tiers. R50 courier fee.</li>
+<li><strong>No QR. No digital component.</strong></li>
+</ul>
+
+<h3>Mine4Sure (France, ships to SA)</h3>
+<ul>
+<li>Since 2005. 166-168 label packs. Free worldwide shipping. Eco-friendly.</li>
+<li><strong>No QR. No digital component.</strong></li>
+</ul>
+</section>
+
+<section id="strategy">
+<h2>Strategic Analysis</h2>
+
+<h3>Foundly's Unique Position</h3>
+<div class="position-grid">
+<div class="position-card sa">
+<h4>Traditional SA Labels</h4>
+<p style="font-size:.8rem;color:var(--grey);margin-bottom:.5rem">Labels4School, ItsMine, StayStuck</p>
+<ul>
+<li><span class="check">&#10003;</span> SA market knowledge</li>
+<li><span class="check">&#10003;</span> Iron-on / stickers</li>
+<li><span class="check">&#10003;</span> School distribution</li>
+<li><span class="cross">&#10007;</span> No digital layer</li>
+<li><span class="cross">&#10007;</span> No QR / notifications</li>
+<li><span class="cross">&#10007;</span> Finder must find parent</li>
+</ul>
+</div>
+<div class="position-card foundly-card">
+<h4>Foundly.app</h4>
+<p style="font-size:.8rem;color:var(--lime);margin-bottom:.5rem">Bridges the gap</p>
+<ul>
+<li><span class="check">&#10003;</span> SA market</li>
+<li><span class="check">&#10003;</span> Iron-on / stickers</li>
+<li><span class="check">&#10003;</span> QR lost-and-found</li>
+<li><span class="check">&#10003;</span> Digital notifications</li>
+<li><span class="check">&#10003;</span> Anonymous messaging</li>
+<li><span class="check">&#10003;</span> WhatsApp (planned)</li>
+</ul>
+</div>
+<div class="position-card global">
+<h4>Global QR Tags</h4>
+<p style="font-size:.8rem;color:var(--grey);margin-bottom:.5rem">Tinyme, BoomerangTag, etc.</p>
+<ul>
+<li><span class="check">&#10003;</span> QR technology</li>
+<li><span class="check">&#10003;</span> Digital notifications</li>
+<li><span class="check">&#10003;</span> Anonymous messaging</li>
+<li><span class="cross">&#10007;</span> Not in South Africa</li>
+<li><span class="cross">&#10007;</span> No SA school networks</li>
+<li><span class="cross">&#10007;</span> No local fulfilment</li>
+</ul>
+</div>
+</div>
+
+<h3>Key Competitive Advantages</h3>
+<ol>
+<li><strong>First mover in SA</strong> &mdash; No QR lost-and-found product exists locally.</li>
+<li><strong>WhatsApp integration potential</strong> &mdash; 95% smartphone penetration in SA. BoomerangTag proved this works in UK. In SA it's even more critical.</li>
+<li><strong>Iron-on QR labels</strong> &mdash; Only SeQR Contact offers this globally. Combined with SA school uniform culture (blazers, jerseys, PE kits), this is a killer feature.</li>
+<li><strong>Local fulfilment</strong> &mdash; No international shipping costs or delays.</li>
+<li><strong>Price point alignment</strong> &mdash; SA parents already spend R150-500 on traditional labels. Foundly can price within this range while offering dramatically more value.</li>
+<li><strong>School network distribution</strong> &mdash; SA labeling companies use school partnerships. Foundly can replicate this with added digital value.</li>
+</ol>
+
+<h3>Key Risks / Threats</h3>
+<ol>
+<li><strong>Tinyme or BoomerangTag entering SA</strong> &mdash; Unlikely short-term. First-mover advantage and local fulfilment are the defence.</li>
+<li><strong>Labels4School adding QR</strong> &mdash; The most realistic threat. They have customers and distribution. But adding technology is harder than adding labels to a tech product.</li>
+<li><strong>Tile's QR label expansion</strong> &mdash; If Tile pushes QR labels globally, brand recognition could be a challenge. But they lack SA focus.</li>
+<li><strong>DIY QR codes</strong> &mdash; Parents could make their own. Foundly's value is the privacy layer, notification system, and professional print quality.</li>
+<li><strong>Price sensitivity</strong> &mdash; SA consumers are price-conscious. The digital value must clearly justify any premium.</li>
+</ol>
+
+<h3>Opportunities</h3>
+<ol>
+<li><strong>Partnership with SA labeling companies</strong> &mdash; Rather than competing with Labels4School, partner: "Your labels + our QR technology."</li>
+<li><strong>School fundraising model</strong> &mdash; Stuck On You and Hippo Blue (Australia) run school fundraising programs. SA schools could earn commission on Foundly sales.</li>
+<li><strong>Beyond schools</strong> &mdash; Elderly care (medication, walking aids), pet tags, travel luggage.</li>
+<li><strong>B2B lost-and-found</strong> &mdash; Hotels, airlines, gyms, sports clubs. Institutional QR tags for venues.</li>
+</ol>
+</section>
+
+<section id="pricing">
+<h2>Pricing Benchmark</h2>
+<table>
+<thead><tr><th>Competitor</th><th>Per-Tag Cost (ZAR equivalent)</th></tr></thead>
+<tbody>
+<tr><td>SeQR Contact</td><td>~R8/sticker, ~R30/iron-on</td></tr>
+<tr><td>Comeback Tag</td><td>~R18/tag</td></tr>
+<tr><td>LostIt Tag</td><td>~R18/sticker</td></tr>
+<tr><td>Tinyme</td><td>~R3.50/label (bulk)</td></tr>
+<tr><td>BoomerangTag</td><td>~R27/tag</td></tr>
+<tr><td>Labels4School (traditional)</td><td>~R2-5/label</td></tr>
+<tr><td>ItsMine (traditional)</td><td>~R1-3/label</td></tr>
+</tbody>
+</table>
+<div class="pricing-suggest">Suggested Foundly range: R5-15 per QR sticker, R20-40 per iron-on QR label, bundled in packs priced R149-399 to align with SA labeling norms.</div>
+</section>
+
+<section id="sources" class="sources">
+<h2>Sources</h2>
+<p>
+<a href="https://lostittag.com/">LostIt Tag</a> |
+<a href="https://www.tinyme.com/qr-code-labels">Tinyme QR Labels</a> |
+<a href="https://scankeep.com/">ScanKeep</a> |
+<a href="https://www.seqrcontact.com/">SeQR Contact</a> |
+<a href="https://theboomerangtag.com/">BoomerangTag</a> |
+<a href="https://dynotag.com/">Dynotag</a> |
+<a href="https://www.return.me/">ReturnMe</a> |
+<a href="https://boomerangit.shop/">BoomerangIt</a> |
+<a href="https://www.rewardhero.com/">HERQ</a> |
+<a href="https://www.labels4school.co.za/">Labels4School SA</a> |
+<a href="https://itsmine.co.za/">ItsMine SA</a> |
+<a href="http://www.staystuck.co.za/">StayStuck SA</a> |
+<a href="https://smartschoollabels.co.za/">Smart School Labels SA</a> |
+<a href="https://www.mine4sure.com/">Mine4Sure</a> |
+<a href="https://www.stuckonyou.com/au/">Stuck On You</a> |
+<a href="https://hippoblue.com.au/">Hippo Blue</a>
+</p>
+</section>
+
+</main>
+</body>
+</html>
