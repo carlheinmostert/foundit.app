@@ -44,7 +44,7 @@ Brand/BMS/
   QR Generator Working Folder/      ← fi:BMS-qr
     workshops/{variant-slug}/
     published/
-  Brand Identity Generator Working Folder/  ← fi:BMS-brand (planned)
+  Logo Generator Working Folder/            ← fi:BMS-logo
     workshops/{variant-slug}/
     published/
 ```

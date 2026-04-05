@@ -9,7 +9,11 @@
     <style>
         :root { --navy:#0d1f3c; --black:#080f1e; --lime:#7fff4f; --cream:#f5f0e8; --white:#ffffff; --grey:#8a8f9a; }
         * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--navy); padding:40px 20px 80px; }
+        body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--navy); padding:0 20px 80px; }
+        .tool-banner { position:sticky; top:0; z-index:100; background:var(--navy); color:var(--white); font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; padding:10px 24px; text-align:center; letter-spacing:0.5px; margin:0 -20px 32px; }
+        .section-header { max-width:1200px; margin:40px auto 16px; padding:0 0 8px; border-bottom:2px solid var(--navy); }
+        .section-header h2 { font-family:'Fraunces',serif; font-size:18px; font-weight:700; color:var(--navy); }
+        .section-header p { font-size:12px; color:var(--grey); margin-top:2px; }
         .page-title { font-family:'Fraunces',serif; font-size:32px; font-weight:700; text-align:center; margin-bottom:2px; }
         .page-sub { text-align:center; color:var(--grey); font-size:14px; margin-bottom:8px; }
         .page-meta { text-align:center; font-size:11px; color:var(--grey); margin-bottom:32px; }
@@ -20,16 +24,16 @@
         .url-btn.active { background:var(--navy); color:var(--lime); }
         .url-btn:hover:not(.active) { background:rgba(13,31,60,0.08); }
         .current-url { display:block; text-align:center; font-family:monospace; font-size:11px; color:var(--grey); margin-top:6px; }
-        .qr-row { display:flex; gap:24px; align-items:flex-end; flex-wrap:wrap; border-radius:14px; padding:22px; max-width:1200px; margin:0 auto 32px; }
-        .qr-cell { text-align:center; flex-shrink:0; }
-        .qr-cell canvas { border-radius:6px; display:block; }
+        .preview-area { border-radius:14px; padding:32px; max-width:1200px; margin:0 auto 16px; display:flex; justify-content:center; align-items:center; min-height:200px; }
+        .preview-area canvas { display:block; }
         .dot-text-wrap { margin-top:0; display:flex; justify-content:center; }
         .dot-text-wrap canvas { border-radius:0 !important; }
-        .asset-meta { margin-top:14px; padding-top:8px; border-top:1px solid rgba(128,128,128,0.12); text-align:center; }
-        .meta-label { font-size:10px; font-weight:600; color:var(--grey); }
-        .meta-px { font-size:9px; font-family:monospace; color:#b0aaa0; margin-top:1px; }
-        .download-row { display:flex; gap:5px; justify-content:center; margin-top:5px; }
-        .dl-btn { padding:2px 7px; border-radius:5px; border:1.5px solid; font-family:'DM Sans',sans-serif; font-size:9px; font-weight:600; cursor:pointer; transition:opacity 0.2s; background:transparent; }
+        .slider-row { max-width:600px; margin:0 auto 8px; display:flex; align-items:center; gap:12px; }
+        .slider-row label { font-size:13px; font-weight:600; min-width:40px; }
+        .slider-row input[type=range] { flex:1; accent-color:var(--lime); }
+        .slider-row .size-val { font-family:monospace; font-size:12px; color:var(--grey); min-width:50px; text-align:right; }
+        .dl-row { display:flex; justify-content:center; margin:8px auto 0; }
+        .dl-btn { padding:5px 16px; border-radius:8px; border:2px solid; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:opacity 0.2s; background:transparent; }
         .dl-btn:hover { opacity:0.7; }
         /* Config panel */
         .config-toggle { display:block; margin:32px auto 0; padding:8px 20px; border:2px solid var(--navy); border-radius:10px; background:transparent; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; color:var(--navy); cursor:pointer; }
@@ -39,6 +43,15 @@
         .config-panel pre { background:#0a1628; padding:16px; border-radius:8px; font-size:11px; line-height:1.5; overflow-x:auto; color:var(--lime); white-space:pre-wrap; word-break:break-all; }
         .config-panel .copy-btn { margin-top:8px; padding:6px 14px; border:1.5px solid var(--lime); border-radius:8px; background:transparent; color:var(--lime); font-family:'DM Sans',sans-serif; font-size:11px; font-weight:600; cursor:pointer; }
         .config-panel .copy-btn:hover { background:rgba(127,255,79,0.1); }
+        /* Background picker */
+        .bg-picker { display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:24px; flex-wrap:wrap; }
+        .bg-picker label { font-size:13px; font-weight:600; }
+        .bg-swatch { width:32px; height:32px; border-radius:8px; border:2px solid transparent; cursor:pointer; transition:all 0.15s; }
+        .bg-swatch:hover { transform:scale(1.1); }
+        .bg-swatch.active { border-color:var(--lime); box-shadow:0 0 0 2px var(--lime); }
+        /* Inline layouts */
+        .inline-section { max-width:1200px; margin:0 auto; }
+        .inline-preview { border-radius:14px; padding:32px; display:flex; justify-content:center; align-items:center; min-height:120px; }
     </style>
 </head>
 <body>
@@ -84,9 +97,21 @@
 }
 </script>
 
+<div class="tool-banner">Brand Identity — brand-standard</div>
+
+<div class="bg-picker">
+    <label>Preview background:</label>
+    <div class="bg-swatch" style="background:var(--cream);" data-bg="var(--cream)" title="Cream"></div>
+    <div class="bg-swatch" style="background:var(--navy); border-color:var(--lime);" data-bg="var(--navy)" title="Navy (default)"></div>
+    <div class="bg-swatch" style="background:var(--black);" data-bg="var(--black)" title="Black"></div>
+    <div class="bg-swatch" style="background:var(--white); border-color:#e0ddd8;" data-bg="var(--white)" title="White"></div>
+    <div class="bg-swatch" style="background:var(--lime);" data-bg="var(--lime)" title="Lime"></div>
+    <div class="bg-swatch" style="background:var(--grey);" data-bg="var(--grey)" title="Grey"></div>
+</div>
+
 <div class="page-title">foundthat.app</div>
-<p class="page-sub">QR Code Variant — brand-standard</p>
-<p class="page-meta"><span>v1</span>Generated 2026-04-03</p>
+<p class="page-sub">Standalone QR Code — brand-standard</p>
+<p class="page-meta"><span>v1</span>Generated 2026-04-05</p>
 
 <div class="url-toggle">
     <label>Encoded URL:</label>
@@ -94,7 +119,30 @@
     <span class="current-url" id="currentUrlDisplay"></span>
 </div>
 
-<div class="qr-row" id="qrRow"></div>
+<div class="section-header"><h2>Standalone</h2><p>QR code with centred brand name and tagline below</p></div>
+<div class="preview-area" id="standalonePreview" style="background:var(--navy)"></div>
+<div class="slider-row"><label>Size</label><input type="range" id="standaloneSlider" min="60" max="500" value="300"><span class="size-val" id="standaloneSize">300px</span></div>
+<div class="dl-row"><button class="dl-btn" id="standaloneDl" style="border-color:#7fff4f;color:#7fff4f">Download SVG</button></div>
+
+<div class="section-header"><h2>Inline</h2><p>QR code with brand name and tagline side by side</p></div>
+<div class="inline-preview" id="inlinePreview" style="background:var(--navy)"></div>
+<div class="slider-row"><label>Size</label><input type="range" id="inlineSlider" min="30" max="200" value="80"><span class="size-val" id="inlineSize">80px</span></div>
+<div class="dl-row"><button class="dl-btn" id="inlineDl" style="border-color:#7fff4f;color:#7fff4f">Download SVG</button></div>
+
+<div class="section-header"><h2>Powered By</h2><p>Attribution badge for outward-facing screens (e.g. Finder page footer)</p></div>
+<div class="inline-preview" id="poweredByPreview" style="background:var(--navy)"></div>
+<div class="slider-row"><label>Size</label><input type="range" id="poweredBySlider" min="30" max="200" value="80"><span class="size-val" id="poweredBySize">80px</span></div>
+<div class="dl-row"><button class="dl-btn" id="poweredByDl" style="border-color:#7fff4f;color:#7fff4f">Download SVG</button></div>
+
+<div class="section-header"><h2>Text Only</h2><p>Dot-matrix brand name + tagline without QR code</p></div>
+<div class="inline-preview" id="textOnlyPreview" style="background:var(--navy)"></div>
+<div class="slider-row"><label>Size</label><input type="range" id="textOnlySlider" min="20" max="200" value="80"><span class="size-val" id="textOnlySize">80px</span></div>
+<div class="dl-row"><button class="dl-btn" id="textOnlyDl" style="border-color:#7fff4f;color:#7fff4f">Download SVG</button></div>
+
+<div class="section-header"><h2>Checkmark Motif</h2><p>Ring + checkmark circle — standalone brand mark</p></div>
+<div class="preview-area" id="motifPreview" style="background:var(--navy);max-width:400px;height:auto;aspect-ratio:1;min-height:100px"></div>
+<div class="slider-row"><label>Size</label><input type="range" id="motifSlider" min="40" max="400" value="200"><span class="size-val" id="motifSize">200px</span></div>
+<div class="dl-row"><button class="dl-btn" id="motifDl" style="border-color:#7fff4f;color:#7fff4f">Download SVG</button></div>
 
 <button class="config-toggle" onclick="document.getElementById('configPanel').classList.toggle('open')">Toggle Config</button>
 <div class="config-panel" id="configPanel">
@@ -122,6 +170,7 @@ const DOT_FONT = {
     'T': [0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100],
     'H': [0b10001,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
     'A': [0b01110,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
+    'B': [0b11110,0b10001,0b10001,0b11110,0b10001,0b10001,0b11110],
     'P': [0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000],
     'L': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111],
     'S': [0b01111,0b10000,0b10000,0b01110,0b00001,0b00001,0b11110],
@@ -129,9 +178,10 @@ const DOT_FONT = {
     'E': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b11111],
     'I': [0b01110,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110],
     'W': [0b10001,0b10001,0b10001,0b10101,0b10101,0b11011,0b10001],
+    'Y': [0b10001,0b10001,0b01010,0b00100,0b00100,0b00100,0b00100],
     '.': [0b00000,0b00000,0b00000,0b00000,0b00000,0b01100,0b01100],
     ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
-    '|': [0b00100,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100],
+    '|': [0b00000,0b00000,0b01100,0b01100,0b00000,0b00000,0b00000],
 };
 
 let currentUrlIndex = 0;
@@ -160,9 +210,10 @@ function drawRingCheck(ctx, cx, cy, size, dotR) {
     }
 }
 
-function renderDotTextCanvas(text, dotSize, color) {
+function renderDotTextCanvas(text, dotSize, color, hPad) {
     const totalCols = text.length*(CHAR_W+CHAR_GAP)-CHAR_GAP;
-    const pad=1, cw=(totalCols+pad*2)*dotSize, ch=(CHAR_H+pad*2)*dotSize;
+    const px=(hPad!==undefined?hPad:1), py=1;
+    const cw=(totalCols+px*2)*dotSize, ch=(CHAR_H+py*2)*dotSize;
     const canvas=document.createElement('canvas');
     canvas.width=cw*2; canvas.height=ch*2;
     canvas.style.width=cw+'px'; canvas.style.height=ch+'px';
@@ -171,18 +222,18 @@ function renderDotTextCanvas(text, dotSize, color) {
     const dr=dotSize*2*0.4;
     for(let ci=0;ci<text.length;ci++){
         const g=DOT_FONT[text[ci]];if(!g)continue;
-        const xOff=(pad+ci*(CHAR_W+CHAR_GAP))*dotSize*2;
-        for(let r=0;r<CHAR_H;r++){const bits=g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){ctx.beginPath();ctx.arc(xOff+(c+0.5)*dotSize*2,(pad+r+0.5)*dotSize*2,dr,0,Math.PI*2);ctx.fill();}}}
+        const xOff=(px+ci*(CHAR_W+CHAR_GAP))*dotSize*2;
+        for(let r=0;r<CHAR_H;r++){const bits=g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){ctx.beginPath();ctx.arc(xOff+(c+0.5)*dotSize*2,(py+r+0.5)*dotSize*2,dr,0,Math.PI*2);ctx.fill();}}}
     }
     return canvas;
 }
 
 function generateQR(url) { const q=qrcode(0,CONFIG.qr.errorCorrection); q.addData(url); q.make(); return q; }
 
-function drawQR(canvas, qr, sizePx) {
+function drawQR(canvas, qr, sizePx, transparent) {
     canvas.width=sizePx; canvas.height=sizePx;
     const ctx=canvas.getContext('2d'), mc=qr.getModuleCount(), margin=CONFIG.qr.margin, tm=mc+margin*2, cs=sizePx/tm;
-    ctx.fillStyle=C.bg; ctx.fillRect(0,0,sizePx,sizePx);
+    if (!transparent) { ctx.fillStyle=C.bg; ctx.fillRect(0,0,sizePx,sizePx); }
     ctx.fillStyle=C.module;
     const r=Math.max(cs*CONFIG.qr.moduleCornerRadius,0.5);
     for(let row=0;row<mc;row++){for(let col=0;col<mc;col++){if(qr.isDark(row,col)){
@@ -191,38 +242,276 @@ function drawQR(canvas, qr, sizePx) {
             ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+cs-r,y);ctx.quadraticCurveTo(x+cs,y,x+cs,y+r);ctx.lineTo(x+cs,y+cs-r);ctx.quadraticCurveTo(x+cs,y+cs,x+cs-r,y+cs);ctx.lineTo(x+r,y+cs);ctx.quadraticCurveTo(x,y+cs,x,y+cs-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.fill();
         }}}}
     const cx=sizePx/2,cy=sizePx/2,ms=sizePx*CONFIG.motif.sizeRatio,mdr=ms*CONFIG.motif.dotRadiusRatio,cr=ms/2+mdr*3;
-    ctx.fillStyle=C.bg; ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2); ctx.clip();
+    if (transparent) { ctx.clearRect(cx-cr-1,cy-cr-1,cr*2+2,cr*2+2); }
+    else { ctx.fillStyle=C.bg; ctx.fillRect(cx-cr-1,cy-cr-1,cr*2+2,cr*2+2); }
+    ctx.restore();
     drawRingCheck(ctx,cx,cy,ms,mdr);
 }
 
-const canvases = {};
-const SIZE_LABELS = {400:'XL — Print',280:'Large — Sticker',180:'Medium — Card',120:'Small — UI'};
+const TAG_RATIO = 0.6375;
 
-function renderAll() {
-    const row = document.getElementById('qrRow');
-    row.innerHTML = '';
-    row.style.background = C.bg;
-    row.style.boxShadow = '0 4px 24px rgba(0,0,0,0.15)';
+// ── Standalone: single QR + text, resizable ──
+function renderStandalone(px) {
+    const area = document.getElementById('standalonePreview');
+    area.innerHTML = '';
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
-    let num = 1;
-    CONFIG.sizes.forEach((px, si) => {
-        const cell = document.createElement('div');
-        cell.className = 'qr-cell';
-        const c = document.createElement('canvas');
-        c.style.width = px+'px'; c.style.height = px+'px';
-        drawQR(c, qr, px*2);
-        cell.appendChild(c);
-        canvases[si] = c;
-        if(px>=120){const w=document.createElement('div');w.className='dot-text-wrap';w.appendChild(renderDotTextCanvas(CONFIG.text.brandName,Math.max(1.5,px*0.008),C.module));cell.appendChild(w);}
-        if(px>=120){const tw=document.createElement('div');tw.className='dot-text-wrap';tw.appendChild(renderDotTextCanvas(CONFIG.text.tagline,Math.max(1,px*0.0051),C.tagline));cell.appendChild(tw);}
-        const m = document.createElement('div');
-        m.className = 'asset-meta';
-        m.innerHTML = `<div class="meta-label" style="color:#fff">#${num} — ${SIZE_LABELS[px]||px+'px'}</div><div class="meta-px">${px}px</div><div class="download-row"><button class="dl-btn" style="border-color:${C.module};color:${C.module}" onclick="dlPNG(${si})">PNG</button><button class="dl-btn" style="border-color:${C.module};color:${C.module}" onclick="dlSVG(${si})">SVG</button></div>`;
-        cell.appendChild(m);
-        row.appendChild(cell);
-        num++;
-    });
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:center;border:2px dashed rgba(128,128,128,0.4);padding:4px;border-radius:8px;';
+    const c = document.createElement('canvas');
+    c.style.width = px+'px'; c.style.height = px+'px';
+    drawQR(c, qr, px*2, true);
+    wrapper.appendChild(c);
+    const nds = px * 0.008;
+    const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap';
+    nameWrap.appendChild(renderDotTextCanvas(CONFIG.text.brandName, nds, C.module));
+    wrapper.appendChild(nameWrap);
+    const tagWrap = document.createElement('div'); tagWrap.className='dot-text-wrap';
+    tagWrap.appendChild(renderDotTextCanvas(CONFIG.text.tagline, nds*TAG_RATIO, C.tagline));
+    wrapper.appendChild(tagWrap);
+    area.appendChild(wrapper);
+}
 
+function exportStandaloneSVG() {
+    const px = parseInt(document.getElementById('standaloneSlider').value);
+    const scale = 2;
+    const qr = generateQR(CONFIG.urls[currentUrlIndex]);
+    const qrCanvas = document.createElement('canvas');
+    drawQR(qrCanvas, qr, px*scale, true);
+    const nds = px*0.008;
+    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nds, C.module);
+    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, nds*TAG_RATIO, C.tagline);
+    const qrW=qrCanvas.width, qrH=qrCanvas.height, nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
+    const totalW=Math.max(qrW,nameW,tagW), totalH=qrH+nameH+tagH;
+    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
+    const ctx=out.getContext('2d');
+    ctx.drawImage(qrCanvas,(totalW-qrW)/2,0);
+    ctx.drawImage(nameCanvas,(totalW-nameW)/2,qrH);
+    ctx.drawImage(tagCanvas,(totalW-tagW)/2,qrH+nameH);
+    const w=totalW/scale, h=totalH/scale, du=out.toDataURL('image/png');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="${du}"/></svg>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundly-qr-${CONFIG.variant}-${px}px.svg`;a.click();
+}
+
+// ── Inline: QR left + text right, resizable ──
+function renderInline(h) {
+    const area = document.getElementById('inlinePreview');
+    area.innerHTML = '';
+    const qr = generateQR(CONFIG.urls[currentUrlIndex]);
+    const charBlock = CHAR_H + 2;
+    const totalScale = charBlock * (1 + TAG_RATIO);
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+    const qrPx = h;
+    const gap = Math.max(3, h * 0.06);
+
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:flex;align-items:center;border:2px dashed rgba(128,128,128,0.4);padding:4px;border-radius:8px;';
+    const c = document.createElement('canvas');
+    c.style.width = qrPx+'px'; c.style.height = qrPx+'px';
+    drawQR(c, qr, qrPx*2, true);
+    wrapper.appendChild(c);
+    const textWrap = document.createElement('div');
+    textWrap.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:'+gap+'px;';
+    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap'; nameWrap.style.justifyContent='flex-start';
+    nameWrap.appendChild(nameCanvas); textWrap.appendChild(nameWrap);
+    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const tagWrap = document.createElement('div'); tagWrap.className='dot-text-wrap'; tagWrap.style.justifyContent='flex-start';
+    tagWrap.appendChild(tagCanvas); textWrap.appendChild(tagWrap);
+    wrapper.appendChild(textWrap);
+    area.appendChild(wrapper);
+}
+
+function exportInlineSVG() {
+    const h = parseInt(document.getElementById('inlineSlider').value);
+    const scale = 2;
+    const qr = generateQR(CONFIG.urls[currentUrlIndex]);
+    const charBlock = CHAR_H + 2;
+    const totalScale = charBlock * (1 + TAG_RATIO);
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+    const qrPx = h;
+    const gap = Math.max(3, h*0.06) * scale;
+    const qrCanvas = document.createElement('canvas');
+    drawQR(qrCanvas, qr, qrPx*scale, true);
+    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const qrW=qrCanvas.width, qrH=qrCanvas.height, nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
+    const textW=Math.max(nameW,tagW), textH=nameH+tagH;
+    const totalW=qrW+gap+textW, totalH=Math.max(qrH,textH);
+    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
+    const ctx=out.getContext('2d');
+    ctx.drawImage(qrCanvas,0,(totalH-qrH)/2);
+    const textY=(totalH-textH)/2;
+    ctx.drawImage(nameCanvas,qrW+gap,textY);
+    ctx.drawImage(tagCanvas,qrW+gap,textY+nameH);
+    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundly-inline-${CONFIG.variant}-${h}px.svg`;a.click();
+}
+
+// ── Powered By: "POWERED BY" above text, QR left ──
+function renderPoweredBy(h) {
+    const area = document.getElementById('poweredByPreview');
+    if (!area || !CONFIG.poweredBy || !CONFIG.poweredBy.enabled) return;
+    area.innerHTML = '';
+    const qr = generateQR(CONFIG.urls[currentUrlIndex]);
+    const pbText = CONFIG.poweredBy.text || 'POWERED BY';
+
+    // 3 text rows: poweredBy + name + tagline
+    // tagDotSize = nameDotSize * TAG_RATIO
+    // pbDotSize = tagDotSize (same size as tagline)
+    const charBlock = CHAR_H + 2;
+    const PB_RATIO = TAG_RATIO * 0.7; // 30% smaller than tagline
+    const totalScale = charBlock * (PB_RATIO + 1 + TAG_RATIO); // pb + name + tag
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+    const pbDotSize = nameDotSize * PB_RATIO;
+    const qrPx = h;
+    const gap = Math.max(3, h * 0.06);
+
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:flex;align-items:center;border:2px dashed rgba(128,128,128,0.4);padding:4px;border-radius:8px;';
+    const c = document.createElement('canvas');
+    c.style.width = qrPx+'px'; c.style.height = qrPx+'px';
+    drawQR(c, qr, qrPx*2, true);
+    wrapper.appendChild(c);
+    const textWrap = document.createElement('div');
+    textWrap.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:'+gap+'px;';
+    // Powered by line
+    const pbWrap = document.createElement('div'); pbWrap.className='dot-text-wrap'; pbWrap.style.justifyContent='flex-start';
+    pbWrap.appendChild(renderDotTextCanvas(pbText, pbDotSize, C.tagline, 0));
+    textWrap.appendChild(pbWrap);
+    // Brand name
+    const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap'; nameWrap.style.justifyContent='flex-start';
+    nameWrap.appendChild(renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0));
+    textWrap.appendChild(nameWrap);
+    // Tagline
+    const tagWrap = document.createElement('div'); tagWrap.className='dot-text-wrap'; tagWrap.style.justifyContent='flex-start';
+    tagWrap.appendChild(renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0));
+    textWrap.appendChild(tagWrap);
+    wrapper.appendChild(textWrap);
+    area.appendChild(wrapper);
+}
+
+function exportPoweredBySVG() {
+    const h = parseInt(document.getElementById('poweredBySlider').value);
+    const scale = 2;
+    const qr = generateQR(CONFIG.urls[currentUrlIndex]);
+    const pbText = (CONFIG.poweredBy && CONFIG.poweredBy.text) || 'POWERED BY';
+    const charBlock = CHAR_H + 2;
+    const totalScale = charBlock * (1 + 1 + TAG_RATIO);
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+    const pbDotSize = tagDotSize;
+    const qrPx = h;
+    const gap = Math.max(3, h*0.06) * scale;
+    const qrCanvas = document.createElement('canvas');
+    drawQR(qrCanvas, qr, qrPx*scale, true);
+    const pbCanvas = renderDotTextCanvas(pbText, pbDotSize, C.tagline, 0);
+    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const qrW=qrCanvas.width, qrH=qrCanvas.height;
+    const pbW=pbCanvas.width, pbH=pbCanvas.height;
+    const nameW=nameCanvas.width, nameH=nameCanvas.height;
+    const tagW=tagCanvas.width, tagH=tagCanvas.height;
+    const textW=Math.max(pbW,nameW,tagW), textH=pbH+nameH+tagH;
+    const totalW=qrW+gap+textW, totalH=Math.max(qrH,textH);
+    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
+    const ctx=out.getContext('2d');
+    ctx.drawImage(qrCanvas,0,(totalH-qrH)/2);
+    const textY=(totalH-textH)/2;
+    ctx.drawImage(pbCanvas,qrW+gap,textY);
+    ctx.drawImage(nameCanvas,qrW+gap,textY+pbH);
+    ctx.drawImage(tagCanvas,qrW+gap,textY+pbH+nameH);
+    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundly-powered-by-${CONFIG.variant}-${h}px.svg`;a.click();
+}
+
+// ── Text Only: just dot-matrix text, no QR ──
+function renderTextOnly(h) {
+    const area = document.getElementById('textOnlyPreview');
+    area.innerHTML = '';
+    const charBlock = CHAR_H + 2;
+    const totalScale = charBlock * (1 + TAG_RATIO);
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:flex-start;border:2px dashed rgba(128,128,128,0.4);padding:8px 12px;border-radius:8px;';
+    const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap'; nameWrap.style.justifyContent='flex-start';
+    nameWrap.appendChild(renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0));
+    wrapper.appendChild(nameWrap);
+    const tagWrap = document.createElement('div'); tagWrap.className='dot-text-wrap'; tagWrap.style.justifyContent='flex-start';
+    tagWrap.appendChild(renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0));
+    wrapper.appendChild(tagWrap);
+    area.appendChild(wrapper);
+}
+
+function exportTextOnlySVG() {
+    const h = parseInt(document.getElementById('textOnlySlider').value);
+    const scale = 2;
+    const charBlock = CHAR_H + 2;
+    const totalScale = charBlock * (1 + TAG_RATIO);
+    const nameDotSize = h / totalScale;
+    const tagDotSize = nameDotSize * TAG_RATIO;
+    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
+    const totalW=Math.max(nameW,tagW), totalH=nameH+tagH;
+    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
+    const ctx=out.getContext('2d');
+    ctx.drawImage(nameCanvas,0,0);
+    ctx.drawImage(tagCanvas,0,nameH);
+    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundly-textonly-${CONFIG.variant}-${h}px.svg`;a.click();
+}
+
+// ── Checkmark Motif: ring + checkmark circle ──
+function renderMotif(px) {
+    const area = document.getElementById('motifPreview');
+    area.innerHTML = '';
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'border:2px dashed rgba(128,128,128,0.4);padding:4px;border-radius:50%;display:inline-block;';
+    const c = document.createElement('canvas');
+    const sz = px * 2;
+    c.width = sz; c.height = sz;
+    c.style.width = px + 'px'; c.style.height = px + 'px'; c.style.display = 'block'; c.style.borderRadius = '50%';
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = C.bg;
+    ctx.beginPath(); ctx.arc(sz/2, sz/2, sz/2, 0, Math.PI*2); ctx.fill();
+    const ms = sz * 0.7, mdr = ms * CONFIG.motif.dotRadiusRatio;
+    drawRingCheck(ctx, sz/2, sz/2, ms, mdr);
+    wrapper.appendChild(c);
+    area.appendChild(wrapper);
+}
+
+function exportMotifSVG() {
+    const px = parseInt(document.getElementById('motifSlider').value);
+    const scale = 2;
+    const sz = px * scale;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    // Transparent background — motif dots only
+    const ms = sz * 0.7, mdr = ms * CONFIG.motif.dotRadiusRatio;
+    drawRingCheck(ctx, sz/2, sz/2, ms, mdr);
+    const w = px, h = px, du = c.toDataURL('image/png');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="${du}"/></svg>`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundly-motif-${CONFIG.variant}-${px}px.svg`;a.click();
+}
+
+function copyConfig() {
+    const text=JSON.stringify(CONFIG,null,2);
+    navigator.clipboard.writeText(text).then(()=>alert('Config JSON copied'));
+}
+
+// ── Init ──
+function initAll() {
     // URL buttons
     const urlBtns = document.getElementById('urlButtons');
     urlBtns.innerHTML = '';
@@ -230,30 +519,76 @@ function renderAll() {
         const b = document.createElement('button');
         b.className = 'url-btn' + (i===currentUrlIndex?' active':'');
         b.textContent = i===0?'Homepage':'Sample Item';
-        b.onclick = () => { currentUrlIndex=i; renderAll(); };
+        b.onclick = () => { currentUrlIndex=i; renderStandalone(parseInt(document.getElementById('standaloneSlider').value)); renderInline(parseInt(document.getElementById('inlineSlider').value)); renderPoweredBy(parseInt(document.getElementById('poweredBySlider').value)); initAll(); };
         urlBtns.appendChild(b);
     });
     document.getElementById('currentUrlDisplay').textContent = CONFIG.urls[currentUrlIndex];
-
-    // Config display
     document.getElementById('configDisplay').textContent = JSON.stringify(CONFIG, null, 2);
 }
 
-function dlPNG(si) {
-    const c=canvases[si]; c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`foundthat-qr-${CONFIG.variant}-${CONFIG.sizes[si]}px.png`;a.click();},'image/png');
-}
-function dlSVG(si) {
-    const c=canvases[si],du=c.toDataURL('image/png'),w=c.width/2,h=c.height/2;
-    let svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`foundthat-qr-${CONFIG.variant}-${CONFIG.sizes[si]}px.svg`;a.click();
-}
-function copyConfig() {
-    const text=JSON.stringify(CONFIG,null,2);
-    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
-    alert('Config JSON copied to clipboard');
-}
+// Slider events
+document.getElementById('standaloneSlider').addEventListener('input', e => {
+    const v = e.target.value;
+    document.getElementById('standaloneSize').textContent = v + 'px';
+    renderStandalone(parseInt(v));
+});
+document.getElementById('inlineSlider').addEventListener('input', e => {
+    const v = e.target.value;
+    document.getElementById('inlineSize').textContent = v + 'px';
+    renderInline(parseInt(v));
+});
 
-renderAll();
+document.getElementById('poweredBySlider').addEventListener('input', e => {
+    const v = e.target.value;
+    document.getElementById('poweredBySize').textContent = v + 'px';
+    renderPoweredBy(parseInt(v));
+});
+
+// Download buttons
+document.getElementById('standaloneDl').addEventListener('click', exportStandaloneSVG);
+document.getElementById('inlineDl').addEventListener('click', exportInlineSVG);
+document.getElementById('poweredByDl').addEventListener('click', exportPoweredBySVG);
+
+document.getElementById('textOnlySlider').addEventListener('input', e => {
+    const v = e.target.value;
+    document.getElementById('textOnlySize').textContent = v + 'px';
+    renderTextOnly(parseInt(v));
+});
+document.getElementById('textOnlyDl').addEventListener('click', exportTextOnlySVG);
+
+document.getElementById('motifSlider').addEventListener('input', e => {
+    const v = e.target.value;
+    document.getElementById('motifSize').textContent = v + 'px';
+    renderMotif(parseInt(v));
+});
+document.getElementById('motifDl').addEventListener('click', exportMotifSVG);
+
+// Background picker
+document.querySelectorAll('.bg-swatch').forEach(swatch => {
+    swatch.addEventListener('click', () => {
+        document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
+        const bg = swatch.getAttribute('data-bg');
+        document.getElementById('standalonePreview').style.background = bg;
+        document.getElementById('inlinePreview').style.background = bg;
+        document.getElementById('poweredByPreview').style.background = bg;
+        document.getElementById('textOnlyPreview').style.background = bg;
+        document.getElementById('motifPreview').style.background = bg;
+    });
+    if (swatch.getAttribute('data-bg') === 'var(--navy)') swatch.classList.add('active');
+});
+
+// Initial render
+document.getElementById('standalonePreview').style.background = 'var(--navy)';
+document.getElementById('inlinePreview').style.background = 'var(--navy)';
+document.getElementById('textOnlyPreview').style.background = 'var(--navy)';
+document.getElementById('motifPreview').style.background = 'var(--navy)';
+renderStandalone(300);
+renderInline(80);
+renderPoweredBy(80);
+renderTextOnly(80);
+renderMotif(200);
+initAll();
 
 </script>
 </body>

@@ -1,6 +1,6 @@
 ---
-name: Dark Navy
-slug: dark-navy
+name: QR Code Design
+slug: qrcodedesign
 status: ready
 description: >
   Lime on navy — softer lockup variant for lighter contexts.
@@ -10,10 +10,10 @@ colors:
   ring: "#ffffff"
   tick: "#7fff4f"
   tagline: "#ffffff"
-published_version: 2
+published_version: 3
 ---
 
-# Dark Navy — Lockup Variant
+# QR Code Design — Lockup Variant
 
 ## Usage
 Secondary lockup for softer contexts where pure black is too heavy.

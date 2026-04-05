@@ -47,7 +47,7 @@ If invoked without arguments (`/fi:BMS-logo`) or user asks for help:
 
 If the user says "preview lockup" without naming a variant, ask:
 
-> "Which variant are you working on? (e.g. brand-standard, dark-navy)"
+> "Which variant are you working on? (e.g. brand-standard, qrcodedesign)"
 
 ---
 
@@ -77,47 +77,38 @@ If the user says "preview lockup" without naming a variant, ask:
 | "preview QR brand-standard" / "show QR" | Preview Standalone QR |
 | "workshop brand-standard" / "tweak lockup" | Workshop |
 | "add a variant" | Add Variant |
-| "remove dark-navy" | Remove Variant |
+| "remove qrcodedesign" | Remove Variant |
 | "publish brand-standard" | Publish |
 | "config brand-standard" | View Config |
 
 ---
 
-## Preview Lockup
+## Preview
 
 1. Read variant `.md` from `references/variants/`
-2. Show the viewer in the preview panel — read `Brand/BMS/Brand Identity Generator Working Folder/workshops/{slug}/brand-viewer.html`
-3. If viewer doesn't exist, generate: `python3 generate-brand-viewer.py {slug}`
+2. Show the unified viewer in the system browser — `Brand/BMS/Logo Generator Working Folder/workshops/{slug}/viewer.html`
+3. If viewer doesn't exist, generate: `python3 generate-viewer.py {slug}`
 
----
-
-## Preview Standalone QR
-
-1. Read variant `.md` from `references/variants/`
-2. Show the viewer in the preview panel — read `Brand/BMS/Brand Identity Generator Working Folder/workshops/{slug}/qr-viewer.html`
-3. If viewer doesn't exist, generate: `python3 generate-qr-viewer.py {slug}`
-
-The standalone QR viewer shows the branded QR code (with Ring+Checkmark motif and
-dot-matrix tagline) at multiple sizes without the horizontal lockup text layout.
+The unified viewer contains all layouts in one page with dynamic size sliders:
+Standalone QR, Inline, Powered By, Text Only, and Checkmark Motif.
 
 ---
 
 ## Workshop Flow
 
-1. **Read** `workshops/{slug}/brand-config.json`
-2. **Show current params** — colours, lockup ratios, sizes, text
+1. **Read** `workshops/{slug}/qr-config.json`
+2. **Show current params** — colours, sizes, text, motif
 3. **Ask what to change:**
    - Colours (bg, module, ring, tick, tagline)
-   - Lockup layout (padding, text zone, tagline scale, text gap)
    - Text (brand name, tagline)
-   - Sizes (add/remove lockup/QR heights)
+   - Sizes (standalone QR sizes, inline layout heights)
    - QR settings (error correction, margin, corner radius)
    - Motif settings (ring dots, checkmark path, dot sizes)
-4. **Edit** both `brand-config.json` and embedded JSON in viewer HTMLs
-5. **Preview** — show viewer in the preview panel
+4. **Edit** `qr-config.json` and regenerate viewer
+5. **Preview** — show viewer in system browser
 6. **Iterate** until happy
 
-Re-sync: `python3 generate-brand-viewer.py {slug}` and/or `python3 generate-qr-viewer.py {slug}`
+Re-sync: `python3 generate-viewer.py {slug}`
 
 ---
 
@@ -125,9 +116,9 @@ Re-sync: `python3 generate-brand-viewer.py {slug}` and/or `python3 generate-qr-v
 
 1. Gather: name, slug, colours, description
 2. Create `references/variants/{slug}.md`
-3. Create `workshops/{slug}/brand-config.json` and `workshops/{slug}/qr-config.json`
-4. Run generators for both lockup and standalone QR viewers
-5. Show viewers in the preview panel
+3. Create `workshops/{slug}/qr-config.json`
+4. Run `python3 generate-viewer.py {slug}`
+5. Show viewer in system browser
 
 ---
 
@@ -151,20 +142,28 @@ variant simply overwrites the same files.
 
 1. **Confirm variant** — show which variant will be published and its current version
 2. **Get description** from the user — what changed in this version
-3. **Bump version** in `workshops/{slug}/qr-config.json` and `workshops/{slug}/brand-config.json`
+3. **Bump version** in `workshops/{slug}/qr-config.json`
 4. **Generate fresh SVGs** at canonical export sizes:
-   - Standalone: render QR + centred brand name + tagline at 400px, export as transparent SVG
-   - Inline: render QR left + text right at 80px height, export as transparent SVG
-5. **Archive previous published SVGs** — if `src/FoundIt.Web/wwwroot/brand/logo.svg` exists,
-   copy both to `Brand/BMS/Brand Identity Generator Working Folder/publish-history/` with
-   variant-stamped names: `{slug}-v{old}-logo.svg`, `{slug}-v{old}-logo-inline.svg`
-6. **Copy new SVGs to app asset folder:**
+   - `logo.svg` — Standalone: QR + centred brand name + tagline at 400px, transparent
+   - `logo-inline.svg` — Inline: QR left + text right at 80px height, transparent
+   - `logo-powered-by.svg` — Powered By: "POWERED BY" + brand name + tagline at 80px
+   - `logo-textonly.svg` — Text Only: dot-matrix brand name + tagline at 80px
+   - `logo-motif.svg` — Checkmark Motif: ring + checkmark circle at 200px
+5. **Save local copies** to `workshops/{slug}/published/`:
+   - `logo.svg`, `logo-inline.svg`, `logo-powered-by.svg`, `logo-textonly.svg`, `logo-motif.svg`
+   Create the `published/` subfolder if it doesn't exist.
+6. **Archive previous published SVGs** — if `src/FoundIt.Web/wwwroot/brand/logo.svg` exists,
+   copy all to `Brand/BMS/Logo Generator Working Folder/publish-history/` with
+   variant-stamped names: `{slug}-v{old}-logo.svg`, `{slug}-v{old}-logo-inline.svg`, etc.
+7. **Copy new SVGs to app asset folder:**
    - `src/FoundIt.Web/wwwroot/brand/logo.svg`
    - `src/FoundIt.Web/wwwroot/brand/logo-inline.svg`
    - `src/FoundIt.Web/wwwroot/brand/logo-powered-by.svg`
+   - `src/FoundIt.Web/wwwroot/brand/logo-textonly.svg`
+   - `src/FoundIt.Web/wwwroot/brand/logo-motif.svg`
    Create the `brand/` folder if it doesn't exist.
-7. **Update variant reference** — bump `published_version` in `references/variants/{slug}.md`
-8. **Commit** — stage all changed files and commit with message like
+8. **Update variant reference** — bump `published_version` in `references/variants/{slug}.md`
+9. **Commit** — stage all changed files and commit with message like
    `"Publish brand logo v{version} ({slug})"`. Do NOT push.
 
 ### Variant-Independent Naming
@@ -172,6 +171,9 @@ variant simply overwrites the same files.
 The published file names are always:
 - `logo.svg` — standalone layout
 - `logo-inline.svg` — inline layout
+- `logo-powered-by.svg` — powered by layout
+- `logo-textonly.svg` — text only layout
+- `logo-motif.svg` — checkmark motif
 
 The app references these fixed paths. The variant name only appears in:
 - The commit message (for traceability)
@@ -183,9 +185,9 @@ The app references these fixed paths. The variant name only appears in:
 After publishing, output:
 ```
 Published {slug} v{version} as active brand logo:
-  -> src/FoundIt.Web/wwwroot/brand/logo.svg
-  -> src/FoundIt.Web/wwwroot/brand/logo-inline.svg
-  Archived: publish-history/{slug}-v{old}-logo.svg
+  Local:    workshops/{slug}/published/ (5 SVGs)
+  App:      src/FoundIt.Web/wwwroot/brand/ (5 SVGs)
+  Archived: publish-history/{slug}-v{old}-*.svg
   Committed: "Publish brand logo v{version} ({slug})"
 ```
 
@@ -193,32 +195,29 @@ Published {slug} v{version} as active brand logo:
 
 ## View Config
 
-Read `<script type="application/json" id="brand-config">` from `brand-viewer.html`,
-display formatted. For standalone QR config, read from `qr-viewer.html`.
+Read `<script type="application/json" id="qr-config">` from `viewer.html`,
+display formatted.
 
 ---
 
 ## Working Folder
 
 ```
-Brand/BMS/Brand Identity Generator Working Folder/
+Brand/BMS/Logo Generator Working Folder/
   foundthat-brand-assets.html    <- Legacy (do not modify)
-  generate-brand-viewer.py       <- Generates lockup viewer from config JSON
-  generate-qr-viewer.py          <- Generates standalone QR viewer from config JSON
+  generate-viewer.py             <- Generates unified viewer from qr-config.json
   workshops/
     brand-standard/
-      brand-config.json          <- Lockup config source of truth
-      brand-viewer.html          <- Generated lockup viewer
-      qr-config.json             <- Standalone QR config source of truth
-      qr-viewer.html             <- Generated standalone QR viewer
-    dark-navy/
-      brand-config.json
-      brand-viewer.html
+      qr-config.json             <- Config source of truth
+      viewer.html                <- Generated unified viewer
+      published/                 <- Local copies of last publish
+    qrcodedesign/
       qr-config.json
-      qr-viewer.html
+      viewer.html
+      published/
   published/
     brand-standard.html
-    dark-navy.html
+    qrcodedesign.html
   publish-history/
 ```
 

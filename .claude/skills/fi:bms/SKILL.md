@@ -211,7 +211,7 @@ Every HTML preview MUST display a clear identification banner at the very top of
 The banner must state:
 
 - **Which BMS tool** generated this preview (e.g. "Logo", "QR Tag Design", "Icon Generator")
-- **Which variant** is being shown (e.g. "dark-navy", "brand-standard", "charcoal")
+- **Which variant** is being shown (e.g. "qrcodedesign", "brand-standard", "charcoal")
 
 The banner should be visually prominent — high contrast, fixed or sticky at the top —
 so the user can always tell at a glance what they're looking at, especially when multiple
@@ -220,7 +220,7 @@ previews are open in different browser tabs.
 Format example:
 ```
 ┌─────────────────────────────────────────┐
-│  Logo — dark-navy             │
+│  Logo — qrcodedesign           │
 └─────────────────────────────────────────┘
 ```
 

@@ -1,6 +1,6 @@
 {
-  "variant": "dark-navy",
-  "version": 2,
+  "variant": "qrcodedesign",
+  "version": 3,
   "colors": {
     "bg": "#0d1f3c",
     "module": "#7fff4f",
