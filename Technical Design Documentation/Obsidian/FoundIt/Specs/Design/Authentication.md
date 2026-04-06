@@ -71,6 +71,10 @@ All endpoints are under `/v1/auth`.
 
 > [!question] Claude:
 > There is no Register.razor page in the codebase. The Login page links to `/register` but the target page was not found. Is registration handled elsewhere, or is this a missing page?
+> [!comment] Carl:
+> This is a missing page
+
+
 
 ## Key Decisions and Reasoning
 
@@ -99,3 +103,5 @@ All endpoints are under `/v1/auth`.
 
 > [!review] Claude:
 > The login flow does not check for `AccountStatus.Deleted` before generating tokens during **registration**. A deleted account's email could potentially be re-registered (Identity would reject the duplicate email, but the soft-deleted row is hidden by the query filter). Consider whether re-registration of a previously deleted email should be explicitly allowed or blocked.
+> [!answer] Carl:
+> It should be allowed.  user should be offered an opportunity to bring the soft deleted account back to life.

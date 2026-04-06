@@ -3,8 +3,6 @@
 @rendermode InteractiveServer
 
 @inject IApiClient Api
-@inject ISnackbar Snackbar
-@inject IDialogService DialogService
 @inject ILogger<Family> Logger
 @inject NavigationManager Navigation
 
@@ -17,47 +15,15 @@
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
-    <div class="d-flex justify-space-between align-center mb-6">
-        <MudText Typo="Typo.h4" Style="font-family: 'Fraunces', serif;">
-            Family Members
-        </MudText>
-        <MudButton Variant="Variant.Filled"
-                   Style="background-color: #7fff4f; color: #0d1f3c;"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="@(() => Navigation.NavigateTo("/family/new"))">
-            Add Member
-        </MudButton>
-    </div>
-
     @if (_isLoading)
     {
         <div class="d-flex justify-center pa-8">
             <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
         </div>
     }
-    else if (_familyMembers.Count == 0)
-    {
-        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
-                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
-            <MudIcon Icon="@Icons.Material.Filled.FamilyRestroom" Size="Size.Large"
-                     Style="opacity: 0.4;" />
-            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">
-                No family members yet
-            </MudText>
-            <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
-                Add family members to assign items to specific people.
-            </MudText>
-            <MudButton Variant="Variant.Outlined"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.PersonAdd"
-                       OnClick="@(() => Navigation.NavigateTo("/family/new"))">
-                Add Your First Family Member
-            </MudButton>
-        </MudPaper>
-    }
     else
     {
-        <MudGrid Spacing="3">
+        <MudGrid Spacing="3" Class="mt-4">
             @foreach (var member in _familyMembers)
             {
                 <MudItem xs="12" sm="6">
@@ -87,41 +53,25 @@
                     </MudCard>
                 </MudItem>
             }
+
+            @* Add Member card *@
+            <MudItem xs="12" sm="6">
+                <MudCard Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
+                         @onclick="@(() => Navigation.NavigateTo("/family/new"))">
+                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 88px;">
+                        <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Size="Size.Medium"
+                                 Style="color: var(--lime3, #5dde20); opacity: 0.8;" />
+                        <MudText Typo="Typo.body2" Style="color: var(--grey); margin-top: 4px;">Add Member</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
         </MudGrid>
     }
 </MudContainer>
 
-<MudMessageBox @ref="_deleteConfirmBox"
-               Title="Delete Family Member"
-               CancelText="Cancel">
-    <MessageContent>
-        @if (_memberToDelete is not null)
-        {
-            <MudText>
-                Are you sure you want to delete <strong>@_memberToDelete.Name</strong>?
-                @if (_memberToDelete.ItemCount > 0)
-                {
-                    <br />
-                    <MudText Color="Color.Warning" Typo="Typo.body2" Class="mt-1">
-                        This member has @_memberToDelete.ItemCount item(s) assigned.
-                        Those items will be unassigned.
-                    </MudText>
-                }
-            </MudText>
-        }
-    </MessageContent>
-    <YesButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete">
-            Delete
-        </MudButton>
-    </YesButton>
-</MudMessageBox>
-
 @code {
     private List<FamilyMemberDto> _familyMembers = [];
     private bool _isLoading = true;
-    private MudMessageBox _deleteConfirmBox = null!;
-    private FamilyMemberDto? _memberToDelete;
 
     protected override async Task OnInitializedAsync()
     {
@@ -139,91 +89,10 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load family members");
-            Snackbar.Add($"Failed to load family members: {ex.Message}", Severity.Error);
         }
         finally
         {
             _isLoading = false;
-        }
-    }
-
-    private async Task OpenAddDialog()
-    {
-        var parameters = new DialogParameters<FamilyMemberDialog>
-        {
-            { x => x.IsEdit, false }
-        };
-
-        var options = new DialogOptions
-        {
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true,
-            CloseOnEscapeKey = true,
-            BackdropClick = false
-        };
-
-        var dialog = await DialogService.ShowAsync<FamilyMemberDialog>("Add Family Member", parameters, options);
-        var result = await dialog.Result;
-
-        if (result is not null && !result.Canceled)
-        {
-            await LoadFamilyMembers();
-        }
-    }
-
-    private async Task OpenEditDialog(FamilyMemberDto member)
-    {
-        var parameters = new DialogParameters<FamilyMemberDialog>
-        {
-            { x => x.IsEdit, true },
-            { x => x.MemberId, member.Id },
-            { x => x.Name, member.Name },
-            { x => x.Surname, member.Surname ?? string.Empty },
-            { x => x.Relationship, member.Relationship ?? string.Empty }
-        };
-
-        var options = new DialogOptions
-        {
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true,
-            CloseOnEscapeKey = true,
-            BackdropClick = false
-        };
-
-        var dialog = await DialogService.ShowAsync<FamilyMemberDialog>("Edit Family Member", parameters, options);
-        var result = await dialog.Result;
-
-        if (result is not null && !result.Canceled)
-        {
-            await LoadFamilyMembers();
-        }
-    }
-
-    private async Task ConfirmDelete(FamilyMemberDto member)
-    {
-        _memberToDelete = member;
-        var result = await _deleteConfirmBox.ShowAsync();
-
-        if (result == true)
-        {
-            try
-            {
-                var success = await Api.DeleteAsync($"/v1/family-members/{member.Id}");
-                if (success)
-                {
-                    Snackbar.Add($"\"{member.Name}\" deleted", Severity.Success);
-                    await LoadFamilyMembers();
-                }
-                else
-                {
-                    Snackbar.Add("Failed to delete family member", Severity.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Failed to delete family member {MemberId}", member.Id);
-                Snackbar.Add($"Failed to delete: {ex.Message}", Severity.Error);
-            }
         }
     }
 

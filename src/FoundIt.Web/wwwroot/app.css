@@ -306,6 +306,61 @@ h1:focus { outline: none; }
     font-weight: 600;
 }
 
+/* ===== TAG VARIANT PREVIEW WIREFRAME ===== */
+.preview-wireframe {
+    filter: grayscale(1) contrast(1.5);
+}
+.preview-wireframe svg {
+    outline: 2px dashed #aaa;
+    outline-offset: 4px;
+}
+
+/* ===== RELATIONSHIP NAVIGATOR ===== */
+.relationship-nav {
+    display: flex;
+    gap: 0;
+    padding: 0 24px;
+    border-bottom: 1px solid #e8e5e0;
+    background: var(--white);
+}
+
+.rel-nav-item {
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--grey);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.rel-nav-item:hover {
+    color: var(--navy);
+}
+
+.rel-nav-item.active {
+    color: var(--navy);
+    border-bottom-color: var(--lime);
+}
+
+.rel-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--white);
+    background: var(--navy);
+    border-radius: 9px;
+}
+
 /* ===== EMBEDDED ITEM FORM ===== */
 .item-form-card {
     max-width: 900px;

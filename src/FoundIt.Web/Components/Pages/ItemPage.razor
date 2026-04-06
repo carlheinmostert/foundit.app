@@ -14,6 +14,10 @@
     <a href="/" class="breadcrumb-link" @onclick="HandleGoHome" @onclick:preventDefault="true">Home</a>
     <span class="breadcrumb-sep">&raquo;</span>
     <span class="breadcrumb-current">@(_itemName ?? (IsNewMode ? "New Item" : "Item"))</span>
+    @if (_itemStatus is not null)
+    {
+        <span class="item-modal-status @StatusBadgeCss">@_itemStatus</span>
+    }
 </div>
 
 <div class="content">
@@ -28,7 +32,8 @@
         <ItemForm @ref="_itemForm"
                   ItemId="@_itemId"
                   OnDeleted="HandleDeleted"
-                  OnItemNameChanged="HandleItemNameChanged" />
+                  OnItemNameChanged="HandleItemNameChanged"
+                  OnItemStatusChanged="HandleItemStatusChanged" />
     }
 </div>
 
@@ -38,14 +43,24 @@
     private ItemForm? _itemForm;
     private Guid? _itemId;
     private string? _itemName;
+    private string? _itemStatus;
     private bool _loading = true;
     private bool _isNewItem;
     private bool _deleted;
 
     private bool IsNewMode => string.IsNullOrEmpty(ItemIdStr);
 
+    private string StatusBadgeCss => _itemStatus?.ToLowerInvariant() switch
+    {
+        "active" => "active",
+        "draft" => "draft",
+        _ => ""
+    };
+
     protected override async Task OnInitializedAsync()
     {
+        Navigation.LocationChanged += OnLocationChanged;
+
         if (IsNewMode)
         {
             _isNewItem = true;
@@ -62,6 +77,27 @@
         }
 
         _loading = false;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!_isNewItem || _deleted || !_itemId.HasValue) return;
+
+        // Only cleanup if navigating OUTSIDE this item's context
+        var itemPrefix = $"/items/{_itemId}";
+        var newPath = new Uri(e.Location).AbsolutePath;
+        if (newPath.StartsWith(itemPrefix, StringComparison.OrdinalIgnoreCase)) return;
+
+        // Navigating away from item context — cleanup if no edits
+        if (_itemForm is { HasUserEdits: false })
+        {
+            var itemId = _itemId.Value;
+            _ = Task.Run(async () =>
+            {
+                try { await Api.DeleteAsync($"/v1/items/{itemId}"); }
+                catch { /* best effort */ }
+            });
+        }
     }
 
     private async Task HandleGoHome()
@@ -112,6 +148,8 @@
             {
                 _itemId = newItem.Id;
                 _itemName = newItem.Name;
+                _itemStatus = newItem.Status;
+                Navigation.NavigateTo($"/items/{newItem.Id}", replace: true);
             }
             else
             {
@@ -139,17 +177,14 @@
         StateHasChanged();
     }
 
+    private void HandleItemStatusChanged(string status)
+    {
+        _itemStatus = status;
+        StateHasChanged();
+    }
+
     public void Dispose()
     {
-        // Safety net for browser back button — fire-and-forget
-        if (_isNewItem && !_deleted && _itemId.HasValue && _itemForm is { HasUserEdits: false })
-        {
-            var itemId = _itemId.Value;
-            _ = Task.Run(async () =>
-            {
-                try { await Api.DeleteAsync($"/v1/items/{itemId}"); }
-                catch { /* best effort */ }
-            });
-        }
+        Navigation.LocationChanged -= OnLocationChanged;
     }
 }

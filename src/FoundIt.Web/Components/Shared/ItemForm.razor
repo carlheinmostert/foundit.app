@@ -24,24 +24,6 @@
 
 <div class="item-form-card">
 
-            @* ── Header ── *@
-            <div class="item-modal-header">
-                <span class="item-modal-title">
-                    @if (_item is not null)
-                    {
-                        @_item.Name
-                    }
-                    else
-                    {
-                        <text>Item Detail</text>
-                    }
-                </span>
-                @if (_item is not null)
-                {
-                    <span class="item-modal-status @StatusBadgeClass">@_item.Status</span>
-                }
-            </div>
-
             @* ── Body ── *@
             <div class="item-modal-body">
                 @if (_loading)
@@ -111,11 +93,27 @@
                             Transfer
                         </button>
 
+                        @if (IsDraft && !_item.TagId.HasValue)
+                        {
+                            <button class="btn-action" @onclick="AllocateQrTagFromModal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                                Allocate Tag
+                            </button>
+                        }
+
                         <button class="btn-action danger" @onclick="DeleteItem">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
                             Delete
                         </button>
                     </div>
+
+                    @* Relationship Navigator — below action bar, above form fields *@
+                    <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+                    {
+                        new("Details", $"/items/{ItemId}", IsActive: true),
+                        new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
+                        new("Print Preview", $"/items/{ItemId}/preview"),
+                    })" />
 
                     @* Delete confirmation *@
                     @if (_showDeleteConfirm)
@@ -332,185 +330,8 @@
                                 </div>
                             }
                         </div>
-                        @if (_item.TagId.HasValue)
-                        {
-                            <button class="qr-section-cta" @onclick="@(() => Navigation.NavigateTo($"/items/{ItemId}/preview"))">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
-                                Print Preview
-                            </button>
-                        }
-                        else if (IsDraft)
-                        {
-                            <button class="qr-section-cta" @onclick="AllocateQrTagFromModal">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
-                                Allocate QR Tag Credit
-                            </button>
-                        }
                     </div>
 
-                    @* Tabbed section: Activity / Print Preview *@
-                    <div class="item-modal-section" style="border-bottom:none; padding-bottom:0;">
-                        <div class="modal-tabs">
-                            <button class="modal-tab @(_selectedTab == "activity" ? "active" : "")" @onclick='() => _selectedTab = "activity"'>
-                                Activity
-                                @if (_scanEvents.Count > 0) { <span class="tab-badge">@_scanEvents.Count</span> }
-                            </button>
-                        </div>
-                    </div>
-
-                    @if (_selectedTab == "activity")
-                    {
-                    <div class="item-modal-section" style="border-bottom:none;">
-                        <div class="activity-header">
-                            <h3>Activity</h3>
-                            @if (_scanEvents.Count > 0)
-                            {
-                                var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
-                                var reportCount = _scanEvents.Count(e => IsReportEvent(e));
-                                <span class="activity-count">
-                                    @scanCount scan@(scanCount != 1 ? "s" : "")
-                                    @if (reportCount > 0)
-                                    {
-                                        <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
-                                    }
-                                </span>
-                            }
-                        </div>
-
-                        @if (_scanEvents.Count == 0)
-                        {
-                            <div class="empty-activity">
-                                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                <p style="font-size:14px;">No activity yet</p>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="activity-feed">
-                                @foreach (var evt in _scanEvents)
-                                {
-                                    var isReport = IsReportEvent(evt);
-                                    <div class="activity-item @(!evt.IsRead ? "unread" : "")">
-                                        <div class="activity-icon @(isReport ? "report" : "scan")">
-                                            @if (isReport)
-                                            {
-                                                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-                                            }
-                                            else
-                                            {
-                                                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                            }
-                                        </div>
-
-                                        <div class="activity-content">
-                                            <div class="activity-type @(isReport ? "report-type" : "scan-type")">
-                                                @(isReport ? "Report" : "Scan")
-                                            </div>
-                                            <div class="activity-detail">
-                                                @if (isReport)
-                                                {
-                                                    <text>Someone submitted a found report for this item.</text>
-                                                }
-                                                else
-                                                {
-                                                    <text>Item scanned — no report submitted.</text>
-                                                }
-                                            </div>
-
-                                            @if (!string.IsNullOrEmpty(evt.LocationText))
-                                            {
-                                                <div class="activity-location">
-                                                    <div class="loc-label">Location</div>
-                                                    @evt.LocationText
-                                                </div>
-                                            }
-
-                                            @if (isReport && !string.IsNullOrEmpty(evt.FinderContact))
-                                            {
-                                                <div class="activity-contact">Contact: @evt.FinderContact</div>
-                                            }
-
-                                            @if (isReport && !string.IsNullOrEmpty(evt.Message))
-                                            {
-                                                <div class="activity-detail" style="font-style:italic; color:var(--grey); margin-top:4px;">
-                                                    "@evt.Message"
-                                                </div>
-                                            }
-
-                                            <div class="activity-meta">
-                                                <span class="meta-item">@evt.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
-                                                @if (!string.IsNullOrEmpty(evt.GeoCity))
-                                                {
-                                                    <span class="meta-item">@evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")</span>
-                                                }
-                                            </div>
-                                        </div>
-
-                                        @if (!evt.IsRead)
-                                        {
-                                            <div class="unread-dot"></div>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        }
-                    </div>
-                    }
-                    else if (_selectedTab == "print")
-                    {
-                    <div class="item-modal-section" style="border-bottom:none;">
-                        @if (_printTemplates.Count == 0)
-                        {
-                            <div class="empty-activity">
-                                <p>Loading templates...</p>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="print-carousel">
-                                @foreach (var tmpl in _printTemplates)
-                                {
-                                    var aspectRatio = (float)tmpl.HeightMm / tmpl.WidthMm;
-                                    var previewWidth = tmpl.WidthMm >= tmpl.HeightMm ? 140 : (int)(140 / aspectRatio);
-                                    var previewHeight = (int)(previewWidth * aspectRatio);
-
-                                    <div class="print-card">
-                                        <div class="print-card-preview" style="width:@(previewWidth)px; height:@(previewHeight)px;">
-                                            @if (_qrImageUrl is not null)
-                                            {
-                                                <img src="@_qrImageUrl" alt="QR Preview" style="width:100%; height:100%; object-fit:contain;" />
-                                            }
-                                            else
-                                            {
-                                                <svg viewBox="0 0 24 24" style="width:40px; height:40px; stroke:var(--grey); fill:none; stroke-width:1.5;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
-                                            }
-                                        </div>
-                                        <div class="print-card-info">
-                                            <div class="print-card-name">@tmpl.Name</div>
-                                            <div class="print-card-dims">@(tmpl.WidthMm)×@(tmpl.HeightMm)mm</div>
-                                            <div class="print-card-features">
-                                                @if (tmpl.ShowBrandText) { <span class="print-feat">Brand</span> }
-                                                @if (tmpl.ShowTagline) { <span class="print-feat">Tagline</span> }
-                                                @if (tmpl.AllowName && _editShowNameOnTag) { <span class="print-feat">Name</span> }
-                                            </div>
-                                        </div>
-                                        <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" data-tooltip="Download PDF">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
-                                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                }
-                            </div>
-                            <button class="qr-section-cta" style="margin-top:12px;" @onclick="DownloadAllPrintPdfs">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;">
-                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                                </svg>
-                                Download All (ZIP)
-                            </button>
-                        }
-                    </div>
-                    }
                 }
             </div>
         </div>
@@ -519,6 +340,7 @@
     [Parameter] public Guid? ItemId { get; set; }
     [Parameter] public EventCallback OnDeleted { get; set; }
     [Parameter] public EventCallback<string> OnItemNameChanged { get; set; }
+    [Parameter] public EventCallback<string> OnItemStatusChanged { get; set; }
 
     // Feature flags
     private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
@@ -556,8 +378,7 @@
     private SaveMode _saveMode;
     private ItemDto? _item;
     private List<ScanEventDto> _scanEvents = [];
-    private List<PrintTemplateDto> _printTemplates = [];
-    private string _selectedTab = "activity";
+    public int ScanEventCount => _scanEvents.Count;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showLostPanel;
@@ -628,9 +449,6 @@
         "draft" => "draft",
         _ => ""
     };
-
-    private bool IsReportEvent(ScanEventDto evt) =>
-        evt.Type?.Equals("Report", StringComparison.OrdinalIgnoreCase) == true;
 
     private Guid? ParsedFamilyMemberId =>
         Guid.TryParse(_editFamilyMemberIdStr, out var id) ? id : null;
@@ -717,6 +535,7 @@
             {
                 _editName = _item.Name;
                 await OnItemNameChanged.InvokeAsync(_editName);
+                await OnItemStatusChanged.InvokeAsync(_item.Status);
                 _editDescription = _item.Description ?? string.Empty;
                 _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
                 _editShowNameOnTag = _item.ShowNameOnTag;
@@ -1037,6 +856,7 @@
             var currency = _lostRewardAmount.HasValue ? _lostCurrency : null;
             var body = new { lostMessage = msg, rewardAmount = _lostRewardAmount, rewardCurrency = currency };
             _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/lost", body);
+            await OnItemStatusChanged.InvokeAsync(_item?.Status);
             ShowToast("Item marked as lost", "warning");
         }
         catch (Exception ex)
@@ -1051,6 +871,7 @@
         try
         {
             _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/found", new { });
+            await OnItemStatusChanged.InvokeAsync(_item?.Status);
             ShowToast("Item marked as found!");
             /* item changed — auto-saved */
         }
@@ -1261,57 +1082,6 @@
     private async Task HandleOrderPrintFromModal()
     {
         await JS.InvokeVoidAsync("alert", "Print ordering coming soon! You'll be able to order branded QR stickers, labels, and tags for your items.");
-    }
-
-    private async Task SelectPrintTab()
-    {
-        _selectedTab = "print";
-        if (_printTemplates.Count == 0)
-        {
-            _printTemplates = (await Api.GetAsync<List<PrintTemplateDto>>("/v1/print-templates")) ?? [];
-        }
-    }
-
-    private async Task DownloadPrintPdf(Guid templateId, string templateName)
-    {
-        if (_item?.TagId is null) return;
-        try
-        {
-            var pdfBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/print/{templateId}");
-            if (pdfBytes is not null)
-            {
-                var base64 = Convert.ToBase64String(pdfBytes);
-                var fileName = $"FoundIt-{templateName.Replace(" ", "-")}.pdf";
-                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "application/pdf");
-                ShowToast($"Downloaded {templateName}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to download print PDF for template {TemplateId}", templateId);
-            ShowToast("Download failed", "error");
-        }
-    }
-
-    private async Task DownloadAllPrintPdfs()
-    {
-        if (_item?.TagId is null) return;
-        try
-        {
-            ShowToast("Generating print files...", "info");
-            var zipBytes = await Api.GetBytesAsync($"/v1/tags/{_item.TagId.Value}/print/all");
-            if (zipBytes is not null)
-            {
-                var base64 = Convert.ToBase64String(zipBytes);
-                await JS.InvokeVoidAsync("downloadFileFromBase64", base64, "FoundIt-Print-Templates.zip", "application/zip");
-                ShowToast("Downloaded all print templates");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to download all print PDFs");
-            ShowToast("Download failed", "error");
-        }
     }
 
     // ── Photos ──

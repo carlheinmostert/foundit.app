@@ -1,0 +1,175 @@
+@page "/items/{ItemIdStr}/activities"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemActivitiesPage> Logger
+
+<PageTitle>Activities - @(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link"
+       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Activities</span>
+</div>
+
+<RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+{
+    new("Details", $"/items/{ItemIdStr}"),
+    new("Activities", $"/items/{ItemIdStr}/activities", _scanEvents.Count, IsActive: true),
+    new("Print Preview", $"/items/{ItemIdStr}/preview"),
+})" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <div class="item-modal-section" style="border-bottom:none;">
+            <div class="activity-header">
+                <h3>Activity</h3>
+                @if (_scanEvents.Count > 0)
+                {
+                    var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
+                    var reportCount = _scanEvents.Count(e => IsReportEvent(e));
+                    <span class="activity-count">
+                        @scanCount scan@(scanCount != 1 ? "s" : "")
+                        @if (reportCount > 0)
+                        {
+                            <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
+                        }
+                    </span>
+                }
+            </div>
+
+            @if (_scanEvents.Count == 0)
+            {
+                <div class="empty-activity">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <p style="font-size:14px;">No activity yet</p>
+                </div>
+            }
+            else
+            {
+                <div class="activity-feed">
+                    @foreach (var evt in _scanEvents)
+                    {
+                        var isReport = IsReportEvent(evt);
+                        <div class="activity-item @(!evt.IsRead ? "unread" : "")">
+                            <div class="activity-icon @(isReport ? "report" : "scan")">
+                                @if (isReport)
+                                {
+                                    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                                }
+                                else
+                                {
+                                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                }
+                            </div>
+
+                            <div class="activity-content">
+                                <div class="activity-type @(isReport ? "report-type" : "scan-type")">
+                                    @(isReport ? "Report" : "Scan")
+                                </div>
+                                <div class="activity-detail">
+                                    @if (isReport)
+                                    {
+                                        <text>Someone submitted a found report for this item.</text>
+                                    }
+                                    else
+                                    {
+                                        <text>Item scanned — no report submitted.</text>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(evt.LocationText))
+                                {
+                                    <div class="activity-location">
+                                        <div class="loc-label">Location</div>
+                                        @evt.LocationText
+                                    </div>
+                                }
+
+                                @if (isReport && !string.IsNullOrEmpty(evt.FinderContact))
+                                {
+                                    <div class="activity-contact">Contact: @evt.FinderContact</div>
+                                }
+
+                                @if (isReport && !string.IsNullOrEmpty(evt.Message))
+                                {
+                                    <div class="activity-detail" style="font-style:italic; color:var(--grey); margin-top:4px;">
+                                        "@evt.Message"
+                                    </div>
+                                }
+
+                                <div class="activity-meta">
+                                    <span class="meta-item">@evt.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                                    @if (!string.IsNullOrEmpty(evt.GeoCity))
+                                    {
+                                        <span class="meta-item">@evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")</span>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (!evt.IsRead)
+                            {
+                                <div class="unread-dot"></div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private List<ScanEventDto> _scanEvents = [];
+    private string? _itemName;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var itemId))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        try
+        {
+            var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{itemId}");
+            var eventsTask = Api.GetAsync<List<ScanEventDto>>($"/v1/items/{itemId}/scan-events");
+
+            await Task.WhenAll(itemTask, eventsTask);
+
+            var item = await itemTask;
+            _itemName = item?.Name;
+            _scanEvents = ((await eventsTask) ?? []).OrderByDescending(e => e.CreatedAt).ToList();
+
+            if (_scanEvents.Any(e => !e.IsRead))
+            {
+                _ = Api.PostAsync($"/v1/items/{itemId}/scan-events/mark-read");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load activities for item {ItemId}", itemId);
+        }
+
+        _loading = false;
+    }
+
+    private static bool IsReportEvent(ScanEventDto evt) =>
+        evt.Type?.Equals("Report", StringComparison.OrdinalIgnoreCase) == true;
+}

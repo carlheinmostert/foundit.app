@@ -1,0 +1,34 @@
+@page "/admin"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject NavigationManager Navigation
+
+<PageTitle>Admin - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Admin</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    <MudGrid Spacing="3" Class="mt-4">
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);"
+                                   Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.QrCode" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Tag Variants</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">QR tag visual designs and layouts</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+</MudContainer>

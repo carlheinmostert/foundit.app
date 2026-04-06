@@ -6,61 +6,89 @@
 @using FoundIt.Shared.Helpers
 @inject IApiClient Api
 @inject NavigationManager Navigation
-@inject ISnackbar Snackbar
 @inject IJSRuntime JS
 @inject IWebHostEnvironment Env
+@inject ILogger<TagVariantEditor> Logger
 
-<PageTitle>@(IsNew ? "New" : "Edit") Tag Variant - Admin - FoundIt</PageTitle>
+@implements IDisposable
+@implements IAsyncDisposable
+
+@* Inline toast *@
+@if (_toastVisible)
+{
+    <div class="modal-toast @(_toastSeverity)">
+        <span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : _toastSeverity == "error" ? "✕" : "ℹ")</span>
+        @_toastMessage
+    </div>
+}
+
+<PageTitle>@(_name.Length > 0 ? _name : "Tag Variant") - Admin - FoundIt</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
     <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-link">Admin</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a>
     <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))" @onclick:preventDefault>Tag Variants</a>
+    <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="HandleGoBack" @onclick:preventDefault>Tag Variants</a>
     <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(IsNew ? "New Variant" : _name)</span>
+    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Variant")</span>
 </div>
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
-    <div class="editor-toolbar mt-4">
-        <MudText Typo="Typo.h4" Style="font-family: 'Fraunces', serif;">
-            @(IsNew ? "New Tag Variant" : $"Edit: {_name}")
-        </MudText>
-        <div class="d-flex gap-2">
-            <MudButton Variant="Variant.Outlined" Size="Size.Small"
-                       OnClick="ToggleWireframe"
-                       Style="@(_wireframe ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")">
-                Wireframe
-            </MudButton>
-            @if (!IsNew)
-            {
-                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="Duplicate">
-                    Duplicate
-                </MudButton>
-            }
-            <MudButton Variant="Variant.Filled" Size="Size.Small"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
-                       OnClick="Save" Disabled="_saving">
-                @(_saving ? "Saving..." : "Save")
-            </MudButton>
-        </div>
+    @* Action Bar *@
+    <div class="item-modal-actions" style="margin-top:16px;">
+        <button class="btn-action @(_wireframe ? "is-lost" : "")" @onclick="ToggleWireframe">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            Wireframe
+        </button>
+        @if (_variantId.HasValue)
+        {
+            <button class="btn-action" @onclick="Duplicate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                Duplicate
+            </button>
+            <button class="btn-action" @onclick="ExportHtml">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                HTML
+            </button>
+            <button class="btn-action" @onclick="ExportPdf">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                PDF
+            </button>
+            <button class="btn-action danger" @onclick="@(() => _showDeleteConfirm = true)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                Delete
+            </button>
+        }
     </div>
+
+    @* Delete confirmation *@
+    @if (_showDeleteConfirm)
+    {
+        <div style="padding:16px 0;">
+            <div style="background:#fff0f0; border:2px solid var(--red); border-radius:12px; padding:16px;">
+                <div style="font-weight:600; color:var(--red); margin-bottom:8px; font-size:14px;">Delete this tag variant?</div>
+                <p style="font-size:13px; color:#555; margin-bottom:12px;">This will permanently remove the variant. This cannot be undone.</p>
+                <div style="display:flex; gap:8px;">
+                    <button @onclick="ConfirmDelete"
+                            style="flex:1; padding:10px; background:var(--red); color:white; border:none; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                        Yes, Delete
+                    </button>
+                    <button @onclick="@(() => _showDeleteConfirm = false)"
+                            style="flex:1; padding:10px; background:var(--cream); color:var(--navy); border:2px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
 
     <MudGrid Class="mt-4">
     @* Left panel: Preview *@
     <MudItem xs="12" md="7">
         <MudPaper Class="pa-6" Elevation="1" Style="border-radius: 16px; position: sticky; top: 80px;">
-            <div class="d-flex justify-space-between align-center mb-4">
-                <MudText Typo="Typo.h6" Style="font-family: 'Fraunces', serif;">Preview</MudText>
-                <div class="d-flex gap-1">
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ExportHtml"
-                               StartIcon="@Icons.Material.Filled.Code">HTML</MudButton>
-                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ExportPdf"
-                               StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
-                </div>
-            </div>
-            <div id="tag-preview-container" style="display:flex; justify-content:center; align-items:center; min-height:300px;">
+            <MudText Typo="Typo.h6" Style="font-family: 'Fraunces', serif;" Class="mb-4">Preview</MudText>
+            <div id="tag-preview-container" class="@(_wireframe ? "preview-wireframe" : "")" style="display:flex; justify-content:center; align-items:center; min-height:300px;">
                 @((MarkupString)_previewSvg)
             </div>
             <div class="d-flex align-center gap-2 mt-3">
@@ -77,8 +105,10 @@
     <MudItem xs="12" md="5">
         @* Variant metadata *@
         <MudPaper Class="pa-4 mb-3" Elevation="1" Style="border-radius: 12px;">
-            <MudTextField @bind-Value="_name" Label="Variant Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
-            <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField @bind-Value="_name" Label="Variant Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
+                          Immediate="true" />
+            <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Immediate="true" />
         </MudPaper>
 
         <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 12px;">
@@ -305,15 +335,29 @@
 @code {
     [Parameter] public Guid? Id { get; set; }
 
-    private bool IsNew => Id is null;
+    private Guid? _variantId;
+    private bool _isNew;
+    private bool _deleted;
+    private bool _hasUserEdits;
+    private bool _showDeleteConfirm;
 
     private TagVariantConfig _config = new();
     private string _name = "";
     private string? _description;
     private bool _wireframe;
-    private bool _saving;
-    private bool _layoutExpanded = true;
+    private bool _layoutExpanded;
     private string _previewSvg = "";
+
+    // Auto-save
+    private System.Threading.Timer? _autoSaveTimer;
+    private const int AutoSaveMs = 1500;
+    private string _lastSavedHash = "";
+
+    // Inline toast
+    private bool _toastVisible;
+    private string _toastMessage = "";
+    private string _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
 
     private static readonly (string Label, double Value)[] AspectPresets =
     [
@@ -348,40 +392,98 @@
         }
     }
 
-    private string GetConfigHash()
+    private string GetFullHash()
     {
-        return $"{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
+        return $"{_name}_{_description}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        var hash = GetConfigHash();
+        var hash = GetFullHash();
         if (hash != _lastConfigHash)
         {
             _lastConfigHash = hash;
+            _hasUserEdits = true;
             RenderPreview();
+
+            // Debounced auto-save
+            if (_variantId.HasValue)
+            {
+                _autoSaveTimer?.Dispose();
+                _autoSaveTimer = new System.Threading.Timer(async _ =>
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await AutoSave();
+                        StateHasChanged();
+                    });
+                }, null, AutoSaveMs, System.Threading.Timeout.Infinite);
+            }
+
             InvokeAsync(StateHasChanged);
         }
     }
 
     protected override async Task OnInitializedAsync()
     {
-        if (!IsNew)
+        Navigation.LocationChanged += OnLocationChanged;
+
+        if (Id.HasValue)
         {
+            _variantId = Id;
             var dto = await Api.GetAsync<TagVariantDto>($"v1/tag-variants/{Id}");
             if (dto is not null)
             {
                 _name = dto.Name;
                 _description = dto.Description;
                 _config = dto.Config;
+                _lastSavedHash = GetFullHash();
             }
             else
             {
-                Snackbar.Add("Variant not found", Severity.Error);
+                Navigation.NavigateTo("/admin/tag-variants");
+                return;
+            }
+        }
+        else
+        {
+            _isNew = true;
+            await CreateNewVariant();
+        }
+        RenderPreview();
+        _lastConfigHash = GetFullHash();
+    }
+
+    private async Task CreateNewVariant()
+    {
+        try
+        {
+            var request = new SaveTagVariantRequest
+            {
+                Name = "New Variant",
+                Config = _config,
+                IsActive = true,
+                SortOrder = 0
+            };
+
+            var result = await Api.PostAsync<SaveTagVariantRequest, TagVariantDto>("v1/tag-variants", request);
+            if (result is not null)
+            {
+                _variantId = result.Id;
+                _name = result.Name;
+                _lastSavedHash = GetFullHash();
+                Navigation.NavigateTo($"/admin/tag-variants/{result.Id}", replace: true);
+            }
+            else
+            {
                 Navigation.NavigateTo("/admin/tag-variants");
             }
         }
-        RenderPreview();
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to create new tag variant");
+            Navigation.NavigateTo("/admin/tag-variants");
+        }
     }
 
     private void ToggleWireframe() => _wireframe = !_wireframe;
@@ -405,10 +507,9 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"PDF export failed: {ex.Message}", Severity.Error);
+            ShowToast($"PDF export failed: {ex.Message}", "error");
         }
     }
-
 
     private void ClampZoneDistribution()
     {
@@ -426,15 +527,15 @@
         }
     }
 
-    private async Task Save()
-    {
-        if (string.IsNullOrWhiteSpace(_name))
-        {
-            Snackbar.Add("Variant name is required", Severity.Warning);
-            return;
-        }
+    // ── Auto-Save ──
 
-        _saving = true;
+    private async Task AutoSave()
+    {
+        if (!_variantId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+
+        var currentHash = GetFullHash();
+        if (currentHash == _lastSavedHash) return;
+
         try
         {
             var request = new SaveTagVariantRequest
@@ -446,33 +547,18 @@
                 SortOrder = 0
             };
 
-            if (IsNew)
-            {
-                var result = await Api.PostAsync<SaveTagVariantRequest, TagVariantDto>("v1/tag-variants", request);
-                if (result is not null)
-                {
-                    Snackbar.Add("Variant created", Severity.Success);
-                    Navigation.NavigateTo($"/admin/tag-variants/{result.Id}");
-                }
-            }
-            else
-            {
-                var result = await Api.PatchAsync<SaveTagVariantRequest, TagVariantDto>($"v1/tag-variants/{Id}", request);
-                if (result is not null)
-                {
-                    Snackbar.Add("Variant saved", Severity.Success);
-                }
-            }
+            await Api.PatchAsync<SaveTagVariantRequest, TagVariantDto>($"v1/tag-variants/{_variantId}", request);
+            _lastSavedHash = currentHash;
+            ShowToast("Saved");
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Save failed: {ex.Message}", Severity.Error);
-        }
-        finally
-        {
-            _saving = false;
+            Logger.LogError(ex, "Auto-save failed for tag variant {VariantId}", _variantId);
+            ShowToast("Save failed", "error");
         }
     }
+
+    // ── Actions ──
 
     private async Task Duplicate()
     {
@@ -490,14 +576,99 @@
             var result = await Api.PostAsync<SaveTagVariantRequest, TagVariantDto>("v1/tag-variants", request);
             if (result is not null)
             {
-                Snackbar.Add("Variant duplicated", Severity.Success);
+                ShowToast("Variant duplicated");
                 Navigation.NavigateTo($"/admin/tag-variants/{result.Id}");
             }
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Duplicate failed: {ex.Message}", Severity.Error);
+            ShowToast($"Duplicate failed: {ex.Message}", "error");
         }
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (!_variantId.HasValue) return;
+        _showDeleteConfirm = false;
+
+        try
+        {
+            var success = await Api.DeleteAsync($"v1/tag-variants/{_variantId}");
+            if (success)
+            {
+                _deleted = true;
+                Navigation.NavigateTo("/admin/tag-variants");
+            }
+            else
+            {
+                ShowToast("Delete failed", "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete tag variant {VariantId}", _variantId);
+            ShowToast("Delete failed", "error");
+        }
+    }
+
+    // ── Navigation & Cleanup ──
+
+    private async Task HandleGoBack()
+    {
+        await CleanupAbandonedAsync();
+        Navigation.NavigateTo("/admin/tag-variants");
+    }
+
+    private async Task CleanupAbandonedAsync()
+    {
+        if (_isNew && !_deleted && _variantId.HasValue && !_hasUserEdits)
+        {
+            try { await Api.DeleteAsync($"v1/tag-variants/{_variantId.Value}"); }
+            catch (Exception ex) { Logger.LogWarning(ex, "Failed to cleanup abandoned variant"); }
+            _variantId = null;
+        }
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!_isNew || _deleted || !_variantId.HasValue || _hasUserEdits) return;
+
+        var variantId = _variantId.Value;
+        _ = Task.Run(async () =>
+        {
+            try { await Api.DeleteAsync($"v1/tag-variants/{variantId}"); }
+            catch { /* best effort */ }
+        });
+    }
+
+    // ── Toast ──
+
+    private void ShowToast(string message, string severity = "success")
+    {
+        _toastMessage = message;
+        _toastSeverity = severity;
+        _toastVisible = true;
+        StateHasChanged();
+
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _toastVisible = false; StateHasChanged(); });
+        }, null, 3000, System.Threading.Timeout.Infinite);
+    }
+
+    // ── Lifecycle ──
+
+    public ValueTask DisposeAsync()
+    {
+        _autoSaveTimer?.Dispose();
+        _toastTimer?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
     }
 
     private RenderFragment RenderColourSelect(string label, string currentValue, Action<string> onChange) => builder =>

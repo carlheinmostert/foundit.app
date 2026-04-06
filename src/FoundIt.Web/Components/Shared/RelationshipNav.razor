@@ -1,0 +1,21 @@
+@inject NavigationManager Navigation
+
+<div class="relationship-nav">
+    @foreach (var item in Items)
+    {
+        <button class="rel-nav-item @(item.IsActive ? "active" : "")"
+                @onclick="@(() => Navigation.NavigateTo(item.Route))">
+            @item.Label
+            @if (item.BadgeCount > 0)
+            {
+                <span class="rel-badge">@item.BadgeCount</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public List<RelNavItem> Items { get; set; } = [];
+
+    public record RelNavItem(string Label, string Route, int BadgeCount = 0, bool IsActive = false);
+}

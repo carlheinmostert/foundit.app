@@ -20,14 +20,14 @@
     <span class="breadcrumb-current">Print Preview</span>
 </div>
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
-    <MudText Typo="Typo.h4" Class="mt-4 mb-2" Style="font-family: 'Fraunces', serif;">
-        Tag Preview
-    </MudText>
-    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-6">
-        Preview how your tag designs will look with @(_itemName ?? "this item")'s details.
-    </MudText>
+<RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+{
+    new("Details", $"/items/{ItemIdStr}"),
+    new("Activities", $"/items/{ItemIdStr}/activities"),
+    new("Print Preview", $"/items/{ItemIdStr}/preview", IsActive: true),
+})" />
 
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">

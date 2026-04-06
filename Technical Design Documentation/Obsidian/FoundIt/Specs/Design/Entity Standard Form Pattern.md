@@ -47,15 +47,16 @@ Every new entity form MUST follow this spec. Existing forms that deviate MUST be
 - **Entire card is clickable** — navigates to the entity's form page
 - No inline Edit/Delete buttons on cards (actions live on the form page)
 
-### Add Button
-- Top-right of the page header, next to the entity heading
-- Style: `Variant.Filled`, `background-color: #7fff4f; color: #0d1f3c;`
-- Icon: `Icons.Material.Filled.Add`
-- Navigates to `/path/new` via `NavigationManager.NavigateTo()`
+### Add Card
+- The last card in the grid is a **dashed-border Add card** that navigates to `/path/new`
+- Style: `MudCard Elevation="0"` with `border: 2px dashed #d0cdc8; cursor: pointer;`
+- Content: centred icon (lime green) + label text (e.g., "Add Member", "New Variant")
+- The Add card is **always present** — it doubles as the empty state when no entities exist
+- No standalone Add button outside the grid — the card IS the add affordance
 
 ### Empty State
-- Dashed border `MudPaper` with icon, heading, description, and outlined Add button
-- Centred in the page
+- When no entities exist, the grid contains only the Add card
+- No separate empty-state component or dashed-border panel needed
 
 ### Breadcrumb
 - **Outside** `<MudContainer>` so it spans full width
@@ -63,9 +64,9 @@ Every new entity form MUST follow this spec. Existing forms that deviate MUST be
 - Uses standard `.breadcrumb-bar` CSS class
 
 ### Reference Implementation
-- **Items**: [[Design/Dashboard]] — Dashboard.razor
-- **Family Members**: Family.razor
-- **Tag Variants**: TagVariants.razor (to be refactored from MudTable to cards)
+- **Items**: Dashboard.razor — ghost card with dashed border
+- **Family Members**: Family.razor — Add Member card in grid
+- **Tag Variants**: TagVariants.razor — New Variant card in grid
 
 [← Back to top](#entity-standard-form-pattern--design)
 
@@ -126,15 +127,20 @@ Every entity has two routes:
 
 ## Form Component Pattern
 
-### No Heading
-The breadcrumb serves as the heading. No `<MudText Typo="Typo.h4">` or similar heading inside the form.
+### Breadcrumb-as-Header Pattern
+The breadcrumb's last segment doubles as the page heading. It displays the entity name prominently, styled with `font-weight: 600` and `font-size: 20px`. Status badges (Active / Draft / Lost) appear inline next to the name within the breadcrumb bar. No separate heading element exists inside the form component — the `item-modal-header` div has been removed from ItemForm. The breadcrumb bar is the single source of entity identity and status context at the top of every form page.
 
 ### Form Fields in MudPaper Card
 ```html
-<MudPaper Class="pa-6" Elevation="1" Style="border-radius: 12px;">
-    <!-- fields here -->
+<MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden;">
+    <!-- Action Bar (full width, own padding) -->
+    <div class="item-modal-actions"> ... </div>
+    <!-- Form fields (own padding) -->
+    <div style="padding: 24px;"> ... </div>
 </MudPaper>
 ```
+
+The card uses `overflow: hidden` and **no** `pa-*` padding class. The Action Bar and form field sections each handle their own padding, so the action bar can span the full card width with its bottom border. Complex multi-section forms like Items may use custom card wrappers (`.item-form-card`) instead of `MudPaper`.
 
 ### No Save/Cancel Buttons
 All changes auto-save. There are NO explicit Save, Cancel, or Submit buttons.
@@ -171,7 +177,7 @@ Edit fields are populated from `_item` on load. Changes go to `_edit*` fields fi
 ## Action Bar Pattern
 
 ### Position
-Immediately below the header/hero area, above the form fields. Separated by a bottom border.
+Immediately below the header/hero area, above the form fields. Separated by a bottom border. The Action Bar **always renders** — even for newly-created entities. When inside a `MudPaper` card, the card must use `overflow: hidden` (no `pa-*` padding class) so the action bar spans the full card width; form fields below handle their own padding.
 
 ### Structure
 ```html
@@ -209,7 +215,7 @@ Immediately below the header/hero area, above the form fields. Separated by a bo
 - Destructive actions (Delete) trigger an [inline confirmation](#delete-confirmation-pattern), not a dialog
 
 ### Reference Implementation
-Items: `ItemForm.razor` lines 82-118. Actions: Mark as Lost/Found, Pin, Reassign, Transfer, Delete.
+Items: `ItemForm.razor`. Actions: Mark as Lost/Found, Pin, Reassign, Transfer, Allocate Tag (draft only), Delete.
 
 [← Back to top](#entity-standard-form-pattern--design)
 
@@ -263,19 +269,24 @@ Each relationship link navigates to a **sub-route** that extends the entity path
 
 | Entity | Sub-Collections |
 |--------|----------------|
-| **Items** | Activities (`/items/{id}/activities`), Print Preview (`/items/{id}/preview`) |
+| **Items** | Details (`/items/{id}`), Activities (`/items/{id}/activities`), Print Preview (`/items/{id}/preview`) |
 | **Family Members** | Items (`/family/{id}/items`) — list of items assigned to this member |
 | **Tag Variants** | *(none currently)* |
 
-> [!question] Claude: Should the Relationship Navigator be a shared component or inline per entity?
-> A shared `<RelationshipNav>` component would enforce consistency, but each entity has different relationships. Could use a parameter-driven approach with a list of `(label, route, badgeCount)` tuples.
-
 ### Status
-**Not yet implemented.** The Item form currently uses a mix of:
-- Inline tabbed section for Activities (embedded in the form)
-- Separate page navigation for Print Preview (`/items/{id}/preview`)
+**Implemented.** The Relationship Navigator is a shared `<RelationshipNav>` component that accepts a `List<RelNavItem>` parameter, where:
 
-The Relationship Navigator pattern will unify these into a consistent sub-route navigation model.
+```csharp
+RelNavItem = (string Label, string Route, int? BadgeCount, bool IsActive)
+```
+
+On the **Details** page, the component is rendered inside the form card, immediately below the Action Bar and above the form fields. On **sub-collection** pages (Activities, Print Preview), it is rendered at page level below the breadcrumb. Each entity page independently includes the component and supplies its own list of relationship items. The Items form currently uses it with three tabs:
+
+| Tab | Route | Notes |
+|-----|-------|-------|
+| Details | `/items/{id}` | Default view, the main form |
+| Activities | `/items/{id}/activities` | Dedicated page for activity log |
+| Print Preview | `/items/{id}/preview` | Existing QR/tag preview page |
 
 [← Back to top](#entity-standard-form-pattern--design)
 
@@ -436,6 +447,9 @@ public void Dispose()
 }
 ```
 
+### Sub-Route Navigation Caveat
+When an entity has sub-routes via the Relationship Navigator (e.g., `/items/{id}/activities`, `/items/{id}/preview`), the abandonment cleanup must **not** trigger when the user navigates between sub-routes of the same entity. Use `NavigationManager.LocationChanged` to detect whether the new location stays within the entity context (`/items/{id}/*`). Only run cleanup when navigation leaves the entity scope entirely.
+
 [← Back to top](#entity-standard-form-pattern--design)
 
 ---
@@ -512,11 +526,11 @@ Prevents auto-population from overwriting user input. Set to `true` when the use
 
 ## Compliance Status
 
-| Entity | List: Cards | Routing | Immediate Create | Auto-Save | No Save Button | Inline Toast | Cleanup | Delete Confirm |
-|--------|------------|---------|-----------------|-----------|---------------|-------------|---------|---------------|
-| **Items** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Family Members** | ✅ | ✅ | ⚠️ First-save | ⚠️ 500ms | ✅ | ❌ Snackbar | ❌ | ❌ Direct |
-| **Tag Variants** | ❌ Table | ✅ | ❌ Manual | ❌ Explicit Save | ❌ | ❌ Snackbar | ❌ | ❌ Soft-delete |
+| Entity | List: Cards | Routing | Immediate Create | Auto-Save | No Save Button | Inline Toast | Cleanup | Delete Confirm | Rel Nav |
+|--------|------------|---------|-----------------|-----------|---------------|-------------|---------|---------------|---------|
+| **Items** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Family Members** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ (planned) |
+| **Tag Variants** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ (n/a) |
 
 Legend: ✅ Compliant · ⚠️ Partial · ❌ Non-compliant
 
@@ -526,9 +540,8 @@ Legend: ✅ Compliant · ⚠️ Partial · ❌ Non-compliant
 
 ## Known Tech Debt
 
-1. **Family Members** need refactoring to: immediate create, 1500ms debounce, inline toast, abandonment cleanup, inline delete confirmation
-2. **Tag Variants** need refactoring to: card list, auto-save (remove Save button), immediate create, inline toast, abandonment cleanup
-3. The Tag Variant editor has many interdependent controls (sliders, colour pickers) — auto-save needs careful debouncing to avoid flooding the API with config JSON updates
-4. The inline toast CSS (`modal-toast`) is defined in the Item form's scoped CSS — needs extracting to `app.css` for reuse across forms
+1. **Family Members** — Relationship Navigator with Items sub-collection (`/family/{id}/items`) not yet built
+2. The Tag Variant editor auto-saves via config hash comparison in `OnAfterRender` with 1500ms debounce — monitor for performance with rapid slider changes
+3. The shared `<RelationshipNav>` component is implemented and ready for reuse by Family Members and any future entity that requires sub-route navigation
 
 [← Back to top](#entity-standard-form-pattern--design)
