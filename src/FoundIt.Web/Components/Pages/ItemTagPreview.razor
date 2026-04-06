@@ -25,9 +25,11 @@
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities"),
     new("Print Preview", $"/items/{ItemIdStr}/preview", IsActive: true),
-    new("Select Products", $"/items/{ItemIdStr}/select-products"),
-    new("Print Order", $"/items/{ItemIdStr}/print-order"),
 })" />
+
+<PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="0"
+              CanAdvance="@(_selectedVariantIds.Count > 0)"
+              OnNext="ContinueToPrintOrder" />
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     @if (_loading)
@@ -134,18 +136,6 @@
                 </MudItem>
             }
         </MudGrid>
-
-        @if (_selectedVariantIds.Count > 0)
-        {
-            <div class="d-flex justify-end mt-6">
-                <MudButton Variant="Variant.Filled"
-                           Style="background-color: #7fff4f; color: #0d1f3c;"
-                           EndIcon="@Icons.Material.Filled.ArrowForward"
-                           OnClick="ContinueToPrintOrder">
-                    Continue to Print Order
-                </MudButton>
-            </div>
-        }
     }
 </MudContainer>
 

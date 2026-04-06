@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#f0ffe8" stroke="none"/>
+  <g transform="translate(28, 12)">
+    <!-- Guitar body lower bout -->
+    <ellipse cx="32" cy="68" rx="22" ry="18" fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <!-- Guitar body upper bout -->
+    <ellipse cx="32" cy="42" rx="16" ry="12" fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <!-- Waist curves connecting bouts -->
+    <path d="M16,42 Q12,55 10,68" fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <path d="M48,42 Q52,55 54,68" fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <!-- Sound hole -->
+    <circle cx="32" cy="62" r="7" fill="none" stroke="#0d1f3c" stroke-width="2"/>
+    <circle cx="32" cy="62" r="5" fill="none" stroke="#8a8f9a" stroke-width="1"/>
+    <!-- Neck -->
+    <rect x="28" y="8" width="8" height="34" rx="2" fill="none" stroke="#0d1f3c" stroke-width="2.5"/>
+    <!-- Headstock -->
+    <rect x="26" y="0" width="12" height="10" rx="3" fill="none" stroke="#0d1f3c" stroke-width="2.5"/>
+    <!-- Tuning pegs -->
+    <circle cx="28" cy="3" r="1.5" fill="#8a8f9a"/>
+    <circle cx="28" cy="7" r="1.5" fill="#8a8f9a"/>
+    <circle cx="36" cy="3" r="1.5" fill="#8a8f9a"/>
+    <circle cx="36" cy="7" r="1.5" fill="#8a8f9a"/>
+    <!-- Fret lines -->
+    <line x1="29" y1="16" x2="35" y2="16" stroke="#8a8f9a" stroke-width="1" stroke-linecap="round"/>
+    <line x1="29" y1="22" x2="35" y2="22" stroke="#8a8f9a" stroke-width="1" stroke-linecap="round"/>
+    <line x1="29" y1="28" x2="35" y2="28" stroke="#8a8f9a" stroke-width="1" stroke-linecap="round"/>
+    <!-- Strings -->
+    <line x1="31" y1="10" x2="31" y2="80" stroke="#7fff4f" stroke-width="0.8"/>
+    <line x1="33" y1="10" x2="33" y2="80" stroke="#7fff4f" stroke-width="0.8"/>
+    <!-- Bridge -->
+    <rect x="28" y="74" width="8" height="3" rx="1" fill="#0d1f3c"/>
+  </g>
+</svg>

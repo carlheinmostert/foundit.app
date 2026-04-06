@@ -36,10 +36,11 @@
 {
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities"),
-    new("Print Preview", $"/items/{ItemIdStr}/preview"),
-    new("Select Products", $"/items/{ItemIdStr}/select-products"),
-    new("Print Order", $"/items/{ItemIdStr}/print-order", IsActive: true),
 })" />
+
+<PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="2"
+              CanAdvance="@(_order is not null && _order.Items.Count > 0)"
+              OnNext="AddToCart" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -71,27 +72,27 @@
             {
                 var lineItem = item;
                 <div style="padding: 16px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:16px; align-items:center;">
-                    @* Mini preview *@
-                    <div style="width:60px; flex-shrink:0;">
-                        @if (lineItem.TagVariantId.HasValue)
+                    @* Product image *@
+                    <div style="width:52px; height:52px; flex-shrink:0; background:#f5f3ef; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+                        @if (!string.IsNullOrEmpty(lineItem.ProductImageUrl))
                         {
-                            var preview = RenderMiniPreview(lineItem.TagVariantId.Value);
-                            <div class="tag-preview-svg" style="width:60px;">
-                                @((MarkupString)preview)
-                            </div>
+                            <img src="@lineItem.ProductImageUrl" alt="@lineItem.ProductName" style="width:36px; height:36px; object-fit:contain;" />
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#c0c0c0" stroke-width="1.5" style="width:24px; height:24px;"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
                         }
                     </div>
 
-                    @* Details *@
-                    <div style="flex:1;">
-                        <div style="font-weight:600; font-size:14px; color:var(--navy);">@(lineItem.TagVariantName ?? "Variant")</div>
-                        <div style="font-size:12px; color:var(--grey);">
-                            @(lineItem.PrintTemplateName ?? "Template") — @(lineItem.PrintTemplateWidthMm)×@(lineItem.PrintTemplateHeightMm)mm
-                        </div>
+                    @* Details — product focused *@
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; font-size:14px; color:#0d1f3c;">@(lineItem.ProductName ?? "Product")</div>
+                        <div style="font-size:12px; color:#8a8f9a;">@(lineItem.TagVariantName ?? "Variant")</div>
+                        <div style="font-size:11px; color:#8a8f9a;">@(lineItem.PrintTemplateWidthMm)×@(lineItem.PrintTemplateHeightMm)mm</div>
                     </div>
 
                     @* Quantity *@
-                    <div style="display:flex; align-items:center; gap:4px;">
+                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                         <button style="width:28px; height:28px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:16px;"
                                 @onclick="@(() => UpdateQuantity(lineItem.Id, lineItem.Quantity - 1))">−</button>
                         <span style="min-width:28px; text-align:center; font-weight:600; font-size:14px;">@lineItem.Quantity</span>
@@ -99,21 +100,21 @@
                                 @onclick="@(() => UpdateQuantity(lineItem.Id, lineItem.Quantity + 1))">+</button>
                     </div>
 
-                    @* Price *@
-                    <div style="min-width:70px; text-align:right;">
+                    @* Unit + Total *@
+                    <div style="min-width:90px; text-align:right; flex-shrink:0;">
                         @if (lineItem.UnitPrice > 0)
                         {
-                            <div style="font-weight:600; font-size:14px;">R @lineItem.LineTotal.ToString("N2")</div>
-                            <div style="font-size:10px; color:var(--grey);">R @lineItem.UnitPrice.ToString("N2") each</div>
+                            <div style="font-weight:700; font-size:14px; color:#0d1f3c;">R @lineItem.LineTotal.ToString("N2")</div>
+                            <div style="font-size:10px; color:#8a8f9a;">@lineItem.Quantity × R @lineItem.UnitPrice.ToString("N2")</div>
                         }
                         else
                         {
-                            <div style="font-size:12px; color:var(--grey);">Price TBD</div>
+                            <div style="font-size:12px; color:#8a8f9a;">TBD</div>
                         }
                     </div>
 
                     @* Remove *@
-                    <button style="background:none; border:none; cursor:pointer; color:var(--grey); padding:4px;"
+                    <button style="background:none; border:none; cursor:pointer; color:#8a8f9a; padding:4px; flex-shrink:0;"
                             title="Remove"
                             @onclick="@(() => RemoveItem(lineItem.Id))">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
@@ -123,35 +124,28 @@
                 </div>
             }
 
-            @* Subtotal *@
-            <div style="padding: 16px 24px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:14px; color:var(--grey);">Subtotal</span>
-                <span style="font-weight:700; font-size:18px; color:var(--navy);">
-                    @if (_order.TotalAmount > 0)
-                    {
-                        @:R @_order.TotalAmount.ToString("N2")
-                    }
-                    else
-                    {
-                        <span style="font-size:14px; color:var(--grey);">Pricing coming soon</span>
-                    }
-                </span>
+            @* Totals *@
+            @{
+                var subtotal = _order.Items.Sum(i => i.LineTotal);
+                var vat = subtotal * VatRate;
+                var total = subtotal + vat;
+            }
+            <div style="padding: 16px 24px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">Subtotal</span>
+                    <span style="font-size:13px; color:#0d1f3c;">R @subtotal.ToString("N2")</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">VAT (15%)</span>
+                    <span style="font-size:13px; color:#0d1f3c;">R @vat.ToString("N2")</span>
+                </div>
+                <div style="border-top:1px solid #e8e5e0; padding-top:10px; margin-top:6px; display:flex; justify-content:space-between;">
+                    <span style="font-weight:700; font-size:16px; color:#0d1f3c;">Total</span>
+                    <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @total.ToString("N2")</span>
+                </div>
             </div>
         </MudPaper>
 
-        <div class="d-flex justify-space-between mt-4">
-            <MudButton Variant="Variant.Text"
-                       StartIcon="@Icons.Material.Filled.ArrowBack"
-                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
-                Back to Preview
-            </MudButton>
-            <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
-                       StartIcon="@Icons.Material.Filled.ShoppingCart"
-                       OnClick="@(() => Navigation.NavigateTo("/cart"))">
-                View Cart
-            </MudButton>
-        </div>
     }
 </MudContainer>
 
@@ -168,6 +162,8 @@
     private string _toastMessage = "";
     private string _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
+
+    private const decimal VatRate = 0.15m;
 
     // Auto-save debounce
     private System.Threading.Timer? _debounceTimer;
@@ -239,6 +235,23 @@
                 StateHasChanged();
             });
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
+    }
+
+    private async Task AddToCart()
+    {
+        if (_order is null) return;
+
+        try
+        {
+            await Api.PostAsync($"/v1/orders/{_order.Id}/add-to-cart");
+            ShowToast("Added to cart!");
+            Navigation.NavigateTo("/cart");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to add to cart");
+            ShowToast("Failed to add to cart", "error");
+        }
     }
 
     private async Task RemoveItem(Guid orderItemId)

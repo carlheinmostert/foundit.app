@@ -25,12 +25,13 @@
 {
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities"),
-    new("Print Preview", $"/items/{ItemIdStr}/preview"),
-    new("Select Products", $"/items/{ItemIdStr}/select-products", IsActive: true),
-    new("Print Order", $"/items/{ItemIdStr}/print-order"),
 })" />
 
-<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+<PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="1"
+              CanAdvance="@AnyProductSelected"
+              OnNext="ContinueToOrder" />
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -62,67 +63,68 @@
                     @line.VariantName — @(line.TemplateWidthMm)×@(line.TemplateHeightMm)mm
                 </div>
 
-                <MudRadioGroup T="Guid?" Value="@line.SelectedProductTemplateId"
-                               ValueChanged="@(val => SelectProduct(line, val))">
-                    <MudGrid Spacing="2">
-                        @foreach (var product in line.Products)
-                        {
-                            var isSelected = line.SelectedProductTemplateId == product.ProductTemplateId;
-                            <MudItem xs="6" sm="4" md="3">
-                                <MudPaper Elevation="@(isSelected ? 3 : 1)"
-                                          Style="@($"border-radius: 12px; border: 2px solid {(isSelected ? "#7fff4f" : "#e8e5e0")}; transition: all 0.2s; overflow:hidden;")">
-                                    @* Product image *@
-                                    <div style="background:#f5f3ef; display:flex; justify-content:center; align-items:center; padding:16px; min-height:100px;">
-                                        @if (!string.IsNullOrEmpty(product.ImageUrl))
-                                        {
-                                            <img src="@product.ImageUrl" alt="@product.Name" style="width:64px; height:64px; object-fit:contain;" />
-                                        }
-                                        else
-                                        {
-                                            <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity:0.3;" />
-                                        }
+                <MudGrid Spacing="2">
+                    @foreach (var product in line.Products)
+                    {
+                        var ptId = product.ProductTemplateId;
+                        var isSelected = line.SelectedProductTemplateIds.Contains(ptId);
+                        <MudItem xs="6" sm="4" md="3">
+                            <MudPaper Elevation="@(isSelected ? 3 : 1)"
+                                      Style="@($"border-radius: 12px; border: 2px solid {(isSelected ? "#7fff4f" : "#e8e5e0")}; transition: all 0.2s; overflow:hidden; height:100%; display:flex; flex-direction:column;")">
+                                @* Product image *@
+                                <div style="background:#f5f3ef; display:flex; justify-content:center; align-items:center; padding:16px; height:100px;">
+                                    @if (!string.IsNullOrEmpty(product.ImageUrl))
+                                    {
+                                        <img src="@product.ImageUrl" alt="@product.Name" style="width:64px; height:64px; object-fit:contain;" />
+                                    }
+                                    else
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity:0.3;" />
+                                    }
+                                </div>
+
+                                <div style="padding:12px; flex:1; display:flex; flex-direction:column;">
+                                    @* Header with checkbox *@
+                                    <div class="d-flex justify-space-between align-center">
+                                        <span style="font-weight:600; font-size:13px; color:#0d1f3c;">@product.Name</span>
+                                        <MudCheckBox T="bool" Value="isSelected"
+                                                     ValueChanged="@(v => ToggleProduct(line, ptId, v))"
+                                                     Color="Color.Success"
+                                                     Style="padding:0; margin:0;" Dense="true" />
                                     </div>
 
-                                    <div style="padding:12px;">
-                                        @* Header with radio *@
-                                        <div class="d-flex justify-space-between align-center">
-                                            <span style="font-weight:600; font-size:13px; color:var(--navy, #0d1f3c);">@product.Name</span>
-                                            <MudRadio T="Guid?" Value="@product.ProductTemplateId" Color="Color.Success"
-                                                      Style="padding:0; margin:0;" Dense="true" />
+                                    @* Description — 3 line clamp with tooltip *@
+                                    @if (!string.IsNullOrEmpty(product.Description))
+                                    {
+                                        <div title="@product.Description"
+                                             style="font-size:11px; color:#8a8f9a; margin-top:4px; line-height:1.4; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; flex:1;">
+                                            @product.Description
                                         </div>
+                                    }
 
-                                        @if (!string.IsNullOrEmpty(product.Description))
+                                    @* Price + Quantity *@
+                                    <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+                                        <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @product.Price.ToString("N2")</span>
+                                        @if (isSelected)
                                         {
-                                            <div style="font-size:11px; color:var(--grey, #8a8f9a); margin-top:4px; line-height:1.4;">@product.Description</div>
+                                            var qty = line.Quantities.GetValueOrDefault(ptId, 1);
+                                            <div style="display:flex; align-items:center; gap:2px;">
+                                                <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
+                                                        @onclick="@(() => SetQuantity(line, ptId, qty - 1))" @onclick:stopPropagation>−</button>
+                                                <span style="min-width:24px; text-align:center; font-weight:600; font-size:13px;">@qty</span>
+                                                <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
+                                                        @onclick="@(() => SetQuantity(line, ptId, qty + 1))" @onclick:stopPropagation>+</button>
+                                            </div>
                                         }
-
-                                        @* Price *@
-                                        <div style="margin-top:8px; font-weight:700; font-size:16px; color:var(--navy, #0d1f3c);">
-                                            R @product.Price.ToString("N2")
-                                        </div>
                                     </div>
-                                </MudPaper>
-                            </MudItem>
-                        }
-                    </MudGrid>
-                </MudRadioGroup>
+                                </div>
+                            </MudPaper>
+                        </MudItem>
+                    }
+                </MudGrid>
             </div>
         }
 
-        <div class="d-flex justify-space-between mt-4">
-            <MudButton Variant="Variant.Text"
-                       StartIcon="@Icons.Material.Filled.ArrowBack"
-                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
-                Back to Preview
-            </MudButton>
-            <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
-                       EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="@(!AllProductsSelected)"
-                       OnClick="ContinueToOrder">
-                Continue to Order
-            </MudButton>
-        </div>
     }
 </MudContainer>
 
@@ -134,7 +136,7 @@
     private List<ProductSelectionLine> _lines = [];
     private OrderDto? _draftOrder;
 
-    private bool AllProductsSelected => _lines.All(l => l.SelectedProductTemplateId.HasValue);
+    private bool AnyProductSelected => _lines.Any(l => l.SelectedProductTemplateIds.Count > 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -160,7 +162,7 @@
             return;
         }
 
-        // For each order item, fetch compatible products
+        // For each order item (variant+template), fetch compatible products
         foreach (var oi in _draftOrder.Items)
         {
             if (!oi.PrintTemplateId.HasValue) continue;
@@ -168,7 +170,7 @@
             var products = await Api.GetAsync<List<PrintProductOptionDto>>(
                 $"/v1/print-products/by-template/{oi.PrintTemplateId.Value}") ?? [];
 
-            _lines.Add(new ProductSelectionLine
+            var line = new ProductSelectionLine
             {
                 OrderItemId = oi.Id,
                 VariantName = oi.TagVariantName ?? "Variant",
@@ -177,46 +179,101 @@
                 TagVariantId = oi.TagVariantId,
                 PrintTemplateId = oi.PrintTemplateId,
                 Products = products,
-                SelectedProductTemplateId = oi.ProductTemplateId,
-            });
+            };
+
+            // Pre-select if already chosen
+            if (oi.ProductTemplateId.HasValue)
+                line.SelectedProductTemplateIds.Add(oi.ProductTemplateId.Value);
+
+            _lines.Add(line);
         }
 
         _loading = false;
     }
 
-    private void SelectProduct(ProductSelectionLine line, Guid? productTemplateId)
+    private void ToggleProduct(ProductSelectionLine line, Guid productTemplateId, bool selected)
     {
-        line.SelectedProductTemplateId = productTemplateId;
+        if (selected)
+        {
+            line.SelectedProductTemplateIds.Add(productTemplateId);
+            line.Quantities.TryAdd(productTemplateId, 1);
+        }
+        else
+        {
+            line.SelectedProductTemplateIds.Remove(productTemplateId);
+            line.Quantities.Remove(productTemplateId);
+        }
+    }
+
+    private void SetQuantity(ProductSelectionLine line, Guid productTemplateId, int qty)
+    {
+        if (qty < 1) qty = 1;
+        if (qty > 100) qty = 100;
+        line.Quantities[productTemplateId] = qty;
     }
 
     private async Task ContinueToOrder()
     {
-        if (_draftOrder is null) return;
+        if (_draftOrder is null || !Guid.TryParse(ItemIdStr, out var itemId)) return;
 
-        // Update each order item with the selected product and price
+        // Build a new set of lines: for each variant+template, one order item per selected product
+        var newLines = new List<PrintLineItem>();
         foreach (var line in _lines)
         {
-            if (!line.SelectedProductTemplateId.HasValue) continue;
-
-            var product = line.Products.FirstOrDefault(p => p.ProductTemplateId == line.SelectedProductTemplateId);
-            if (product is null) continue;
-
-            var request = new UpdateOrderItemRequest { Quantity = 1 };
-            // We need to update ProductTemplateId and UnitPrice — extend the PATCH endpoint
-            // For now, use the existing quantity update (price will be set server-side in future)
-            try
+            foreach (var ptId in line.SelectedProductTemplateIds)
             {
-                await Api.PatchAsync<object, OrderDto>(
-                    $"/v1/orders/{_draftOrder.Id}/items/{line.OrderItemId}",
-                    new { quantity = 1, productTemplateId = line.SelectedProductTemplateId, unitPrice = product.Price });
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Failed to update order item");
+                var product = line.Products.FirstOrDefault(p => p.ProductTemplateId == ptId);
+                if (product is null || !line.TagVariantId.HasValue || !line.PrintTemplateId.HasValue) continue;
+
+                newLines.Add(new PrintLineItem
+                {
+                    TagVariantId = line.TagVariantId.Value,
+                    PrintTemplateId = line.PrintTemplateId.Value,
+                    Quantity = line.Quantities.GetValueOrDefault(ptId, 1),
+                });
             }
         }
 
-        Navigation.NavigateTo($"/items/{ItemIdStr}/print-order");
+        if (newLines.Count == 0) return;
+
+        // Recreate the draft order with the expanded line items
+        try
+        {
+            var request = new CreateDraftOrderRequest
+            {
+                ItemId = itemId,
+                Lines = newLines,
+            };
+
+            var order = await Api.PostAsync<CreateDraftOrderRequest, OrderDto>("/v1/orders", request);
+
+            // Now update each order item with the correct product and price
+            if (order is not null)
+            {
+                var idx = 0;
+                foreach (var line in _lines)
+                {
+                    foreach (var ptId in line.SelectedProductTemplateIds)
+                    {
+                        if (idx >= order.Items.Count) break;
+                        var product = line.Products.FirstOrDefault(p => p.ProductTemplateId == ptId);
+                        if (product is null) { idx++; continue; }
+
+                        var qty = line.Quantities.GetValueOrDefault(ptId, 1);
+                        await Api.PatchAsync<object, OrderDto>(
+                            $"/v1/orders/{order.Id}/items/{order.Items[idx].Id}",
+                            new { quantity = qty, productTemplateId = ptId, unitPrice = product.Price });
+                        idx++;
+                    }
+                }
+            }
+
+            Navigation.NavigateTo($"/items/{ItemIdStr}/print-order");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to create order");
+        }
     }
 
     private class ProductSelectionLine
@@ -228,6 +285,7 @@
         public Guid? TagVariantId { get; set; }
         public Guid? PrintTemplateId { get; set; }
         public List<PrintProductOptionDto> Products { get; set; } = [];
-        public Guid? SelectedProductTemplateId { get; set; }
+        public HashSet<Guid> SelectedProductTemplateIds { get; set; } = [];
+        public Dictionary<Guid, int> Quantities { get; set; } = [];
     }
 }

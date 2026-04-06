@@ -1,0 +1,100 @@
+@inject NavigationManager Navigation
+
+@* Phase indicator with integrated back/forward navigation *@
+<div class="print-flow-nav">
+    @* Back button *@
+    @if (CurrentStep > 0 && PrevRoute is not null)
+    {
+        <button class="flow-nav-btn" @onclick="@(() => Navigation.NavigateTo(PrevRoute))">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="15 18 9 12 15 6"/></svg>
+            @PrevLabel
+        </button>
+    }
+    else
+    {
+        <div class="flow-nav-spacer"></div>
+    }
+
+    @* Step indicators *@
+    <div class="flow-steps">
+        @for (var i = 0; i < _steps.Length; i++)
+        {
+            var step = _steps[i];
+            var stepIndex = i;
+            var isActive = stepIndex == CurrentStep;
+            var isCompleted = stepIndex < CurrentStep;
+            var isFuture = stepIndex > CurrentStep;
+
+            @if (i > 0)
+            {
+                <div class="flow-connector @(isCompleted ? "completed" : "")"></div>
+            }
+
+            <button class="flow-step @(isActive ? "active" : "") @(isCompleted ? "completed" : "") @(isFuture ? "future" : "")"
+                    disabled="@(isFuture || (step.Route is null && !isActive))"
+                    @onclick="@(() => { if (!isFuture && step.Route is not null) NavigateToStep(stepIndex); })">
+                <span class="flow-step-num">
+                    @if (isCompleted)
+                    {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px; height:14px;"><polyline points="20 6 9 17 4 12"/></svg>
+                    }
+                    else
+                    {
+                        @(stepIndex + 1)
+                    }
+                </span>
+                <span class="flow-step-label">@step.Label</span>
+            </button>
+        }
+    </div>
+
+    @* Forward button *@
+    @if (NextRoute is not null)
+    {
+        <button class="flow-nav-btn forward" disabled="@(!CanAdvance)" @onclick="HandleNext">
+            @NextLabel
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+    }
+    else
+    {
+        <div class="flow-nav-spacer"></div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+    [Parameter] public int CurrentStep { get; set; }
+    [Parameter] public bool CanAdvance { get; set; } = true;
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    private record FlowStep(string Label, string? Route);
+
+    private FlowStep[] _steps => new[]
+    {
+        new FlowStep("Preview", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null),
+        new FlowStep("Products", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/select-products" : null),
+        new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null),
+        new FlowStep("Checkout", "/cart"),
+    };
+
+    private string? PrevRoute => CurrentStep > 0 ? _steps[CurrentStep - 1].Route : null;
+    private string? NextRoute => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Route : null;
+    private string PrevLabel => CurrentStep > 0 ? _steps[CurrentStep - 1].Label : "";
+    private string NextLabel => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Label : "";
+
+    private async Task HandleNext()
+    {
+        if (OnNext.HasDelegate)
+            await OnNext.InvokeAsync();
+        else if (NextRoute is not null)
+            Navigation.NavigateTo(NextRoute);
+    }
+
+    private void NavigateToStep(int index)
+    {
+        var route = _steps[index].Route;
+        if (route is not null)
+            Navigation.NavigateTo(route);
+    }
+}

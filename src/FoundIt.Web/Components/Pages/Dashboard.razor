@@ -323,9 +323,10 @@ else
         }
     }
 
-    private async Task HandleOrderPrints(ItemDto item)
+    private Task HandleOrderPrints(ItemDto item)
     {
-        await JS.InvokeVoidAsync("alert", "Print ordering coming soon! You'll be able to order branded QR stickers, labels, and tags for your items.");
+        Navigation.NavigateTo($"/items/{item.Id}/preview");
+        return Task.CompletedTask;
     }
 
     private async Task ReloadItems()

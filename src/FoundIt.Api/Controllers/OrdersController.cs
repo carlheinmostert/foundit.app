@@ -23,7 +23,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         if (accountId is null) return Unauthorized();
 
         var orders = await db.Orders
-            .Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft)
+            .Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft && o.IsInCart)
             .Include(o => o.OrderItems)
             .OrderByDescending(o => o.CreatedAt)
             .AsNoTracking()
@@ -168,6 +168,54 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         return Ok(order is not null ? await MapToDto(order) : null);
     }
 
+    /// <summary>Add a draft order to the cart.</summary>
+    [HttpPost("{id:guid}/add-to-cart")]
+    public async Task<IActionResult> AddToCart(Guid id)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var order = await db.Orders
+            .Where(o => o.Id == id && o.AccountId == accountId && o.Status == OrderStatus.Draft)
+            .FirstOrDefaultAsync();
+
+        if (order is null) return NotFound();
+
+        order.IsInCart = true;
+        order.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        return Ok();
+    }
+
+    /// <summary>Delete a single line item from a draft order. If it was the last item, deletes the order.</summary>
+    [HttpDelete("{orderId:guid}/items/{itemId:guid}")]
+    public async Task<IActionResult> DeleteOrderItem(Guid orderId, Guid itemId)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var orderItem = await db.OrderItems
+            .Where(oi => oi.Id == itemId && oi.OrderId == orderId && oi.Order.AccountId == accountId && oi.Order.Status == OrderStatus.Draft)
+            .FirstOrDefaultAsync();
+
+        if (orderItem is null) return NotFound();
+
+        db.OrderItems.Remove(orderItem);
+        await db.SaveChangesAsync();
+
+        // If no items left, delete the order too
+        var remaining = await db.OrderItems.CountAsync(oi => oi.OrderId == orderId);
+        if (remaining == 0)
+        {
+            var order = await db.Orders.FindAsync(orderId);
+            if (order is not null) db.Orders.Remove(order);
+            await db.SaveChangesAsync();
+        }
+
+        return NoContent();
+    }
+
     /// <summary>Delete a draft order.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
@@ -195,7 +243,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         if (accountId is null) return Unauthorized();
 
         var count = await db.Orders
-            .Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft)
+            .Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft && o.IsInCart)
             .CountAsync();
 
         return Ok(new { count });
@@ -214,10 +262,10 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
 
         // Load product names via ProductTemplate → PrintProduct
         var ptIds = order.OrderItems.Where(oi => oi.ProductTemplateId.HasValue).Select(oi => oi.ProductTemplateId!.Value).Distinct();
-        var productNames = await db.ProductTemplates
+        var productInfo = await db.ProductTemplates
             .Where(pt => ptIds.Contains(pt.Id))
-            .Join(db.PrintProducts, pt => pt.PrintProductId, pp => pp.Id, (pt, pp) => new { pt.Id, pp.Name })
-            .ToDictionaryAsync(x => x.Id, x => x.Name);
+            .Join(db.PrintProducts, pt => pt.PrintProductId, pp => pp.Id, (pt, pp) => new { pt.Id, pp.Name, pp.ImageUrl })
+            .ToDictionaryAsync(x => x.Id);
 
         return new OrderDto
         {
@@ -239,7 +287,8 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
                 PrintTemplateWidthMm = oi.PrintTemplateId.HasValue && templates.TryGetValue(oi.PrintTemplateId.Value, out var t2) ? t2.WidthMm : null,
                 PrintTemplateHeightMm = oi.PrintTemplateId.HasValue && templates.TryGetValue(oi.PrintTemplateId.Value, out var t3) ? t3.HeightMm : null,
                 ProductTemplateId = oi.ProductTemplateId,
-                ProductName = oi.ProductTemplateId.HasValue && productNames.TryGetValue(oi.ProductTemplateId.Value, out var pn) ? pn : null,
+                ProductName = oi.ProductTemplateId.HasValue && productInfo.TryGetValue(oi.ProductTemplateId.Value, out var pi) ? pi.Name : null,
+                ProductImageUrl = oi.ProductTemplateId.HasValue && productInfo.TryGetValue(oi.ProductTemplateId.Value, out var pi2) ? pi2.ImageUrl : null,
                 Type = oi.Type.ToString(),
                 Quantity = oi.Quantity,
                 UnitPrice = oi.UnitPrice,

@@ -24,6 +24,7 @@ public sealed class OrderItemDto
     public int? PrintTemplateHeightMm { get; set; }
     public Guid? ProductTemplateId { get; set; }
     public string? ProductName { get; set; }
+    public string? ProductImageUrl { get; set; }
     public string Type { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }

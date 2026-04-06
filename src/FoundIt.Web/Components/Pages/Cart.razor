@@ -14,6 +14,8 @@
     <span class="breadcrumb-current">Cart</span>
 </div>
 
+<PrintFlowNav CurrentStep="3" />
+
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
     {
@@ -57,21 +59,58 @@
                 @* Line items *@
                 @foreach (var item in order.Items)
                 {
+                    var cartItem = item;
+                    var ordId = order.Id;
                     <div style="padding: 12px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:12px; align-items:center;">
-                        <div style="flex:1;">
-                            <div style="font-weight:600; font-size:13px; color:var(--navy);">@(item.TagVariantName ?? "Variant")</div>
-                            <div style="font-size:11px; color:var(--grey);">@(item.PrintTemplateWidthMm)×@(item.PrintTemplateHeightMm)mm · Qty: @item.Quantity</div>
-                        </div>
-                        <div style="font-weight:600; font-size:13px; text-align:right;">
-                            @if (item.UnitPrice > 0)
+                        @* Product image *@
+                        <div style="width:44px; height:44px; flex-shrink:0; background:#f5f3ef; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+                            @if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
                             {
-                                @:R @item.LineTotal.ToString("N2")
+                                <img src="@cartItem.ProductImageUrl" alt="@cartItem.ProductName" style="width:30px; height:30px; object-fit:contain;" />
                             }
                             else
                             {
-                                <span style="color:var(--grey); font-weight:400;">TBD</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#c0c0c0" stroke-width="1.5" style="width:20px; height:20px;"><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
                             }
                         </div>
+
+                        @* Details — product focused *@
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.ProductName ?? "Product")</div>
+                            <div style="font-size:11px; color:#8a8f9a;">@(cartItem.TagVariantName ?? "Variant")</div>
+                            <div style="font-size:10px; color:#8a8f9a;">@(cartItem.PrintTemplateWidthMm)×@(cartItem.PrintTemplateHeightMm)mm</div>
+                        </div>
+
+                        @* Quantity spinner *@
+                        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                            <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
+                                    @onclick="@(() => UpdateCartQuantity(ordId, cartItem.Id, cartItem.Quantity - 1))">−</button>
+                            <span style="min-width:24px; text-align:center; font-weight:600; font-size:13px;">@cartItem.Quantity</span>
+                            <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
+                                    @onclick="@(() => UpdateCartQuantity(ordId, cartItem.Id, cartItem.Quantity + 1))">+</button>
+                        </div>
+
+                        @* Unit × Qty = Total *@
+                        <div style="min-width:110px; text-align:right; flex-shrink:0;">
+                            @if (cartItem.UnitPrice > 0)
+                            {
+                                <div style="font-weight:700; font-size:14px; color:#0d1f3c;">R @cartItem.LineTotal.ToString("N2")</div>
+                                <div style="font-size:10px; color:#8a8f9a;">@cartItem.Quantity × R @cartItem.UnitPrice.ToString("N2")</div>
+                            }
+                            else
+                            {
+                                <span style="font-size:12px; color:#8a8f9a;">TBD</span>
+                            }
+                        </div>
+
+                        @* Delete line item *@
+                        <button style="background:none; border:none; cursor:pointer; color:#8a8f9a; padding:4px; flex-shrink:0;"
+                                title="Remove item"
+                                @onclick="@(() => RemoveLineItem(ordId, cartItem.Id))">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px;">
+                                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
                     </div>
                 }
             </MudPaper>
@@ -79,17 +118,21 @@
 
         @* Totals *@
         <MudPaper Elevation="1" Style="border-radius: 12px; padding: 20px 24px;">
-            <div class="d-flex justify-space-between mb-2">
-                <span style="color:var(--grey);">Subtotal</span>
-                <span style="font-weight:600;">R @_orders.Sum(o => o.TotalAmount).ToString("N2")</span>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <span style="font-size:13px; color:#8a8f9a;">Subtotal</span>
+                <span style="font-size:13px; color:#0d1f3c;">R @CartSubtotal.ToString("N2")</span>
             </div>
-            <div class="d-flex justify-space-between mb-2">
-                <span style="color:var(--grey);">Shipping</span>
-                <span style="color:var(--grey); font-size:13px;">Calculated at checkout</span>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <span style="font-size:13px; color:#8a8f9a;">VAT (15%)</span>
+                <span style="font-size:13px; color:#0d1f3c;">R @CartVat.ToString("N2")</span>
             </div>
-            <div style="border-top:1px solid #e8e5e0; padding-top:12px; margin-top:8px;" class="d-flex justify-space-between">
-                <span style="font-weight:700; font-size:16px;">Total</span>
-                <span style="font-weight:700; font-size:16px;">R @_orders.Sum(o => o.TotalAmount).ToString("N2")</span>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <span style="font-size:13px; color:#8a8f9a;">Shipping</span>
+                <span style="font-size:13px; color:#8a8f9a;">Calculated at checkout</span>
+            </div>
+            <div style="border-top:1px solid #e8e5e0; padding-top:10px; margin-top:6px; display:flex; justify-content:space-between;">
+                <span style="font-weight:700; font-size:16px; color:#0d1f3c;">Total</span>
+                <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @CartTotal.ToString("N2")</span>
             </div>
         </MudPaper>
 
@@ -112,6 +155,11 @@
 @code {
     private List<OrderDto> _orders = [];
     private bool _loading = true;
+
+    private const decimal VatRate = 0.15m;
+    private decimal CartSubtotal => _orders.SelectMany(o => o.Items).Sum(i => i.LineTotal);
+    private decimal CartVat => CartSubtotal * VatRate;
+    private decimal CartTotal => CartSubtotal + CartVat;
 
     protected override async Task OnInitializedAsync()
     {
@@ -141,6 +189,46 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to remove order {OrderId}", orderId);
+        }
+    }
+
+    private async Task UpdateCartQuantity(Guid orderId, Guid orderItemId, int newQty)
+    {
+        if (newQty < 1 || newQty > 100) return;
+
+        // Update locally first for responsiveness
+        var item = _orders.SelectMany(o => o.Items).FirstOrDefault(i => i.Id == orderItemId);
+        if (item is not null) item.Quantity = newQty;
+
+        try
+        {
+            await Api.PatchAsync<object, OrderDto>(
+                $"/v1/orders/{orderId}/items/{orderItemId}",
+                new { quantity = newQty });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update cart quantity");
+        }
+    }
+
+    private async Task RemoveLineItem(Guid orderId, Guid orderItemId)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/v1/orders/{orderId}/items/{orderItemId}");
+
+            var order = _orders.FirstOrDefault(o => o.Id == orderId);
+            if (order is not null)
+            {
+                order.Items.RemoveAll(i => i.Id == orderItemId);
+                if (order.Items.Count == 0)
+                    _orders.Remove(order);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove line item {ItemId}", orderItemId);
         }
     }
 }

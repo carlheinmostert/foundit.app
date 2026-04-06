@@ -9,6 +9,7 @@ public class Order
     public OrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
     public string Currency { get; set; } = string.Empty;
+    public bool IsInCart { get; set; }
     public string? PaymentReference { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
