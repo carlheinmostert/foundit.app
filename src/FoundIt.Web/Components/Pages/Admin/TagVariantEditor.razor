@@ -111,9 +111,9 @@
                           Immediate="true" />
         </MudPaper>
 
-        <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 12px;">
+        <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 0;">
             @* Layout & Shape *@
-            <MudExpansionPanel Text="Layout & Shape" @bind-Expanded="_layoutExpanded" Style="border-radius: 12px;">
+            <MudExpansionPanel Text="Layout & Shape" @bind-Expanded="_layoutExpanded">
                 <div class="ctrl-group">
                     <MudSelect T="string" @bind-Value="_config.Layout" Label="Layout" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                         <MudSelectItem Value="@("vertical")">Vertical Stack</MudSelectItem>

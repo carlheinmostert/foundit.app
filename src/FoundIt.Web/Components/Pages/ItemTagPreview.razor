@@ -51,32 +51,56 @@
             @foreach (var variant in _variants)
             {
                 var isSelected = _selectedVariantId == variant.Id;
+                var compatibleTemplates = GetCompatibleTemplates(variant);
+                var selectedTpl = GetSelectedTemplateForVariant(variant, compatibleTemplates);
+                var widthMm = selectedTpl?.WidthMm ?? 60;
+                var heightMm = selectedTpl is not null ? selectedTpl.HeightMm : (int)(60 / variant.Config.AspectRatio);
+
                 <MudItem xs="12" sm="6" md="4">
                     <MudPaper Elevation="@(isSelected ? 4 : 1)" Class="pa-4"
                               Style="@($"border-radius: 16px; cursor: pointer; border: 2px solid {(isSelected ? "#7fff4f" : "transparent")}; transition: all 0.2s;")"
-                              @onclick="@(() => SelectVariant(variant.Id))">
+                              @onclick="@(() => SelectVariant(variant.Id))"
+                              title="@(variant.Description ?? "")">
                         <MudText Typo="Typo.subtitle1" Style="font-weight: 600;" Class="mb-2">@variant.Name</MudText>
-                        @if (!string.IsNullOrEmpty(variant.Description))
-                        {
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3">@variant.Description</MudText>
-                        }
 
-                        @* Tag preview with item data overlaid *@
-                        <div style="display:flex; justify-content:center; align-items:center; min-height:200px;">
-                            @{
-                                var svg = RenderVariantPreview(variant);
-                            }
-                            @((MarkupString)svg)
+                        @* Tag preview with dimension markers *@
+                        <div style="display:flex; justify-content:center; align-items:center; padding: 24px 32px 16px 16px; position:relative;">
+                            <div style="position:relative;">
+                                @{
+                                    var svg = RenderVariantPreview(variant, widthMm);
+                                    var pxW = widthMm * PxPerMm;
+                                    var pxH = heightMm * PxPerMm;
+                                }
+                                @((MarkupString)svg)
+
+                                @* Width marker (bottom) *@
+                                <svg style="position:absolute; bottom:-18px; left:0; width:@(pxW)px; height:16px; overflow:visible;">
+                                    <line x1="0" y1="4" x2="@pxW" y2="4" stroke="#b0b0b0" stroke-width="0.75" stroke-dasharray="3 2" />
+                                    <line x1="0" y1="0" x2="0" y2="8" stroke="#b0b0b0" stroke-width="0.75" />
+                                    <line x1="@pxW" y1="0" x2="@pxW" y2="8" stroke="#b0b0b0" stroke-width="0.75" />
+                                    <text x="@(pxW / 2)" y="14" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="#b0b0b0">@(widthMm)mm</text>
+                                </svg>
+
+                                @* Height marker (right) *@
+                                <svg style="position:absolute; top:0; right:-24px; width:20px; height:@(pxH)px; overflow:visible;">
+                                    <line x1="4" y1="0" x2="4" y2="@pxH" stroke="#b0b0b0" stroke-width="0.75" stroke-dasharray="3 2" />
+                                    <line x1="0" y1="0" x2="8" y2="0" stroke="#b0b0b0" stroke-width="0.75" />
+                                    <line x1="0" y1="@pxH" x2="8" y2="@pxH" stroke="#b0b0b0" stroke-width="0.75" />
+                                    <text x="12" y="@(pxH / 2 + 3)" font-family="DM Sans, sans-serif" font-size="9" fill="#b0b0b0" transform="rotate(90 12 @(pxH / 2 + 3))">@(heightMm)mm</text>
+                                </svg>
+                            </div>
                         </div>
 
-                        @* Available sizes *@
-                        @if (_templates.Count > 0)
+                        @* Compatible sizes *@
+                        @if (compatibleTemplates.Count > 0)
                         {
                             <div class="d-flex gap-1 flex-wrap mt-3">
-                                @foreach (var tpl in _templates)
+                                @foreach (var tpl in compatibleTemplates)
                                 {
+                                    var isSelectedTpl = _selectedTemplateId == tpl.Id && isSelected;
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                                             Style="@(_selectedTemplateId == tpl.Id && isSelected ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")">
+                                             Style="@(isSelectedTpl ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")"
+                                             OnClick="@(() => SelectTemplate(tpl.Id))">
                                         @(tpl.WidthMm)x@(tpl.HeightMm)mm
                                     </MudChip>
                                 }
@@ -99,6 +123,8 @@
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
 
+    private const float PxPerMm = 3.78f; // 96dpi
+
     private Guid? _itemId;
     private string? _itemName;
     private bool _loading = true;
@@ -108,12 +134,13 @@
     private Guid? _selectedVariantId;
     private Guid? _selectedTemplateId;
 
+    private const double AspectRatioTolerance = 0.15;
+
     protected override async Task OnInitializedAsync()
     {
         if (!Guid.TryParse(ItemIdStr, out var id)) { Navigation.NavigateTo("/"); return; }
         _itemId = id;
 
-        // Load item
         var item = await Api.GetAsync<ItemDto>($"v1/items/{id}");
         if (item is null) { Snackbar.Add("Item not found", Severity.Error); Navigation.NavigateTo("/"); return; }
 
@@ -126,31 +153,56 @@
             CtaText = item.CustomCtaText ?? "Scan me I am lost!"
         };
 
-        // Load tag variants and print templates in parallel
         var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
         var templatesTask = Api.GetAsync<List<PrintTemplateDto>>("v1/print-templates");
 
         var allVariants = await variantsTask ?? [];
         _templates = await templatesTask ?? [];
 
-        // Filter variants to those matching the item's name setting
         _variants = allVariants
             .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
             .ToList();
 
         if (_variants.Count > 0)
+        {
             _selectedVariantId = _variants[0].Id;
-        if (_templates.Count > 0)
-            _selectedTemplateId = _templates[0].Id;
+            var compatible = GetCompatibleTemplates(_variants[0]);
+            if (compatible.Count > 0)
+                _selectedTemplateId = compatible[0].Id;
+        }
 
         _loading = false;
     }
 
-    private string RenderVariantPreview(TagVariantDto variant)
+    private List<PrintTemplateDto> GetCompatibleTemplates(TagVariantDto variant)
+    {
+        var variantAspect = variant.Config.AspectRatio;
+        if (variantAspect <= 0) variantAspect = 1.0;
+
+        return _templates
+            .Where(t =>
+            {
+                var tplAspect = (double)t.WidthMm / t.HeightMm;
+                return Math.Abs(tplAspect - variantAspect) <= AspectRatioTolerance;
+            })
+            .ToList();
+    }
+
+    private PrintTemplateDto? GetSelectedTemplateForVariant(TagVariantDto variant, List<PrintTemplateDto> compatible)
+    {
+        if (_selectedTemplateId.HasValue)
+        {
+            var selected = compatible.FirstOrDefault(t => t.Id == _selectedTemplateId);
+            if (selected is not null) return selected;
+        }
+        return compatible.FirstOrDefault();
+    }
+
+    private string RenderVariantPreview(TagVariantDto variant, float sizeMm)
     {
         try
         {
-            return TagVariantPdfExporter.RenderToSvg(variant.Config, Env.WebRootPath, 60, _overrides);
+            return TagVariantPdfExporter.RenderToSvg(variant.Config, Env.WebRootPath, sizeMm, _overrides);
         }
         catch
         {
@@ -161,5 +213,17 @@
     private void SelectVariant(Guid variantId)
     {
         _selectedVariantId = variantId;
+        var variant = _variants.FirstOrDefault(v => v.Id == variantId);
+        if (variant is not null)
+        {
+            var compatible = GetCompatibleTemplates(variant);
+            if (!compatible.Any(t => t.Id == _selectedTemplateId))
+                _selectedTemplateId = compatible.FirstOrDefault()?.Id;
+        }
+    }
+
+    private void SelectTemplate(Guid templateId)
+    {
+        _selectedTemplateId = templateId;
     }
 }

@@ -100,6 +100,35 @@ Same as the interactive model — Identity (teal), Core (lime), Catalogue (gold)
 - Multiplicity labels: 11px bold white
 - Role labels: 9px grey italic
 
+### Connection Points (mandatory)
+Connections MUST NOT terminate at the same pixel as another connection. To enforce this:
+
+- Define **at least 10 evenly-spaced connection points** on each side (top, right, bottom, left) of every entity
+- Each connection endpoint uses a **unique** connection point — no two connections may share a termination point
+- In JavaScript, use a `getConnectionPoint(entityId, side, pointIndex)` function that computes pixel coordinates from the entity's position, width, height, and the point index (0–9)
+- Point spacing = `entityDimension / (numPoints + 1)`, offset from the entity edge
+- Track used points per entity-side to prevent collisions
+- When adding a new relationship, pick the next available point on the relevant side
+
+```javascript
+// Example: 10 points on the right side of an entity at (left, top) with width w, height h
+function getConnectionPoint(entityId, side, index, totalPoints = 10) {
+    const el = document.getElementById(entityId);
+    const x = parseInt(el.style.left);
+    const y = parseInt(el.style.top);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const spacing = (side === 'top' || side === 'bottom') ? w / (totalPoints + 1) : h / (totalPoints + 1);
+    const offset = spacing * (index + 1);
+    switch (side) {
+        case 'top':    return { x: x + offset, y: y };
+        case 'bottom': return { x: x + offset, y: y + h };
+        case 'left':   return { x: x, y: y + offset };
+        case 'right':  return { x: x + w, y: y + offset };
+    }
+}
+```
+
 ### State Machine Style
 - States as rounded rectangles: fill navy, text white, 8px border-radius
 - Transitions as arrows with labels
@@ -143,6 +172,40 @@ Same as the interactive model — Identity (teal), Core (lime), Catalogue (gold)
 ### Badges
 - `<span class="new-badge">NEW</span>` — red, for new entities
 - `<span class="changed-badge">CHG</span>` — gold, for modified entities
+- `<span class="planned-badge">PLANNED</span>` — grey dashed, for entities in spec but not yet implemented
+
+### Methods Section
+Below entity attributes, a methods section shows UML-style operations mapped from API controllers to the entity they act on. Each method has a `title` attribute with a short spec description shown as a tooltip on hover.
+
+```html
+<div class="entity-methods">
+    <div class="entity-method" title="Short spec of what this operation does">MethodName()</div>
+</div>
+```
+
+CSS:
+```css
+.entity-methods {
+    border-top: 1px dashed #ddd;
+    padding: 4px 14px 8px;
+    margin-top: 0;
+}
+.entity-method {
+    font-size: 9px;
+    color: #7ca3d4;
+    padding: 1px 0;
+    cursor: help;
+}
+.entity-method:hover {
+    color: var(--lime3);
+}
+```
+
+Guidelines:
+- Methods come from API controllers/endpoints — map each endpoint to the entity it primarily operates on
+- Method names use PascalCase with parentheses: `MarkAsLost()`, `Upload()`, `List()`
+- Tooltip text is a one-line spec: what the operation does, key business rules, constraints
+- Not every entity needs methods (e.g. planned/unimplemented entities have none)
 
 ### SVG Relationship Structure
 ```html
