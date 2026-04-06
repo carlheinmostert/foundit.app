@@ -50,44 +50,63 @@
         <MudGrid Spacing="4">
             @foreach (var variant in _variants)
             {
-                var isSelected = _selectedVariantId == variant.Id;
+                var isSelected = _selectedVariantIds.Contains(variant.Id);
                 var compatibleTemplates = GetCompatibleTemplates(variant);
                 var selectedTpl = GetSelectedTemplateForVariant(variant, compatibleTemplates);
-                var widthMm = selectedTpl?.WidthMm ?? 60;
-                var heightMm = selectedTpl is not null ? selectedTpl.HeightMm : (int)(60 / variant.Config.AspectRatio);
+                // Display at fixed 100mm wide, height from aspect ratio
+                var displayW = 100f;
+                var aspectRatio = variant.Config.AspectRatio > 0 ? variant.Config.AspectRatio : 1.0;
+                var displayH = (float)(displayW / aspectRatio);
+                // Label dimensions from selected template (or display size as fallback)
+                var labelW = selectedTpl?.WidthMm ?? (int)displayW;
+                var labelH = selectedTpl?.HeightMm ?? (int)displayH;
 
                 <MudItem xs="12" sm="6" md="4">
                     <MudPaper Elevation="@(isSelected ? 4 : 1)" Class="pa-4"
-                              Style="@($"border-radius: 16px; cursor: pointer; border: 2px solid {(isSelected ? "#7fff4f" : "transparent")}; transition: all 0.2s;")"
-                              @onclick="@(() => SelectVariant(variant.Id))"
+                              Style="@($"border-radius: 16px; border: 2px solid {(isSelected ? "#7fff4f" : "transparent")}; transition: all 0.2s;")"
                               title="@(variant.Description ?? "")">
-                        <MudText Typo="Typo.subtitle1" Style="font-weight: 600;" Class="mb-2">@variant.Name</MudText>
+                        @{
+                            var vid = variant.Id;
+                        }
+                        <div class="d-flex justify-space-between align-center mb-2">
+                            <MudText Typo="Typo.subtitle1" Style="font-weight: 600;">@variant.Name</MudText>
+                            <MudCheckBox T="bool" Value="isSelected"
+                                         ValueChanged="@(v => ToggleVariant(vid, v))"
+                                         Color="Color.Success"
+                                         Style="padding:0; margin:0;"
+                                         Dense="true" />
+                        </div>
 
                         @* Tag preview with dimension markers *@
-                        <div style="display:flex; justify-content:center; align-items:center; padding: 24px 32px 16px 16px; position:relative;">
-                            <div style="position:relative;">
-                                @{
-                                    var svg = RenderVariantPreview(variant, widthMm);
-                                    var pxW = widthMm * PxPerMm;
-                                    var pxH = heightMm * PxPerMm;
-                                }
-                                @((MarkupString)svg)
+                        <div style="display:flex; justify-content:center; padding: 8px 48px 32px 8px;">
+                            <div style="position:relative; width:100%; max-width:380px;">
+                                @* SVG fills container width, height follows aspect ratio *@
+                                <div class="tag-preview-svg" style="width:100%;">
+                                    @{
+                                        var svg = RenderVariantPreview(variant, displayW);
+                                    }
+                                    @((MarkupString)svg)
+                                </div>
 
-                                @* Width marker (bottom) *@
-                                <svg style="position:absolute; bottom:-18px; left:0; width:@(pxW)px; height:16px; overflow:visible;">
-                                    <line x1="0" y1="4" x2="@pxW" y2="4" stroke="#b0b0b0" stroke-width="0.75" stroke-dasharray="3 2" />
-                                    <line x1="0" y1="0" x2="0" y2="8" stroke="#b0b0b0" stroke-width="0.75" />
-                                    <line x1="@pxW" y1="0" x2="@pxW" y2="8" stroke="#b0b0b0" stroke-width="0.75" />
-                                    <text x="@(pxW / 2)" y="14" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="#b0b0b0">@(widthMm)mm</text>
-                                </svg>
+                                @* Width marker — spans full container width *@
+                                <div style="position:absolute; bottom:-22px; left:0; right:0; height:20px;">
+                                    <svg width="100%" height="20" preserveAspectRatio="none" style="overflow:visible;">
+                                        <line x1="0" y1="4" x2="100%" y2="4" stroke="#c0c0c0" stroke-width="0.5" stroke-dasharray="3 2" />
+                                        <line x1="0" y1="0" x2="0" y2="8" stroke="#c0c0c0" stroke-width="0.5" />
+                                        <line x1="100%" y1="0" x2="100%" y2="8" stroke="#c0c0c0" stroke-width="0.5" />
+                                        <text x="50%" y="17" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="#c0c0c0">@(labelW)mm</text>
+                                    </svg>
+                                </div>
 
-                                @* Height marker (right) *@
-                                <svg style="position:absolute; top:0; right:-24px; width:20px; height:@(pxH)px; overflow:visible;">
-                                    <line x1="4" y1="0" x2="4" y2="@pxH" stroke="#b0b0b0" stroke-width="0.75" stroke-dasharray="3 2" />
-                                    <line x1="0" y1="0" x2="8" y2="0" stroke="#b0b0b0" stroke-width="0.75" />
-                                    <line x1="0" y1="@pxH" x2="8" y2="@pxH" stroke="#b0b0b0" stroke-width="0.75" />
-                                    <text x="12" y="@(pxH / 2 + 3)" font-family="DM Sans, sans-serif" font-size="9" fill="#b0b0b0" transform="rotate(90 12 @(pxH / 2 + 3))">@(heightMm)mm</text>
-                                </svg>
+                                @* Height marker — spans full container height *@
+                                <div style="position:absolute; top:0; bottom:0; right:-36px; width:30px;">
+                                    <svg width="30" height="100%" preserveAspectRatio="none" style="overflow:visible;">
+                                        <line x1="6" y1="0" x2="6" y2="100%" stroke="#c0c0c0" stroke-width="0.5" stroke-dasharray="3 2" />
+                                        <line x1="2" y1="0" x2="10" y2="0" stroke="#c0c0c0" stroke-width="0.5" />
+                                        <line x1="2" y1="100%" x2="10" y2="100%" stroke="#c0c0c0" stroke-width="0.5" />
+                                        <text x="16" y="50%" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="#c0c0c0" dominant-baseline="middle" transform="rotate(90 16 50%)">@(labelH)mm</text>
+                                    </svg>
+                                </div>
                             </div>
                         </div>
 
@@ -97,22 +116,18 @@
                             <div class="d-flex gap-1 flex-wrap mt-3">
                                 @foreach (var tpl in compatibleTemplates)
                                 {
-                                    var isSelectedTpl = _selectedTemplateId == tpl.Id && isSelected;
+                                    var isSelectedTpl = _selectedTemplatePerVariant.TryGetValue(variant.Id, out var selTpl) && selTpl == tpl.Id;
+                                    var varId = variant.Id;
+                                    var tplId = tpl.Id;
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                              Style="@(isSelectedTpl ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")"
-                                             OnClick="@(() => SelectTemplate(tpl.Id))">
+                                             OnClick="@(() => SelectTemplate(varId, tplId))">
                                         @(tpl.WidthMm)x@(tpl.HeightMm)mm
                                     </MudChip>
                                 }
                             </div>
                         }
 
-                        <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
-                                   Style="@(isSelected ? "background-color: #7fff4f; color: #0d1f3c;" : "")"
-                                   FullWidth="true" Class="mt-3"
-                                   OnClick="@(() => SelectVariant(variant.Id))">
-                            @(isSelected ? "Selected" : "Select")
-                        </MudButton>
                     </MudPaper>
                 </MudItem>
             }
@@ -123,16 +138,14 @@
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
 
-    private const float PxPerMm = 3.78f; // 96dpi
-
     private Guid? _itemId;
     private string? _itemName;
     private bool _loading = true;
     private List<TagVariantDto> _variants = [];
     private List<PrintTemplateDto> _templates = [];
     private TagVariantOverrides _overrides = new();
-    private Guid? _selectedVariantId;
-    private Guid? _selectedTemplateId;
+    private HashSet<Guid> _selectedVariantIds = [];
+    private Dictionary<Guid, Guid> _selectedTemplatePerVariant = [];
 
     private const double AspectRatioTolerance = 0.15;
 
@@ -147,7 +160,8 @@
         _itemName = item.Name;
         _overrides = new TagVariantOverrides
         {
-            FirstName = item.FamilyMemberDisplayName,
+            FirstName = item.FamilyMemberName ?? item.FamilyMemberDisplayName,
+            Surname = item.FamilyMemberSurname ?? "",
             ShowName = item.ShowNameOnTag,
             ShowSurname = item.ShowSurnameOnTag,
             CtaText = item.CustomCtaText ?? "Scan me I am lost!"
@@ -163,13 +177,14 @@
             .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
             .ToList();
 
-        if (_variants.Count > 0)
+        foreach (var v in _variants)
         {
-            _selectedVariantId = _variants[0].Id;
-            var compatible = GetCompatibleTemplates(_variants[0]);
+            var compatible = GetCompatibleTemplates(v);
             if (compatible.Count > 0)
-                _selectedTemplateId = compatible[0].Id;
+                _selectedTemplatePerVariant[v.Id] = compatible[0].Id;
         }
+        if (_variants.Count > 0)
+            _selectedVariantIds.Add(_variants[0].Id);
 
         _loading = false;
     }
@@ -190,9 +205,9 @@
 
     private PrintTemplateDto? GetSelectedTemplateForVariant(TagVariantDto variant, List<PrintTemplateDto> compatible)
     {
-        if (_selectedTemplateId.HasValue)
+        if (_selectedTemplatePerVariant.TryGetValue(variant.Id, out var tplId))
         {
-            var selected = compatible.FirstOrDefault(t => t.Id == _selectedTemplateId);
+            var selected = compatible.FirstOrDefault(t => t.Id == tplId);
             if (selected is not null) return selected;
         }
         return compatible.FirstOrDefault();
@@ -210,20 +225,16 @@
         }
     }
 
-    private void SelectVariant(Guid variantId)
+    private void ToggleVariant(Guid variantId, bool selected)
     {
-        _selectedVariantId = variantId;
-        var variant = _variants.FirstOrDefault(v => v.Id == variantId);
-        if (variant is not null)
-        {
-            var compatible = GetCompatibleTemplates(variant);
-            if (!compatible.Any(t => t.Id == _selectedTemplateId))
-                _selectedTemplateId = compatible.FirstOrDefault()?.Id;
-        }
+        if (selected)
+            _selectedVariantIds.Add(variantId);
+        else
+            _selectedVariantIds.Remove(variantId);
     }
 
-    private void SelectTemplate(Guid templateId)
+    private void SelectTemplate(Guid variantId, Guid templateId)
     {
-        _selectedTemplateId = templateId;
+        _selectedTemplatePerVariant[variantId] = templateId;
     }
 }

@@ -306,6 +306,16 @@ h1:focus { outline: none; }
     font-weight: 600;
 }
 
+/* ===== TAG PREVIEW SVG SIZING ===== */
+.tag-preview-svg {
+    overflow: visible;
+}
+.tag-preview-svg svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
 /* ===== TAG VARIANT PREVIEW WIREFRAME ===== */
 .preview-wireframe {
     filter: grayscale(1) contrast(1.5);

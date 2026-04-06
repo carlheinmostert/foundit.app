@@ -18,6 +18,8 @@ public sealed class ItemDto
     public string? CustomCtaText { get; set; }
     public Guid? FamilyMemberId { get; set; }
     public string? FamilyMemberDisplayName { get; set; }
+    public string? FamilyMemberName { get; set; }
+    public string? FamilyMemberSurname { get; set; }
     public Guid? CategoryId { get; set; }
     public string? CategoryName { get; set; }
     public string? ParentCategoryName { get; set; }

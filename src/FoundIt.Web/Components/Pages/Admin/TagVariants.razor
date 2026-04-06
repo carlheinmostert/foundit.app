@@ -31,7 +31,7 @@
             @foreach (var variant in _variants)
             {
                 <MudItem xs="12" sm="6">
-                    <MudCard Elevation="1" Style="border-radius: 12px;">
+                    <MudCard Elevation="1" Style="border-radius: 12px;" title="@(variant.Description ?? "")">
                         <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/tag-variants/{variant.Id}"))">
                             <div style="display:flex; justify-content:center; align-items:center; margin-bottom:12px; min-height:120px;">
                                 @((MarkupString)RenderVariantPreview(variant))
@@ -39,10 +39,6 @@
                             <div class="d-flex justify-space-between align-center">
                                 <div>
                                     <MudText Typo="Typo.h6">@variant.Name</MudText>
-                                    @if (!string.IsNullOrEmpty(variant.Description))
-                                    {
-                                        <MudText Typo="Typo.body2" Color="Color.Secondary">@variant.Description</MudText>
-                                    }
                                 </div>
                                 <MudIcon Icon="@(variant.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
                                          Color="@(variant.IsActive ? Color.Success : Color.Error)"

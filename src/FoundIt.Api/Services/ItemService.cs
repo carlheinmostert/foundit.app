@@ -42,6 +42,8 @@ public sealed class ItemService : IItemService
             CustomCtaText = i.CustomCtaText,
             FamilyMemberId = i.FamilyMemberId,
             FamilyMemberDisplayName = i.FamilyMember?.DisplayName,
+            FamilyMemberName = i.FamilyMember?.Name,
+            FamilyMemberSurname = i.FamilyMember?.Surname,
             CategoryId = primaryCategory?.Id,
             CategoryName = primaryCategory?.Name,
             ParentCategoryName = parentCategoryName,

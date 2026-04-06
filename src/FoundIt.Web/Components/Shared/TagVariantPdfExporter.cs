@@ -25,7 +25,29 @@ public static class TagVariantPdfExporter
         var merged = ApplyOverrides(cfg, overrides);
         var doc = BuildDocument(merged, webRootPath, sizeMm);
         var svg = doc.GenerateSvg().First();
+        svg = EnsureViewBox(svg);
         return ApplyCornerRadius(svg, merged);
+    }
+
+    /// <summary>Adds a viewBox to the SVG if missing, based on width/height attributes. Enables CSS scaling.</summary>
+    private static string EnsureViewBox(string svg)
+    {
+        if (svg.Contains("viewBox")) return svg;
+
+        var wMatch = System.Text.RegularExpressions.Regex.Match(svg, @"width=""([\d.]+)""");
+        var hMatch = System.Text.RegularExpressions.Regex.Match(svg, @"height=""([\d.]+)""");
+        if (!wMatch.Success || !hMatch.Success) return svg;
+
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        var w = float.Parse(wMatch.Groups[1].Value, ic);
+        var h = float.Parse(hMatch.Groups[1].Value, ic);
+
+        var svgTagStart = svg.IndexOf("<svg");
+        if (svgTagStart < 0) return svg;
+        var insertPos = svg.IndexOf(' ', svgTagStart);
+        if (insertPos < 0) return svg;
+
+        return svg.Insert(insertPos, $" viewBox=\"0 0 {w.ToString(ic)} {h.ToString(ic)}\"");
     }
 
     /// <summary>Render the tag as PDF for export / backend jobs.</summary>
@@ -287,6 +309,9 @@ public static class TagVariantPdfExporter
 
         if (overrides.FirstName is not null)
             merged.Name.FirstName = overrides.FirstName;
+
+        if (overrides.Surname is not null)
+            merged.Name.Surname = overrides.Surname;
 
         merged.Zones.Name = overrides.ShowName;
         merged.Name.ShowSurname = overrides.ShowSurname;
