@@ -1,0 +1,503 @@
+@page "/admin/tag-variants/new"
+@page "/admin/tag-variants/{Id:guid}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject IWebHostEnvironment Env
+
+<PageTitle>@(IsNew ? "New" : "Edit") Tag Variant - Admin - FoundIt</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+    <div class="breadcrumb-bar">
+        <a href="/" class="breadcrumb-link">Home</a>
+        <span class="breadcrumb-sep">&raquo;</span>
+        <span class="breadcrumb-link">Admin</span>
+        <span class="breadcrumb-sep">&raquo;</span>
+        <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))" @onclick:preventDefault>Tag Variants</a>
+        <span class="breadcrumb-sep">&raquo;</span>
+        <span class="breadcrumb-current">@(IsNew ? "New Variant" : _name)</span>
+    </div>
+
+    <div class="editor-toolbar mt-4">
+        <MudText Typo="Typo.h4" Style="font-family: 'Fraunces', serif;">
+            @(IsNew ? "New Tag Variant" : $"Edit: {_name}")
+        </MudText>
+        <div class="d-flex gap-2">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                       OnClick="ToggleWireframe"
+                       Style="@(_wireframe ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")">
+                Wireframe
+            </MudButton>
+            @if (!IsNew)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="Duplicate">
+                    Duplicate
+                </MudButton>
+            }
+            <MudButton Variant="Variant.Filled" Size="Size.Small"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       OnClick="Save" Disabled="_saving">
+                @(_saving ? "Saving..." : "Save")
+            </MudButton>
+        </div>
+    </div>
+
+    <MudGrid Class="mt-4">
+    @* Left panel: Preview *@
+    <MudItem xs="12" md="7">
+        <MudPaper Class="pa-6" Elevation="1" Style="border-radius: 16px; position: sticky; top: 80px;">
+            <div class="d-flex justify-space-between align-center mb-4">
+                <MudText Typo="Typo.h6" Style="font-family: 'Fraunces', serif;">Preview</MudText>
+                <div class="d-flex gap-1">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ExportHtml"
+                               StartIcon="@Icons.Material.Filled.Code">HTML</MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ExportPdf"
+                               StartIcon="@Icons.Material.Filled.PictureAsPdf">PDF</MudButton>
+                </div>
+            </div>
+            <div id="tag-preview-container" style="display:flex; justify-content:center; align-items:center; min-height:300px;">
+                <TagVariantPreview Config="_config" Wireframe="_wireframe" />
+            </div>
+        </MudPaper>
+
+    </MudItem>
+
+    @* Right panel: Controls *@
+    <MudItem xs="12" md="5">
+        @* Variant metadata *@
+        <MudPaper Class="pa-4 mb-3" Elevation="1" Style="border-radius: 12px;">
+            <MudTextField @bind-Value="_name" Label="Variant Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+            <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudPaper>
+
+        <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 12px;">
+            @* Layout & Shape *@
+            <MudExpansionPanel Text="Layout & Shape" @bind-Expanded="_layoutExpanded" Style="border-radius: 12px;">
+                <div class="ctrl-group">
+                    <MudSelect T="string" @bind-Value="_config.Layout" Label="Layout" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                        <MudSelectItem Value="@("vertical")">Vertical Stack</MudSelectItem>
+                        <MudSelectItem Value="@("horizontal")">Horizontal Split</MudSelectItem>
+                        <MudSelectItem Value="@("circular")">Circular</MudSelectItem>
+                    </MudSelect>
+
+                    <div class="mt-3">
+                        <MudText Typo="Typo.caption" Class="mb-1">Aspect Ratio: @_config.AspectRatio.ToString("F2")</MudText>
+                        <MudSlider T="double" @bind-Value="_config.AspectRatio" Min="0.4" Max="2.5" Step="0.01" Color="Color.Primary" />
+                        <div class="d-flex gap-1 flex-wrap mt-1">
+                            @foreach (var (label, value) in AspectPresets)
+                            {
+                                var v = value;
+                                <MudChip T="string" Size="Size.Small" OnClick="@(() => _config.AspectRatio = v)"
+                                         Style="@(Math.Abs(_config.AspectRatio - v) < 0.02 ? "background: #7fff4f; color: #0d1f3c;" : "")"
+                                         Variant="Variant.Outlined">@label</MudChip>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <MudText Typo="Typo.caption" Class="mb-1">Zones</MudText>
+                        <div class="d-flex gap-3 flex-wrap">
+                            <MudCheckBox T="bool" @bind-Value="_config.Zones.Logo" Label="Logo" Dense="true" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Zones.Cta" Label="CTA" Dense="true" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Zones.Name" Label="Name" Dense="true" />
+                        </div>
+                    </div>
+
+                    @if (_config.Zones.Cta)
+                    {
+                        <MudSelect T="string" @bind-Value="_config.CtaPosition" Label="CTA Position" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-3">
+                            <MudSelectItem Value="@("afterBanner")">After Logo</MudSelectItem>
+                            <MudSelectItem Value="@("afterQr")">After QR Code</MudSelectItem>
+                            <MudSelectItem Value="@("afterName")">After Name</MudSelectItem>
+                        </MudSelect>
+                    }
+                </div>
+            </MudExpansionPanel>
+
+            @* Zone Distribution *@
+            <MudExpansionPanel Text="Zone Distribution">
+                <div class="ctrl-group">
+                    @if (_config.Zones.Logo)
+                    {
+                        <MudText Typo="Typo.caption">Logo Height: @_config.Logo.HeightPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" Value="_config.Logo.HeightPct" ValueChanged="@(v => { _config.Logo.HeightPct = v; ClampZoneDistribution(); })" Min="5" Max="50" Step="1" Color="Color.Primary" />
+                    }
+                    @if (_config.Zones.Cta)
+                    {
+                        <MudText Typo="Typo.caption" Class="mt-2">CTA Height: @_config.Cta.HeightPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" Value="_config.Cta.HeightPct" ValueChanged="@(v => { _config.Cta.HeightPct = v; ClampZoneDistribution(); })" Min="3" Max="30" Step="1" Color="Color.Primary" />
+                    }
+                    @if (_config.Zones.Name)
+                    {
+                        <MudText Typo="Typo.caption" Class="mt-2">Name Height: @_config.Name.HeightPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" Value="_config.Name.HeightPct" ValueChanged="@(v => { _config.Name.HeightPct = v; ClampZoneDistribution(); })" Min="5" Max="50" Step="1" Color="Color.Primary" />
+                    }
+                    <MudText Typo="Typo.caption" Class="mt-2" Color="Color.Secondary">
+                        QR Area: @QrHeightPct.ToString("F0")%
+                    </MudText>
+
+                    @* Visual distribution bar *@
+                    <div class="zone-dist-bar mt-2">
+                        @if (_config.Zones.Logo)
+                        {
+                            <div style="flex:@_config.Logo.HeightPct; background:#0d1f3c;" title="Logo @(_config.Logo.HeightPct)%"></div>
+                        }
+                        @if (_config.Zones.Cta && _config.CtaPosition == "afterBanner")
+                        {
+                            <div style="flex:@_config.Cta.HeightPct; background:#7fff4f;" title="CTA @(_config.Cta.HeightPct)%"></div>
+                        }
+                        <div style="flex:@QrHeightPct; background:#1a3a6b;" title="QR @(QrHeightPct)%"></div>
+                        @if (_config.Zones.Cta && _config.CtaPosition == "afterQr")
+                        {
+                            <div style="flex:@_config.Cta.HeightPct; background:#7fff4f;" title="CTA @(_config.Cta.HeightPct)%"></div>
+                        }
+                        @if (_config.Zones.Name)
+                        {
+                            <div style="flex:@_config.Name.HeightPct; background:#0d1f3c;" title="Name @(_config.Name.HeightPct)%"></div>
+                        }
+                        @if (_config.Zones.Cta && _config.CtaPosition == "afterName")
+                        {
+                            <div style="flex:@_config.Cta.HeightPct; background:#7fff4f;" title="CTA @(_config.Cta.HeightPct)%"></div>
+                        }
+                    </div>
+                </div>
+            </MudExpansionPanel>
+
+            @* Logo Zone *@
+            @if (_config.Zones.Logo)
+            {
+                <MudExpansionPanel Text="Logo Zone">
+                    <div class="ctrl-group">
+                        <MudSelect T="string" @bind-Value="_config.Logo.Variant" Label="Logo Variant" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                            <MudSelectItem Value="@("stacked")">Stacked</MudSelectItem>
+                            <MudSelectItem Value="@("inline")">Inline</MudSelectItem>
+                            <MudSelectItem Value="@("motif")">Motif</MudSelectItem>
+                            <MudSelectItem Value="@("text-only")">Text Only</MudSelectItem>
+                            <MudSelectItem Value="@("powered-by")">Powered By</MudSelectItem>
+                        </MudSelect>
+
+                        @RenderColourSelect("Background", _config.Logo.BackgroundColour, v => _config.Logo.BackgroundColour = v)
+
+                        <MudText Typo="Typo.caption" Class="mt-3" Style="font-weight:600;">Padding</MudText>
+                        <div class="d-flex gap-2">
+                            <div style="flex:1;"><MudText Typo="Typo.caption">Top: @_config.Logo.PaddingTopPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.Logo.PaddingTopPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                            <div style="flex:1;"><MudText Typo="Typo.caption">Bottom: @_config.Logo.PaddingBottomPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.Logo.PaddingBottomPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <div style="flex:1;"><MudText Typo="Typo.caption">Left: @_config.Logo.PaddingLeftPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.Logo.PaddingLeftPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                            <div style="flex:1;"><MudText Typo="Typo.caption">Right: @_config.Logo.PaddingRightPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.Logo.PaddingRightPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                        </div>
+                    </div>
+                </MudExpansionPanel>
+            }
+
+            @* QR Area *@
+            <MudExpansionPanel Text="QR Area">
+                <div class="ctrl-group">
+                    @RenderColourSelect("Zone Background", _config.QrArea.BackgroundColour, v => _config.QrArea.BackgroundColour = v)
+                    @RenderColourSelect("QR Code Colour", _config.QrArea.QrColour, v => _config.QrArea.QrColour = v)
+                    @RenderColourSelect("QR Code Background", _config.QrArea.QrBackgroundColour, v => _config.QrArea.QrBackgroundColour = v)
+
+                    <MudText Typo="Typo.caption" Class="mt-3" Style="font-weight:600;">Padding</MudText>
+                    <div class="d-flex gap-2">
+                        <div style="flex:1;"><MudText Typo="Typo.caption">Top: @_config.QrArea.QrPaddingTopPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.QrArea.QrPaddingTopPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                        <div style="flex:1;"><MudText Typo="Typo.caption">Bottom: @_config.QrArea.QrPaddingBottomPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.QrArea.QrPaddingBottomPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <div style="flex:1;"><MudText Typo="Typo.caption">Left: @_config.QrArea.QrPaddingLeftPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.QrArea.QrPaddingLeftPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                        <div style="flex:1;"><MudText Typo="Typo.caption">Right: @_config.QrArea.QrPaddingRightPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.QrArea.QrPaddingRightPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
+                    </div>
+
+                    <MudCheckBox T="bool" @bind-Value="_config.QrArea.ShowCentreLogo" Label="Centre Logo" Dense="true" Class="mt-2" />
+
+                    @if (_config.QrArea.ShowCentreLogo)
+                    {
+                        <MudSelect T="string" @bind-Value="_config.QrArea.CentreLogoVariant" Label="Centre Logo" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                            <MudSelectItem Value="@("stacked")">Stacked</MudSelectItem>
+                            <MudSelectItem Value="@("inline")">Inline</MudSelectItem>
+                            <MudSelectItem Value="@("motif")">Motif</MudSelectItem>
+                            <MudSelectItem Value="@("text-only")">Text Only</MudSelectItem>
+                            <MudSelectItem Value="@("powered-by")">Powered By</MudSelectItem>
+                        </MudSelect>
+
+                        @RenderColourSelect("Centre Logo Background", _config.QrArea.CentreLogoBackgroundColour, v => _config.QrArea.CentreLogoBackgroundColour = v)
+
+                        <MudText Typo="Typo.caption" Class="mt-2">Centre Logo Size: @_config.QrArea.CentreLogoSizePct.ToString("F0")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.QrArea.CentreLogoSizePct" Min="5" Max="25" Step="1" Color="Color.Primary" />
+                    }
+                </div>
+            </MudExpansionPanel>
+
+            @* Name Zone *@
+            @if (_config.Zones.Name)
+            {
+                <MudExpansionPanel Text="Name Zone">
+                    <div class="ctrl-group">
+                        <MudTextField @bind-Value="_config.Name.FirstName" Label="First Name" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField @bind-Value="_config.Name.Surname" Label="Surname" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+                        <div class="d-flex gap-3 mt-2 flex-wrap">
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.ShowSurname" Label="Show Surname" Dense="true" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.SurnameBelow" Label="Surname Below" Dense="true" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.Bold" Label="Bold" Dense="true" />
+                        </div>
+
+                        <MudSelect T="string" @bind-Value="_config.Name.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                            <MudSelectItem Value="@("DM Sans, sans-serif")">DM Sans</MudSelectItem>
+                            <MudSelectItem Value="@("Fraunces, serif")">Fraunces</MudSelectItem>
+                            <MudSelectItem Value="@("Georgia, serif")">Georgia</MudSelectItem>
+                            <MudSelectItem Value="@("Helvetica Neue, sans-serif")">Helvetica Neue</MudSelectItem>
+                            <MudSelectItem Value="@("system-ui, sans-serif")">System UI</MudSelectItem>
+                        </MudSelect>
+
+                        <MudText Typo="Typo.caption" Class="mt-3">Size: @_config.Name.SizePct.ToString("F1")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Name.SizePct" Min="3" Max="12" Step="0.5" Color="Color.Primary" />
+
+                        @RenderColourSelect("Text Colour", _config.Name.Colour, v => _config.Name.Colour = v)
+                        @RenderColourSelect("Background", _config.Name.BackgroundColour, v => _config.Name.BackgroundColour = v)
+
+                        <MudText Typo="Typo.caption" Class="mt-3">X Position: @_config.Name.NameXPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Name.NameXPct" Min="0" Max="100" Step="1" Color="Color.Primary" />
+
+                        <MudText Typo="Typo.caption" Class="mt-2">Y Position: @_config.Name.NameYPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Name.NameYPct" Min="0" Max="100" Step="1" Color="Color.Primary" />
+                    </div>
+                </MudExpansionPanel>
+            }
+
+            @* CTA Zone *@
+            @if (_config.Zones.Cta)
+            {
+                <MudExpansionPanel Text="CTA Zone">
+                    <div class="ctrl-group">
+                        <MudTextField @bind-Value="_config.Cta.Text" Label="CTA Text" Variant="Variant.Outlined" Margin="Margin.Dense" />
+
+                        <MudSelect T="string" @bind-Value="_config.Cta.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                            <MudSelectItem Value="@("DM Sans, sans-serif")">DM Sans</MudSelectItem>
+                            <MudSelectItem Value="@("Fraunces, serif")">Fraunces</MudSelectItem>
+                        </MudSelect>
+
+                        <MudCheckBox T="bool" @bind-Value="_config.Cta.Bold" Label="Bold" Dense="true" Class="mt-2" />
+
+                        <MudText Typo="Typo.caption" Class="mt-3">Size: @_config.Cta.SizePct.ToString("F1")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Cta.SizePct" Min="2" Max="10" Step="0.5" Color="Color.Primary" />
+
+                        @RenderColourSelect("Text Colour", _config.Cta.Colour, v => _config.Cta.Colour = v)
+                        @RenderColourSelect("Background", _config.Cta.BackgroundColour, v => _config.Cta.BackgroundColour = v)
+
+                        <MudText Typo="Typo.caption" Class="mt-3">X Position: @_config.Cta.CtaXPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Cta.CtaXPct" Min="0" Max="100" Step="1" Color="Color.Primary" />
+
+                        <MudText Typo="Typo.caption" Class="mt-2">Y Position: @_config.Cta.CtaYPct.ToString("F0")%</MudText>
+                        <MudSlider T="double" @bind-Value="_config.Cta.CtaYPct" Min="0" Max="100" Step="1" Color="Color.Primary" />
+                    </div>
+                </MudExpansionPanel>
+            }
+        </MudExpansionPanels>
+    </MudItem>
+</MudGrid>
+</MudContainer>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    private TagVariantConfig _config = new();
+    private string _name = "";
+    private string? _description;
+    private bool _wireframe;
+    private bool _saving;
+    private bool _layoutExpanded = true;
+
+    private static readonly (string Label, double Value)[] AspectPresets =
+    [
+        ("1:2", 0.5), ("2:3", 0.67), ("3:4", 0.75), ("1:1", 1.0),
+        ("4:3", 1.33), ("3:2", 1.5), ("16:9", 1.78), ("2:1", 2.0)
+    ];
+
+    private double QrHeightPct
+    {
+        get
+        {
+            var used = 0.0;
+            if (_config.Zones.Logo) used += _config.Logo.HeightPct;
+            if (_config.Zones.Cta) used += _config.Cta.HeightPct;
+            if (_config.Zones.Name) used += _config.Name.HeightPct;
+            return Math.Max(100 - used, 5);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!IsNew)
+        {
+            var dto = await Api.GetAsync<TagVariantDto>($"v1/tag-variants/{Id}");
+            if (dto is not null)
+            {
+                _name = dto.Name;
+                _description = dto.Description;
+                _config = dto.Config;
+            }
+            else
+            {
+                Snackbar.Add("Variant not found", Severity.Error);
+                Navigation.NavigateTo("/admin/tag-variants");
+            }
+        }
+    }
+
+    private void ToggleWireframe() => _wireframe = !_wireframe;
+
+    private async Task ExportHtml()
+    {
+        var html = TagVariantHtmlExporter.Export(_config, Env.WebRootPath, 600);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(html));
+        var fileName = $"{(_name.Length > 0 ? _name : "tag-variant")}.html";
+        await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "text/html");
+    }
+
+    private async Task ExportPdf()
+    {
+        try
+        {
+            var pdfBytes = TagVariantPdfExporter.Export(_config, Env.WebRootPath);
+            var base64 = Convert.ToBase64String(pdfBytes);
+            var fileName = $"{(_name.Length > 0 ? _name : "tag-variant")}.pdf";
+            await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "application/pdf");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"PDF export failed: {ex.Message}", Severity.Error);
+        }
+    }
+
+
+    private void ClampZoneDistribution()
+    {
+        var logoVal = _config.Zones.Logo ? _config.Logo.HeightPct : 0;
+        var ctaVal = _config.Zones.Cta ? _config.Cta.HeightPct : 0;
+        var nameVal = _config.Zones.Name ? _config.Name.HeightPct : 0;
+        var total = logoVal + ctaVal + nameVal;
+
+        if (total > 80)
+        {
+            var scale = 80 / total;
+            if (_config.Zones.Logo) _config.Logo.HeightPct = Math.Round(_config.Logo.HeightPct * scale);
+            if (_config.Zones.Cta) _config.Cta.HeightPct = Math.Round(_config.Cta.HeightPct * scale);
+            if (_config.Zones.Name) _config.Name.HeightPct = Math.Round(_config.Name.HeightPct * scale);
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            Snackbar.Add("Variant name is required", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var request = new SaveTagVariantRequest
+            {
+                Name = _name,
+                Description = _description,
+                Config = _config,
+                IsActive = true,
+                SortOrder = 0
+            };
+
+            if (IsNew)
+            {
+                var result = await Api.PostAsync<SaveTagVariantRequest, TagVariantDto>("v1/tag-variants", request);
+                if (result is not null)
+                {
+                    Snackbar.Add("Variant created", Severity.Success);
+                    Navigation.NavigateTo($"/admin/tag-variants/{result.Id}");
+                }
+            }
+            else
+            {
+                var result = await Api.PatchAsync<SaveTagVariantRequest, TagVariantDto>($"v1/tag-variants/{Id}", request);
+                if (result is not null)
+                {
+                    Snackbar.Add("Variant saved", Severity.Success);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Save failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task Duplicate()
+    {
+        var request = new SaveTagVariantRequest
+        {
+            Name = _name + " (Copy)",
+            Description = _description,
+            Config = _config,
+            IsActive = true,
+            SortOrder = 0
+        };
+
+        try
+        {
+            var result = await Api.PostAsync<SaveTagVariantRequest, TagVariantDto>("v1/tag-variants", request);
+            if (result is not null)
+            {
+                Snackbar.Add("Variant duplicated", Severity.Success);
+                Navigation.NavigateTo($"/admin/tag-variants/{result.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Duplicate failed: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private RenderFragment RenderColourSelect(string label, string currentValue, Action<string> onChange) => builder =>
+    {
+        var colours = BrandColours.Palette;
+        builder.OpenComponent<MudSelect<string>>(0);
+        builder.AddAttribute(1, "Value", currentValue);
+        builder.AddAttribute(2, "ValueChanged", EventCallback.Factory.Create<string>(this, v => { onChange(v); StateHasChanged(); }));
+        builder.AddAttribute(3, "Label", label);
+        builder.AddAttribute(4, "Variant", Variant.Outlined);
+        builder.AddAttribute(5, "Margin", Margin.Dense);
+        builder.AddAttribute(6, "Dense", true);
+        builder.AddAttribute(7, "Class", "mt-2");
+        builder.AddAttribute(8, "ChildContent", (RenderFragment)(inner =>
+        {
+            var seq = 0;
+            foreach (var (name, hex) in colours)
+            {
+                inner.OpenComponent<MudSelectItem<string>>(seq++);
+                inner.AddAttribute(seq++, "Value", name);
+                inner.AddAttribute(seq++, "ChildContent", (RenderFragment)(itemBuilder =>
+                {
+                    itemBuilder.OpenElement(0, "div");
+                    itemBuilder.AddAttribute(1, "style", "display:flex; align-items:center; gap:8px;");
+                    itemBuilder.OpenElement(2, "span");
+                    itemBuilder.AddAttribute(3, "style", $"display:inline-block; width:16px; height:16px; border-radius:4px; background:{hex}; border:1px solid #d0cdc8;");
+                    itemBuilder.CloseElement();
+                    itemBuilder.AddContent(4, name);
+                    itemBuilder.CloseElement();
+                }));
+                inner.CloseComponent();
+            }
+        }));
+        builder.CloseComponent();
+    };
+}

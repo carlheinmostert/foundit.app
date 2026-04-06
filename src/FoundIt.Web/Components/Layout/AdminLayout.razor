@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+
+<div class="admin-shell">
+    <nav class="admin-sidebar">
+        <div class="admin-sidebar-title">Admin</div>
+        <NavLink href="/admin/tag-variants" Match="NavLinkMatch.Prefix" class="admin-nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="admin-nav-icon">
+                <rect x="2" y="2" width="6" height="6"/>
+                <rect x="16" y="2" width="6" height="6"/>
+                <rect x="2" y="16" width="6" height="6"/>
+                <rect x="16" y="16" width="4" height="4"/>
+                <rect x="10" y="10" width="4" height="4"/>
+            </svg>
+            Tag Variants
+        </NavLink>
+    </nav>
+    <div class="admin-content">
+        @Body
+    </div>
+</div>

@@ -28,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<CreditBundle> CreditBundles => Set<CreditBundle>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<TagVariant> TagVariants => Set<TagVariant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

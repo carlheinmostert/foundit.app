@@ -175,6 +175,41 @@ window.testTag = function (url, dotnetRef) {
     });
 })();
 
+// Convert a base64-encoded SVG to PNG and download
+window.exportSvgToPng = function (svgBase64, fileName, scale) {
+    scale = scale || 2;
+    var svgStr = atob(svgBase64);
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(svgStr, 'image/svg+xml');
+    var svgEl = doc.documentElement;
+    var w = parseInt(svgEl.getAttribute('width')) || 400;
+    var h = parseInt(svgEl.getAttribute('height')) || 400;
+    var blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        var ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (pngBlob) {
+            var pngUrl = URL.createObjectURL(pngBlob);
+            var a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(pngUrl);
+        }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+};
+
 window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     const byteCharacters = atob(base64);
     const byteArrays = [];
