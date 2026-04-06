@@ -16,6 +16,9 @@ public class TagVariantConfig
     [JsonPropertyName("aspectRatio")]
     public double AspectRatio { get; set; } = 1.0;
 
+    [JsonPropertyName("cornerRadiusPct")]
+    public double CornerRadiusPct { get; set; } = 5;
+
     [JsonPropertyName("zones")]
     public ZoneToggles Zones { get; set; } = new();
 

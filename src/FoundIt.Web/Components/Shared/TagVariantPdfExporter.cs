@@ -7,6 +7,10 @@ using QuestPDF.Infrastructure;
 
 namespace FoundIt.Web.Components.Shared;
 
+/// <summary>
+/// Builds a QuestPDF document from a TagVariantConfig.
+/// Used for both preview (SVG) and export (PDF) — same layout engine, guaranteed match.
+/// </summary>
 public static class TagVariantPdfExporter
 {
     static TagVariantPdfExporter()
@@ -14,29 +18,60 @@ public static class TagVariantPdfExporter
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public static byte[] Export(TagVariantConfig cfg, string webRootPath, float sizeMm = 80)
+    /// <summary>Render the tag as SVG for the live preview.</summary>
+    public static string RenderToSvg(TagVariantConfig cfg, string webRootPath, float sizeMm = 80)
+    {
+        var doc = BuildDocument(cfg, webRootPath, sizeMm);
+        var svg = doc.GenerateSvg().First();
+        return ApplyCornerRadius(svg, cfg);
+    }
+
+    /// <summary>Render the tag as PDF for export / backend jobs.</summary>
+    public static byte[] RenderToPdf(TagVariantConfig cfg, string webRootPath, float sizeMm = 80)
+    {
+        // Generate the SVG (with rounded corners applied), then embed it in a PDF page.
+        // This guarantees the PDF matches the SVG preview exactly.
+        var svg = RenderToSvg(cfg, webRootPath, sizeMm);
+        var svgImage = SvgImage.FromText(svg);
+
+        var ratio = cfg.AspectRatio > 0 ? cfg.AspectRatio : 1.0;
+        var wMm = (float)Math.Round(sizeMm * Math.Sqrt(ratio));
+        var hMm = (float)Math.Round(sizeMm * Math.Sqrt(1.0 / ratio));
+
+        var pdfDoc = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(wMm, hMm, Unit.Millimetre);
+                page.Margin(0);
+                page.Content().Svg(svgImage);
+            });
+        });
+
+        using var ms = new MemoryStream();
+        pdfDoc.GeneratePdf(ms);
+        return ms.ToArray();
+    }
+
+    private static IDocument BuildDocument(TagVariantConfig cfg, string webRootPath, float sizeMm)
     {
         var ratio = cfg.AspectRatio > 0 ? cfg.AspectRatio : 1.0;
         var wMm = (float)Math.Round(sizeMm * Math.Sqrt(ratio));
         var hMm = (float)Math.Round(sizeMm * Math.Sqrt(1.0 / ratio));
 
-        // Calculate zone heights in mm
         var logoH = cfg.Zones.Logo ? hMm * (float)(cfg.Logo.HeightPct / 100.0) : 0f;
         var ctaH = cfg.Zones.Cta ? hMm * (float)(cfg.Cta.HeightPct / 100.0) : 0f;
         var nameH = cfg.Zones.Name ? hMm * (float)(cfg.Name.HeightPct / 100.0) : 0f;
-        var qrH = hMm - logoH - ctaH - nameH;
-        if (qrH < 10) qrH = 10;
+        var qrH = Math.Max(hMm - logoH - ctaH - nameH, 5f);
 
-        // QR SVG
-        var qrSvg = BuildQrSvg(R(cfg.QrArea.QrColour), R(cfg.QrArea.QrBackgroundColour));
-        var qrSvgImage = SvgImage.FromText(qrSvg);
+        var qrSvgText = BuildQrSvg(R(cfg.QrArea.QrColour), R(cfg.QrArea.QrBackgroundColour));
+        var qrSvgImage = SvgImage.FromText(qrSvgText);
 
-        // Name
         var firstName = (cfg.Name.FirstName ?? "").Trim();
         var surname = (cfg.Name.Surname ?? "").Trim();
         var fullName = cfg.Name.ShowSurname && surname.Length > 0 ? $"{firstName} {surname}" : firstName;
 
-        var doc = Document.Create(container =>
+        return Document.Create(container =>
         {
             container.Page(page =>
             {
@@ -47,93 +82,127 @@ public static class TagVariantPdfExporter
                     .DefaultTextStyle(x => x.FontFamily("Helvetica"))
                     .Column(col =>
                 {
-                    // Logo zone — just background colour + text placeholder for now
+                    // === LOGO ZONE ===
                     if (cfg.Zones.Logo)
                     {
+                        var logoPath = GetLogoPath(cfg.Logo.Variant, webRootPath);
+                        // Constrain width so the logo's aspect ratio fits within zone height
+                        var logoInfo = GetLogoDimensions(cfg.Logo.Variant);
+                        var logoAr = logoInfo.w / logoInfo.h;
+                        var maxLogoW = Math.Min(wMm * 0.95f, logoH * 0.95f * logoAr);
                         col.Item()
                             .Height(logoH, Unit.Millimetre)
                             .Background(R(cfg.Logo.BackgroundColour))
                             .AlignCenter()
                             .AlignMiddle()
-                            .Text("foundit.app")
-                            .FontSize(MmToPt(logoH * 0.3f))
-                            .FontColor(R("lime"))
-                            .Bold();
+                            .Width(maxLogoW, Unit.Millimetre)
+                            .Element(c =>
+                            {
+                                if (logoPath is not null)
+                                    c.Svg(SvgImage.FromFile(logoPath));
+                                else
+                                    c.Text("foundit.app")
+                                     .FontSize(Pt(logoH * 0.3f))
+                                     .FontColor(R("lime")).Bold();
+                            });
                     }
 
-                    // CTA after banner
+                    // === CTA AFTER BANNER ===
                     if (cfg.Zones.Cta && cfg.CtaPosition == "afterBanner")
-                    {
-                        col.Item()
-                            .Height(ctaH, Unit.Millimetre)
-                            .Background(R(cfg.Cta.BackgroundColour))
-                            .AlignCenter()
-                            .AlignMiddle()
-                            .Text(cfg.Cta.Text ?? "SCAN ME")
-                            .FontSize(MmToPt(ctaH * 0.4f))
-                            .FontColor(R(cfg.Cta.Colour))
-                            .Bold();
-                    }
+                        EmitCta(col, cfg, ctaH, sizeMm);
 
-                    // QR zone — square QR centred
-                    var qrSquare = Math.Min(qrH, wMm) * 0.9f;
+                    // === QR ZONE ===
+                    var qrPadT = qrH * (float)(cfg.QrArea.QrPaddingTopPct / 100.0);
+                    var qrPadB = qrH * (float)(cfg.QrArea.QrPaddingBottomPct / 100.0);
+                    var qrPadL = wMm * (float)(cfg.QrArea.QrPaddingLeftPct / 100.0);
+                    var qrPadR = wMm * (float)(cfg.QrArea.QrPaddingRightPct / 100.0);
+                    var qrAvailH = qrH - qrPadT - qrPadB;
+                    var qrAvailW = wMm - qrPadL - qrPadR;
+                    var qrSquare = Math.Min(qrAvailH, qrAvailW);
                     col.Item()
                         .Height(qrH, Unit.Millimetre)
                         .Background(R(cfg.QrArea.BackgroundColour))
+                        .PaddingTop(qrPadT, Unit.Millimetre)
+                        .PaddingBottom(qrPadB, Unit.Millimetre)
+                        .PaddingLeft(qrPadL, Unit.Millimetre)
+                        .PaddingRight(qrPadR, Unit.Millimetre)
                         .AlignCenter()
                         .AlignMiddle()
                         .Width(qrSquare, Unit.Millimetre)
                         .Height(qrSquare, Unit.Millimetre)
-                        .Svg(qrSvgImage);
+                        .Layers(layers =>
+                        {
+                            layers.PrimaryLayer().Svg(qrSvgImage);
 
-                    // CTA after QR
+                            if (cfg.QrArea.ShowCentreLogo)
+                            {
+                                var cPct = cfg.QrArea.CentreLogoSizePct > 0 ? cfg.QrArea.CentreLogoSizePct : 18;
+                                var cSize = qrSquare * (float)(cPct / 100.0);
+                                var cLogoPath = GetLogoPath(cfg.QrArea.CentreLogoVariant, webRootPath);
+                                var cBgColour = R(cfg.QrArea.CentreLogoBackgroundColour);
+
+                                // Circular background as inline SVG
+                                var circleSvg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"{cBgColour}\"/></svg>";
+                                layers.Layer()
+                                    .AlignCenter()
+                                    .AlignMiddle()
+                                    .Width(cSize, Unit.Millimetre)
+                                    .Height(cSize, Unit.Millimetre)
+                                    .Svg(SvgImage.FromText(circleSvg));
+
+                                // Logo SVG on top
+                                if (cLogoPath is not null)
+                                {
+                                    var innerSize = cSize * 0.85f;
+                                    layers.Layer()
+                                        .AlignCenter()
+                                        .AlignMiddle()
+                                        .Width(innerSize, Unit.Millimetre)
+                                        .Height(innerSize, Unit.Millimetre)
+                                        .Svg(SvgImage.FromFile(cLogoPath));
+                                }
+                            }
+                        });
+
+                    // === CTA AFTER QR ===
                     if (cfg.Zones.Cta && cfg.CtaPosition == "afterQr")
-                    {
-                        col.Item()
-                            .Height(ctaH, Unit.Millimetre)
-                            .Background(R(cfg.Cta.BackgroundColour))
-                            .AlignCenter()
-                            .AlignMiddle()
-                            .Text(cfg.Cta.Text ?? "SCAN ME")
-                            .FontSize(MmToPt(ctaH * 0.4f))
-                            .FontColor(R(cfg.Cta.Colour))
-                            .Bold();
-                    }
+                        EmitCta(col, cfg, ctaH, sizeMm);
 
-                    // Name zone
+                    // === NAME ZONE ===
                     if (cfg.Zones.Name && fullName.Length > 0)
                     {
+                        var nameFontMm = sizeMm * (float)(cfg.Name.SizePct / 100.0);
                         col.Item()
                             .Height(nameH, Unit.Millimetre)
                             .Background(R(cfg.Name.BackgroundColour))
                             .AlignCenter()
                             .AlignMiddle()
                             .Text(fullName)
-                            .FontSize(MmToPt(nameH * 0.4f))
+                            .FontSize(Pt(nameFontMm))
                             .FontColor(R(cfg.Name.Colour))
                             .Bold();
                     }
 
-                    // CTA after name
+                    // === CTA AFTER NAME ===
                     if (cfg.Zones.Cta && cfg.CtaPosition == "afterName")
-                    {
-                        col.Item()
-                            .Height(ctaH, Unit.Millimetre)
-                            .Background(R(cfg.Cta.BackgroundColour))
-                            .AlignCenter()
-                            .AlignMiddle()
-                            .Text(cfg.Cta.Text ?? "SCAN ME")
-                            .FontSize(MmToPt(ctaH * 0.4f))
-                            .FontColor(R(cfg.Cta.Colour))
-                            .Bold();
-                    }
+                        EmitCta(col, cfg, ctaH, sizeMm);
                 });
             });
         });
+    }
 
-        using var ms = new MemoryStream();
-        doc.GeneratePdf(ms);
-        return ms.ToArray();
+    private static void EmitCta(ColumnDescriptor col, TagVariantConfig cfg, float hMm, float sizeMm)
+    {
+        var ctaFontMm = sizeMm * (float)(cfg.Cta.SizePct / 100.0);
+        col.Item()
+            .Height(hMm, Unit.Millimetre)
+            .Background(R(cfg.Cta.BackgroundColour))
+            .AlignCenter()
+            .AlignMiddle()
+            .Text(cfg.Cta.Text ?? "SCAN ME")
+            .FontSize(Pt(ctaFontMm))
+            .FontColor(R(cfg.Cta.Colour))
+            .Bold();
     }
 
     private static string BuildQrSvg(string moduleColour, string bgColour)
@@ -160,6 +229,53 @@ public static class TagVariantPdfExporter
         return File.Exists(path) ? path : null;
     }
 
+    private static (float w, float h) GetLogoDimensions(string? variant)
+    {
+        var key = variant ?? "motif";
+        return key switch
+        {
+            "stacked" => (300, 335),
+            "inline" => (475.8f, 80),
+            "motif" => (200, 200),
+            "text-only" => (391, 79.5f),
+            "powered-by" => (327.3f, 80),
+            _ => (200, 200)
+        };
+    }
+
+    private static string ApplyCornerRadius(string svg, TagVariantConfig cfg)
+    {
+        if (cfg.CornerRadiusPct <= 0) return svg;
+
+        // Extract width/height from the SVG root element
+        var wMatch = System.Text.RegularExpressions.Regex.Match(svg, @"width=""([\d.]+)""");
+        var hMatch = System.Text.RegularExpressions.Regex.Match(svg, @"height=""([\d.]+)""");
+        if (!wMatch.Success || !hMatch.Success) return svg;
+
+        var w = float.Parse(wMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var h = float.Parse(hMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var r = Math.Min(w, h) * (float)(cfg.CornerRadiusPct / 100.0);
+
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        var clipDef = $"<defs><clipPath id=\"rounded\"><rect width=\"{w.ToString(ic)}\" height=\"{h.ToString(ic)}\" rx=\"{r.ToString("F1", ic)}\" ry=\"{r.ToString("F1", ic)}\"/></clipPath></defs>";
+
+        // Find the end of the opening <svg ...> tag (not the XML declaration)
+        var svgTagStart = svg.IndexOf("<svg");
+        if (svgTagStart < 0) return svg;
+        var svgTagEnd = svg.IndexOf('>', svgTagStart) + 1;
+
+        var before = svg[..svgTagEnd];
+        var after = svg[svgTagEnd..];
+
+        // Find closing </svg> and wrap content
+        var closeIdx = after.LastIndexOf("</svg>");
+        if (closeIdx < 0) return svg;
+        var content = after[..closeIdx];
+        var closing = after[closeIdx..];
+
+        return $"{before}{clipDef}<g clip-path=\"url(#rounded)\">{content}</g>{closing}";
+    }
+
     private static string R(string name) => BrandColours.Resolve(name);
-    private static float MmToPt(float mm) => mm * 2.835f;
+    private static float Pt(float mm) => mm * 2.835f;
 }
