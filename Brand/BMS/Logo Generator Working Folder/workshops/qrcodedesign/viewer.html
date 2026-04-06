@@ -59,7 +59,7 @@
 <script type="application/json" id="qr-config">
 {
   "variant": "qrcodedesign",
-  "version": 3,
+  "version": 4,
   "colors": {
     "bg": "#0d1f3c",
     "module": "#7fff4f",
@@ -128,7 +128,7 @@
 
 <div class="page-title">foundly.app</div>
 <p class="page-sub">Standalone QR Code — qrcodedesign</p>
-<p class="page-meta"><span>v3</span>Generated 2026-04-05</p>
+<p class="page-meta"><span>v4</span>Generated 2026-04-06</p>
 
 <div class="url-toggle">
     <label>Encoded URL:</label>
@@ -230,6 +230,76 @@ function drawRingCheck(ctx, cx, cy, size, dotR) {
     }
 }
 
+// ── Pure Vector SVG Builders ──
+// These mirror the canvas drawing functions but emit SVG elements instead.
+// All coordinates are in 1x logical space (no retina *2 scaling).
+
+function svgDotText(text, dotSize, color, hPad) {
+    const totalCols = text.length*(CHAR_W+CHAR_GAP)-CHAR_GAP;
+    const px=(hPad!==undefined?hPad:1), py=1;
+    const w=(totalCols+px*2)*dotSize, h=(CHAR_H+py*2)*dotSize;
+    const dr=dotSize*0.4;
+    let circles='';
+    for(let ci=0;ci<text.length;ci++){
+        const g=DOT_FONT[text[ci]];if(!g)continue;
+        const xOff=(px+ci*(CHAR_W+CHAR_GAP))*dotSize;
+        for(let r=0;r<CHAR_H;r++){const bits=g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){
+            circles+=`<circle cx="${(xOff+(c+0.5)*dotSize).toFixed(2)}" cy="${((py+r+0.5)*dotSize).toFixed(2)}" r="${dr.toFixed(2)}" fill="${color}"/>`;
+        }}}
+    }
+    return {svg:circles, width:w, height:h};
+}
+
+function svgRingCheck(cx, cy, size, dotR) {
+    const logoR = size/2 - dotR;
+    const gap = dotR * CONFIG.motif.ringGapMultiplier;
+    const n = Math.max(8, Math.round(2*Math.PI*logoR / gap));
+    let els='';
+    for(let i=0;i<n;i++){
+        const a=(i/n)*Math.PI*2-Math.PI/2;
+        els+=`<circle cx="${(cx+Math.cos(a)*logoR).toFixed(2)}" cy="${(cy+Math.sin(a)*logoR).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${C.ring}"/>`;
+    }
+    const s = logoR * CONFIG.motif.checkmarkScale;
+    const p1={x:cx-s*0.55,y:cy+s*0.1}, p2={x:cx-s*0.05,y:cy+s*0.5}, p3={x:cx+s*0.65,y:cy-s*0.5};
+    const cdr=Math.max(dotR*CONFIG.motif.checkmarkDotMultiplier,dotR+0.5), sp=cdr*CONFIG.motif.checkmarkSpacing;
+    const len1=Math.sqrt((p2.x-p1.x)**2+(p2.y-p1.y)**2);
+    const len2=Math.sqrt((p3.x-p2.x)**2+(p3.y-p2.y)**2);
+    const totalLen=len1+len2;
+    const cnt=Math.max(4,Math.round(totalLen/sp));
+    for(let i=0;i<=cnt;i++){
+        const d=i/cnt*totalLen; let px,py;
+        if(d<=len1){const t=d/len1;px=p1.x+(p2.x-p1.x)*t;py=p1.y+(p2.y-p1.y)*t;}
+        else{const t=(d-len1)/len2;px=p2.x+(p3.x-p2.x)*t;py=p2.y+(p3.y-p2.y)*t;}
+        els+=`<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${cdr.toFixed(2)}" fill="${C.tick}"/>`;
+    }
+    return els;
+}
+
+function svgQR(qr, sizePx) {
+    const mc=qr.getModuleCount(), margin=CONFIG.qr.margin, tm=mc+margin*2, cs=sizePx/tm;
+    const r=Math.max(cs*CONFIG.qr.moduleCornerRadius,0.5);
+    const cx=sizePx/2, cy=sizePx/2, ms=sizePx*CONFIG.motif.sizeRatio;
+    const mdr=ms*CONFIG.motif.dotRadiusRatio, cr=ms/2+mdr*3;
+    let rects='';
+    for(let row=0;row<mc;row++){for(let col=0;col<mc;col++){if(qr.isDark(row,col)){
+        const mx=(col+margin)*cs+cs/2, my=(row+margin)*cs+cs/2;
+        const dist=Math.sqrt((mx-cx)**2+(my-cy)**2);
+        if(dist<cr) continue; // skip modules inside motif clear zone
+        const x=(col+margin)*cs, y=(row+margin)*cs;
+        rects+=`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cs.toFixed(2)}" height="${cs.toFixed(2)}" rx="${r.toFixed(2)}" ry="${r.toFixed(2)}" fill="${C.module}"/>`;
+    }}}
+    const motif=svgRingCheck(cx,cy,ms,mdr);
+    return {svg: rects+motif, width:sizePx, height:sizePx};
+}
+
+function downloadSVG(svgContent, width, height, filename) {
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width.toFixed(2)} ${height.toFixed(2)}" width="${width.toFixed(2)}" height="${height.toFixed(2)}">${svgContent}</svg>`;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+    a.download=filename;
+    a.click();
+}
+
 function renderDotTextCanvas(text, dotSize, color, hPad) {
     const totalCols = text.length*(CHAR_W+CHAR_GAP)-CHAR_GAP;
     const px=(hPad!==undefined?hPad:1), py=1;
@@ -271,6 +341,7 @@ function drawQR(canvas, qr, sizePx, transparent) {
 }
 
 const TAG_RATIO = 0.6375;
+const TAG_RATIO_SMALL = TAG_RATIO * 0.7; // 30% smaller tagline for inline/poweredby/textonly
 
 // ── Standalone: single QR + text, resizable ──
 function renderStandalone(px) {
@@ -283,8 +354,10 @@ function renderStandalone(px) {
     c.style.width = px+'px'; c.style.height = px+'px';
     drawQR(c, qr, px*2, true);
     wrapper.appendChild(c);
-    const nds = px * 0.008;
+    const nds = px * 0.0104;
+    const gapPull = Math.round(nds * 3);
     const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap';
+    nameWrap.style.marginTop = '-'+gapPull+'px';
     nameWrap.appendChild(renderDotTextCanvas(CONFIG.text.brandName, nds, C.module));
     wrapper.appendChild(nameWrap);
     const tagWrap = document.createElement('div'); tagWrap.className='dot-text-wrap';
@@ -295,23 +368,20 @@ function renderStandalone(px) {
 
 function exportStandaloneSVG() {
     const px = parseInt(document.getElementById('standaloneSlider').value);
-    const scale = 2;
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
-    const qrCanvas = document.createElement('canvas');
-    drawQR(qrCanvas, qr, px*scale, true);
-    const nds = px*0.008;
-    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nds, C.module);
-    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, nds*TAG_RATIO, C.tagline);
-    const qrW=qrCanvas.width, qrH=qrCanvas.height, nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
-    const totalW=Math.max(qrW,nameW,tagW), totalH=qrH+nameH+tagH;
-    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
-    const ctx=out.getContext('2d');
-    ctx.drawImage(qrCanvas,(totalW-qrW)/2,0);
-    ctx.drawImage(nameCanvas,(totalW-nameW)/2,qrH);
-    ctx.drawImage(tagCanvas,(totalW-tagW)/2,qrH+nameH);
-    const w=totalW/scale, h=totalH/scale, du=out.toDataURL('image/png');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`logo.svg`;a.click();
+    const nds = px*0.0104;
+    const gapPull = nds * 3;
+    const qrSvg = svgQR(qr, px);
+    const nameSvg = svgDotText(CONFIG.text.brandName, nds, C.module);
+    const tagSvg = svgDotText(CONFIG.text.tagline, nds*TAG_RATIO, C.tagline);
+    const totalW=Math.max(qrSvg.width,nameSvg.width,tagSvg.width);
+    const nameY=qrSvg.height-gapPull;
+    const tagY=nameY+nameSvg.height;
+    const totalH=tagY+tagSvg.height;
+    let content=`<g transform="translate(${((totalW-qrSvg.width)/2).toFixed(2)},0)">${qrSvg.svg}</g>`;
+    content+=`<g transform="translate(${((totalW-nameSvg.width)/2).toFixed(2)},${nameY.toFixed(2)})">${nameSvg.svg}</g>`;
+    content+=`<g transform="translate(${((totalW-tagSvg.width)/2).toFixed(2)},${tagY.toFixed(2)})">${tagSvg.svg}</g>`;
+    downloadSVG(content, totalW, totalH, 'logo.svg');
 }
 
 // ── Inline: QR left + text right, resizable ──
@@ -320,9 +390,9 @@ function renderInline(h) {
     area.innerHTML = '';
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
     const charBlock = CHAR_H + 2;
-    const totalScale = charBlock * (1 + TAG_RATIO);
+    const totalScale = charBlock * (1 + TAG_RATIO_SMALL);
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
     const qrPx = h;
     const gap = Math.max(3, h * 0.06);
 
@@ -346,30 +416,23 @@ function renderInline(h) {
 
 function exportInlineSVG() {
     const h = parseInt(document.getElementById('inlineSlider').value);
-    const scale = 2;
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
     const charBlock = CHAR_H + 2;
-    const totalScale = charBlock * (1 + TAG_RATIO);
+    const totalScale = charBlock * (1 + TAG_RATIO_SMALL);
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
     const qrPx = h;
-    const gap = Math.max(3, h*0.06) * scale;
-    const qrCanvas = document.createElement('canvas');
-    drawQR(qrCanvas, qr, qrPx*scale, true);
-    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
-    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
-    const qrW=qrCanvas.width, qrH=qrCanvas.height, nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
-    const textW=Math.max(nameW,tagW), textH=nameH+tagH;
-    const totalW=qrW+gap+textW, totalH=Math.max(qrH,textH);
-    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
-    const ctx=out.getContext('2d');
-    ctx.drawImage(qrCanvas,0,(totalH-qrH)/2);
+    const gap = Math.max(3, h*0.06);
+    const qrSvg = svgQR(qr, qrPx);
+    const nameSvg = svgDotText(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagSvg = svgDotText(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const textW=Math.max(nameSvg.width,tagSvg.width), textH=nameSvg.height+tagSvg.height;
+    const totalW=qrSvg.width+gap+textW, totalH=Math.max(qrSvg.height,textH);
     const textY=(totalH-textH)/2;
-    ctx.drawImage(nameCanvas,qrW+gap,textY);
-    ctx.drawImage(tagCanvas,qrW+gap,textY+nameH);
-    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`logo-inline.svg`;a.click();
+    let content=`<g transform="translate(0,${((totalH-qrSvg.height)/2).toFixed(2)})">${qrSvg.svg}</g>`;
+    content+=`<g transform="translate(${(qrSvg.width+gap).toFixed(2)},${textY.toFixed(2)})">${nameSvg.svg}</g>`;
+    content+=`<g transform="translate(${(qrSvg.width+gap).toFixed(2)},${(textY+nameSvg.height).toFixed(2)})">${tagSvg.svg}</g>`;
+    downloadSVG(content, totalW, totalH, 'logo-inline.svg');
 }
 
 // ── Powered By: "POWERED BY" above text, QR left ──
@@ -384,10 +447,10 @@ function renderPoweredBy(h) {
     // tagDotSize = nameDotSize * TAG_RATIO
     // pbDotSize = tagDotSize (same size as tagline)
     const charBlock = CHAR_H + 2;
-    const PB_RATIO = TAG_RATIO * 0.7; // 30% smaller than tagline
-    const totalScale = charBlock * (PB_RATIO + 1 + TAG_RATIO); // pb + name + tag
+    const PB_RATIO = TAG_RATIO_SMALL * 0.7; // 30% smaller than tagline
+    const totalScale = charBlock * (PB_RATIO + 1 + TAG_RATIO_SMALL); // pb + name + tag
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
     const pbDotSize = nameDotSize * PB_RATIO;
     const qrPx = h;
     const gap = Math.max(3, h * 0.06);
@@ -418,37 +481,28 @@ function renderPoweredBy(h) {
 
 function exportPoweredBySVG() {
     const h = parseInt(document.getElementById('poweredBySlider').value);
-    const scale = 2;
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
     const pbText = (CONFIG.poweredBy && CONFIG.poweredBy.text) || 'POWERED BY';
     const charBlock = CHAR_H + 2;
-    const totalScale = charBlock * (1 + 1 + TAG_RATIO);
+    const PB_RATIO = TAG_RATIO_SMALL * 0.7;
+    const totalScale = charBlock * (PB_RATIO + 1 + TAG_RATIO_SMALL);
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
-    const pbDotSize = tagDotSize;
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
+    const pbDotSize = nameDotSize * PB_RATIO;
     const qrPx = h;
-    const gap = Math.max(3, h*0.06) * scale;
-    const qrCanvas = document.createElement('canvas');
-    drawQR(qrCanvas, qr, qrPx*scale, true);
-    const pbCanvas = renderDotTextCanvas(pbText, pbDotSize, C.tagline, 0);
-    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
-    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
-    const qrW=qrCanvas.width, qrH=qrCanvas.height;
-    const pbW=pbCanvas.width, pbH=pbCanvas.height;
-    const nameW=nameCanvas.width, nameH=nameCanvas.height;
-    const tagW=tagCanvas.width, tagH=tagCanvas.height;
-    const textW=Math.max(pbW,nameW,tagW), textH=pbH+nameH+tagH;
-    const totalW=qrW+gap+textW, totalH=Math.max(qrH,textH);
-    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
-    const ctx=out.getContext('2d');
-    ctx.drawImage(qrCanvas,0,(totalH-qrH)/2);
+    const gap = Math.max(3, h*0.06);
+    const qrSvg = svgQR(qr, qrPx);
+    const pbSvg = svgDotText(pbText, pbDotSize, C.tagline, 0);
+    const nameSvg = svgDotText(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagSvg = svgDotText(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const textW=Math.max(pbSvg.width,nameSvg.width,tagSvg.width), textH=pbSvg.height+nameSvg.height+tagSvg.height;
+    const totalW=qrSvg.width+gap+textW, totalH=Math.max(qrSvg.height,textH);
     const textY=(totalH-textH)/2;
-    ctx.drawImage(pbCanvas,qrW+gap,textY);
-    ctx.drawImage(nameCanvas,qrW+gap,textY+pbH);
-    ctx.drawImage(tagCanvas,qrW+gap,textY+pbH+nameH);
-    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`logo-powered-by.svg`;a.click();
+    let content=`<g transform="translate(0,${((totalH-qrSvg.height)/2).toFixed(2)})">${qrSvg.svg}</g>`;
+    content+=`<g transform="translate(${(qrSvg.width+gap).toFixed(2)},${textY.toFixed(2)})">${pbSvg.svg}</g>`;
+    content+=`<g transform="translate(${(qrSvg.width+gap).toFixed(2)},${(textY+pbSvg.height).toFixed(2)})">${nameSvg.svg}</g>`;
+    content+=`<g transform="translate(${(qrSvg.width+gap).toFixed(2)},${(textY+pbSvg.height+nameSvg.height).toFixed(2)})">${tagSvg.svg}</g>`;
+    downloadSVG(content, totalW, totalH, 'logo-powered-by.svg');
 }
 
 // ── Text Only: just dot-matrix text, no QR ──
@@ -456,9 +510,9 @@ function renderTextOnly(h) {
     const area = document.getElementById('textOnlyPreview');
     area.innerHTML = '';
     const charBlock = CHAR_H + 2;
-    const totalScale = charBlock * (1 + TAG_RATIO);
+    const totalScale = charBlock * (1 + TAG_RATIO_SMALL);
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
 
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'display:flex;flex-direction:column;justify-content:center;align-items:center;border:2px dashed rgba(128,128,128,0.4);padding:8px 12px;border-radius:8px;';
@@ -473,22 +527,16 @@ function renderTextOnly(h) {
 
 function exportTextOnlySVG() {
     const h = parseInt(document.getElementById('textOnlySlider').value);
-    const scale = 2;
     const charBlock = CHAR_H + 2;
-    const totalScale = charBlock * (1 + TAG_RATIO);
+    const totalScale = charBlock * (1 + TAG_RATIO_SMALL);
     const nameDotSize = h / totalScale;
-    const tagDotSize = nameDotSize * TAG_RATIO;
-    const nameCanvas = renderDotTextCanvas(CONFIG.text.brandName, nameDotSize, C.module, 0);
-    const tagCanvas = renderDotTextCanvas(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
-    const nameW=nameCanvas.width, nameH=nameCanvas.height, tagW=tagCanvas.width, tagH=tagCanvas.height;
-    const totalW=Math.max(nameW,tagW), totalH=nameH+tagH;
-    const out=document.createElement('canvas'); out.width=totalW; out.height=totalH;
-    const ctx=out.getContext('2d');
-    ctx.drawImage(nameCanvas,(totalW-nameW)/2,0);
-    ctx.drawImage(tagCanvas,(totalW-tagW)/2,nameH);
-    const w=totalW/scale, h2=totalH/scale, du=out.toDataURL('image/png');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}"><image width="${w}" height="${h2}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`logo-textonly.svg`;a.click();
+    const tagDotSize = nameDotSize * TAG_RATIO_SMALL;
+    const nameSvg = svgDotText(CONFIG.text.brandName, nameDotSize, C.module, 0);
+    const tagSvg = svgDotText(CONFIG.text.tagline, tagDotSize, C.tagline, 0);
+    const totalW=Math.max(nameSvg.width,tagSvg.width), totalH=nameSvg.height+tagSvg.height;
+    let content=`<g transform="translate(${((totalW-nameSvg.width)/2).toFixed(2)},0)">${nameSvg.svg}</g>`;
+    content+=`<g transform="translate(${((totalW-tagSvg.width)/2).toFixed(2)},${nameSvg.height.toFixed(2)})">${tagSvg.svg}</g>`;
+    downloadSVG(content, totalW, totalH, 'logo-textonly.svg');
 }
 
 // ── Checkmark Motif: ring + checkmark circle ──
@@ -512,17 +560,9 @@ function renderMotif(px) {
 
 function exportMotifSVG() {
     const px = parseInt(document.getElementById('motifSlider').value);
-    const scale = 2;
-    const sz = px * scale;
-    const c = document.createElement('canvas');
-    c.width = sz; c.height = sz;
-    const ctx = c.getContext('2d');
-    // Transparent background — motif dots only
-    const ms = sz * 0.9, mdr = ms * CONFIG.motif.dotRadiusRatio;
-    drawRingCheck(ctx, sz/2, sz/2, ms, mdr);
-    const w = px, h = px, du = c.toDataURL('image/png');
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><image width="${w}" height="${h}" xlink:href="${du}"/></svg>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=`logo-motif.svg`;a.click();
+    const ms = px * 0.9, mdr = ms * CONFIG.motif.dotRadiusRatio;
+    const motif = svgRingCheck(px/2, px/2, ms, mdr);
+    downloadSVG(motif, px, px, 'logo-motif.svg');
 }
 
 function publishAll() {

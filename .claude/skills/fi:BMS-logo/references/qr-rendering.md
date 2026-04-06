@@ -401,11 +401,20 @@ All parameters are stored in `qr-config.json` and embedded in the viewer HTML.
 
 ## Rendering Pipeline
 
+### Canvas Preview (on-screen)
 1. **Generate QR data** using Kazuhiko Arase library with error correction H
 2. **Calculate layout** — module count, cell size, total dimensions
-3. **Clear centre** — remove modules within motif circle
-4. **Draw modules** — rounded rectangles for remaining QR modules
-5. **Draw ring** — evenly-spaced dots in a circle
-6. **Draw checkmark** — dots along the 3-point path
-7. **Draw tagline** — dot-matrix text below QR code
-8. **Composite** — all elements on the background colour
+3. **Clear centre** — clip and clear modules within motif circle
+4. **Draw modules** — rounded rectangles via canvas 2D context
+5. **Draw ring** — evenly-spaced dots via `ctx.arc()`
+6. **Draw checkmark** — dots along the 3-point path via `ctx.arc()`
+7. **Draw tagline** — dot-matrix text via `ctx.arc()` per lit pixel
+8. **Composite** — all elements on canvas
+
+### Vector SVG Export (download/publish)
+1. **Generate QR data** — same Kazuhiko Arase library
+2. **`svgQR()`** — emit `<rect rx ry>` per dark module, skip modules inside motif clear radius
+3. **`svgRingCheck()`** — emit `<circle>` per ring dot and checkmark dot
+4. **`svgDotText()`** — emit `<circle>` per lit dot-matrix pixel
+5. **Compose** — wrap in `<g transform="translate(...)">` groups, final `<svg>` wrapper
+6. **No rasterization** — no canvas, no `toDataURL`, no base64, no `<image>` elements

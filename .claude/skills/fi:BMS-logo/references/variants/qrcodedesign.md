@@ -10,7 +10,7 @@ colors:
   ring: "#ffffff"
   tick: "#7fff4f"
   tagline: "#ffffff"
-published_version: 3
+published_version: 4
 ---
 
 # QR Code Design — Lockup Variant

@@ -1,6 +1,6 @@
 {
   "variant": "qrcodedesign",
-  "version": 3,
+  "version": 4,
   "colors": {
     "bg": "#0d1f3c",
     "module": "#7fff4f",
