@@ -41,6 +41,8 @@ Consolidated view of all review comments, questions, and action items across spe
 | [[Design/Entity Standard Form Pattern]] | Tag Variants list needs refactoring from MudTable to card grid                                                                  |          | Open   |
 | [[Design/Entity Standard Form Pattern]] | Tag Variant editor needs auto-save (remove Save button), immediate create, cleanup                                              |          | Open   |
 | [[Design/Entity Standard Form Pattern]] | Inline toast CSS (modal-toast) needs extracting from ItemForm scoped CSS to app.css                                             |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Relationship Navigator: shared component vs inline per entity?                                                                   |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Item Activities tab needs refactoring from inline tab to sub-route `/items/{id}/activities`                                      |          | Open   |
 | [[Design/Notifications]]            | Account.NotificationPrefs is completely unused                                                                                  |          | Open   |
 | [[Design/Notifications]]            | Only Scan and Report types generated — OrderUpdate and System have no code path                                                 |          | Open   |
 

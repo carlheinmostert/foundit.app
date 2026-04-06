@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Specs/Design/Tags and QR Codes.md",
+                "file": "Specs/Design/Entity Standard Form Pattern.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Tags and QR Codes"
+              "title": "Entity Standard Form Pattern"
             }
           }
         ]
@@ -53,7 +53,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "path:Specs/rev",
+                "query": "entity form standard",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -74,12 +74,11 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
-    "width": 229.5
+    "width": 326.5
   },
   "right": {
     "id": "4e1f518c0faebd12",
@@ -186,9 +185,9 @@
   },
   "active": "2abd9fff8e0e473e",
   "lastOpenFiles": [
+    "Specs/Design/Tags and QR Codes.md",
     "Specs/Review Dashboard.md",
     "Specs/Design/Authentication.md",
-    "Specs/Design/Tags and QR Codes.md",
     "Specs/INDEX.md",
     "Specs/Planned/Credit System and Cart.md",
     "Diagrams/notifications-context.svg",

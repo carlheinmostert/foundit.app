@@ -9,6 +9,8 @@
 - [List Page Pattern](#list-page-pattern)
 - [Page Routing Pattern](#page-routing-pattern)
 - [Form Component Pattern](#form-component-pattern)
+- [Action Bar Pattern](#action-bar-pattern)
+- [Relationship Navigator Pattern](#relationship-navigator-pattern)
 - [Auto-Save Pattern](#auto-save-pattern)
 - [Toast Notification Pattern](#toast-notification-pattern)
 - [Abandonment Cleanup Pattern](#abandonment-cleanup-pattern)
@@ -161,6 +163,119 @@ private bool _nameTouchedByUser;
 ```
 
 Edit fields are populated from `_item` on load. Changes go to `_edit*` fields first, then auto-save writes them to the API, and the response updates `_item`.
+
+[← Back to top](#entity-standard-form-pattern--design)
+
+---
+
+## Action Bar Pattern
+
+### Position
+Immediately below the header/hero area, above the form fields. Separated by a bottom border.
+
+### Structure
+```html
+<div class="item-modal-actions">
+    <button class="btn-action [modifier]" @onclick="Handler">
+        <svg><!-- icon --></svg>
+        Button Text
+    </button>
+    <!-- more buttons -->
+</div>
+```
+
+### CSS
+```css
+.item-modal-actions {
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid #e8e5e0;
+}
+```
+
+### Button Variants
+| Variant | CSS Class | Use Case |
+|---------|-----------|----------|
+| Default | `.btn-action` | Standard actions (Pin, Reassign) |
+| Danger | `.btn-action.danger` | Destructive actions (Delete, Mark as Lost) |
+| Active state | `.btn-action.is-lost` | Urgent status actions (Mark as Found when lost) |
+
+### Guidelines
+- All entity-level actions live in the Action Bar — not scattered through the form
+- Buttons are icon + text, flex-wrapped
+- Conditional visibility based on entity status (e.g., "Mark as Found" only shows when lost)
+- Destructive actions (Delete) trigger an [inline confirmation](#delete-confirmation-pattern), not a dialog
+
+### Reference Implementation
+Items: `ItemForm.razor` lines 82-118. Actions: Mark as Lost/Found, Pin, Reassign, Transfer, Delete.
+
+[← Back to top](#entity-standard-form-pattern--design)
+
+---
+
+## Relationship Navigator Pattern
+
+### Purpose
+Below the Action Bar, a **Relationship Navigator** allows the user to navigate to owned sub-collections. Navigating a relationship opens the correlated entity form and extends the breadcrumb trail.
+
+### Position
+Immediately below the Action Bar, above the form fields.
+
+### Structure
+```html
+<div class="relationship-nav">
+    <button class="rel-nav-item @(_selectedRel == "details" ? "active" : "")"
+            @onclick='() => NavigateRelationship("details")'>
+        Details
+    </button>
+    <button class="rel-nav-item @(_selectedRel == "activities" ? "active" : "")"
+            @onclick='() => NavigateRelationship("activities")'>
+        Activities
+        @if (_activityCount > 0) { <span class="rel-badge">@_activityCount</span> }
+    </button>
+    <button class="rel-nav-item @(_selectedRel == "preview" ? "active" : "")"
+            @onclick='() => NavigateRelationship("preview")'>
+        Print Preview
+    </button>
+</div>
+```
+
+### Navigation Behaviour
+Each relationship link navigates to a **sub-route** that extends the entity path:
+
+| Relationship | Route | Breadcrumb |
+|-------------|-------|-----------|
+| Details (default) | `/items/{id}` | Home >> Item Name |
+| Activities | `/items/{id}/activities` | Home >> Item Name >> Activities |
+| Print Preview | `/items/{id}/preview` | Home >> Item Name >> Print Preview |
+
+### Guidelines
+- The entity's main form is the **Details** view (default, no sub-path)
+- Each sub-collection is a separate Blazor page at a sub-route
+- The breadcrumb extends naturally: `Home >> Entity >> Sub-collection`
+- Back-navigation via breadcrumb returns to the parent entity
+- Badge counts show on relationship links where relevant (e.g., activity count)
+- Sub-collection pages load their own data but share the entity context via the route parameter
+
+### Applicability per Entity
+
+| Entity | Sub-Collections |
+|--------|----------------|
+| **Items** | Activities (`/items/{id}/activities`), Print Preview (`/items/{id}/preview`) |
+| **Family Members** | Items (`/family/{id}/items`) — list of items assigned to this member |
+| **Tag Variants** | *(none currently)* |
+
+> [!question] Claude: Should the Relationship Navigator be a shared component or inline per entity?
+> A shared `<RelationshipNav>` component would enforce consistency, but each entity has different relationships. Could use a parameter-driven approach with a list of `(label, route, badgeCount)` tuples.
+
+### Status
+**Not yet implemented.** The Item form currently uses a mix of:
+- Inline tabbed section for Activities (embedded in the form)
+- Separate page navigation for Print Preview (`/items/{id}/preview`)
+
+The Relationship Navigator pattern will unify these into a consistent sub-route navigation model.
 
 [← Back to top](#entity-standard-form-pattern--design)
 
