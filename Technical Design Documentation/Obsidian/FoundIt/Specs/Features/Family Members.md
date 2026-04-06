@@ -23,10 +23,16 @@ Family members are sub-profiles within an account that represent the people whos
 [Back to top](#family-members)
 
 ### Name Separation for Privacy
-- Each family member has two names: **Name** (internal, full name) and **DisplayName** (public-facing)
-- Name is used within the dashboard for the account holder's reference
-- DisplayName is what finders see -- it should be a first name or nickname, never a full surname
-- This separation is central to the privacy-first design of FoundIt
+- Each family member has three name fields: **Name** (first name), **Surname** (optional), and **DisplayName** (computed)
+- **DisplayName** is auto-computed server-side as `Name + " " + Surname` (or just `Name` if no surname)
+- DisplayName is no longer a user-editable field -- it derives from the structured name fields
+- Name/Surname are used within the dashboard for the account holder's reference
+- A **Relationship** field (Mother, Father, Child, Other) categorises the family member's relationship to the account holder
+- The item's `ShowNameOnFinder` toggle controls whether the family member's DisplayName appears on the [[Finder Page]]; `ShowSurnameOnTag` controls whether the surname also appears on the printed QR label
+
+> [!review] Claude: Drift — Family member model restructured with Surname and Relationship
+> Code changed the family member model: `Name` is now first name (was full name), `Surname` is a new optional field, `DisplayName` is computed (was user-editable), `Relationship` is a new dropdown field. The privacy model is preserved but the data structure is different.
+> File: `src/FoundIt.Shared/Models/Entities/FamilyMember.cs`
 
 ### Ownership and Scoping
 - Family members belong to exactly one [[Authentication|Account]]
@@ -49,8 +55,8 @@ Family members are sub-profiles within an account that represent the people whos
 
 [Back to top](#family-members)
 
-- **Create**: name (required, max 100), display name (required, max 100) -- returns the new family member with ID, timestamps, and item count of 0. Response code 201 Created.
-- **Update**: name (optional, max 100), display name (optional, max 100) -- partial update, only non-null fields applied. Returns the updated member with current item count. Response code 200 OK.
+- **Create**: name (required, max 100), surname (optional, max 100), relationship (optional, max 50) -- returns the new family member with ID, computed display name, timestamps, and item count of 0. Response code 201 Created.
+- **Update**: name (optional, max 100), surname (optional, max 100), relationship (optional, max 50) -- partial update, only non-null fields applied. DisplayName is recomputed. Returns the updated member with current item count. Response code 200 OK.
 - **Delete**: no body -- hard deletes the member. Items are unassigned. Response code 204 No Content.
 - **List**: no parameters -- returns all family members for the account, sorted by name, each with a computed item count. Response code 200 OK.
 - **Get by ID**: returns a single family member with item count, or 404 if not found.
@@ -92,8 +98,9 @@ Family members are sub-profiles within an account that represent the people whos
 > [!review] Claude: Reassign-then-delete is not an atomic flow
 > Reassigning items and deleting a member are two separate API calls. If the client calls delete without reassigning first, items become silently unassigned. The UI handles this by showing a warning, but a direct API consumer could orphan items unknowingly. There is no transactional guarantee across the two calls.
 
-> [!review] Claude: DisplayName required in API but nullable in database
-> The `CreateFamilyMemberRequest` DTO marks `DisplayName` as `[Required]`, but the entity allows null and the EF configuration does not enforce `IsRequired()`. Data entering through non-API paths could create null DisplayNames, which would render as empty strings in the UI. The [[Finder Page]] would show nothing for the family member name in this case.
+> [!review] Claude: RESOLVED — DisplayName is now computed, not user-provided
+> ~~DisplayName was `[Required]` in the API but nullable in the entity.~~ This is now resolved: DisplayName is auto-computed from `Name + Surname` server-side and is not accepted as input. The nullability concern is eliminated.
 
-> [!review] Claude: Family page does not surface the reassign endpoint
-> The Family.razor page offers Edit and Delete actions for each member card, but does not expose the bulk reassignment endpoint. The reassign functionality is available at the API level (`POST /v1/family-members/{id}/reassign/{toMemberId}`) but has no UI affordance on the Family page. Item reassignment is available through individual item editing in the [[Items|item modal]], but there is no way to bulk-reassign through the UI.
+> [!review] Claude: Drift — Family page now uses Standard Form Pattern but still no reassign UI
+> The Family.razor page was refactored from dialog-based editing to the [[Entity Standard Form Pattern]] (clickable cards navigating to `/family/{id}` form page). The FamilyMemberPage.razor replaces FamilyMemberDialog.razor. However, the bulk reassignment endpoint (`POST /v1/family-members/{id}/reassign/{toMemberId}`) still has no UI affordance.
+> File: `src/FoundIt.Web/Components/Pages/FamilyMemberPage.razor`

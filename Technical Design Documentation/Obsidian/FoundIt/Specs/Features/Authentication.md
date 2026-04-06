@@ -85,7 +85,7 @@ Authentication lets users create accounts, sign in, and manage their identity. I
 
 [Back to top](#table-of-contents)
 
-- There is no **Register.razor** page. The login page links to `/register` but the target component is missing from the codebase. Registration may only be testable via the API directly.
+- ~~There is no **Register.razor** page.~~ **RESOLVED**: `Register.razor` now exists at `src/FoundIt.Web/Components/Pages/Register.razor`.
 - **Refresh token flow** is stubbed -- the endpoint returns 501. Tokens are generated and returned on login/register but are never persisted or validated. Users must re-authenticate when access tokens expire.
 - **Social login** (Google, Apple, etc.) is scaffolded with DTOs and an endpoint but returns 501. The `AuthProvider` entity exists in the database schema but is never populated.
 - **Provider linking** (connecting a social account to an existing email/password account) is similarly stubbed at 501.

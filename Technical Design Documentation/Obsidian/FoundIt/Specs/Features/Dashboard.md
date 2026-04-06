@@ -109,9 +109,13 @@ From an ItemCard's "Allocate QR tag credit" button (Draft items only):
 3. Success notification via Snackbar
 4. Items reloaded (item transitions from Draft to Active)
 
-### Item Detail Modal
+> [!review] Claude: Drift — Item Detail Modal replaced by dedicated ItemPage
+> The full-page modal overlay (`ItemModal.razor`) has been replaced by `ItemPage.razor` (route `/items/{id}`) with embedded `ItemForm.razor` following the [[Entity Standard Form Pattern]]. Activities and Print Preview are now sub-route pages. All references to "modal" below describe the legacy pattern.
+> File: `src/FoundIt.Web/Components/Pages/ItemPage.razor`
 
-Full-page overlay opened by clicking an ItemCard. Provides:
+### Item Detail (ItemPage / ItemForm)
+
+Dedicated page opened by clicking an ItemCard (navigates to `/items/{id}`). Provides:
 
 - **View/edit mode**: hero photo (or category icon), status badge, reward display
 - **Action buttons** (contextual):

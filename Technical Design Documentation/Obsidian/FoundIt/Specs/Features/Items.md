@@ -22,7 +22,7 @@ Items are the core domain object -- each represents a physical belonging (e.g., 
 ### Status Lifecycle
 - Items start in **Draft** status when created
 - A Draft item becomes **Active** when a [[Tags and QR Codes|QR tag]] is allocated (consumes 1 credit from the account)
-- An Active item can be marked **Lost** (optional reward amount and currency are recorded; LostAt timestamp is set)
+- An Active item can be marked **Lost** (optional reward amount, currency, and lost message are recorded; LostAt timestamp is set)
 - A Lost item can be marked **Found** (status resets to Active; FoundAt timestamp is set; reward amount and currency are cleared)
 - The `ItemStatus.Found` enum value exists but is never assigned -- marking found sets the status to Active
 
@@ -35,8 +35,14 @@ Items are the core domain object -- each represents a physical belonging (e.g., 
 
 ### Privacy Toggles
 - **ShowNameOnTag** (default true): controls whether the family member's display name appears on the printed QR label
+- **ShowSurnameOnTag** (default false): controls whether the family member's surname also appears on the printed QR label
 - **ShowNameOnFinder** (default true): controls whether the family member's display name appears on the [[Finder Page]] when someone scans the QR code
-- Both toggles can be set at creation and updated later
+- **CustomCtaText** (optional): custom call-to-action text displayed on the finder page
+- All toggles can be set at creation and updated later
+
+> [!review] Claude: Drift — New privacy/display fields on Item
+> Code added `ShowSurnameOnTag` (bool), `CustomCtaText` (string?), and `LostMessage` (string?) to the Item entity and DTOs. These were not in the previous spec.
+> File: `src/FoundIt.Shared/Models/Entities/Item.cs`
 
 ### Ownership and Assignment
 - Every item belongs to exactly one [[Authentication|Account]]
@@ -81,7 +87,7 @@ Items are the core domain object -- each represents a physical belonging (e.g., 
 - **Bulk create**: array of create requests -- returns list of created items with 201 Created
 - **Update**: any field can be partially updated (only non-null fields are applied); name max 255 -- returns updated item or 404
 - **Delete**: hard delete -- returns 204 or 404
-- **Mark lost**: optional reward amount and currency -- sets status to Lost, records LostAt timestamp, returns updated item or 404
+- **Mark lost**: optional lost message, reward amount, and currency -- sets status to Lost, records LostAt timestamp and lost message, returns updated item or 404
 - **Mark found**: no input -- sets status to Active, records FoundAt, clears reward, returns updated item or 404
 - **Pin / Unpin**: toggle pinned state -- returns 204 or 404
 - **Reassign**: family member ID (required; null to unassign) -- validates member belongs to account, returns updated item or 404/400

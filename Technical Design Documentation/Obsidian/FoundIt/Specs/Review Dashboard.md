@@ -10,7 +10,7 @@ Consolidated view of all review comments, questions, and action items across spe
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------- | ------ |
 | [[Design/Tags and QR Codes]]        | ScanEvent.Message field exists in entity but is never populated by any code path                                                |          | Open   |
 | [[Design/Tags and QR Codes]]        | Transfer changes AccountId immediately — method named "initiate" but performs instant irreversible transfer with no accept step |          | Open   |
-| [[Design/Authentication]]           | Missing Register.razor page — Login links to /register but no target exists                                                     |          | Open   |
+| [[Design/Authentication]]           | Missing Register.razor page — Login links to /register but no target exists                                                     | Register.razor now exists | Resolved |
 | [[Design/Authentication]]           | Soft-delete vs unique-index conflict on email re-registration                                                                   |          | Open   |
 | [[Design/Print Templates]]          | PDF generation does not check tag status — Draft tags can generate PDFs                                                         |          | Open   |
 | [[Design/Print Templates]]          | PrintOrderStatus has no cancelled/failed states                                                                                 |          | Open   |
@@ -18,7 +18,7 @@ Consolidated view of all review comments, questions, and action items across spe
 | [[Design/Items]]                    | Is ItemStatus.Found intended as a persistent state? Code never assigns it                                                       |          | Open   |
 | [[Design/Items]]                    | Can a Draft item be marked Lost? No guard exists                                                                                |          | Open   |
 | [[Design/Items]]                    | Can the lost/found cycle repeat indefinitely? No restriction in code                                                            |          | Open   |
-| [[Design/Family Members]]           | CreateFamilyMemberRequest requires DisplayName but entity allows null                                                           |          | Open   |
+| [[Design/Family Members]]           | CreateFamilyMemberRequest requires DisplayName but entity allows null                                                           | DisplayName now computed from Name+Surname; no longer in request DTOs | Resolved |
 | [[Design/Family Members]]           | Should there be a member limit per account?                                                                                     |          | Open   |
 | [[Design/Family Members]]           | Should UI require reassignment of items before deleting a member?                                                               |          | Open   |
 | [[Design/Dashboard]]                | Should server-side pagination replace client-side filtering?                                                                    |          | Open   |
@@ -37,12 +37,12 @@ Consolidated view of all review comments, questions, and action items across spe
 | [[Design/Scan Events and Activity]] | Cascade delete on Tag→ScanEvent contradicts append-only audit trail intent                                                      |          | Open   |
 | [[Design/Notifications]]            | INotificationQueue / NotificationBackgroundService is dead code — never called                                                  |          | Open   |
 | [[Design/Notifications]]            | No SignalR client in Blazor app — hub pushes to zero subscribers                                                                |          | Open   |
-| [[Design/Entity Standard Form Pattern]] | Family Members form needs refactoring: immediate create, 1500ms debounce, inline toast, cleanup                                |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Family Members form needs refactoring: immediate create, 1500ms debounce, inline toast, cleanup                                | FamilyMemberPage.razor now implements full pattern | Resolved |
 | [[Design/Entity Standard Form Pattern]] | Tag Variants list needs refactoring from MudTable to card grid                                                                  |          | Open   |
 | [[Design/Entity Standard Form Pattern]] | Tag Variant editor needs auto-save (remove Save button), immediate create, cleanup                                              |          | Open   |
 | [[Design/Entity Standard Form Pattern]] | Inline toast CSS (modal-toast) needs extracting from ItemForm scoped CSS to app.css                                             |          | Open   |
 | [[Design/Entity Standard Form Pattern]] | Relationship Navigator: shared component vs inline per entity?                                                                   |          | Open   |
-| [[Design/Entity Standard Form Pattern]] | Item Activities tab needs refactoring from inline tab to sub-route `/items/{id}/activities`                                      |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Item Activities tab needs refactoring from inline tab to sub-route `/items/{id}/activities`                                      | ItemActivitiesPage.razor now exists at /items/{id}/activities | Resolved |
 | [[Design/Notifications]]            | Account.NotificationPrefs is completely unused                                                                                  |          | Open   |
 | [[Design/Notifications]]            | Only Scan and Report types generated — OrderUpdate and System have no code path                                                 |          | Open   |
 
@@ -95,6 +95,31 @@ Consolidated view of all review comments, questions, and action items across spe
 | [[Design/Scan Events and Activity]] | Finder photo upload is local-filesystem-only with TODO for S3                                                                    |                                                                                                                                                                               | Open     |
 | [[Design/Notifications]]            | Bell icon click handler is a no-op — _unreadCount hardcoded to 0                                                                 |                                                                                                                                                                               | Open     |
 | [[Design/Notifications]]            | No pagination, batching, deletion, or archive for notifications                                                                  |                                                                                                                                                                               | Open     |
+
+## Drift Found (2026-04-06 Full Sync)
+
+| Spec | Drift Description | Status |
+|------|-------------------|--------|
+| [[Design/Items]] | Three new fields: `LostMessage`, `ShowSurnameOnTag`, `CustomCtaText` — added to entity, DTO, and request DTOs. Spec updated. | Documented |
+| [[Design/Items]] | `MarkAsLost` endpoint now accepts `LostMessage` parameter. Spec updated. | Documented |
+| [[Design/Family Members]] | Entity restructured: `Surname` and `Relationship` fields added. `DisplayName` is now computed (not user-editable). `Name` changed meaning from "full name" to "first name". Spec updated. | Documented |
+| [[Design/Family Members]] | `CreateFamilyMemberRequest` no longer requires `DisplayName`. New fields: `Surname`, `Relationship`. Spec updated. | Documented |
+| [[Design/Family Members]] | `FamilyMemberDialog.razor` replaced by `FamilyMemberPage.razor` following Entity Standard Form Pattern. Spec updated. | Documented |
+| [[Design/Dashboard]] | `ItemModal.razor` replaced by `ItemPage.razor` + `ItemForm.razor` at `/items/{id}` with sub-route pages for Activities and Print Preview. Spec updated. | Documented |
+| [[Features/Items]] | New privacy/display fields: `ShowSurnameOnTag`, `CustomCtaText`, `LostMessage`. Spec updated. | Documented |
+| [[Features/Family Members]] | Name separation restructured with Surname/Relationship; DisplayName now computed. Spec updated. | Documented |
+| [[Features/Dashboard]] | Item detail modal replaced by dedicated ItemPage. Spec updated. | Documented |
+| [[Design/Family Members]] | Old `DisplayName` nullability mismatch reviews marked RESOLVED. | Resolved |
+| [[Design/Authentication]] | Register.razor page now exists. Missing page review marked RESOLVED. | Resolved |
+| [[Features/Authentication]] | Register.razor gap entry marked RESOLVED. | Resolved |
+
+## Missing Specs
+
+| Entity / Area | Status |
+|---------------|--------|
+| TagVariant (entity + admin pages) | No design or feature spec. Admin editor exists at `/admin/tag-variants`. |
+| CreditBundle (entity) | No spec. Entity exists; used in seed data for catalogue gating. |
+| Order / OrderItem / Invoice (entities) | No spec. Commerce entities exist in schema but have no API surface. Covered partially by planned [[Credit System and Cart]]. |
 
 ## To Do
 

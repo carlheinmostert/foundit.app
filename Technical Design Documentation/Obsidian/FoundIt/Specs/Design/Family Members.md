@@ -20,10 +20,16 @@ All family member operations are account-scoped -- the authenticated user's acco
 |---|---|---|
 | Id | Guid | PK |
 | AccountId | Guid | FK to [[Authentication\|Account]], required |
-| Name | string | Required, max 100 -- internal full name for the account holder |
-| DisplayName | string? | Max 100, nullable -- public-facing name shown to finders (first name or nickname) |
+| Name | string | Required, max 100 -- first name for the account holder |
+| Surname | string? | Max 100, nullable -- family member's surname |
+| DisplayName | string? | Max 100, nullable -- now **computed** as `Name + " " + Surname` (no longer user-editable) |
+| Relationship | string? | Max 50, nullable -- relationship to account holder (Mother, Father, Child, Other) |
 | CreatedAt | DateTime | Default `CURRENT_TIMESTAMP` |
 | UpdatedAt | DateTime | Set on every mutation |
+
+> [!review] Claude: Drift — FamilyMember entity restructured with Surname and Relationship fields
+> Code added `Surname` (string?) and `Relationship` (string?) fields. `DisplayName` is now computed server-side as `Name + " " + Surname` (no longer a separate user-editable field). `Name` changed meaning from "full name" to "first name". The UI now shows First Name, Surname, and Relationship dropdown (Mother/Father/Child/Other).
+> File: `src/FoundIt.Shared/Models/Entities/FamilyMember.cs`
 
 ### Relationships
 
@@ -56,14 +62,18 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 
 ### DTOs
 
-**FamilyMemberDto**: Id (Guid), Name (string), DisplayName (string -- falls back to `string.Empty` if null), ItemCount (int, computed), CreatedAt (DateTime), UpdatedAt (DateTime). All properties are `init`-only.
+**FamilyMemberDto**: Id (Guid), Name (string), Surname (string?), DisplayName (string -- computed as `Name + " " + Surname`, falls back to `Name`), Relationship (string?), ItemCount (int, computed), CreatedAt (DateTime), UpdatedAt (DateTime). All properties are `init`-only.
 
-**CreateFamilyMemberRequest**: Name (required, max 100, `[Required]` + `[MaxLength]`), DisplayName (required, max 100, `[Required]` + `[MaxLength]`).
+**CreateFamilyMemberRequest**: Name (required, max 100, `[Required]` + `[MaxLength]`), Surname (optional, max 100, `[MaxLength]`), Relationship (optional, max 50, `[MaxLength]`).
 
-**UpdateFamilyMemberRequest**: Name (optional, max 100, `[MaxLength]`), DisplayName (optional, max 100, `[MaxLength]`).
+**UpdateFamilyMemberRequest**: Name (optional, max 100, `[MaxLength]`), Surname (optional, max 100, `[MaxLength]`), Relationship (optional, max 50, `[MaxLength]`).
 
-> [!question] Claude: CreateFamilyMemberRequest requires DisplayName but entity allows null
-> The `CreateFamilyMemberRequest` DTO marks `DisplayName` as `[Required]`, but the `FamilyMember` entity defines `DisplayName` as `string?` (nullable). The EF configuration does not add a `IsRequired()` constraint on DisplayName. The API-level validation enforces a stricter contract than the database schema. If a family member were created through a different code path (e.g., seed data, migration), DisplayName could be null at the database level.
+> [!review] Claude: Drift — CreateFamilyMemberRequest no longer requires DisplayName
+> `DisplayName` was removed from request DTOs. It is now computed server-side from `Name + Surname`. The old `[Required]` constraint on `DisplayName` in the request is gone. `Surname` and `Relationship` were added as new optional fields.
+> File: `src/FoundIt.Shared/Models/DTOs/FamilyMembers/CreateFamilyMemberRequest.cs`
+
+> [!review] Claude: RESOLVED — CreateFamilyMemberRequest no longer requires DisplayName
+> ~~The `CreateFamilyMemberRequest` DTO marks `DisplayName` as `[Required]`, but the entity allows null.~~ This is now resolved: `DisplayName` is computed server-side from `Name + Surname` and is no longer present in request DTOs. The nullability mismatch is gone.
 
 ## Component Structure
 
@@ -75,9 +85,13 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 
 **FamilyMemberConfiguration** -- EF Core `IEntityTypeConfiguration<FamilyMember>`. Maps to `family_members` table. Configures Name max-length (100), DisplayName max-length (100), CreatedAt default, and the one-to-many relationship with Item using `SetNull` delete behaviour.
 
-**Family.razor** -- Dedicated page at `/family`. Loads all family members on init via `GET /v1/family-members`. Displays a responsive grid of member cards (2 columns on `sm+`, 1 on `xs`). Each card shows an avatar with initials (derived from DisplayName), the full Name, the DisplayName, and an item count chip. Cards have Edit and Delete action buttons. Empty state shows a dashed-border placeholder with "Add Your First Family Member" CTA. Delete uses a `MudMessageBox` confirmation dialog that warns about item reassignment when the member has assigned items.
+**Family.razor** -- Dedicated page at `/family`. Loads all family members on init via `GET /v1/family-members`. Displays a responsive grid of member cards. Each card shows member Name, item count, and is fully clickable (navigates to `/family/{id}`). Empty state uses the standard dashed-border Add card pattern. Follows the [[Entity Standard Form Pattern]] list page pattern.
 
-**FamilyMemberDialog.razor** -- MudBlazor dialog shared between create and edit flows. Two text fields: "Full name" (required, max 100) and "Display name" (required, max 100, helper text explains it is shown to finders). The dialog calls the API directly via `IApiClient` -- POST for create, PATCH for edit. Shows a `MudProgressCircular` spinner during save. On success, displays a Snackbar notification and closes with the result DTO. Button label is "Add" for create, "Update" for edit. Both fields use `Immediate="true"` for real-time validation. Brand colour (`#c8e64a` on `#1a1a1a`) used for the save button.
+**FamilyMemberPage.razor** -- Dedicated form page following the [[Entity Standard Form Pattern]]. Routes: `/family/new` (create mode) and `/family/{MemberIdStr}` (edit mode). Create mode immediately POSTs a new member with default name "New Member" and redirects to edit URL. Form fields: First Name, Surname (optional), Relationship dropdown (Mother/Father/Child/Other). Uses 1500ms debounce auto-save, inline toast, action bar with Delete button, inline delete confirmation, and abandonment cleanup. No explicit Save button.
+
+> [!review] Claude: Drift — FamilyMemberDialog.razor replaced by FamilyMemberPage.razor
+> The old MudBlazor dialog (`FamilyMemberDialog.razor`) with explicit Save button has been replaced by `FamilyMemberPage.razor` following the Entity Standard Form Pattern (auto-save, immediate create, inline toast, abandonment cleanup). The Family page now uses clickable cards navigating to the form page instead of opening a dialog.
+> File: `src/FoundIt.Web/Components/Pages/FamilyMemberPage.razor`
 
 ## Key Decisions and Reasoning
 
@@ -100,8 +114,8 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 > [!review] Claude: No limit on family members per account
 > There is no server-side or database constraint on the number of family members an account can create. While unlikely to be abused given the product context (parents managing children's items), there is no protection against an account creating an excessive number of members.
 
-> [!review] Claude: DisplayName nullability mismatch between API and entity
-> The `CreateFamilyMemberRequest` marks `DisplayName` as `[Required]`, enforcing a non-null value at the API level. However, the `FamilyMember` entity has `DisplayName` as `string?` and the EF configuration does not add `IsRequired()`. If data enters the system outside the API (seeds, migrations, direct DB writes), DisplayName could be null. The DTO mapping handles this with a `?? string.Empty` fallback, but the inconsistency could surface as unexpected behaviour.
+> [!review] Claude: RESOLVED — DisplayName nullability mismatch no longer applies
+> ~~DisplayName was `[Required]` in the request DTO but nullable in the entity.~~ This is now resolved: `DisplayName` is computed server-side from `Name + Surname` and is no longer accepted as input. The nullability mismatch is eliminated.
 
 > [!review] Claude: Delete does not pre-check for assigned items
 > The `DeleteAsync` method performs a hard delete without checking whether the member has items. The EF `SetNull` behaviour handles orphaned items silently. The UI warns about this via the `MudMessageBox`, but the API itself has no guard -- a direct API call could delete a member with items without any reassignment step.

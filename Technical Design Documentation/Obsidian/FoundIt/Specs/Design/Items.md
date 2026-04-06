@@ -25,11 +25,18 @@ All item operations are account-scoped -- the authenticated user's account ID is
 | IsPinned | bool | Default false |
 | RewardAmount | decimal(10,2)? | Precision 10, scale 2 |
 | RewardCurrency | string(3)? | ISO currency code, max 3 chars |
+| LostMessage | string? | Owner message displayed on finder page when item is lost |
 | LostAt | DateTime? | Set when marked lost |
 | FoundAt | DateTime? | Set when marked found |
 | ShowNameOnTag | bool | Default true -- controls family member name on printed QR label |
+| ShowSurnameOnTag | bool | Default false -- controls whether surname also appears on printed QR label |
 | ShowNameOnFinder | bool | Default true -- controls family member name on [[Finder Page]] |
+| CustomCtaText | string? | Custom call-to-action text for the finder page |
 | LockedAt | DateTime? | **DEPRECATED** -- kept for EF Core DB compatibility (issue #8), marked `[Obsolete]`, unused in business logic |
+
+> [!review] Claude: Drift — Three new fields added to Item entity since last spec sync (now documented above)
+> Code added: `LostMessage` (string?, set when marking lost), `ShowSurnameOnTag` (bool, controls surname display on printed QR label), `CustomCtaText` (string?, custom CTA for finder page). Data model table, DTO, and request DTOs updated in this sync.
+> File: `src/FoundIt.Shared/Models/Entities/Item.cs`
 | CreatedAt | DateTime | Default `CURRENT_TIMESTAMP` |
 | UpdatedAt | DateTime | Set on every mutation |
 
@@ -99,7 +106,7 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 
 **DELETE /v1/items/{id}/pin** -- Sets `IsPinned = false`. Returns 204 or 404.
 
-**POST /v1/items/{id}/lost** -- Body: optional `MarkAsLostRequest { RewardAmount?, RewardCurrency? }`. Sets status to Lost, records `LostAt`, sets reward fields. Returns 200 with `ItemDto` or 404.
+**POST /v1/items/{id}/lost** -- Body: optional `MarkAsLostRequest { LostMessage?, RewardAmount?, RewardCurrency? }`. Sets status to Lost, records `LostAt`, sets reward fields and lost message. Returns 200 with `ItemDto` or 404.
 
 **POST /v1/items/{id}/found** -- No body. Sets status to Active (not Found), records `FoundAt`, clears `RewardAmount` and `RewardCurrency`. Returns 200 with `ItemDto` or 404.
 
@@ -109,19 +116,19 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 
 ### DTOs
 
-**ItemDto**: Id, Name, Description, Status (string), IsPinned, RewardAmount, RewardCurrency, LostAt, FoundAt, ShowNameOnTag, ShowNameOnFinder, FamilyMemberId, FamilyMemberDisplayName, CategoryId (primary -- prefers L2 over L1), CategoryName, ParentCategoryName, Categories (list of all category names), Photos (list of ItemPhotoDto), ScanCount (from tag's scan events), UnreadScanCount, TagId, TagOpaqueId, CreatedAt, UpdatedAt.
+**ItemDto**: Id, Name, Description, Status (string), IsPinned, RewardAmount, RewardCurrency, LostMessage, LostAt, FoundAt, ShowNameOnTag, ShowSurnameOnTag, ShowNameOnFinder, CustomCtaText, FamilyMemberId, FamilyMemberDisplayName, CategoryId (primary -- prefers L2 over L1), CategoryName, ParentCategoryName, Categories (list of all category names), Photos (list of ItemPhotoDto), ScanCount (from tag's scan events), UnreadScanCount, TagId, TagOpaqueId, CreatedAt, UpdatedAt.
 
 **ItemPhotoDto**: Id, Url (prefixed with `/uploads/`), ThumbnailUrl (prefixed, falls back to Url), SortOrder.
 
-**CreateItemRequest**: Name (required, max 255), Description?, FamilyMemberId?, CategoryId?, CategoryIds (obsolete), ShowNameOnTag (default true), ShowNameOnFinder (default true).
+**CreateItemRequest**: Name (required, max 255), Description?, FamilyMemberId?, CategoryId?, CategoryIds (obsolete), ShowNameOnTag (default true), ShowSurnameOnTag (default false), ShowNameOnFinder (default true), CustomCtaText?.
 
-**UpdateItemRequest**: Name? (max 255), Description?, FamilyMemberId?, CategoryId?, CategoryIds? (obsolete), ShowNameOnTag?, ShowNameOnFinder?.
+**UpdateItemRequest**: Name? (max 255), Description?, FamilyMemberId?, CategoryId?, CategoryIds? (obsolete), ShowNameOnTag?, ShowSurnameOnTag?, ShowNameOnFinder?, CustomCtaText?.
 
 **BulkCreateItemRequest**: Items (required, list of CreateItemRequest).
 
 **ItemListRequest**: Status?, FamilyMemberId?, CategoryId?, Cursor?, Limit (default 20).
 
-**MarkAsLostRequest** (inline in controller): RewardAmount?, RewardCurrency?.
+**MarkAsLostRequest** (inline in controller): LostMessage?, RewardAmount?, RewardCurrency?.
 
 **UpdateRewardRequest** (inline in controller): Amount (required), Currency (required).
 
@@ -135,13 +142,23 @@ All endpoints require authentication. Ownership is enforced via the JWT `sub`/`N
 
 **ItemConfiguration** -- EF Core `IEntityTypeConfiguration<Item>`. Maps to `items` table. Configures Name max-length, Status as string conversion, RewardAmount precision, default values for privacy toggles and CreatedAt. Defines indexes on AccountId, Status, FamilyMemberId. Configures the many-to-many Category relationship via the `item_categories` join table with cascade deletes on both sides.
 
-**Dashboard.razor** -- Main item grid. Loads items, system categories, and family members in parallel on init. Client-side filtering by status (All, Attention, Active, Lost, Draft), family member, and L1 category (with automatic L2 child inclusion). "Attention" filter: items where `UnreadScanCount > 0` OR status is Lost. Auto-selects Attention filter on load if any items qualify. Client-side sort: pinned first, then by UpdatedAt descending. Status filter chips show live counts. "Add item" triggered from MainLayout cascading parameter -- creates a default item with "My Stuff" category and first family member, then opens modal.
+**Dashboard.razor** -- Main item grid. Loads items, system categories, and family members in parallel on init. Client-side filtering by status (All, Attention, Active, Lost, Draft), family member, and L1 category (with automatic L2 child inclusion). "Attention" filter: items where `UnreadScanCount > 0` OR status is Lost. Auto-selects Attention filter on load if any items qualify. Client-side sort: pinned first, then by UpdatedAt descending. Status filter chips show live counts. "Add item" triggered from MainLayout cascading parameter -- creates a default item with "My Stuff" category and first family member, then navigates to `/items/{id}`.
 
-**ItemModal.razor** -- Full-page modal overlay for viewing and editing items. Shows hero photo (or category icon fallback), status badge, action buttons (Mark Lost/Found, Pin, Reassign, Transfer, Delete). Inline editing for name, description, family member, category, and privacy toggles. Delete has a two-step confirmation with explicit warning about tag deactivation and non-refundable credits. Manages its own inline toast system (bypasses MudBlazor z-index).
+> [!review] Claude: Drift — ItemModal replaced by ItemPage/ItemForm with sub-routes
+> The full-page modal overlay (`ItemModal.razor`) has been replaced by a dedicated page (`ItemPage.razor` at `/items/new` and `/items/{id}`) with an embedded `ItemForm.razor` component following the [[Entity Standard Form Pattern]]. Activity and Print Preview tabs are now sub-route pages (`/items/{id}/activities` and `/items/{id}/preview`) with a `RelationshipNav` component.
+> File: `src/FoundIt.Web/Components/Pages/ItemPage.razor`
 
-**AddItemPanel.razor** -- Slide-out panel for creating new items. Shows remaining credit count. Form fields: name (required), family member (dropdown), description, photos (up to 5 with client-side JPEG conversion at 1200px), categories (via CategoryManagement component), privacy toggles. Two save modes: "Save & allocate credit" (creates item + tag in one flow with JS confirm) and "Save & add another" (creates as Draft, resets form). Photo upload uses raw HttpClient with Bearer token.
+**ItemPage.razor** -- Dedicated page at `/items/new` (create) and `/items/{ItemIdStr}` (edit). Manages new-item creation (POST with defaults, redirect to edit URL), breadcrumb-as-header with status badge, and abandonment cleanup. Embeds `ItemForm.razor` for the form content.
 
-**ItemDetailPanel.razor** -- Older slide-out detail panel (superseded by ItemModal for the primary flow). Provides draft editing, photo management, activation, and delete functionality.
+**ItemForm.razor** -- Reusable form component for viewing and editing items. Action bar with Mark Lost/Found, Pin, Reassign, Transfer, Allocate Tag (draft only), Delete. Relationship Navigator with Details/Activities/Print Preview tabs. Inline editing for name, description, family member, category, privacy toggles (ShowNameOnTag, ShowSurnameOnTag, ShowNameOnFinder, CustomCtaText). Auto-save with 1500ms debounce for text fields, immediate save for dropdowns/toggles. Inline toast notifications. Inline delete confirmation.
+
+**ItemActivitiesPage.razor** -- Sub-route page at `/items/{id}/activities`. Displays chronological scan event feed with type icons, location, contact details, read/unread state, and mark-all-read functionality.
+
+**ItemTagPreview.razor** -- Sub-route page at `/items/{id}/preview`. QR code preview, tag URL, download buttons, print template carousel.
+
+**AddItemPanel.razor** -- (Deprecated) Slide-out panel for creating new items. Superseded by ItemPage auto-create flow.
+
+**ItemDetailPanel.razor** -- (Deprecated) Older slide-out detail panel. Superseded by ItemPage/ItemForm.
 
 **ItemCard.razor** -- Compact card for grid display. Shows category icon with L1/family-member composite label, item name, status badge (colour-coded: red for Lost, transparent for Draft), reward pill, scan count overlay with unread indicator, and unread dot. Draft cards show "Allocate QR tag credit" button; Active cards show "Order Prints" button. User photos are gated behind a `EnableUserPhotos` feature flag.
 

@@ -98,7 +98,7 @@ All endpoints are under `/v1/auth`.
 - **No password reset** -- no forgot-password or reset-password endpoints exist.
 - **No account lockout** -- ASP.NET Core Identity supports lockout on failed attempts, but it is not configured.
 - **Session storage clears on browser close** -- `ProtectedSessionStorage` uses `sessionStorage`, not `localStorage`. Users must re-login after closing the browser tab. This may be intentional for security but could frustrate returning users.
-- **Register page missing** -- Login.razor links to `/register` but no corresponding Register.razor page was found in the codebase.
+- ~~**Register page missing**~~ -- **RESOLVED**: `Register.razor` now exists in the codebase at `src/FoundIt.Web/Components/Pages/Register.razor`.
 - **UpdateMe only supports DisplayName** -- the PATCH endpoint only updates `DisplayName`. Email changes, password changes, and notification preferences are not exposed.
 
 > [!review] Claude:

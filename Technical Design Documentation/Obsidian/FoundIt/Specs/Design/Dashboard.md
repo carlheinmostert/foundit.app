@@ -63,7 +63,7 @@ The main items page at route `/`. On `OnInitializedAsync`, it:
 
 Renders a sticky toolbar with three filter groups (status, family member, L1 category) and a responsive auto-fill grid of [[Items|ItemCard]] components. Empty states are shown when no items exist or no items match the current filter combination.
 
-The "Add Item" flow creates a default item via the API (name based on first family member + "My Stuff" category), then opens the [[Items|ItemModal]] for editing. This bypasses the [[Items|AddItemPanel]] flow.
+The "Add Item" flow creates a default item via the API (name based on first family member + "My Stuff" category), then navigates to `/items/{newId}` (the [[Items|ItemPage]]) for editing.
 
 ### ItemCard.razor
 
@@ -78,28 +78,32 @@ A compact card rendered in the Dashboard grid. Displays:
 
 Card receives `Item`, `OnClick`, `OnAllocateCredit`, and `OnOrderPrints` as parameters. Visual modifiers: `.lost` (red border), `.attention-item` (lime border), `.draft` (hatched background).
 
-### ItemModal.razor
+### ItemPage.razor / ItemForm.razor
 
-Full-page overlay modal opened by clicking an ItemCard or after creating a new item. Loads the full item detail, scan events, family members, system categories, and print templates. Features:
+> [!review] Claude: Drift — ItemModal replaced by ItemPage + ItemForm with sub-route pages
+> The full-page modal overlay (`ItemModal.razor`) has been replaced by a dedicated page (`ItemPage.razor` at `/items/{id}`) with an embedded `ItemForm.razor` component. The Activity tab and Print Preview tab have been extracted into sub-route pages (`ItemActivitiesPage.razor` at `/items/{id}/activities` and `ItemTagPreview.razor` at `/items/{id}/preview`) with a shared `RelationshipNav` component. This follows the [[Entity Standard Form Pattern]].
+> File: `src/FoundIt.Web/Components/Pages/ItemPage.razor`
 
-- **Header**: Close button, item name, status badge
-- **Hero photo**: User photo or category icon fallback, with reward overlay
-- **Action buttons**: Mark Lost/Found (contextual), Pin/Unpin, Reassign, Transfer, Delete
-- **Delete confirmation**: Two-step with explicit warning about tag deactivation and non-refundable credits
-- **Item details section**: Inline editing for family member (dropdown), category ([[Categories|CategorySelector]]), name (text input), description (textarea), privacy toggles (ShowNameOnFinder, ShowNameOnTag)
+Dedicated form page following the [[Entity Standard Form Pattern]]. Routes: `/items/new` (create) and `/items/{ItemIdStr}` (edit). Clicking an ItemCard navigates to `/items/{id}`. Features:
+
+- **Breadcrumb-as-header**: breadcrumb shows `Home >> Item Name` with status badge inline
+- **Action bar**: Mark Lost/Found (contextual), Pin/Unpin, Reassign, Transfer, Allocate Tag (draft only), Delete
+- **Relationship Navigator**: three tabs -- Details (default), Activities (`/items/{id}/activities`), Print Preview (`/items/{id}/preview`)
+- **Form fields**: inline editing for family member (dropdown), category ([[Categories|CategorySelector]]), name (text input), description (textarea), privacy toggles (ShowNameOnFinder, ShowNameOnTag, ShowSurnameOnTag), CustomCtaText
+- **Delete confirmation**: inline two-step with explicit warning about tag deactivation and non-refundable credits
+- **Auto-save**: 1500ms debounce for text fields, immediate save for dropdowns/toggles
+- **Inline toast**: in-component toast notifications (not MudBlazor Snackbar)
+- **Abandonment cleanup**: deletes auto-created items if user navigates away without editing
 - **Photo management**: Upload, remove, up to 5 photos (gated by feature flag)
-- **QR Tag section**: QR code preview image, tag URL, "Test tag" link, download button, order prints/allocate credit button
-- **Tabbed section**: Activity tab (chronological scan events with type icons, location, contact, read/unread state) and Print Preview tab (template carousel with dimensions, download buttons)
+- **QR Tag section**: QR code preview image, tag URL, "Test tag" link, download button
 
-Implements its own inline toast notification system to bypass MudBlazor z-index conflicts with the modal overlay.
+### AddItemPanel.razor (deprecated)
 
-### AddItemPanel.razor (deprecated flow)
-
-Slide-out drawer for creating a single item. Shows remaining credits, form fields (name, family member, description, photos with client-side JPEG conversion at 1200px, categories via CategoryManagement, privacy toggles), and two save modes: "Save & allocate credit" (creates item + tag) and "Save & add another" (creates as Draft). The main Dashboard "Add Item" button no longer uses this panel -- it creates a default item and opens ItemModal instead.
+Slide-out drawer for creating a single item. Superseded by the auto-create + ItemPage flow. May be removed.
 
 ### ItemDetailPanel.razor (deprecated)
 
-Older slide-out detail panel superseded by ItemModal. Provides similar item viewing and editing but in a narrower panel format. Both components exist in the codebase during the transition period. ItemModal is the primary view.
+Older slide-out detail panel superseded by ItemPage/ItemForm. May be removed.
 
 ### CategorySelector.razor
 
