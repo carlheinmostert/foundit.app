@@ -20,6 +20,13 @@
 | [[Notifications]] | Partial | [[Features/Notifications]] | [[Design/Notifications]] | — |
 | [[Dashboard]] | Built | [[Features/Dashboard]] | [[Design/Dashboard]] | — |
 | [[Print Templates]] | Built | [[Features/Print Templates]] | [[Design/Print Templates]] | — |
+| [[Tag Variants]] | Built | — | — | — |
+
+## Cross-Cutting Patterns
+
+| Pattern | Status | Design Spec |
+|---------|--------|-------------|
+| [[Entity Standard Form Pattern]] | Built | [[Design/Entity Standard Form Pattern]] |
 
 ### Status Notes on Partial Features
 

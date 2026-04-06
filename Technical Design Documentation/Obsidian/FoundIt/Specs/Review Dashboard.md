@@ -37,6 +37,10 @@ Consolidated view of all review comments, questions, and action items across spe
 | [[Design/Scan Events and Activity]] | Cascade delete on Tag→ScanEvent contradicts append-only audit trail intent                                                      |          | Open   |
 | [[Design/Notifications]]            | INotificationQueue / NotificationBackgroundService is dead code — never called                                                  |          | Open   |
 | [[Design/Notifications]]            | No SignalR client in Blazor app — hub pushes to zero subscribers                                                                |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Family Members form needs refactoring: immediate create, 1500ms debounce, inline toast, cleanup                                |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Tag Variants list needs refactoring from MudTable to card grid                                                                  |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Tag Variant editor needs auto-save (remove Save button), immediate create, cleanup                                              |          | Open   |
+| [[Design/Entity Standard Form Pattern]] | Inline toast CSS (modal-toast) needs extracting from ItemForm scoped CSS to app.css                                             |          | Open   |
 | [[Design/Notifications]]            | Account.NotificationPrefs is completely unused                                                                                  |          | Open   |
 | [[Design/Notifications]]            | Only Scan and Report types generated — OrderUpdate and System have no code path                                                 |          | Open   |
 
