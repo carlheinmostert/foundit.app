@@ -8,6 +8,9 @@ public class OrderItem
     public Guid OrderId { get; set; }
     public Guid? ItemId { get; set; }
     public Guid? TagId { get; set; }
+    public Guid? TagVariantId { get; set; }
+    public Guid? PrintTemplateId { get; set; }
+    public Guid? ProductTemplateId { get; set; }
     public OrderItemType Type { get; set; }
     public string? PrintFormat { get; set; }
     public int Quantity { get; set; }

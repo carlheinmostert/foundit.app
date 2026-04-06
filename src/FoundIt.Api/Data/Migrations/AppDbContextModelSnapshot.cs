@@ -531,10 +531,19 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<Guid?>("PrintTemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductTemplateId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
 
                     b.Property<Guid?>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TagVariantId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Type")

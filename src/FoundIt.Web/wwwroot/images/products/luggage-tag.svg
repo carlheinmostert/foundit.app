@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#f0ffe8" stroke="none"/>
+  <g transform="translate(30, 12)">
+    <!-- Strap loop -->
+    <path d="M22,8 A8,8 0 0 1 38,8 V18 H22 V8 Z"
+          fill="none" stroke="#0d1f3c" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Strap hole -->
+    <circle cx="30" cy="10" r="3" fill="#f0ffe8" stroke="#0d1f3c" stroke-width="2"/>
+    <!-- Tag body -->
+    <rect x="8" y="18" width="44" height="72" rx="6" ry="6"
+          fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <!-- Divider line -->
+    <line x1="14" y1="30" x2="46" y2="30" stroke="#8a8f9a" stroke-width="1.5"/>
+    <!-- QR code area -->
+    <rect x="15" y="36" width="30" height="30" rx="2" ry="2"
+          fill="none" stroke="#7fff4f" stroke-width="2"/>
+    <!-- QR pattern -->
+    <rect x="18" y="39" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="25" y="39" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="37" y="39" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="18" y="46" width="5" height="5" fill="#7fff4f" rx="0.5"/>
+    <rect x="30" y="46" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="18" y="53" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="25" y="53" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <rect x="37" y="53" width="5" height="5" fill="#0d1f3c" rx="0.5"/>
+    <!-- Text lines -->
+    <line x1="14" y1="74" x2="46" y2="74" stroke="#0d1f3c" stroke-width="2" stroke-linecap="round"/>
+    <line x1="18" y1="82" x2="42" y2="82" stroke="#8a8f9a" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>

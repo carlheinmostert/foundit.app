@@ -1,0 +1,283 @@
+@page "/items/{ItemIdStr}/print-order"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemPrintOrderPage> Logger
+@inject IWebHostEnvironment Env
+
+@implements IAsyncDisposable
+
+@* Inline toast *@
+@if (_toastVisible)
+{
+    <div class="modal-toast @(_toastSeverity)">
+        <span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : _toastSeverity == "error" ? "✕" : "ℹ")</span>
+        @_toastMessage
+    </div>
+}
+
+<PageTitle>Print Order - @(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link"
+       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print Order</span>
+</div>
+
+<RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+{
+    new("Details", $"/items/{ItemIdStr}"),
+    new("Activities", $"/items/{ItemIdStr}/activities"),
+    new("Print Preview", $"/items/{ItemIdStr}/preview"),
+    new("Select Products", $"/items/{ItemIdStr}/select-products"),
+    new("Print Order", $"/items/{ItemIdStr}/print-order", IsActive: true),
+})" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_order is null)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No print order yet</MudText>
+            <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
+                Select tag designs in Print Preview first.
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
+                Go to Print Preview
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        <MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden;">
+            @foreach (var item in _order.Items)
+            {
+                var lineItem = item;
+                <div style="padding: 16px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:16px; align-items:center;">
+                    @* Mini preview *@
+                    <div style="width:60px; flex-shrink:0;">
+                        @if (lineItem.TagVariantId.HasValue)
+                        {
+                            var preview = RenderMiniPreview(lineItem.TagVariantId.Value);
+                            <div class="tag-preview-svg" style="width:60px;">
+                                @((MarkupString)preview)
+                            </div>
+                        }
+                    </div>
+
+                    @* Details *@
+                    <div style="flex:1;">
+                        <div style="font-weight:600; font-size:14px; color:var(--navy);">@(lineItem.TagVariantName ?? "Variant")</div>
+                        <div style="font-size:12px; color:var(--grey);">
+                            @(lineItem.PrintTemplateName ?? "Template") — @(lineItem.PrintTemplateWidthMm)×@(lineItem.PrintTemplateHeightMm)mm
+                        </div>
+                    </div>
+
+                    @* Quantity *@
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <button style="width:28px; height:28px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:16px;"
+                                @onclick="@(() => UpdateQuantity(lineItem.Id, lineItem.Quantity - 1))">−</button>
+                        <span style="min-width:28px; text-align:center; font-weight:600; font-size:14px;">@lineItem.Quantity</span>
+                        <button style="width:28px; height:28px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:16px;"
+                                @onclick="@(() => UpdateQuantity(lineItem.Id, lineItem.Quantity + 1))">+</button>
+                    </div>
+
+                    @* Price *@
+                    <div style="min-width:70px; text-align:right;">
+                        @if (lineItem.UnitPrice > 0)
+                        {
+                            <div style="font-weight:600; font-size:14px;">R @lineItem.LineTotal.ToString("N2")</div>
+                            <div style="font-size:10px; color:var(--grey);">R @lineItem.UnitPrice.ToString("N2") each</div>
+                        }
+                        else
+                        {
+                            <div style="font-size:12px; color:var(--grey);">Price TBD</div>
+                        }
+                    </div>
+
+                    @* Remove *@
+                    <button style="background:none; border:none; cursor:pointer; color:var(--grey); padding:4px;"
+                            title="Remove"
+                            @onclick="@(() => RemoveItem(lineItem.Id))">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
+                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            }
+
+            @* Subtotal *@
+            <div style="padding: 16px 24px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:14px; color:var(--grey);">Subtotal</span>
+                <span style="font-weight:700; font-size:18px; color:var(--navy);">
+                    @if (_order.TotalAmount > 0)
+                    {
+                        @:R @_order.TotalAmount.ToString("N2")
+                    }
+                    else
+                    {
+                        <span style="font-size:14px; color:var(--grey);">Pricing coming soon</span>
+                    }
+                </span>
+            </div>
+        </MudPaper>
+
+        <div class="d-flex justify-space-between mt-4">
+            <MudButton Variant="Variant.Text"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
+                Back to Preview
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       StartIcon="@Icons.Material.Filled.ShoppingCart"
+                       OnClick="@(() => Navigation.NavigateTo("/cart"))">
+                View Cart
+            </MudButton>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private string? _itemName;
+    private OrderDto? _order;
+    private bool _loading = true;
+    private Dictionary<Guid, TagVariantDto> _variantCache = [];
+
+    // Inline toast
+    private bool _toastVisible;
+    private string _toastMessage = "";
+    private string _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    // Auto-save debounce
+    private System.Threading.Timer? _debounceTimer;
+    private const int DebounceMs = 800;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var itemId))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        // Load item name
+        var item = await Api.GetAsync<ItemDto>($"v1/items/{itemId}");
+        _itemName = item?.Name;
+
+        // Load draft order for this item
+        try
+        {
+            _order = await Api.GetAsync<OrderDto>($"/v1/orders/drafts/item/{itemId}");
+        }
+        catch { /* no draft exists */ }
+
+        // Cache variant data for mini previews
+        var variants = await Api.GetAsync<List<TagVariantDto>>("v1/tag-variants") ?? [];
+        _variantCache = variants.ToDictionary(v => v.Id);
+
+        _loading = false;
+    }
+
+    private string RenderMiniPreview(Guid variantId)
+    {
+        if (!_variantCache.TryGetValue(variantId, out var variant)) return "";
+        try
+        {
+            return TagVariantPdfExporter.RenderToSvg(variant.Config, Env.WebRootPath, 20);
+        }
+        catch { return ""; }
+    }
+
+    private void UpdateQuantity(Guid orderItemId, int newQty)
+    {
+        if (_order is null || newQty < 1 || newQty > 100) return;
+
+        var item = _order.Items.FirstOrDefault(i => i.Id == orderItemId);
+        if (item is null) return;
+
+        item.Quantity = newQty;
+
+        // Debounced save
+        _debounceTimer?.Dispose();
+        _debounceTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                try
+                {
+                    var request = new UpdateOrderItemRequest { Quantity = newQty };
+                    _order = await Api.PatchAsync<UpdateOrderItemRequest, OrderDto>(
+                        $"/v1/orders/{_order!.Id}/items/{orderItemId}", request);
+                    ShowToast("Saved");
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex, "Failed to update quantity");
+                    ShowToast("Save failed", "error");
+                }
+                StateHasChanged();
+            });
+        }, null, DebounceMs, System.Threading.Timeout.Infinite);
+    }
+
+    private async Task RemoveItem(Guid orderItemId)
+    {
+        if (_order is null) return;
+
+        _order.Items.RemoveAll(i => i.Id == orderItemId);
+
+        if (_order.Items.Count == 0)
+        {
+            // Delete the entire order if no items left
+            try { await Api.DeleteAsync($"/v1/orders/{_order.Id}"); } catch { }
+            _order = null;
+        }
+        else
+        {
+            // TODO: add a DELETE endpoint for individual order items
+            ShowToast("Item removed");
+        }
+    }
+
+    private void ShowToast(string message, string severity = "success")
+    {
+        _toastMessage = message;
+        _toastSeverity = severity;
+        _toastVisible = true;
+        StateHasChanged();
+
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _toastVisible = false; StateHasChanged(); });
+        }, null, 3000, System.Threading.Timeout.Infinite);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _debounceTimer?.Dispose();
+        _toastTimer?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

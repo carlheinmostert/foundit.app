@@ -1,0 +1,146 @@
+@page "/cart"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<Cart> Logger
+
+<PageTitle>Cart - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Cart</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_orders.Count == 0)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">Your cart is empty</MudText>
+            <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
+                Select tag designs from an item's Print Preview to add print orders.
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo("/"))">
+                Back to Items
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        @foreach (var order in _orders)
+        {
+            <MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden; margin-bottom: 16px;">
+                @* Order header — item name *@
+                <div style="padding: 12px 24px; background: var(--navy, #0d1f3c); color: white; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span style="font-weight:600; font-size:14px;">@(order.Items.FirstOrDefault()?.ItemName ?? "Item")</span>
+                        <span style="font-size:11px; color:var(--grey); margin-left:8px;">@order.Items.Count line(s)</span>
+                    </div>
+                    <button style="background:none; border:none; cursor:pointer; color:var(--grey); font-size:12px;"
+                            @onclick="@(() => RemoveOrder(order.Id))">
+                        Remove
+                    </button>
+                </div>
+
+                @* Line items *@
+                @foreach (var item in order.Items)
+                {
+                    <div style="padding: 12px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:12px; align-items:center;">
+                        <div style="flex:1;">
+                            <div style="font-weight:600; font-size:13px; color:var(--navy);">@(item.TagVariantName ?? "Variant")</div>
+                            <div style="font-size:11px; color:var(--grey);">@(item.PrintTemplateWidthMm)×@(item.PrintTemplateHeightMm)mm · Qty: @item.Quantity</div>
+                        </div>
+                        <div style="font-weight:600; font-size:13px; text-align:right;">
+                            @if (item.UnitPrice > 0)
+                            {
+                                @:R @item.LineTotal.ToString("N2")
+                            }
+                            else
+                            {
+                                <span style="color:var(--grey); font-weight:400;">TBD</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </MudPaper>
+        }
+
+        @* Totals *@
+        <MudPaper Elevation="1" Style="border-radius: 12px; padding: 20px 24px;">
+            <div class="d-flex justify-space-between mb-2">
+                <span style="color:var(--grey);">Subtotal</span>
+                <span style="font-weight:600;">R @_orders.Sum(o => o.TotalAmount).ToString("N2")</span>
+            </div>
+            <div class="d-flex justify-space-between mb-2">
+                <span style="color:var(--grey);">Shipping</span>
+                <span style="color:var(--grey); font-size:13px;">Calculated at checkout</span>
+            </div>
+            <div style="border-top:1px solid #e8e5e0; padding-top:12px; margin-top:8px;" class="d-flex justify-space-between">
+                <span style="font-weight:700; font-size:16px;">Total</span>
+                <span style="font-weight:700; font-size:16px;">R @_orders.Sum(o => o.TotalAmount).ToString("N2")</span>
+            </div>
+        </MudPaper>
+
+        <div class="d-flex justify-space-between mt-4">
+            <MudButton Variant="Variant.Text"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo("/"))">
+                Continue Shopping
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       EndIcon="@Icons.Material.Filled.ArrowForward"
+                       Disabled="true">
+                Checkout
+            </MudButton>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    private List<OrderDto> _orders = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCart();
+        _loading = false;
+    }
+
+    private async Task LoadCart()
+    {
+        try
+        {
+            _orders = await Api.GetAsync<List<OrderDto>>("/v1/orders/drafts") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load cart");
+        }
+    }
+
+    private async Task RemoveOrder(Guid orderId)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/v1/orders/{orderId}");
+            _orders.RemoveAll(o => o.Id == orderId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove order {OrderId}", orderId);
+        }
+    }
+}

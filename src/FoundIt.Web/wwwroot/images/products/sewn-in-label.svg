@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#f0ffe8" stroke="none"/>
+  <g transform="translate(24, 30)">
+    <!-- Fold at top -->
+    <path d="M12,0 L12,8 H60 V0" fill="none" stroke="#0d1f3c" stroke-width="2" stroke-linecap="round"/>
+    <!-- Label body -->
+    <rect x="8" y="8" width="56" height="52" rx="2" ry="2"
+          fill="none" stroke="#0d1f3c" stroke-width="3"/>
+    <!-- Stitch marks - top edge -->
+    <line x1="14" y1="12" x2="18" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="22" y1="12" x2="26" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="30" y1="12" x2="34" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="38" y1="12" x2="42" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="46" y1="12" x2="50" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="54" y1="12" x2="58" y2="12" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <!-- Stitch marks - bottom edge -->
+    <line x1="14" y1="56" x2="18" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="22" y1="56" x2="26" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="30" y1="56" x2="34" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="38" y1="56" x2="42" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="46" y1="56" x2="50" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="54" y1="56" x2="58" y2="56" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <!-- Stitch marks - left edge -->
+    <line x1="12" y1="16" x2="12" y2="20" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="12" y1="24" x2="12" y2="28" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="12" y1="32" x2="12" y2="36" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="12" y1="40" x2="12" y2="44" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="12" y1="48" x2="12" y2="52" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <!-- Stitch marks - right edge -->
+    <line x1="60" y1="16" x2="60" y2="20" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="60" y1="24" x2="60" y2="28" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="60" y1="32" x2="60" y2="36" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="60" y1="40" x2="60" y2="44" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <line x1="60" y1="48" x2="60" y2="52" stroke="#7fff4f" stroke-width="2" stroke-linecap="round"/>
+    <!-- Text lines on label -->
+    <line x1="20" y1="28" x2="52" y2="28" stroke="#0d1f3c" stroke-width="2" stroke-linecap="round"/>
+    <line x1="24" y1="36" x2="48" y2="36" stroke="#8a8f9a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="28" y1="44" x2="44" y2="44" stroke="#8a8f9a" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

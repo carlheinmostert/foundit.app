@@ -1,0 +1,233 @@
+@page "/items/{ItemIdStr}/select-products"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemSelectProductsPage> Logger
+@inject IWebHostEnvironment Env
+
+<PageTitle>Select Products - @(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link"
+       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Select Products</span>
+</div>
+
+<RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+{
+    new("Details", $"/items/{ItemIdStr}"),
+    new("Activities", $"/items/{ItemIdStr}/activities"),
+    new("Print Preview", $"/items/{ItemIdStr}/preview"),
+    new("Select Products", $"/items/{ItemIdStr}/select-products", IsActive: true),
+    new("Print Order", $"/items/{ItemIdStr}/print-order"),
+})" />
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_lines.Count == 0)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No selections yet</MudText>
+            <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
+                Select tag designs in Print Preview first.
+            </MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
+                Go to Print Preview
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        @foreach (var line in _lines)
+        {
+            <div style="margin-bottom: 24px;">
+                <div style="font-weight:600; font-size:14px; color:var(--navy); margin-bottom:8px;">
+                    @line.VariantName — @(line.TemplateWidthMm)×@(line.TemplateHeightMm)mm
+                </div>
+
+                <MudRadioGroup T="Guid?" Value="@line.SelectedProductTemplateId"
+                               ValueChanged="@(val => SelectProduct(line, val))">
+                    <MudGrid Spacing="2">
+                        @foreach (var product in line.Products)
+                        {
+                            var isSelected = line.SelectedProductTemplateId == product.ProductTemplateId;
+                            <MudItem xs="6" sm="4" md="3">
+                                <MudPaper Elevation="@(isSelected ? 3 : 1)"
+                                          Style="@($"border-radius: 12px; border: 2px solid {(isSelected ? "#7fff4f" : "#e8e5e0")}; transition: all 0.2s; overflow:hidden;")">
+                                    @* Product image *@
+                                    <div style="background:#f5f3ef; display:flex; justify-content:center; align-items:center; padding:16px; min-height:100px;">
+                                        @if (!string.IsNullOrEmpty(product.ImageUrl))
+                                        {
+                                            <img src="@product.ImageUrl" alt="@product.Name" style="width:64px; height:64px; object-fit:contain;" />
+                                        }
+                                        else
+                                        {
+                                            <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity:0.3;" />
+                                        }
+                                    </div>
+
+                                    <div style="padding:12px;">
+                                        @* Header with radio *@
+                                        <div class="d-flex justify-space-between align-center">
+                                            <span style="font-weight:600; font-size:13px; color:var(--navy, #0d1f3c);">@product.Name</span>
+                                            <MudRadio T="Guid?" Value="@product.ProductTemplateId" Color="Color.Success"
+                                                      Style="padding:0; margin:0;" Dense="true" />
+                                        </div>
+
+                                        @if (!string.IsNullOrEmpty(product.Description))
+                                        {
+                                            <div style="font-size:11px; color:var(--grey, #8a8f9a); margin-top:4px; line-height:1.4;">@product.Description</div>
+                                        }
+
+                                        @* Price *@
+                                        <div style="margin-top:8px; font-weight:700; font-size:16px; color:var(--navy, #0d1f3c);">
+                                            R @product.Price.ToString("N2")
+                                        </div>
+                                    </div>
+                                </MudPaper>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                </MudRadioGroup>
+            </div>
+        }
+
+        <div class="d-flex justify-space-between mt-4">
+            <MudButton Variant="Variant.Text"
+                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
+                Back to Preview
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       EndIcon="@Icons.Material.Filled.ArrowForward"
+                       Disabled="@(!AllProductsSelected)"
+                       OnClick="ContinueToOrder">
+                Continue to Order
+            </MudButton>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private string? _itemName;
+    private bool _loading = true;
+    private List<ProductSelectionLine> _lines = [];
+    private OrderDto? _draftOrder;
+
+    private bool AllProductsSelected => _lines.All(l => l.SelectedProductTemplateId.HasValue);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var itemId))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var item = await Api.GetAsync<ItemDto>($"v1/items/{itemId}");
+        _itemName = item?.Name;
+
+        // Load the draft order for this item
+        try
+        {
+            _draftOrder = await Api.GetAsync<OrderDto>($"/v1/orders/drafts/item/{itemId}");
+        }
+        catch { /* no draft */ }
+
+        if (_draftOrder is null || _draftOrder.Items.Count == 0)
+        {
+            _loading = false;
+            return;
+        }
+
+        // For each order item, fetch compatible products
+        foreach (var oi in _draftOrder.Items)
+        {
+            if (!oi.PrintTemplateId.HasValue) continue;
+
+            var products = await Api.GetAsync<List<PrintProductOptionDto>>(
+                $"/v1/print-products/by-template/{oi.PrintTemplateId.Value}") ?? [];
+
+            _lines.Add(new ProductSelectionLine
+            {
+                OrderItemId = oi.Id,
+                VariantName = oi.TagVariantName ?? "Variant",
+                TemplateWidthMm = oi.PrintTemplateWidthMm ?? 0,
+                TemplateHeightMm = oi.PrintTemplateHeightMm ?? 0,
+                TagVariantId = oi.TagVariantId,
+                PrintTemplateId = oi.PrintTemplateId,
+                Products = products,
+                SelectedProductTemplateId = oi.ProductTemplateId,
+            });
+        }
+
+        _loading = false;
+    }
+
+    private void SelectProduct(ProductSelectionLine line, Guid? productTemplateId)
+    {
+        line.SelectedProductTemplateId = productTemplateId;
+    }
+
+    private async Task ContinueToOrder()
+    {
+        if (_draftOrder is null) return;
+
+        // Update each order item with the selected product and price
+        foreach (var line in _lines)
+        {
+            if (!line.SelectedProductTemplateId.HasValue) continue;
+
+            var product = line.Products.FirstOrDefault(p => p.ProductTemplateId == line.SelectedProductTemplateId);
+            if (product is null) continue;
+
+            var request = new UpdateOrderItemRequest { Quantity = 1 };
+            // We need to update ProductTemplateId and UnitPrice — extend the PATCH endpoint
+            // For now, use the existing quantity update (price will be set server-side in future)
+            try
+            {
+                await Api.PatchAsync<object, OrderDto>(
+                    $"/v1/orders/{_draftOrder.Id}/items/{line.OrderItemId}",
+                    new { quantity = 1, productTemplateId = line.SelectedProductTemplateId, unitPrice = product.Price });
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to update order item");
+            }
+        }
+
+        Navigation.NavigateTo($"/items/{ItemIdStr}/print-order");
+    }
+
+    private class ProductSelectionLine
+    {
+        public Guid OrderItemId { get; set; }
+        public string VariantName { get; set; } = "";
+        public int TemplateWidthMm { get; set; }
+        public int TemplateHeightMm { get; set; }
+        public Guid? TagVariantId { get; set; }
+        public Guid? PrintTemplateId { get; set; }
+        public List<PrintProductOptionDto> Products { get; set; } = [];
+        public Guid? SelectedProductTemplateId { get; set; }
+    }
+}

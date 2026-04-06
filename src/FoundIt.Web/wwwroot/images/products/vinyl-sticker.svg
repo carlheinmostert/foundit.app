@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#f0ffe8" stroke="none"/>
+  <g transform="translate(28, 28)">
+    <!-- Main sticker body -->
+    <path d="M8,4 H56 A4,4 0 0 1 60,8 V46 L46,60 H8 A4,4 0 0 1 4,56 V8 A4,4 0 0 1 8,4 Z"
+          fill="none" stroke="#0d1f3c" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Peeling corner curl -->
+    <path d="M60,46 Q52,48 50,56 Q54,52 46,60"
+          fill="#f0ffe8" stroke="#0d1f3c" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Small QR hint on sticker -->
+    <rect x="18" y="18" width="6" height="6" fill="#0d1f3c" rx="1"/>
+    <rect x="28" y="18" width="6" height="6" fill="#0d1f3c" rx="1"/>
+    <rect x="18" y="28" width="6" height="6" fill="#0d1f3c" rx="1"/>
+    <rect x="38" y="18" width="6" height="6" fill="#7fff4f" rx="1"/>
+    <rect x="18" y="38" width="6" height="6" fill="#7fff4f" rx="1"/>
+    <rect x="28" y="28" width="6" height="6" fill="#8a8f9a" rx="1"/>
+  </g>
+</svg>
