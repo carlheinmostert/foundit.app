@@ -13,7 +13,9 @@ public sealed class ItemDto
     public DateTime? LostAt { get; set; }
     public DateTime? FoundAt { get; set; }
     public bool ShowNameOnTag { get; set; }
+    public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; }
+    public string? CustomCtaText { get; set; }
     public Guid? FamilyMemberId { get; set; }
     public string? FamilyMemberDisplayName { get; set; }
     public Guid? CategoryId { get; set; }

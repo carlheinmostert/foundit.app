@@ -8,7 +8,9 @@ public sealed class CreateFamilyMemberRequest
     [MaxLength(100)]
     public string Name { get; init; } = string.Empty;
 
-    [Required]
     [MaxLength(100)]
-    public string DisplayName { get; init; } = string.Empty;
+    public string? Surname { get; init; }
+
+    [MaxLength(50)]
+    public string? Relationship { get; init; }
 }

@@ -1,0 +1,173 @@
+@page "/family/new"
+@page "/family/{MemberIdStr}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject ILogger<FamilyMemberPage> Logger
+
+<PageTitle>@(IsNew ? "New Member" : _name) - Family - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/family" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo("/family"))" @onclick:preventDefault>Family</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(IsNew ? "New Member" : _name)</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <MudPaper Class="pa-6" Elevation="1" Style="border-radius: 12px;">
+            <MudTextField @bind-Value="_name" Label="First Name" Variant="Variant.Outlined"
+                          Required="true" RequiredError="Name is required" Class="mb-3"
+                          Immediate="true" DebounceInterval="500" OnDebounceIntervalElapsed="AutoSave" />
+
+            <MudTextField @bind-Value="_surname" Label="Surname" Variant="Variant.Outlined" Class="mb-3"
+                          Immediate="true" DebounceInterval="500" OnDebounceIntervalElapsed="AutoSave" />
+
+            <MudSelect T="string" Value="_relationship" Label="Relationship" Variant="Variant.Outlined" Class="mb-3"
+                       ValueChanged="OnRelationshipChanged">
+                <MudSelectItem Value="@("")">-- Select --</MudSelectItem>
+                <MudSelectItem Value="@("Mother")">Mother</MudSelectItem>
+                <MudSelectItem Value="@("Father")">Father</MudSelectItem>
+                <MudSelectItem Value="@("Child")">Child</MudSelectItem>
+                <MudSelectItem Value="@("Other")">Other</MudSelectItem>
+            </MudSelect>
+
+            @if (!IsNew)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3">
+                    @_itemCount item(s) assigned
+                </MudText>
+
+                <div class="d-flex justify-end">
+                    <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.Delete"
+                               OnClick="Delete">
+                        Delete
+                    </MudButton>
+                </div>
+            }
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public string? MemberIdStr { get; set; }
+
+    private bool IsNew => _memberId is null && MemberIdStr is null;
+    private Guid? _memberId;
+    private string _name = "";
+    private string _surname = "";
+    private string _relationship = "";
+    private int _itemCount;
+    private bool _loading = true;
+    private bool _created;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (MemberIdStr is not null)
+        {
+            if (!Guid.TryParse(MemberIdStr, out var id))
+            {
+                Navigation.NavigateTo("/family");
+                return;
+            }
+            _memberId = id;
+
+            var member = await Api.GetAsync<FamilyMemberDto>($"v1/family-members/{id}");
+            if (member is null)
+            {
+                Snackbar.Add("Member not found", Severity.Error);
+                Navigation.NavigateTo("/family");
+                return;
+            }
+
+            _name = member.Name;
+            _surname = member.Surname ?? "";
+            _relationship = member.Relationship ?? "";
+            _itemCount = member.ItemCount;
+        }
+
+        _loading = false;
+    }
+
+    private void OnRelationshipChanged(string value)
+    {
+        _relationship = value;
+        _ = AutoSave();
+    }
+
+    private async Task AutoSave()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        try
+        {
+            if (_memberId is null)
+            {
+                // Create new member
+                var request = new CreateFamilyMemberRequest
+                {
+                    Name = _name.Trim(),
+                    Surname = string.IsNullOrWhiteSpace(_surname) ? null : _surname.Trim(),
+                    Relationship = string.IsNullOrWhiteSpace(_relationship) ? null : _relationship
+                };
+
+                var created = await Api.PostAsync<CreateFamilyMemberRequest, FamilyMemberDto>("v1/family-members", request);
+                if (created is not null)
+                {
+                    _memberId = created.Id;
+                    if (!_created)
+                    {
+                        _created = true;
+                        Snackbar.Add($"{created.Name} added", Severity.Success);
+                        Navigation.NavigateTo($"/family/{created.Id}", replace: true);
+                    }
+                }
+            }
+            else
+            {
+                // Update existing
+                var request = new UpdateFamilyMemberRequest
+                {
+                    Name = _name.Trim(),
+                    Surname = string.IsNullOrWhiteSpace(_surname) ? null : _surname.Trim(),
+                    Relationship = string.IsNullOrWhiteSpace(_relationship) ? null : _relationship
+                };
+
+                await Api.PatchAsync<UpdateFamilyMemberRequest, FamilyMemberDto>($"v1/family-members/{_memberId}", request);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Auto-save failed for family member {MemberId}", _memberId);
+        }
+    }
+
+    private async Task Delete()
+    {
+        if (_memberId is null) return;
+
+        var success = await Api.DeleteAsync($"v1/family-members/{_memberId}");
+        if (success)
+        {
+            Snackbar.Add("Member deleted", Severity.Success);
+            Navigation.NavigateTo("/family");
+        }
+        else
+        {
+            Snackbar.Add("Delete failed", Severity.Error);
+        }
+    }
+}

@@ -5,25 +5,34 @@
     <DialogContent>
         <MudForm @ref="_form" @bind-IsValid="_isValid">
             <MudTextField @bind-Value="Name"
-                          Label="Full name"
+                          Label="First name"
                           Required="true"
                           RequiredError="Name is required"
                           MaxLength="100"
                           Variant="Variant.Outlined"
                           Class="mb-3"
                           Immediate="true"
-                          HelperText="The full name of this family member"
+                          HelperText="First name of this family member"
                           aria-required="true" />
 
-            <MudTextField @bind-Value="DisplayName"
-                          Label="Display name"
-                          Required="true"
-                          RequiredError="Display name is required"
+            <MudTextField @bind-Value="Surname"
+                          Label="Surname"
                           MaxLength="100"
                           Variant="Variant.Outlined"
+                          Class="mb-3"
                           Immediate="true"
-                          HelperText="This is the name shown to finders -- use a first name or nickname"
-                          aria-required="true" />
+                          HelperText="Surname (optional)" />
+
+            <MudSelect T="string" @bind-Value="Relationship"
+                       Label="Relationship"
+                       Variant="Variant.Outlined"
+                       HelperText="Relationship to account holder">
+                <MudSelectItem Value="@("")">-- Select --</MudSelectItem>
+                <MudSelectItem Value="@("Mother")">Mother</MudSelectItem>
+                <MudSelectItem Value="@("Father")">Father</MudSelectItem>
+                <MudSelectItem Value="@("Child")">Child</MudSelectItem>
+                <MudSelectItem Value="@("Other")">Other</MudSelectItem>
+            </MudSelect>
         </MudForm>
     </DialogContent>
     <DialogActions>
@@ -47,7 +56,8 @@
     [Parameter] public bool IsEdit { get; set; }
     [Parameter] public Guid? MemberId { get; set; }
     [Parameter] public string Name { get; set; } = string.Empty;
-    [Parameter] public string DisplayName { get; set; } = string.Empty;
+    [Parameter] public string Surname { get; set; } = string.Empty;
+    [Parameter] public string Relationship { get; set; } = string.Empty;
 
     private MudForm _form = null!;
     private bool _isValid;
@@ -69,7 +79,8 @@
                 var request = new UpdateFamilyMemberRequest
                 {
                     Name = Name.Trim(),
-                    DisplayName = DisplayName.Trim()
+                    Surname = string.IsNullOrWhiteSpace(Surname) ? null : Surname.Trim(),
+                    Relationship = string.IsNullOrWhiteSpace(Relationship) ? null : Relationship
                 };
 
                 var updated = await Api.PatchAsync<UpdateFamilyMemberRequest, FamilyMemberDto>(
@@ -86,7 +97,8 @@
                 var request = new CreateFamilyMemberRequest
                 {
                     Name = Name.Trim(),
-                    DisplayName = DisplayName.Trim()
+                    Surname = string.IsNullOrWhiteSpace(Surname) ? null : Surname.Trim(),
+                    Relationship = string.IsNullOrWhiteSpace(Relationship) ? null : Relationship
                 };
 
                 var created = await Api.PostAsync<CreateFamilyMemberRequest, FamilyMemberDto>(
@@ -94,14 +106,14 @@
 
                 if (created is not null)
                 {
-                    Snackbar.Add($"\"{created.Name}\" added", Severity.Success);
+                    Snackbar.Add($"\"{created.Name}\" added to family", Severity.Success);
                     MudDialog.Close(DialogResult.Ok(created));
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Snackbar.Add($"Failed to save: {ex.Message}", Severity.Error);
+            Snackbar.Add("Something went wrong. Please try again.", Severity.Error);
         }
         finally
         {

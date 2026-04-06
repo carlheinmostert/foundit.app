@@ -9,6 +9,7 @@
 @inject IDialogService DialogService
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
+@inject NavigationManager Navigation
 
 @implements IAsyncDisposable
 
@@ -271,12 +272,26 @@
                     <div class="item-modal-section">
                         <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">QR Tag</div>
 
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                             <input type="checkbox" checked="@_editShowNameOnTag"
                                    @onchange="e => TogglePrivacy(true, (bool)e.Value!)"
                                    style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
                             <span style="font-size:12px; color:var(--navy);">Show name on QR tag</span>
                             <span style="font-size:9px; color:var(--grey);">printed labels</span>
+                        </div>
+                        @if (_editShowNameOnTag)
+                        {
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; margin-left:24px;">
+                                <input type="checkbox" checked="@_editShowSurnameOnTag"
+                                       @onchange="e => { _editShowSurnameOnTag = (bool)e.Value!; _ = TogglePrivacy(true, _editShowNameOnTag); }"
+                                       style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                                <span style="font-size:12px; color:var(--navy);">Show surname on QR tag</span>
+                            </div>
+                        }
+                        <div style="margin-bottom:10px;">
+                            <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
+                                   placeholder="Scan me I am lost!"
+                                   style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
                         </div>
 
                         <div class="qr-section" style="padding:0; border:none;">
@@ -319,9 +334,9 @@
                         </div>
                         @if (_item.TagId.HasValue)
                         {
-                            <button class="qr-section-cta" @onclick="HandleOrderPrintFromModal">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                                Order Prints
+                            <button class="qr-section-cta" @onclick="@(() => Navigation.NavigateTo($"/items/{ItemId}/preview"))">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                                Print Preview
                             </button>
                         }
                         else if (IsDraft)
@@ -340,12 +355,6 @@
                                 Activity
                                 @if (_scanEvents.Count > 0) { <span class="tab-badge">@_scanEvents.Count</span> }
                             </button>
-                            @if (_item.TagId.HasValue)
-                            {
-                                <button class="modal-tab @(_selectedTab == "print" ? "active" : "")" @onclick="SelectPrintTab">
-                                    Print Preview
-                                </button>
-                            }
                         </div>
                     </div>
 
@@ -565,7 +574,9 @@
     private bool _descriptionTouchedByUser;
     private bool _nameTouchedByUser;
     private bool _editShowNameOnTag = true;
+    private bool _editShowSurnameOnTag;
     private bool _editShowNameOnFinder = true;
+    private string _editCustomCtaText = "Scan me I am lost!";
 
     // Reference data
     private List<FamilyMemberDto> _familyMembers = [];
@@ -709,7 +720,9 @@
                 _editDescription = _item.Description ?? string.Empty;
                 _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
                 _editShowNameOnTag = _item.ShowNameOnTag;
+                _editShowSurnameOnTag = _item.ShowSurnameOnTag;
                 _editShowNameOnFinder = _item.ShowNameOnFinder;
+                _editCustomCtaText = _item.CustomCtaText ?? "Scan me I am lost!";
                 _editCategoryId = _item.CategoryId;
                 // If item already has a non-default description, mark as user-touched
                 _descriptionTouchedByUser = !string.IsNullOrWhiteSpace(_item.Description)
@@ -884,6 +897,24 @@
         }
     }
 
+    private async Task SaveCtaAsync()
+    {
+        if (_item is null || !ItemId.HasValue) return;
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                CustomCtaText = string.IsNullOrWhiteSpace(_editCustomCtaText) ? "" : _editCustomCtaText.Trim()
+            };
+            _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId.Value}", request);
+            ShowToast("Tag message updated");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save CTA for item {ItemId}", ItemId);
+        }
+    }
+
     private async Task ShowSavedIndicator()
     {
         _showSavedIndicator = true;
@@ -910,10 +941,12 @@
             var request = new UpdateItemRequest
             {
                 ShowNameOnTag = _editShowNameOnTag,
-                ShowNameOnFinder = _editShowNameOnFinder
+                ShowSurnameOnTag = _editShowSurnameOnTag,
+                ShowNameOnFinder = _editShowNameOnFinder,
+                CustomCtaText = _editCustomCtaText
             };
             _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
-            ShowToast(isTagToggle ? "Tag name visibility updated" : "Finder name visibility updated");
+            ShowToast(isTagToggle ? "Tag settings updated" : "Finder name visibility updated");
             /* item changed — auto-saved */
 
             // Refresh QR image when tag name toggle changes (branded QR includes/excludes name)
@@ -1384,7 +1417,9 @@
             FamilyMemberId = ParsedFamilyMemberId,
             CategoryId = _editCategoryId,
             ShowNameOnTag = _editShowNameOnTag,
-            ShowNameOnFinder = _editShowNameOnFinder
+            ShowSurnameOnTag = _editShowSurnameOnTag,
+            ShowNameOnFinder = _editShowNameOnFinder,
+            CustomCtaText = string.IsNullOrWhiteSpace(_editCustomCtaText) ? null : _editCustomCtaText.Trim()
         };
 
         return await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
@@ -1473,7 +1508,9 @@
         _editCategoryId = null;
         _newPhotos = [];
         _editShowNameOnTag = true;
+        _editShowSurnameOnTag = false;
         _editShowNameOnFinder = true;
+        _editCustomCtaText = "Scan me I am lost!";
         _item = null;
         _scanEvents = [];
         _qrImageUrl = null;

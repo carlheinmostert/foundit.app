@@ -18,5 +18,7 @@ public sealed class CreateItemRequest
     public List<Guid>? CategoryIds { get; init; }
 
     public bool ShowNameOnTag { get; set; } = true;
+    public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; } = true;
+    public string? CustomCtaText { get; set; }
 }

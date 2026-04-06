@@ -1,0 +1,12 @@
+{
+  "variant": "square-standard",
+  "version": 2,
+  "layout": "vertical",
+  "aspectRatio": 1.0,
+  "zones": { "logo": true, "cta": true, "qr": true, "name": true },
+  "ctaPosition": "afterBanner",
+  "logo": { "variant": "motif", "heightPct": 15, "backgroundColour": "navy" },
+  "qrArea": { "backgroundColour": "navy", "qrSizePct": 85, "showCentreLogo": true, "centreLogoSizePct": 18, "centreLogoBorderRadiusPct": 15, "qrXPct": 50, "qrYPct": 50 },
+  "name": { "font": "DM Sans", "heightPct": 12, "sizePct": 8, "bold": true, "colour": "white", "backgroundColour": "navy", "firstName": "Emma", "surname": "Johnson", "showSurname": false, "surnameBelow": false, "nameXPct": 50, "nameYPct": 50 },
+  "cta": { "text": "SCAN ME", "font": "DM Sans", "sizePct": 5, "bold": true, "colour": "white", "backgroundColour": "lime", "heightPct": 8, "ctaXPct": 50, "ctaYPct": 50 }
+}

@@ -12,17 +12,17 @@
 
 <PageTitle>@(IsNew ? "New" : "Edit") Tag Variant - Admin - FoundIt</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
-    <div class="breadcrumb-bar">
-        <a href="/" class="breadcrumb-link">Home</a>
-        <span class="breadcrumb-sep">&raquo;</span>
-        <span class="breadcrumb-link">Admin</span>
-        <span class="breadcrumb-sep">&raquo;</span>
-        <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))" @onclick:preventDefault>Tag Variants</a>
-        <span class="breadcrumb-sep">&raquo;</span>
-        <span class="breadcrumb-current">@(IsNew ? "New Variant" : _name)</span>
-    </div>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-link">Admin</span>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))" @onclick:preventDefault>Tag Variants</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(IsNew ? "New Variant" : _name)</span>
+</div>
 
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
     <div class="editor-toolbar mt-4">
         <MudText Typo="Typo.h4" Style="font-family: 'Fraunces', serif;">
             @(IsNew ? "New Tag Variant" : $"Edit: {_name}")

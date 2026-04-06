@@ -8,5 +8,8 @@ public sealed class UpdateFamilyMemberRequest
     public string? Name { get; init; }
 
     [MaxLength(100)]
-    public string? DisplayName { get; init; }
+    public string? Surname { get; init; }
+
+    [MaxLength(50)]
+    public string? Relationship { get; init; }
 }

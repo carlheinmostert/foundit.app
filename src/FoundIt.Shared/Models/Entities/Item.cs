@@ -17,7 +17,9 @@ public class Item
     public DateTime? LostAt { get; set; }
     public DateTime? FoundAt { get; set; }
     public bool ShowNameOnTag { get; set; } = true;
+    public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; } = true;
+    public string? CustomCtaText { get; set; }
     [Obsolete("Kept for EF/DB compatibility. Items are no longer locked.")]
     public DateTime? LockedAt { get; set; }
     public DateTime CreatedAt { get; set; }

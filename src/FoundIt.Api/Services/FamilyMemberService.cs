@@ -1,18 +1,12 @@
-using FoundIt.Api.Data;
 using FoundIt.Shared.Models.DTOs.FamilyMembers;
 using FoundIt.Shared.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Services;
 
-public sealed class FamilyMemberService : IFamilyMemberService
+public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberService
 {
-    private readonly AppDbContext _db;
-
-    public FamilyMemberService(AppDbContext db)
-    {
-        _db = db;
-    }
+    private readonly Data.AppDbContext _db = db;
 
     public async Task<List<FamilyMemberDto>> GetAllAsync(Guid accountId)
     {
@@ -23,7 +17,9 @@ public sealed class FamilyMemberService : IFamilyMemberService
             {
                 Id = fm.Id,
                 Name = fm.Name,
-                DisplayName = fm.DisplayName ?? string.Empty,
+                Surname = fm.Surname,
+                DisplayName = fm.Surname != null ? fm.Name + " " + fm.Surname : fm.Name,
+                Relationship = fm.Relationship,
                 ItemCount = fm.Items.Count,
                 CreatedAt = fm.CreatedAt,
                 UpdatedAt = fm.UpdatedAt,
@@ -41,7 +37,9 @@ public sealed class FamilyMemberService : IFamilyMemberService
             {
                 Id = fm.Id,
                 Name = fm.Name,
-                DisplayName = fm.DisplayName ?? string.Empty,
+                Surname = fm.Surname,
+                DisplayName = fm.Surname != null ? fm.Name + " " + fm.Surname : fm.Name,
+                Relationship = fm.Relationship,
                 ItemCount = fm.Items.Count,
                 CreatedAt = fm.CreatedAt,
                 UpdatedAt = fm.UpdatedAt,
@@ -58,7 +56,9 @@ public sealed class FamilyMemberService : IFamilyMemberService
             Id = Guid.NewGuid(),
             AccountId = accountId,
             Name = request.Name,
-            DisplayName = request.DisplayName,
+            Surname = request.Surname,
+            DisplayName = request.Surname is not null ? $"{request.Name} {request.Surname}" : request.Name,
+            Relationship = request.Relationship,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -66,15 +66,7 @@ public sealed class FamilyMemberService : IFamilyMemberService
         _db.FamilyMembers.Add(member);
         await _db.SaveChangesAsync();
 
-        return new FamilyMemberDto
-        {
-            Id = member.Id,
-            Name = member.Name,
-            DisplayName = member.DisplayName ?? string.Empty,
-            ItemCount = 0,
-            CreatedAt = member.CreatedAt,
-            UpdatedAt = member.UpdatedAt,
-        };
+        return MapToDto(member, 0);
     }
 
     public async Task<FamilyMemberDto?> UpdateAsync(Guid accountId, Guid memberId, UpdateFamilyMemberRequest request)
@@ -82,36 +74,25 @@ public sealed class FamilyMemberService : IFamilyMemberService
         var member = await _db.FamilyMembers
             .FirstOrDefaultAsync(fm => fm.AccountId == accountId && fm.Id == memberId);
 
-        if (member is null)
-        {
-            return null;
-        }
+        if (member is null) return null;
 
         if (request.Name is not null)
-        {
             member.Name = request.Name;
-        }
 
-        if (request.DisplayName is not null)
-        {
-            member.DisplayName = request.DisplayName;
-        }
+        if (request.Surname is not null)
+            member.Surname = request.Surname;
 
+        if (request.Relationship is not null)
+            member.Relationship = request.Relationship;
+
+        // Auto-update DisplayName
+        member.DisplayName = member.Surname is not null ? $"{member.Name} {member.Surname}" : member.Name;
         member.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
 
         var itemCount = await _db.Items.CountAsync(i => i.FamilyMemberId == memberId);
-
-        return new FamilyMemberDto
-        {
-            Id = member.Id,
-            Name = member.Name,
-            DisplayName = member.DisplayName ?? string.Empty,
-            ItemCount = itemCount,
-            CreatedAt = member.CreatedAt,
-            UpdatedAt = member.UpdatedAt,
-        };
+        return MapToDto(member, itemCount);
     }
 
     public async Task<bool> DeleteAsync(Guid accountId, Guid memberId)
@@ -119,40 +100,35 @@ public sealed class FamilyMemberService : IFamilyMemberService
         var member = await _db.FamilyMembers
             .FirstOrDefaultAsync(fm => fm.AccountId == accountId && fm.Id == memberId);
 
-        if (member is null)
-        {
-            return false;
-        }
+        if (member is null) return false;
 
         _db.FamilyMembers.Remove(member);
         await _db.SaveChangesAsync();
-
         return true;
     }
 
     public async Task<bool> ReassignItemsAsync(Guid accountId, Guid fromMemberId, Guid toMemberId)
     {
-        var fromExists = await _db.FamilyMembers
-            .AnyAsync(fm => fm.AccountId == accountId && fm.Id == fromMemberId);
-
-        if (!fromExists)
-        {
-            return false;
-        }
-
-        var toExists = await _db.FamilyMembers
-            .AnyAsync(fm => fm.AccountId == accountId && fm.Id == toMemberId);
-
-        if (!toExists)
-        {
-            return false;
-        }
-
-        await _db.Items
+        var items = await _db.Items
             .Where(i => i.AccountId == accountId && i.FamilyMemberId == fromMemberId)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.FamilyMemberId, toMemberId)
-                                      .SetProperty(i => i.UpdatedAt, DateTime.UtcNow));
+            .ToListAsync();
 
+        foreach (var item in items)
+            item.FamilyMemberId = toMemberId;
+
+        await _db.SaveChangesAsync();
         return true;
     }
+
+    private static FamilyMemberDto MapToDto(FamilyMember fm, int itemCount) => new()
+    {
+        Id = fm.Id,
+        Name = fm.Name,
+        Surname = fm.Surname,
+        DisplayName = fm.Surname is not null ? $"{fm.Name} {fm.Surname}" : fm.Name,
+        Relationship = fm.Relationship,
+        ItemCount = itemCount,
+        CreatedAt = fm.CreatedAt,
+        UpdatedAt = fm.UpdatedAt,
+    };
 }

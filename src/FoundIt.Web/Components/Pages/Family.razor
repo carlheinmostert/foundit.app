@@ -6,8 +6,15 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 @inject ILogger<Family> Logger
+@inject NavigationManager Navigation
 
 <PageTitle>Family Members - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Family</span>
+</div>
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <div class="d-flex justify-space-between align-center mb-6">
@@ -15,10 +22,10 @@
             Family Members
         </MudText>
         <MudButton Variant="Variant.Filled"
-                   Style="background-color: #c8e64a; color: #1a1a1a;"
-                   StartIcon="@Icons.Material.Filled.PersonAdd"
-                   OnClick="OpenAddDialog">
-            Add Family Member
+                   Style="background-color: #7fff4f; color: #0d1f3c;"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => Navigation.NavigateTo("/family/new"))">
+            Add Member
         </MudButton>
     </div>
 
@@ -43,7 +50,7 @@
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.PersonAdd"
-                       OnClick="OpenAddDialog">
+                       OnClick="@(() => Navigation.NavigateTo("/family/new"))">
                 Add Your First Family Member
             </MudButton>
         </MudPaper>
@@ -55,7 +62,7 @@
             {
                 <MudItem xs="12" sm="6">
                     <MudCard Elevation="1" Style="border-radius: 12px;">
-                        <MudCardContent>
+                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/family/{member.Id}"))">
                             <div class="d-flex align-center gap-3">
                                 <MudAvatar Style="background-color: #c8e64a; color: #1a1a1a;"
                                            Size="Size.Large">
@@ -63,38 +70,20 @@
                                 </MudAvatar>
                                 <div class="flex-grow-1">
                                     <MudText Typo="Typo.h6">@member.Name</MudText>
-                                    <MudText Typo="Typo.body2" Color="Color.Secondary">
-                                        Display name: @member.DisplayName
-                                    </MudText>
+                                    @if (!string.IsNullOrEmpty(member.Surname))
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Secondary">@member.Surname</MudText>
+                                    }
+                                    @if (!string.IsNullOrEmpty(member.Relationship))
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@member.Relationship</MudText>
+                                    }
                                 </div>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">
+                                    @member.ItemCount item(s)
+                                </MudChip>
                             </div>
                         </MudCardContent>
-
-                        <MudCardContent Class="pt-0">
-                            <MudChip T="string"
-                                     Size="Size.Small"
-                                     Variant="Variant.Outlined"
-                                     Color="Color.Primary">
-                                @member.ItemCount item(s)
-                            </MudChip>
-                        </MudCardContent>
-
-                        <MudCardActions>
-                            <MudButton Variant="Variant.Text"
-                                       Color="Color.Primary"
-                                       Size="Size.Small"
-                                       StartIcon="@Icons.Material.Filled.Edit"
-                                       OnClick="() => OpenEditDialog(member)">
-                                Edit
-                            </MudButton>
-                            <MudButton Variant="Variant.Text"
-                                       Color="Color.Error"
-                                       Size="Size.Small"
-                                       StartIcon="@Icons.Material.Filled.Delete"
-                                       OnClick="() => ConfirmDelete(member)">
-                                Delete
-                            </MudButton>
-                        </MudCardActions>
                     </MudCard>
                 </MudItem>
             }
@@ -169,7 +158,8 @@
         {
             MaxWidth = MaxWidth.Small,
             FullWidth = true,
-            CloseOnEscapeKey = true
+            CloseOnEscapeKey = true,
+            BackdropClick = false
         };
 
         var dialog = await DialogService.ShowAsync<FamilyMemberDialog>("Add Family Member", parameters, options);
@@ -188,14 +178,16 @@
             { x => x.IsEdit, true },
             { x => x.MemberId, member.Id },
             { x => x.Name, member.Name },
-            { x => x.DisplayName, member.DisplayName }
+            { x => x.Surname, member.Surname ?? string.Empty },
+            { x => x.Relationship, member.Relationship ?? string.Empty }
         };
 
         var options = new DialogOptions
         {
             MaxWidth = MaxWidth.Small,
             FullWidth = true,
-            CloseOnEscapeKey = true
+            CloseOnEscapeKey = true,
+            BackdropClick = false
         };
 
         var dialog = await DialogService.ShowAsync<FamilyMemberDialog>("Edit Family Member", parameters, options);

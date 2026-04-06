@@ -1,0 +1,165 @@
+@page "/items/{ItemIdStr}/preview"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IWebHostEnvironment Env
+
+<PageTitle>Tag Preview - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link" @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print Preview</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <MudText Typo="Typo.h4" Class="mt-4 mb-2" Style="font-family: 'Fraunces', serif;">
+        Tag Preview
+    </MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-6">
+        Preview how your tag designs will look with @(_itemName ?? "this item")'s details.
+    </MudText>
+
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_variants.Count == 0)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.QrCode" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No tag designs available</MudText>
+            <MudText Typo="Typo.body2" Class="mt-1" Style="opacity: 0.5;">
+                An admin needs to create tag variants first.
+            </MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudGrid Spacing="4">
+            @foreach (var variant in _variants)
+            {
+                var isSelected = _selectedVariantId == variant.Id;
+                <MudItem xs="12" sm="6" md="4">
+                    <MudPaper Elevation="@(isSelected ? 4 : 1)" Class="pa-4"
+                              Style="@($"border-radius: 16px; cursor: pointer; border: 2px solid {(isSelected ? "#7fff4f" : "transparent")}; transition: all 0.2s;")"
+                              @onclick="@(() => SelectVariant(variant.Id))">
+                        <MudText Typo="Typo.subtitle1" Style="font-weight: 600;" Class="mb-2">@variant.Name</MudText>
+                        @if (!string.IsNullOrEmpty(variant.Description))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-3">@variant.Description</MudText>
+                        }
+
+                        @* Tag preview with item data overlaid *@
+                        <div style="display:flex; justify-content:center; align-items:center; min-height:200px;">
+                            @{
+                                var svg = RenderVariantPreview(variant);
+                            }
+                            @((MarkupString)svg)
+                        </div>
+
+                        @* Available sizes *@
+                        @if (_templates.Count > 0)
+                        {
+                            <div class="d-flex gap-1 flex-wrap mt-3">
+                                @foreach (var tpl in _templates)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Style="@(_selectedTemplateId == tpl.Id && isSelected ? "background: #7fff4f; color: #0d1f3c; border-color: #7fff4f;" : "")">
+                                        @(tpl.WidthMm)x@(tpl.HeightMm)mm
+                                    </MudChip>
+                                }
+                            </div>
+                        }
+
+                        <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
+                                   Style="@(isSelected ? "background-color: #7fff4f; color: #0d1f3c;" : "")"
+                                   FullWidth="true" Class="mt-3"
+                                   OnClick="@(() => SelectVariant(variant.Id))">
+                            @(isSelected ? "Selected" : "Select")
+                        </MudButton>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private Guid? _itemId;
+    private string? _itemName;
+    private bool _loading = true;
+    private List<TagVariantDto> _variants = [];
+    private List<PrintTemplateDto> _templates = [];
+    private TagVariantOverrides _overrides = new();
+    private Guid? _selectedVariantId;
+    private Guid? _selectedTemplateId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var id)) { Navigation.NavigateTo("/"); return; }
+        _itemId = id;
+
+        // Load item
+        var item = await Api.GetAsync<ItemDto>($"v1/items/{id}");
+        if (item is null) { Snackbar.Add("Item not found", Severity.Error); Navigation.NavigateTo("/"); return; }
+
+        _itemName = item.Name;
+        _overrides = new TagVariantOverrides
+        {
+            FirstName = item.FamilyMemberDisplayName,
+            ShowName = item.ShowNameOnTag,
+            ShowSurname = item.ShowSurnameOnTag,
+            CtaText = item.CustomCtaText ?? "Scan me I am lost!"
+        };
+
+        // Load tag variants and print templates in parallel
+        var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
+        var templatesTask = Api.GetAsync<List<PrintTemplateDto>>("v1/print-templates");
+
+        var allVariants = await variantsTask ?? [];
+        _templates = await templatesTask ?? [];
+
+        // Filter variants to those matching the item's name setting
+        _variants = allVariants
+            .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
+            .ToList();
+
+        if (_variants.Count > 0)
+            _selectedVariantId = _variants[0].Id;
+        if (_templates.Count > 0)
+            _selectedTemplateId = _templates[0].Id;
+
+        _loading = false;
+    }
+
+    private string RenderVariantPreview(TagVariantDto variant)
+    {
+        try
+        {
+            return TagVariantPdfExporter.RenderToSvg(variant.Config, Env.WebRootPath, 60, _overrides);
+        }
+        catch
+        {
+            return "<div style='color:red;font-size:12px;'>Preview failed</div>";
+        }
+    }
+
+    private void SelectVariant(Guid variantId)
+    {
+        _selectedVariantId = variantId;
+    }
+}

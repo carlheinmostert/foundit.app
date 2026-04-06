@@ -99,7 +99,7 @@ h1:focus { outline: none; }
     z-index: 100;
 }
 
-.header .header-logo { height: 59px; width: auto; }
+.header .header-logo { height: 77px; width: auto; }
 
 .header-nav {
     margin-left: auto;
@@ -284,6 +284,9 @@ h1:focus { outline: none; }
     align-items: center;
     gap: 11px;
     font-size: 20px;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
 }
 
 .breadcrumb-link {
@@ -295,7 +298,7 @@ h1:focus { outline: none; }
 
 .breadcrumb-sep {
     color: var(--grey);
-    font-size: 12px;
+    font-size: 24px;
 }
 
 .breadcrumb-current {

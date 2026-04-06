@@ -1,3 +1,4 @@
+using System.Globalization;
 using FoundIt.Shared.Helpers;
 using FoundIt.Shared.Models;
 using QRCoder;
@@ -19,19 +20,18 @@ public static class TagVariantPdfExporter
     }
 
     /// <summary>Render the tag as SVG for the live preview.</summary>
-    public static string RenderToSvg(TagVariantConfig cfg, string webRootPath, float sizeMm = 80)
+    public static string RenderToSvg(TagVariantConfig cfg, string webRootPath, float sizeMm = 80, TagVariantOverrides? overrides = null)
     {
-        var doc = BuildDocument(cfg, webRootPath, sizeMm);
+        var merged = ApplyOverrides(cfg, overrides);
+        var doc = BuildDocument(merged, webRootPath, sizeMm);
         var svg = doc.GenerateSvg().First();
-        return ApplyCornerRadius(svg, cfg);
+        return ApplyCornerRadius(svg, merged);
     }
 
     /// <summary>Render the tag as PDF for export / backend jobs.</summary>
-    public static byte[] RenderToPdf(TagVariantConfig cfg, string webRootPath, float sizeMm = 80)
+    public static byte[] RenderToPdf(TagVariantConfig cfg, string webRootPath, float sizeMm = 80, TagVariantOverrides? overrides = null)
     {
-        // Generate the SVG (with rounded corners applied), then embed it in a PDF page.
-        // This guarantees the PDF matches the SVG preview exactly.
-        var svg = RenderToSvg(cfg, webRootPath, sizeMm);
+        var svg = RenderToSvg(cfg, webRootPath, sizeMm, overrides);
         var svgImage = SvgImage.FromText(svg);
 
         var ratio = cfg.AspectRatio > 0 ? cfg.AspectRatio : 1.0;
@@ -274,6 +274,27 @@ public static class TagVariantPdfExporter
         var closing = after[closeIdx..];
 
         return $"{before}{clipDef}<g clip-path=\"url(#rounded)\">{content}</g>{closing}";
+    }
+
+    /// <summary>Merge item-specific overrides into a cloned config.</summary>
+    private static TagVariantConfig ApplyOverrides(TagVariantConfig cfg, TagVariantOverrides? overrides)
+    {
+        if (overrides is null) return cfg;
+
+        // Deep clone via JSON round-trip
+        var json = System.Text.Json.JsonSerializer.Serialize(cfg);
+        var merged = System.Text.Json.JsonSerializer.Deserialize<TagVariantConfig>(json)!;
+
+        if (overrides.FirstName is not null)
+            merged.Name.FirstName = overrides.FirstName;
+
+        merged.Zones.Name = overrides.ShowName;
+        merged.Name.ShowSurname = overrides.ShowSurname;
+
+        if (!string.IsNullOrWhiteSpace(overrides.CtaText))
+            merged.Cta.Text = overrides.CtaText;
+
+        return merged;
     }
 
     private static string R(string name) => BrandColours.Resolve(name);
