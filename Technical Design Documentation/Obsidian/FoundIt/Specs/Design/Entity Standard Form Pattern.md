@@ -64,8 +64,8 @@ Every new entity form MUST follow this spec. Existing forms that deviate MUST be
 - Uses standard `.breadcrumb-bar` CSS class
 
 ### Reference Implementation
-- **Items**: Dashboard.razor — ghost card with dashed border
-- **Family Members**: Family.razor — Add Member card in grid
+- **Items**: Dashboard.razor — ghost card with dashed border, clickable cards navigate to `/items/{id}`
+- **Family Members**: Family.razor — Add Member card in grid, clickable cards navigate to `/family/{id}`
 - **Tag Variants**: TagVariants.razor — New Variant card in grid
 
 [← Back to top](#entity-standard-form-pattern--design)
@@ -90,7 +90,7 @@ Every entity has two routes:
 ```
 @page directives
 @attribute [Authorize]
-@rendermode InteractiveServer
+@rendermode InteractiveServer   // FamilyMemberPage has this; ItemPage omits it (inherits from Routes.razor)
 
 @inject statements
 
@@ -540,7 +540,7 @@ Legend: ✅ Compliant · ⚠️ Partial · ❌ Non-compliant
 
 ## Known Tech Debt
 
-1. **Family Members** — Relationship Navigator with Items sub-collection (`/family/{id}/items`) not yet built
+1. **Family Members** — Now follows the Standard Form Pattern (FamilyMemberPage.razor with auto-save, immediate create, inline toast, cleanup). Relationship Navigator with Items sub-collection (`/family/{id}/items`) not yet built
 2. The Tag Variant editor auto-saves via config hash comparison in `OnAfterRender` with 1500ms debounce — monitor for performance with rapid slider changes
 3. The shared `<RelationshipNav>` component is implemented and ready for reuse by Family Members and any future entity that requires sub-route navigation
 

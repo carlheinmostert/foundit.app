@@ -1,12 +1,10 @@
 @* ItemForm — embedded item form for viewing/editing/adding items *@
 @using FoundIt.Shared.Helpers
 @inject IApiClient Api
-@inject ISnackbar Snackbar
 @inject ILogger<ItemForm> Logger
 @inject IJSRuntime JS
 @inject HttpClient Http
 @inject IAuthService AuthService
-@inject IDialogService DialogService
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
@@ -374,8 +372,6 @@
             });
         }, null, 3000, Timeout.Infinite);
     }
-    private bool _saving;
-    private SaveMode _saveMode;
     private ItemDto? _item;
     private List<ScanEventDto> _scanEvents = [];
     public int ScanEventCount => _scanEvents.Count;
@@ -385,8 +381,6 @@
     private string? _lostMessage;
     private decimal? _lostRewardAmount;
     private string _lostCurrency = "ZAR";
-    private bool _showSavedIndicator;
-
     // Edit fields
     private string _editName = string.Empty;
     private string _editDescription = string.Empty;
@@ -412,9 +406,6 @@
     private System.Threading.Timer? _debounceTimer;
     private const int DebounceMs = 1500;
 
-    private bool _dataLoaded;
-
-    private bool IsAddMode => !ItemId.HasValue;
     private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -443,13 +434,6 @@
         _ => "R"
     };
 
-    private string StatusBadgeClass => _item?.Status?.ToLowerInvariant() switch
-    {
-        "active" => "active",
-        "draft" => "draft",
-        _ => ""
-    };
-
     private Guid? ParsedFamilyMemberId =>
         Guid.TryParse(_editFamilyMemberIdStr, out var id) ? id : null;
 
@@ -457,12 +441,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _dataLoaded = true;
         _showDeleteConfirm = false;
         await LoadItemDetails();
     }
-
-
 
     [JSInvokable]
     public async Task ReloadActivity()
@@ -734,15 +715,6 @@
         }
     }
 
-    private async Task ShowSavedIndicator()
-    {
-        _showSavedIndicator = true;
-        StateHasChanged();
-        await Task.Delay(2000);
-        _showSavedIndicator = false;
-        StateHasChanged();
-    }
-
     // ── Privacy Toggles (immediate save) ──
 
     private async Task TogglePrivacy(bool isTagToggle, bool newValue)
@@ -936,7 +908,6 @@
 
         if (!confirm) return;
 
-        _saving = true;
         try
         {
             // Save any pending edits first
@@ -970,7 +941,6 @@
             Logger.LogError(ex, "Failed to activate draft");
             ShowToast($"Failed to activate: {ex.Message}", "error");
         }
-        finally { _saving = false; }
     }
 
     // ── QR ──
@@ -1042,7 +1012,6 @@
 
         if (!confirm) return;
 
-        _saving = true;
         try
         {
             // Save any pending edits first
@@ -1076,7 +1045,6 @@
             Logger.LogError(ex, "Failed to allocate QR tag credit from modal");
             ShowToast($"Failed: {ex.Message}", "error");
         }
-        finally { _saving = false; }
     }
 
     private async Task HandleOrderPrintFromModal()
@@ -1176,125 +1144,4 @@
         }
     }
 
-    // ── Add Mode Save ──
-
-    private async Task<ItemDto?> CreateItem()
-    {
-        var request = new CreateItemRequest
-        {
-            Name = _editName.Trim(),
-            Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
-            FamilyMemberId = ParsedFamilyMemberId,
-            CategoryId = _editCategoryId,
-            ShowNameOnTag = _editShowNameOnTag,
-            ShowSurnameOnTag = _editShowSurnameOnTag,
-            ShowNameOnFinder = _editShowNameOnFinder,
-            CustomCtaText = string.IsNullOrWhiteSpace(_editCustomCtaText) ? null : _editCustomCtaText.Trim()
-        };
-
-        return await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
-    }
-
-    private async Task SaveAndActivate()
-    {
-        var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Activate this item?\n\nThis will use 1 QR tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
-
-        if (!confirm) return;
-
-        _saveMode = SaveMode.Activate;
-        _saving = true;
-
-        try
-        {
-            var item = await CreateItem();
-            if (item is not null)
-            {
-                if (_newPhotos.Count > 0)
-                    await UploadPhotos(item.Id);
-
-                var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = item.Id });
-                if (tag is not null)
-                {
-                    _creditsRemaining--;
-                    ShowToast($"\"{item.Name}\" activated with tag");
-                }
-                else
-                {
-                    ShowToast($"\"{item.Name}\" saved but tag creation failed", "warning");
-                }
-
-                /* item changed — auto-saved */
-                await Close();
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to save and activate item");
-            ShowToast($"Failed to save item: {ex.Message}", "error");
-        }
-        finally
-        {
-            _saving = false;
-        }
-    }
-
-    private async Task SaveAndAddAnother()
-    {
-        _saveMode = SaveMode.AddAnother;
-        _saving = true;
-
-        try
-        {
-            var item = await CreateItem();
-            if (item is not null)
-            {
-                if (_newPhotos.Count > 0)
-                    await UploadPhotos(item.Id);
-
-                ShowToast($"\"{item.Name}\" saved");
-                /* item changed — auto-saved */
-                ClearForm();
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to save item");
-            ShowToast($"Failed to save item: {ex.Message}", "error");
-        }
-        finally
-        {
-            _saving = false;
-        }
-    }
-
-    // ── Helpers ──
-
-    private void ClearForm()
-    {
-        _editName = string.Empty;
-        _editDescription = string.Empty;
-        _editFamilyMemberIdStr = string.Empty;
-        _editCategoryId = null;
-        _newPhotos = [];
-        _editShowNameOnTag = true;
-        _editShowSurnameOnTag = false;
-        _editShowNameOnFinder = true;
-        _editCustomCtaText = "Scan me I am lost!";
-        _item = null;
-        _scanEvents = [];
-        _qrImageUrl = null;
-        _showDeleteConfirm = false;
-        _showSavedIndicator = false;
-    }
-
-    private async Task Close()
-    {
-        _debounceTimer?.Dispose();
-        _debounceTimer = null;
-        ClearForm();
-        _dataLoaded = false;
-    }
-
-    private enum SaveMode { Draft, Activate, AddAnother }
 }
