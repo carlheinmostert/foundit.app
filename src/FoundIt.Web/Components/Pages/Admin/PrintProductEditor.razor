@@ -76,38 +76,54 @@
 @code {
     [Parameter] public Guid? Id { get; set; }
     private Guid? _entityId;
-    private bool _loading = true, _isNew, _deleted, _hasEdits, _showDeleteConfirm;
+    private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDeleteConfirm;
     private string _name = "", _description = "", _imageUrl = "";
     private bool _isActive = true;
     private int _sortOrder;
     private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Navigation.LocationChanged += OnLocationChanged;
-        if (Id.HasValue)
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
         {
+            _loading = true;
+            _initialized = false;
             _entityId = Id;
+            _isNew = false;
             var dto = await Api.GetAsync<PrintProductDto>($"/v1/admin/print-products/{Id}");
             if (dto is null) { Navigation.NavigateTo("/admin/print-products"); return; }
             _name = dto.Name; _description = dto.Description ?? ""; _imageUrl = dto.ImageUrl ?? "";
             _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
+            _loading = false;
+            _initialized = true;
         }
-        else
+        else if (!Id.HasValue && _entityId is null)
         {
             _isNew = true;
             var created = await Api.PostAsync<SavePrintProductRequest, PrintProductDto>("/v1/admin/print-products",
                 new SavePrintProductRequest { Name = "New Product", IsActive = true });
-            if (created is not null) { _entityId = created.Id; _name = created.Name; Navigation.NavigateTo($"/admin/print-products/{created.Id}", replace: true); }
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _hasEdits = true;
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/print-products/{created.Id}", replace: true);
+            }
             else { Navigation.NavigateTo("/admin/print-products"); return; }
         }
-        _loading = false;
     }
 
     private async Task AutoSave()
     {
-        if (!_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
         _hasEdits = true;
         try
         {

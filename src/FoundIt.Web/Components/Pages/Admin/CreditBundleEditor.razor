@@ -38,10 +38,10 @@
             }
             <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
                 <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
-                <MudNumericField @bind-Value="_credits" Label="Credits" Variant="Variant.Outlined" Min="1" Max="100" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                <MudNumericField @bind-Value="_credits" @bind-Value:after="Save" Label="Credits" Variant="Variant.Outlined" Min="1" Max="100" />
                 <div class="d-flex gap-3">
-                    <MudNumericField @bind-Value="_price" Label="Price" Variant="Variant.Outlined" Min="0m" Format="N2" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
-                    <MudSelect T="string" Value="_currency" Label="Currency" Variant="Variant.Outlined" ValueChanged="@(async (string v) => { _currency = v; await Save(); })">
+                    <MudNumericField @bind-Value="_price" @bind-Value:after="Save" Label="Price (ZAR)" Variant="Variant.Outlined" Min="0m" Format="N2" />
+                    <MudSelect T="string" @bind-Value="_currency" @bind-Value:after="Save" Label="Currency" Variant="Variant.Outlined">
                         <MudSelectItem Value="@("ZAR")">ZAR</MudSelectItem>
                         <MudSelectItem Value="@("USD")">USD</MudSelectItem>
                         <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
@@ -49,8 +49,8 @@
                     </MudSelect>
                 </div>
                 <div class="d-flex gap-4 align-center">
-                    <MudCheckBox T="bool" Value="_isActive" Label="Active" Color="Color.Success" CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })" />
-                    <MudNumericField @bind-Value="_sortOrder" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                    <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" />
                 </div>
             </div>
         </MudPaper>
@@ -59,7 +59,7 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
-    private Guid? _entityId; private bool _loading = true, _isNew, _deleted, _hasEdits, _showDelete;
+    private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
     private string _name = "", _currency = "ZAR";
     private int _credits = 5, _sortOrder;
     private decimal _price;
@@ -67,37 +67,53 @@
     private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Navigation.LocationChanged += OnLocationChanged;
-        if (Id.HasValue)
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
         {
+            _loading = true;
+            _initialized = false;
             _entityId = Id;
+            _isNew = false;
             var dto = await Api.GetAsync<CreditBundleDto>($"/v1/admin/credit-bundles/{Id}");
             if (dto is null) { Navigation.NavigateTo("/admin/credit-bundles"); return; }
             _name = dto.Name; _credits = dto.Credits; _price = dto.Price; _currency = dto.Currency; _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
+            _loading = false;
+            _initialized = true;
         }
-        else
+        else if (!Id.HasValue && _entityId is null)
         {
             _isNew = true;
             var created = await Api.PostAsync<SaveCreditBundleRequest, CreditBundleDto>("/v1/admin/credit-bundles",
                 new SaveCreditBundleRequest { Name = "New Bundle", Credits = 5, Price = 49, Currency = "ZAR", IsActive = true });
-            if (created is not null) { _entityId = created.Id; _name = created.Name; Navigation.NavigateTo($"/admin/credit-bundles/{created.Id}", replace: true); }
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _hasEdits = true;
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/credit-bundles/{created.Id}", replace: true);
+            }
             else { Navigation.NavigateTo("/admin/credit-bundles"); return; }
         }
-        _loading = false;
     }
 
     private async Task Save()
     {
-        if (_loading || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
         _hasEdits = true;
         try
         {
             await Api.PatchAsync<SaveCreditBundleRequest, CreditBundleDto>($"/v1/admin/credit-bundles/{_entityId}",
                 new SaveCreditBundleRequest { Name = _name, Credits = _credits, Price = _price, Currency = _currency, IsActive = _isActive, SortOrder = _sortOrder });
             ShowToast("Saved");
-        } catch { ShowToast("Save failed", "error"); }
+        } catch (Exception ex) { Logger.LogError(ex, "Save failed for bundle {Id}", _entityId); ShowToast("Save failed", "error"); }
     }
 
     private async Task ConfirmDelete() { if (!_entityId.HasValue) return; _showDelete = false; _deleted = true; await Api.DeleteAsync($"/v1/admin/credit-bundles/{_entityId}"); Navigation.NavigateTo("/admin/credit-bundles"); }

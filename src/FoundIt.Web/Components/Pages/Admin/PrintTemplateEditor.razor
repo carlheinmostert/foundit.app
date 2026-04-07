@@ -42,27 +42,23 @@
                     <MudNumericField @bind-Value="_widthMm" Label="Width (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                     <MudNumericField @bind-Value="_heightMm" Label="Height (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                 </div>
-                <MudSelect T="string" Value="_shape" Label="Shape" Variant="Variant.Outlined" ValueChanged="@(async (string v) => { _shape = v; await Save(); })">
+                <MudSelect T="string" @bind-Value="_shape" @bind-Value:after="Save" Label="Shape" Variant="Variant.Outlined">
                     <MudSelectItem Value="@("Square")">Square</MudSelectItem>
                     <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
                 </MudSelect>
                 <div style="display:flex; flex-direction:column; gap:0;">
-                    <MudCheckBox T="bool" Value="_showBrand" Label="Show Brand Text" Color="Color.Success"
-                                 CheckedChanged="@(async (bool v) => { _showBrand = v; await Save(); })"
+                    <MudCheckBox T="bool" @bind-Value="_showBrand" @bind-Value:after="Save" Label="Show Brand Text" Color="Color.Success"
                                  title="Show 'FOUNDTHAT.APP' brand text on the printed tag" />
-                    <MudCheckBox T="bool" Value="_showTagline" Label="Show Tagline" Color="Color.Success"
-                                 CheckedChanged="@(async (bool v) => { _showTagline = v; await Save(); })"
+                    <MudCheckBox T="bool" @bind-Value="_showTagline" @bind-Value:after="Save" Label="Show Tagline" Color="Color.Success"
                                  title="Show 'LOST · FOUND · RETURNED' tagline below the brand" />
-                    <MudCheckBox T="bool" Value="_allowName" Label="Allow Name" Color="Color.Success"
-                                 CheckedChanged="@(async (bool v) => { _allowName = v; await Save(); })"
+                    <MudCheckBox T="bool" @bind-Value="_allowName" @bind-Value:after="Save" Label="Allow Name" Color="Color.Success"
                                  title="Allow the owner's name to be printed on the tag" />
                 </div>
                 <div class="d-flex gap-3">
-                    <MudNumericField @bind-Value="_bleedMm" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
-                    <MudNumericField @bind-Value="_sortOrder" Label="Sort Order" Variant="Variant.Outlined" Min="0" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                    <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" />
                 </div>
-                <MudCheckBox T="bool" Value="_isActive" Label="Active" Color="Color.Success"
-                             CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })"
+                <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success"
                              title="Whether this template is available for selection" />
             </div>
         </MudPaper>
@@ -71,46 +67,62 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
-    private Guid? _entityId; private bool _loading = true, _isNew, _deleted, _hasEdits, _showDelete;
+    private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
     private string _name = "", _shape = "Square";
     private int _widthMm = 40, _heightMm = 40, _bleedMm = 2, _sortOrder;
     private bool _showBrand, _showTagline, _allowName, _isActive = true;
     private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Navigation.LocationChanged += OnLocationChanged;
-        if (Id.HasValue)
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
         {
+            _loading = true;
+            _initialized = false;
             _entityId = Id;
+            _isNew = false;
             var dto = await Api.GetAsync<PrintTemplateAdminDto>($"/v1/admin/print-templates/{Id}");
             if (dto is null) { Navigation.NavigateTo("/admin/print-templates"); return; }
             _name = dto.Name; _widthMm = dto.WidthMm; _heightMm = dto.HeightMm; _shape = dto.Shape;
             _showBrand = dto.ShowBrandText; _showTagline = dto.ShowTagline; _allowName = dto.AllowName;
             _bleedMm = dto.BleedMm; _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
+            _loading = false;
+            _initialized = true;
         }
-        else
+        else if (!Id.HasValue && _entityId is null)
         {
             _isNew = true;
             var created = await Api.PostAsync<SavePrintTemplateRequest, PrintTemplateAdminDto>("/v1/admin/print-templates",
                 new SavePrintTemplateRequest { Name = "New Template", WidthMm = 40, HeightMm = 40, Shape = "Square", BleedMm = 2, IsActive = true });
-            if (created is not null) { _entityId = created.Id; _name = created.Name; Navigation.NavigateTo($"/admin/print-templates/{created.Id}", replace: true); }
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _hasEdits = true; // Prevent abandonment cleanup from deleting on navigate
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/print-templates/{created.Id}", replace: true);
+            }
             else { Navigation.NavigateTo("/admin/print-templates"); return; }
         }
-        _loading = false;
     }
 
     private async Task Save()
     {
-        if (_loading || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
         _hasEdits = true;
         try
         {
             await Api.PatchAsync<SavePrintTemplateRequest, PrintTemplateAdminDto>($"/v1/admin/print-templates/{_entityId}",
                 new SavePrintTemplateRequest { Name = _name, WidthMm = _widthMm, HeightMm = _heightMm, Shape = _shape, ShowBrandText = _showBrand, ShowTagline = _showTagline, AllowName = _allowName, BleedMm = _bleedMm, IsActive = _isActive, SortOrder = _sortOrder });
             ShowToast("Saved");
-        } catch { ShowToast("Save failed", "error"); }
+        } catch (Exception ex) { Logger.LogError(ex, "Save failed for template {EntityId}, Id param={ParamId}, name={Name}, isNew={IsNew}", _entityId, Id, _name, _isNew); ShowToast("Save failed", "error"); }
     }
 
     private async Task ConfirmDelete() { if (!_entityId.HasValue) return; _showDelete = false; _deleted = true; await Api.DeleteAsync($"/v1/admin/print-templates/{_entityId}"); Navigation.NavigateTo("/admin/print-templates"); }
