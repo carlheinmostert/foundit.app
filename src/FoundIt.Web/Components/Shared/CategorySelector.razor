@@ -8,6 +8,7 @@
         @if (SelectedCategoryId.HasValue)
         {
             <span class="category-display-value">@SelectionLabel</span>
+            <span class="category-clear" @onclick="HandleClear" @onclick:stopPropagation="true" title="Clear category">&times;</span>
         }
         else
         {
@@ -92,6 +93,22 @@
     .category-display-value {
         color: var(--navy, #0a1628);
         font-weight: 600;
+    }
+
+    .category-clear {
+        color: #8a8f9a;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0 2px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: color 0.15s, background 0.15s;
+    }
+
+    .category-clear:hover {
+        color: #ff5555;
+        background: rgba(255, 85, 85, 0.1);
     }
 
     .category-display-placeholder {
@@ -287,6 +304,12 @@
     private void CloseSelector()
     {
         _isExpanded = false;
+    }
+
+    private async Task HandleClear()
+    {
+        _isExpanded = false;
+        await ClearSelection();
     }
 
     private void HandleKeyDown(KeyboardEventArgs e)
