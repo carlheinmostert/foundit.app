@@ -19,6 +19,7 @@
     @* Expandable picker (L1 grid + L2 chips) *@
     @if (_isExpanded)
     {
+        <div class="category-overlay" @onclick="CloseSelector" @onkeydown="HandleKeyDown"></div>
         <div class="category-picker">
             <div class="category-grid" role="radiogroup" aria-label="Primary categories">
                 @foreach (var cat in Categories)
@@ -109,6 +110,15 @@
         stroke: #999;
         stroke-width: 2;
         fill: none;
+    }
+
+    .category-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 49;
     }
 
     .category-picker {
@@ -272,6 +282,17 @@
     private void ToggleExpanded()
     {
         _isExpanded = !_isExpanded;
+    }
+
+    private void CloseSelector()
+    {
+        _isExpanded = false;
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _isExpanded = false;
     }
 
     private void SelectL1(SystemCategoryDto cat)
