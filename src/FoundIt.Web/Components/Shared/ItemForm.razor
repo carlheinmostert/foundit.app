@@ -8,8 +8,21 @@
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
+@inject IWebHostEnvironment Env
+
+@using FoundIt.Shared.Models
 
 @implements IAsyncDisposable
+
+@* QR Scan Simulator *@
+@if (_showScanSimulator)
+{
+    <QrScanSimulator QrImageUrl="@_qrImageUrl"
+                     TagDesignSvg="@_tagDesignSvg"
+                     FinderUrl="@($"{Configuration["FinderBaseUrl"]}/item/{_item?.TagOpaqueId}")"
+                     ItemName="@_item?.Name"
+                     OnClose="CloseScanSimulator" />
+}
 
 @* Inline toast *@
 @if (_toastVisible)
@@ -310,7 +323,7 @@
                                             <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/item/@_item.TagOpaqueId</div>
                                             <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
                                         </div>
-                                        <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/item/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
+                                        <button @onclick="OpenScanSimulator" @onclick:preventDefault style="background:none; border:none; cursor:pointer; padding:4px;" title="Test the tag">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;">
                                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                                             </svg>
@@ -377,6 +390,8 @@
     private List<ScanEventDto> _scanEvents = [];
     public int ScanEventCount => _scanEvents.Count;
     private int _variantCount;
+    private bool _showScanSimulator;
+    private string? _tagDesignSvg;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showLostPanel;
@@ -515,9 +530,29 @@
             _familyMembers = await fmTask ?? [];
             _systemCategories = await catTask ?? [];
             var allVariants = await variantsTask ?? [];
-            _variantCount = _item is not null
-                ? allVariants.Count(v => v.Config.Zones.Name == _item.ShowNameOnTag)
-                : allVariants.Count;
+            var matchingVariants = _item is not null
+                ? allVariants.Where(v => v.Config.Zones.Name == _item.ShowNameOnTag).ToList()
+                : allVariants;
+            _variantCount = matchingVariants.Count;
+
+            // Render first matching variant for scan simulator
+            if (matchingVariants.Count > 0 && _item is not null)
+            {
+                try
+                {
+                    var overrides = new TagVariantOverrides
+                    {
+                        FirstName = _item.FamilyMemberName ?? _item.FamilyMemberDisplayName,
+                        Surname = _item.FamilyMemberSurname ?? "",
+                        ShowName = _item.ShowNameOnTag,
+                        ShowSurname = _item.ShowSurnameOnTag,
+                        CtaText = _item.CustomCtaText ?? "Scan me I am lost!",
+                    };
+                    _tagDesignSvg = TagVariantPdfExporter.RenderToSvg(
+                        matchingVariants[0].Config, Env.WebRootPath, 60, overrides);
+                }
+                catch { /* preview not critical */ }
+            }
 
             if (_item is not null)
             {
@@ -860,6 +895,9 @@
             ShowToast($"Failed to mark as found: {ex.Message}", "error");
         }
     }
+
+    private void OpenScanSimulator() => _showScanSimulator = true;
+    private void CloseScanSimulator() => _showScanSimulator = false;
 
     private async Task TogglePin()
     {
