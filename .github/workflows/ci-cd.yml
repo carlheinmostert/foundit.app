@@ -1,0 +1,106 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      # Stage 1: Checkout & Restore
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'preview'
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src
+
+      # Stage 2: Build
+      - name: Build
+        run: dotnet build --no-restore
+        working-directory: src
+
+      # Stage 3: Test (Testcontainers spins up its own Postgres)
+      - name: Test
+        run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx"
+        working-directory: src
+
+      # Stage 4: Gate — PR branches stop here. Docker build & push only on main.
+
+  # Stages 5-6: Docker build & push to GHCR (main only)
+  docker:
+    name: Docker Build & Push
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set image tag
+        id: tag
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # Stage 5 & 6: Build and push all three images
+      - name: Build & push API
+        uses: docker/build-push-action@v6
+        with:
+          context: src
+          file: src/FoundIt.Api/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/foundit-api:latest
+            ghcr.io/${{ github.repository_owner }}/foundit-api:${{ steps.tag.outputs.sha }}
+
+      - name: Build & push Web
+        uses: docker/build-push-action@v6
+        with:
+          context: src
+          file: src/FoundIt.Web/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/foundit-web:latest
+            ghcr.io/${{ github.repository_owner }}/foundit-web:${{ steps.tag.outputs.sha }}
+
+      - name: Build & push Finder
+        uses: docker/build-push-action@v6
+        with:
+          context: src
+          file: src/FoundIt.Finder/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/foundit-finder:latest
+            ghcr.io/${{ github.repository_owner }}/foundit-finder:${{ steps.tag.outputs.sha }}
+
+  # Stage 7: Deploy — trigger Dokploy to pull new images
+  deploy:
+    name: Deploy to Production
+    needs: docker
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Dokploy deployment
+        run: |
+          curl -s -f -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" || echo "::warning::Dokploy webhook not configured yet"

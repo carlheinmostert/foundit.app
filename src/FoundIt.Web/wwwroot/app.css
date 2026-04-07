@@ -104,7 +104,7 @@ h1:focus { outline: none; }
     top: 0;
     z-index: 100;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .header .header-logo { height: 77px; width: auto; }

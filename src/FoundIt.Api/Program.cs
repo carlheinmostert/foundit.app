@@ -127,7 +127,7 @@ builder.Services.AddOpenApi();
 // ---------------------------------------------------------------------------
 builder.Services.AddCors(options =>
 {
-    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["https://foundit.app"];
+    var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["https://foundthat.app"];
     options.AddPolicy("AllowOwnerApp", policy =>
     {
         policy.WithOrigins(origins)
@@ -161,7 +161,7 @@ builder.Services.AddProblemDetails();
 // ---------------------------------------------------------------------------
 // Application services
 // ---------------------------------------------------------------------------
-builder.Services.AddFoundItServices();
+builder.Services.AddFoundItServices(builder.Configuration);
 
 // ===========================================================================
 // Build & configure the HTTP pipeline

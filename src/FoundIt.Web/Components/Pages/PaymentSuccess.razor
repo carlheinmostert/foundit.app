@@ -1,0 +1,46 @@
+@page "/payment/success"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject NavigationManager Navigation
+
+<PageTitle>Payment Successful - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Payment Successful</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-12" Style="text-align:center;">
+    <div style="width:80px; height:80px; border-radius:50%; background:#7fff4f; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0d1f3c" stroke-width="3" style="width:40px; height:40px;">
+            <polyline points="20 6 9 17 4 12"/>
+        </svg>
+    </div>
+
+    <MudText Typo="Typo.h4" Class="mt-6" Style="font-family:'Fraunces',serif; color:#0d1f3c;">
+        Payment Received!
+    </MudText>
+
+    <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
+        Thank you for your order. Your printed tags are being prepared.
+        You'll receive a confirmation email shortly.
+    </MudText>
+
+    <div class="d-flex justify-center gap-3 mt-6">
+        <MudButton Variant="Variant.Outlined"
+                   OnClick="@(() => Navigation.NavigateTo("/"))">
+            Back to Items
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Style="background-color: #7fff4f; color: #0d1f3c;"
+                   OnClick="@(() => Navigation.NavigateTo("/orders"))">
+            View Orders
+        </MudButton>
+    </div>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+}

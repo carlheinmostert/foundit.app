@@ -1,0 +1,62 @@
+@page "/payment/redirect"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject ILogger<PaymentRedirect> Logger
+
+<PageTitle>Redirecting to Payment - FoundIt</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-12" Style="text-align:center;">
+    <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+    <MudText Typo="Typo.h6" Class="mt-4" Style="color:#0d1f3c;">Redirecting to PayFast...</MudText>
+    <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">You will be redirected to complete your payment securely.</MudText>
+</MudContainer>
+
+@* Hidden form that auto-submits to PayFast *@
+@if (_result is not null)
+{
+    <form id="payfast-form" method="POST" action="@_result.RedirectUrl" style="display:none;">
+        @foreach (var field in _result.FormFields)
+        {
+            <input type="hidden" name="@field.Key" value="@field.Value" />
+        }
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+
+    private PayFastCheckoutResult? _result;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            // Fetch checkout result from API (or pass via temp storage)
+            // For now, re-initiate checkout to get form fields
+            _result = await Api.PostAsync<object, PayFastCheckoutResult>("/v1/payments/checkout", new { });
+
+            if (_result is not null)
+            {
+                StateHasChanged();
+                // Wait for the form to render, then submit
+                await Task.Delay(100);
+                await JS.InvokeVoidAsync("eval", "document.getElementById('payfast-form').submit()");
+            }
+            else
+            {
+                Navigation.NavigateTo("/cart");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to redirect to PayFast");
+            Navigation.NavigateTo("/cart");
+        }
+    }
+}

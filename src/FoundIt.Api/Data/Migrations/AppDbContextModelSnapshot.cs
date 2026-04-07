@@ -568,6 +568,57 @@ namespace FoundIt.Api.Data.Migrations
                     b.ToTable("order_items", (string)null);
                 });
 
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AmountFee")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal>("AmountGross")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal>("AmountNet")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayFastPaymentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("RawItnData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("PayFastPaymentId");
+
+                    b.ToTable("payments", (string)null);
+                });
+
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PriceCatalogue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1261,6 +1312,17 @@ namespace FoundIt.Api.Data.Migrations
                     b.Navigation("Order");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.Payment", b =>
+                {
+                    b.HasOne("FoundIt.Shared.Models.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintOrder", b =>

@@ -19,7 +19,7 @@ public class FamilyMemberTests : TestBase
         var response = await authedClient.PostAsJsonAsync("/v1/family-members", new
         {
             name = "Emma",
-            displayName = "Emma Smith"
+            surname = "Smith"
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -40,12 +40,12 @@ public class FamilyMemberTests : TestBase
         await client1.PostAsJsonAsync("/v1/family-members", new
         {
             name = "Child1",
-            displayName = "Child One"
+            surname = "One"
         });
         await client2.PostAsJsonAsync("/v1/family-members", new
         {
             name = "Child2",
-            displayName = "Child Two"
+            surname = "Two"
         });
 
         var response = await client1.GetAsync("/v1/family-members");
@@ -65,14 +65,14 @@ public class FamilyMemberTests : TestBase
         var createResponse = await authedClient.PostAsJsonAsync("/v1/family-members", new
         {
             name = "Jake",
-            displayName = "Jake Original"
+            surname = "Original"
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
         var memberId = created.GetProperty("id").GetString();
 
         var updateResponse = await authedClient.PatchAsJsonAsync(
             $"/v1/family-members/{memberId}",
-            new { displayName = "Jake Updated" });
+            new { surname = "Updated" });
 
         updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -89,7 +89,7 @@ public class FamilyMemberTests : TestBase
         var createResponse = await authedClient.PostAsJsonAsync("/v1/family-members", new
         {
             name = "ToDelete",
-            displayName = "To Delete"
+            surname = "Member"
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
         var memberId = created.GetProperty("id").GetString();

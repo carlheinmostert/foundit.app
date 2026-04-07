@@ -1,10 +1,11 @@
+using FoundIt.Api.Options;
 using FoundIt.Api.Services;
 
 namespace FoundIt.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddFoundItServices(this IServiceCollection services)
+    public static IServiceCollection AddFoundItServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IFamilyMemberService, FamilyMemberService>();
@@ -19,6 +20,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PrintAssetService>();
         services.AddSingleton<INotificationQueue, NotificationQueue>();
         services.AddHostedService<NotificationBackgroundService>();
+
+        // PayFast
+        services.Configure<PayFastOptions>(configuration.GetSection(PayFastOptions.SectionName));
+        services.AddScoped<IPayFastService, PayFastService>();
+        services.AddScoped<IInvoiceService, InvoiceService>();
 
         return services;
     }

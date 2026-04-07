@@ -235,7 +235,7 @@
     private static string BuildRealQrSvg(string moduleColour, string bgColour)
     {
         var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode("https://foundit.app/preview-sample", QRCodeGenerator.ECCLevel.H);
+        var qrCodeData = qrGenerator.CreateQrCode("https://foundthat.app/preview-sample", QRCodeGenerator.ECCLevel.H);
         var svgQrCode = new SvgQRCode(qrCodeData);
         var darkColor = System.Drawing.ColorTranslator.FromHtml(moduleColour);
         var lightColor = System.Drawing.ColorTranslator.FromHtml(bgColour);

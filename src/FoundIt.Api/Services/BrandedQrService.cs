@@ -38,7 +38,7 @@ public sealed class BrandedQrService
         // 2. Determine canvas height based on content
         var showName = showNameOnTag && !string.IsNullOrWhiteSpace(familyMemberName);
         var canvasHeight = CanvasWidth; // Start square
-        canvasHeight += 80; // Space for "foundit.app" text
+        canvasHeight += 80; // Space for "foundthat.app" text
         canvasHeight += 30; // Space for tagline
         if (showName) canvasHeight += 40; // Space for name
 
@@ -89,7 +89,7 @@ public sealed class BrandedQrService
             Origin = new PointF(CanvasWidth / 2f, textY),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        canvas.Mutate(x => x.DrawText(brandTextOptions, "foundit.app", White));
+        canvas.Mutate(x => x.DrawText(brandTextOptions, "foundthat.app", White));
         textY += 44;
 
         // "LOST · FOUND · RETURNED" — tagline

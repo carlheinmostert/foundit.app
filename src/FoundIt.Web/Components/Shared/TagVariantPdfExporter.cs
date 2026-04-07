@@ -123,7 +123,7 @@ public static class TagVariantPdfExporter
                                 if (logoPath is not null)
                                     c.Svg(SvgImage.FromFile(logoPath));
                                 else
-                                    c.Text("foundit.app")
+                                    c.Text("foundthat.app")
                                      .FontSize(Pt(logoH * 0.3f))
                                      .FontColor(R("lime")).Bold();
                             });
@@ -230,7 +230,7 @@ public static class TagVariantPdfExporter
     private static string BuildQrSvg(string moduleColour, string bgColour)
     {
         var qrGen = new QRCodeGenerator();
-        var qrData = qrGen.CreateQrCode("https://foundit.app/preview-sample", QRCodeGenerator.ECCLevel.H);
+        var qrData = qrGen.CreateQrCode("https://foundthat.app/preview-sample", QRCodeGenerator.ECCLevel.H);
         var svgQr = new SvgQRCode(qrData);
         var dark = System.Drawing.ColorTranslator.FromHtml(moduleColour);
         var light = System.Drawing.ColorTranslator.FromHtml(bgColour);

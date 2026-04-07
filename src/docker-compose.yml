@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: foundit
+      POSTGRES_PASSWORD: foundit_dev
+      POSTGRES_DB: foundit
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  foundit-api:
+    build:
+      context: .
+      dockerfile: FoundIt.Api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5100:5100"
+    volumes:
+      - ./appsettings.Docker.json:/app/appsettings.Docker.json:ro
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - postgres
+
+  foundit-web:
+    build:
+      context: .
+      dockerfile: FoundIt.Web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5022:5022"
+    environment:
+      ApiBaseUrl: "http://foundit-api:5100"
+      FinderBaseUrl: "http://localhost:5269"
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - foundit-api
+
+  foundit-finder:
+    build:
+      context: .
+      dockerfile: FoundIt.Finder/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5269:5269"
+    volumes:
+      - ./appsettings.Finder.Docker.json:/app/appsettings.Docker.json:ro
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    depends_on:
+      - foundit-api
+
+volumes:
+  pgdata:
