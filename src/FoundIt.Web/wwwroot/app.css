@@ -523,7 +523,7 @@ h1:focus { outline: none; }
 
 /* ===== EMBEDDED ITEM FORM ===== */
 .item-form-card {
-    max-width: 900px;
+    max-width: 600px;
     margin: 24px auto;
     padding: 0;
     background: var(--white);
