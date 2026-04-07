@@ -86,7 +86,7 @@
                     <p class="qr-sim-desc" style="margin-top:16px;">
                         A link pops up — just like on a real phone. Tap to see the finder page.
                     </p>
-                    <a href="@FinderUrl" target="_blank" rel="noopener" class="qr-sim-btn" style="display:inline-flex; align-items:center; text-decoration:none;">
+                    <a href="@FinderUrl" target="_blank" rel="noopener" class="qr-sim-btn" style="display:inline-flex; align-items:center; text-decoration:none;" @onclick="() => _finderOpened = true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px; margin-right:6px;">
                             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
                         </svg>
@@ -106,11 +106,12 @@
     [Parameter] public string? TagDesignSvg { get; set; }
     [Parameter] public string? FinderUrl { get; set; }
     [Parameter] public string? ItemName { get; set; }
-    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
 
     private int _step = 1;
     private bool _scanning;
     private bool _linkVisible;
+    private bool _finderOpened;
 
     private void GoToStep2()
     {
@@ -133,7 +134,7 @@
 
     private async Task Close()
     {
-        await OnClose.InvokeAsync();
+        await OnClose.InvokeAsync(_finderOpened);
     }
 
     private async Task HandleKeyDown(KeyboardEventArgs e)

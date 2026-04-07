@@ -21,7 +21,7 @@
                      TagDesignSvg="@_tagDesignSvg"
                      FinderUrl="@($"{Configuration["FinderBaseUrl"]}/item/{_item?.TagOpaqueId}")"
                      ItemName="@_item?.Name"
-                     OnClose="CloseScanSimulator" />
+                     OnClose="HandleSimulatorClosed" />
 }
 
 @* Inline toast *@
@@ -897,7 +897,15 @@
     }
 
     private void OpenScanSimulator() => _showScanSimulator = true;
-    private void CloseScanSimulator() => _showScanSimulator = false;
+
+    private void HandleSimulatorClosed(bool finderOpened)
+    {
+        _showScanSimulator = false;
+        if (finderOpened)
+        {
+            Navigation.NavigateTo($"/items/{ItemId}/activities");
+        }
+    }
 
     private async Task TogglePin()
     {
