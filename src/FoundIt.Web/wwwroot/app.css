@@ -51,7 +51,6 @@ body {
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    max-width: 100vw;
     overflow-x: hidden;
 }
 
@@ -103,7 +102,7 @@ h1:focus { outline: none; }
     position: sticky;
     top: 0;
     z-index: 100;
-    max-width: 100vw;
+    width: 100%;
     overflow: hidden;
 }
 
@@ -292,7 +291,6 @@ h1:focus { outline: none; }
     align-items: center;
     gap: 11px;
     font-size: 20px;
-    max-width: 100vw;
     overflow: hidden;
 }
 
@@ -322,7 +320,6 @@ h1:focus { outline: none; }
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
     gap: 12px;
-    max-width: 100vw;
     overflow-x: auto;
 }
 
@@ -483,7 +480,6 @@ h1:focus { outline: none; }
     padding: 0 24px;
     border-bottom: 1px solid #e8e5e0;
     background: var(--white);
-    max-width: 100vw;
     overflow-x: auto;
 }
 
@@ -544,7 +540,6 @@ h1:focus { outline: none; }
     position: sticky;
     top: 95px;
     z-index: 90;
-    max-width: 100vw;
     overflow-x: hidden;
 }
 
