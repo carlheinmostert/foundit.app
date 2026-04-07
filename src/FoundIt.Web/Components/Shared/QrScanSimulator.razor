@@ -1,5 +1,4 @@
 @using FoundIt.Shared.Helpers
-@inject IJSRuntime JS
 
 @* Full-screen overlay for the QR scan simulation *@
 <div class="qr-sim-overlay" @onclick="Close" @onkeydown="HandleKeyDown" tabindex="0">
@@ -87,12 +86,12 @@
                     <p class="qr-sim-desc" style="margin-top:16px;">
                         A link pops up — just like on a real phone. Tap to see the finder page.
                     </p>
-                    <button class="qr-sim-btn" @onclick="OpenFinderPage">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px; vertical-align:-3px; margin-right:6px;">
+                    <a href="@FinderUrl" target="_blank" rel="noopener" class="qr-sim-btn" style="display:inline-flex; align-items:center; text-decoration:none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px; margin-right:6px;">
                             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
                         </svg>
                         Open Finder Page
-                    </button>
+                    </a>
                 }
             </div>
         }
@@ -130,12 +129,6 @@
                 StateHasChanged();
             });
         });
-    }
-
-    private async Task OpenFinderPage()
-    {
-        if (!string.IsNullOrEmpty(FinderUrl))
-            await JS.InvokeVoidAsync("open", FinderUrl, "_blank");
     }
 
     private async Task Close()
