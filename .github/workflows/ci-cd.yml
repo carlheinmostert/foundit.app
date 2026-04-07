@@ -1,0 +1,38 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      # Stage 1: Checkout & Restore
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'preview'
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src
+
+      # Stage 2: Build
+      - name: Build
+        run: dotnet build --no-restore
+        working-directory: src
+
+      # Stage 3: Test (Testcontainers spins up its own Postgres)
+      - name: Test
+        run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx"
+        working-directory: src
+
+      # Stage 4: Gate — PR branches stop here. Docker build & push only on main.

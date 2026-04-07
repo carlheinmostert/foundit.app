@@ -188,7 +188,7 @@ public static class TagVariantSvgExporter
         var qrSquare = Math.Min(bgW, bgH);
 
         var qrGen = new QRCodeGenerator();
-        var qrData = qrGen.CreateQrCode("https://foundit.app/preview-sample", QRCodeGenerator.ECCLevel.H);
+        var qrData = qrGen.CreateQrCode("https://foundthat.app/preview-sample", QRCodeGenerator.ECCLevel.H);
         var matrix = qrData.ModuleMatrix;
         var count = matrix.Count;
         var modSize = qrSquare / count;

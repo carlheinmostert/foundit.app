@@ -34,6 +34,7 @@ services:
       - "5022:5022"
     environment:
       ApiBaseUrl: "http://foundit-api:5100"
+      FinderBaseUrl: "http://localhost:5269"
       ASPNETCORE_ENVIRONMENT: Docker
     depends_on:
       - foundit-api

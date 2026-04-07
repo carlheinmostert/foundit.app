@@ -17,7 +17,7 @@ public sealed class TagService : ITagService
     {
         _db = db;
         _fileStorage = fileStorage;
-        _finderBaseUrl = config["FinderBaseUrl"] ?? "https://foundit.app";
+        _finderBaseUrl = config["FinderBaseUrl"] ?? "https://foundthat.app";
     }
 
     public async Task<TagDto> CreateAsync(Guid accountId, CreateTagRequest request)

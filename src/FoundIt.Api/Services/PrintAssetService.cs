@@ -20,7 +20,7 @@ public sealed class PrintAssetService
     public PrintAssetService(AppDbContext db, IConfiguration config)
     {
         _db = db;
-        _finderBaseUrl = config["FinderBaseUrl"] ?? "https://foundit.app";
+        _finderBaseUrl = config["FinderBaseUrl"] ?? "https://foundthat.app";
     }
 
     public async Task<byte[]?> GeneratePdfAsync(Guid accountId, Guid tagId, Guid templateId)

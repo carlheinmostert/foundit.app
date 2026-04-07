@@ -255,7 +255,7 @@
                                 <div class="qr-info" style="flex:1;">
                                     <div style="display:flex; align-items:center; justify-content:space-between;">
                                         <div>
-                                            <div class="qr-label">foundit.app/item/@_item.TagOpaqueId</div>
+                                            <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/item/@_item.TagOpaqueId</div>
                                             <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
                                         </div>
                                         <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/item/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
