@@ -1,0 +1,59 @@
+@page "/admin/print-templates"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<PrintTemplates> Logger
+
+<PageTitle>Print Templates - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print Templates</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    @if (_loading)
+    { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else
+    {
+        <MudGrid Spacing="3" Class="mt-4">
+            @foreach (var t in _items)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudCard Elevation="1" Style="border-radius: 12px;">
+                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/print-templates/{t.Id}"))">
+                            <div class="d-flex justify-space-between align-center">
+                                <div>
+                                    <MudText Typo="Typo.h6">@t.Name</MudText>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@(t.WidthMm)×@(t.HeightMm)mm · @t.Shape</MudText>
+                                </div>
+                                <MudIcon Icon="@(t.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
+                                         Color="@(t.IsActive ? Color.Success : Color.Error)" Size="Size.Small" />
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudCard Elevation="0" Style="border-radius:12px; border:2px dashed #d0cdc8; cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/print-templates/new"))">
+                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height:88px;">
+                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Medium" Style="color:var(--lime3);opacity:0.8;" />
+                        <MudText Typo="Typo.body2" Style="color:var(--grey);margin-top:4px;">New Template</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    private List<PrintTemplateAdminDto> _items = [];
+    private bool _loading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        try { _items = await Api.GetAsync<List<PrintTemplateAdminDto>>("/v1/admin/print-templates") ?? []; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load"); }
+        _loading = false;
+    }
+}

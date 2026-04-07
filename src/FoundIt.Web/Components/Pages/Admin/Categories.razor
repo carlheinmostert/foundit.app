@@ -1,0 +1,149 @@
+@page "/admin/categories"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject ILogger<Categories> Logger
+@using FoundIt.Shared.Helpers
+
+@if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
+
+<PageTitle>Categories - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Categories</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else
+    {
+        <div class="d-flex justify-end mb-3">
+            <MudButton Variant="Variant.Filled" Style="background-color:#7fff4f; color:#0d1f3c;" StartIcon="@Icons.Material.Filled.Add" OnClick="AddL1">Add Category</MudButton>
+        </div>
+
+        <MudPaper Elevation="1" Style="border-radius:12px; overflow:hidden;">
+            @foreach (var l1 in _l1Categories)
+            {
+                var l1Id = l1.Id;
+                var isExpanded = _expanded.Contains(l1Id);
+                var children = _allCategories.Where(c => c.ParentId == l1Id).ToList();
+
+                <div style="border-bottom:1px solid #e8e5e0;">
+                    <div style="padding:12px 16px; display:flex; align-items:center; gap:10px; cursor:pointer;" @onclick="@(() => ToggleExpand(l1Id))">
+                        <span style="font-size:16px; color:#8a8f9a;">@(isExpanded ? "▾" : "▸")</span>
+                        <div style="width:28px; height:28px; display:flex; align-items:center; justify-content:center;">
+                            @((MarkupString)CategoryIcons.GetIcon(l1.Name))
+                        </div>
+                        @if (_editingId == l1Id)
+                        {
+                            <input type="text" value="@_editingName" @oninput="@(e => _editingName = e.Value?.ToString() ?? "")"
+                                   @onblur="@(async () => await SaveEdit(l1Id))" @onclick:stopPropagation
+                                   style="flex:1; padding:4px 8px; border:1px solid #7fff4f; border-radius:6px; font-size:14px; font-weight:600;" />
+                        }
+                        else
+                        {
+                            <span style="flex:1; font-weight:600; font-size:14px; color:#0d1f3c;" @ondblclick="@(() => StartEdit(l1))" @ondblclick:stopPropagation>@l1.Name</span>
+                        }
+                        <span style="font-size:11px; color:#8a8f9a;">@children.Count sub</span>
+                        <button @onclick="@(async () => await DeleteCategory(l1Id))" @onclick:stopPropagation style="background:none; border:none; cursor:pointer; color:#8a8f9a;" title="Delete">&times;</button>
+                    </div>
+
+                    @if (isExpanded)
+                    {
+                        @foreach (var l2 in children)
+                        {
+                            var l2Id = l2.Id;
+                            <div style="padding:8px 16px 8px 52px; display:flex; align-items:center; gap:8px; border-top:1px solid #f0ede8;">
+                                @if (_editingId == l2Id)
+                                {
+                                    <input type="text" value="@_editingName" @oninput="@(e => _editingName = e.Value?.ToString() ?? "")"
+                                           @onblur="@(async () => await SaveEdit(l2Id))"
+                                           style="flex:1; padding:4px 8px; border:1px solid #7fff4f; border-radius:6px; font-size:13px;" />
+                                }
+                                else
+                                {
+                                    <span style="flex:1; font-size:13px; color:#0d1f3c;" @ondblclick="@(() => StartEdit(l2))">@l2.Name</span>
+                                }
+                                <button @onclick="@(async () => await DeleteCategory(l2Id))" style="background:none; border:none; cursor:pointer; color:#8a8f9a; font-size:14px;" title="Delete">&times;</button>
+                            </div>
+                        }
+                        <div style="padding:8px 16px 12px 52px;">
+                            <button @onclick="@(async () => await AddL2(l1Id))" style="background:none; border:1px dashed #d0cdc8; border-radius:6px; padding:4px 12px; cursor:pointer; color:#8a8f9a; font-size:11px;">+ Add Subcategory</button>
+                        </div>
+                    }
+                </div>
+            }
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private List<CategoryAdminDto> _allCategories = [];
+    private List<CategoryAdminDto> _l1Categories => _allCategories.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
+    private HashSet<Guid> _expanded = [];
+    private Guid? _editingId;
+    private string _editingName = "";
+    private bool _loading = true;
+    private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _allCategories = await Api.GetAsync<List<CategoryAdminDto>>("/v1/admin/categories") ?? []; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load"); }
+        _loading = false;
+    }
+
+    private void ToggleExpand(Guid id) { if (!_expanded.Remove(id)) _expanded.Add(id); }
+
+    private void StartEdit(CategoryAdminDto cat) { _editingId = cat.Id; _editingName = cat.Name; }
+
+    private async Task SaveEdit(Guid id)
+    {
+        if (string.IsNullOrWhiteSpace(_editingName)) { _editingId = null; return; }
+        try
+        {
+            var parentId = _allCategories.FirstOrDefault(c => c.Id == id)?.ParentId;
+            await Api.PatchAsync<SaveCategoryRequest, CategoryAdminDto>($"/v1/admin/categories/{id}",
+                new SaveCategoryRequest { Name = _editingName.Trim(), ParentId = parentId });
+            var cat = _allCategories.FirstOrDefault(c => c.Id == id);
+            if (cat is not null) cat.Name = _editingName.Trim();
+            ShowToast("Saved");
+        } catch { ShowToast("Save failed", "error"); }
+        _editingId = null;
+    }
+
+    private async Task AddL1()
+    {
+        try
+        {
+            var created = await Api.PostAsync<SaveCategoryRequest, CategoryAdminDto>("/v1/admin/categories",
+                new SaveCategoryRequest { Name = "New Category" });
+            if (created is not null) { _allCategories.Add(created); StartEdit(created); }
+        } catch { ShowToast("Failed to create", "error"); }
+    }
+
+    private async Task AddL2(Guid parentId)
+    {
+        try
+        {
+            var created = await Api.PostAsync<SaveCategoryRequest, CategoryAdminDto>("/v1/admin/categories",
+                new SaveCategoryRequest { Name = "New Subcategory", ParentId = parentId });
+            if (created is not null) { _allCategories.Add(created); _expanded.Add(parentId); StartEdit(created); }
+        } catch { ShowToast("Failed to create", "error"); }
+    }
+
+    private async Task DeleteCategory(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/v1/admin/categories/{id}");
+            _allCategories.RemoveAll(c => c.Id == id);
+            ShowToast("Deleted");
+        }
+        catch { ShowToast("Cannot delete — has subcategories", "error"); }
+    }
+
+    private void ShowToast(string msg, string sev = "success") { _toastMessage = msg; _toastSeverity = sev; _toastVisible = true; StateHasChanged(); _toastTimer?.Dispose(); _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite); }
+}

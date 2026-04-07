@@ -1,0 +1,122 @@
+@page "/admin/pricing"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject ILogger<PricingMatrix> Logger
+
+@if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
+
+<PageTitle>Pricing Matrix - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Pricing Matrix</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <thead>
+                    <tr style="background:#f5f3ef;">
+                        <th style="padding:10px 12px; text-align:left; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8;">Product</th>
+                        @foreach (var t in _templates)
+                        {
+                            <th style="padding:10px 8px; text-align:center; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8; min-width:100px;">
+                                @t.Name<br/><span style="font-size:10px; color:#8a8f9a;">@(t.WidthMm)×@(t.HeightMm)mm</span>
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in _products)
+                    {
+                        <tr>
+                            <td style="padding:10px 12px; font-weight:600; color:#0d1f3c; border-bottom:1px solid #e8e5e0;">@product.Name</td>
+                            @foreach (var template in _templates)
+                            {
+                                var pricing = _pricings.FirstOrDefault(p => p.PrintProductId == product.Id && p.PrintTemplateId == template.Id);
+                                var pId = product.Id;
+                                var tId = template.Id;
+                                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #e8e5e0;">
+                                    @if (pricing is not null)
+                                    {
+                                        var ptId = pricing.Id;
+                                        <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
+                                            <input type="number" value="@pricing.Price" step="0.01" min="0"
+                                                   @onchange="@(async (ChangeEventArgs e) => await UpdatePrice(ptId, decimal.TryParse(e.Value?.ToString(), out var v) ? v : pricing.Price))"
+                                                   style="width:70px; padding:4px 6px; border:1px solid #e0ddd8; border-radius:6px; font-size:12px; text-align:center;" />
+                                            <button @onclick="@(async () => await DeletePricing(ptId))" style="background:none; border:none; cursor:pointer; color:#8a8f9a; font-size:14px;" title="Remove">&times;</button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <button @onclick="@(async () => await CreatePricing(pId, tId))" style="background:none; border:1px dashed #d0cdc8; border-radius:6px; padding:4px 12px; cursor:pointer; color:#8a8f9a; font-size:11px;">+ Add</button>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    private List<PrintProductDto> _products = [];
+    private List<PrintTemplateAdminDto> _templates = [];
+    private List<ProductTemplateDto> _pricings = [];
+    private bool _loading = true;
+    private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var t1 = Api.GetAsync<List<PrintProductDto>>("/v1/admin/print-products");
+            var t2 = Api.GetAsync<List<PrintTemplateAdminDto>>("/v1/admin/print-templates");
+            var t3 = Api.GetAsync<List<ProductTemplateDto>>("/v1/admin/product-templates");
+            _products = await t1 ?? []; _templates = await t2 ?? []; _pricings = await t3 ?? [];
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load pricing data"); }
+        _loading = false;
+    }
+
+    private async Task CreatePricing(Guid productId, Guid templateId)
+    {
+        try
+        {
+            var result = await Api.PostAsync<SaveProductTemplateRequest, ProductTemplateDto>("/v1/admin/product-templates",
+                new SaveProductTemplateRequest { PrintProductId = productId, PrintTemplateId = templateId, Price = 0, Currency = "ZAR", IsActive = true });
+            if (result is not null) { _pricings.Add(result); ShowToast("Added"); }
+        } catch { ShowToast("Failed", "error"); }
+    }
+
+    private async Task UpdatePrice(Guid id, decimal price)
+    {
+        try
+        {
+            await Api.PatchAsync<SaveProductTemplateRequest, ProductTemplateDto>($"/v1/admin/product-templates/{id}",
+                new SaveProductTemplateRequest { Price = price, IsActive = true });
+            var p = _pricings.FirstOrDefault(x => x.Id == id);
+            if (p is not null) p.Price = price;
+            ShowToast("Saved");
+        } catch { ShowToast("Save failed", "error"); }
+    }
+
+    private async Task DeletePricing(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/v1/admin/product-templates/{id}");
+            _pricings.RemoveAll(p => p.Id == id);
+            ShowToast("Removed");
+        } catch { ShowToast("Delete failed", "error"); }
+    }
+
+    private void ShowToast(string msg, string sev = "success") { _toastMessage = msg; _toastSeverity = sev; _toastVisible = true; StateHasChanged(); _toastTimer?.Dispose(); _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite); }
+}
