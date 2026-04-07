@@ -58,3 +58,39 @@
     background: #f5f0e8;
     overflow-y: auto;
 }
+
+/* Responsive: stack admin layout on narrow screens */
+@media (max-width: 768px) {
+    .admin-shell {
+        flex-direction: column;
+    }
+    .admin-sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 8px 0;
+        gap: 0;
+    }
+    .admin-sidebar-title {
+        padding: 0 12px;
+        border-bottom: none;
+        margin-bottom: 0;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+    .admin-nav-link {
+        padding: 8px 14px;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+    .admin-nav-link.active {
+        border-right: none;
+        border-bottom: 3px solid #7fff4f;
+    }
+    .admin-content {
+        padding: 16px;
+    }
+}

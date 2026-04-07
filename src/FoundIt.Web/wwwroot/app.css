@@ -40,6 +40,10 @@
 /* ===== Reset / Base ===== */
 *, *::before, *::after { box-sizing: border-box; }
 
+html {
+    overflow-x: hidden;
+}
+
 body {
     font-family: 'DM Sans', sans-serif;
     background: var(--cream);
@@ -47,6 +51,8 @@ body {
     min-height: 100vh;
     margin: 0;
     padding: 0;
+    max-width: 100vw;
+    overflow-x: hidden;
 }
 
 h1:focus { outline: none; }
@@ -97,6 +103,8 @@ h1:focus { outline: none; }
     position: sticky;
     top: 0;
     z-index: 100;
+    max-width: 100vw;
+    overflow: hidden;
 }
 
 .header .header-logo { height: 77px; width: auto; }
@@ -284,9 +292,8 @@ h1:focus { outline: none; }
     align-items: center;
     gap: 11px;
     font-size: 20px;
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
+    max-width: 100vw;
+    overflow: hidden;
 }
 
 .breadcrumb-link {
@@ -315,6 +322,8 @@ h1:focus { outline: none; }
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
     gap: 12px;
+    max-width: 100vw;
+    overflow-x: auto;
 }
 
 .flow-steps {
@@ -474,6 +483,8 @@ h1:focus { outline: none; }
     padding: 0 24px;
     border-bottom: 1px solid #e8e5e0;
     background: var(--white);
+    max-width: 100vw;
+    overflow-x: auto;
 }
 
 .rel-nav-item {
@@ -533,6 +544,8 @@ h1:focus { outline: none; }
     position: sticky;
     top: 95px;
     z-index: 90;
+    max-width: 100vw;
+    overflow-x: hidden;
 }
 
 .filters-bar {
@@ -2423,22 +2436,213 @@ h1:focus { outline: none; }
 }
 
 /* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-    .header .tagline { display: none; }
-    .user-name { display: none; }
-    .filters-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
-    .filter-divider { display: none; }
-    .items-grid { grid-template-columns: 1fr 1fr; }
+
+/* --- Small desktop / iPad landscape (max-width: 1024px) --- */
+@media (max-width: 1024px) {
+    /* Header: tighten spacing */
+    .header { padding: 14px 16px; gap: 10px; }
+    .header .header-logo { height: 60px; }
+
+    /* Breadcrumb bar: reduce padding */
+    .breadcrumb-bar { padding: 14px 16px; font-size: 17px; }
+
+    /* Content area: reduce padding */
+    .content { padding: 10px 16px; }
+
+    /* Items grid: 3 columns */
+    .items-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+
+    /* Print flow nav: reduce spacer */
+    .flow-nav-spacer { width: 40px; }
+    .flow-connector { width: 20px; }
+
+    /* Toolbar */
+    .toolbar { padding: 12px 16px; }
 }
 
+/* --- Tablet / iPad portrait (max-width: 768px) --- */
+@media (max-width: 768px) {
+    /* Header: compact */
+    .header { padding: 12px 12px; gap: 8px; }
+    .header .header-logo { height: 48px; }
+    .header .tagline { display: none; }
+    .user-name { display: none; }
+    .user-chevron { display: none; }
+    .credits-badge { font-size: 12px; padding: 4px 10px; margin-left: 4px; }
+    .btn-notification { padding: 6px; margin-left: 4px; }
+    .btn-notification svg { width: 22px; height: 22px; }
+    .user-menu-wrapper { margin-left: 4px; }
+    .user-avatar { width: 36px; height: 36px; font-size: 14px; }
+    .header-nav { gap: 4px; }
+
+    /* Breadcrumb bar */
+    .breadcrumb-bar {
+        padding: 12px 12px;
+        font-size: 15px;
+        gap: 8px;
+        top: 72px;
+    }
+    .breadcrumb-sep { font-size: 18px; }
+
+    /* Toolbar / filters */
+    .toolbar { padding: 10px 12px; top: 72px; }
+    .filters-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .filter-divider { display: none; }
+
+    /* Category filter icons: horizontal scroll on tablet */
+    .category-filter-icons {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+    }
+    .cat-icon-btn { width: 48px; height: 48px; flex-shrink: 0; }
+    .cat-icon-svg, .cat-icon-svg svg { width: 38px; height: 38px; }
+
+    /* Items grid: 2 columns */
+    .items-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    /* Content area */
+    .content { padding: 10px 12px; }
+
+    /* Print flow nav */
+    .print-flow-nav { padding: 10px 12px; gap: 8px; }
+    .flow-step { padding: 4px 8px; }
+    .flow-step-label { font-size: 11px; }
+    .flow-connector { width: 16px; }
+    .flow-nav-spacer { width: 20px; }
+    .flow-nav-btn { padding: 6px 10px; font-size: 11px; }
+
+    /* Relationship nav: horizontal scroll */
+    .relationship-nav {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap;
+        padding: 0 12px;
+    }
+    .rel-nav-item { white-space: nowrap; flex-shrink: 0; padding: 8px 12px; font-size: 12px; }
+
+    /* Item form card */
+    .item-form-card { margin: 16px auto; }
+
+    /* Panel */
+    .panel { width: 85%; }
+
+    /* Item modal */
+    .item-modal-section { padding: 12px 16px; }
+    .item-modal-actions { padding: 12px 16px; }
+    .item-modal-field-row .field-label { min-width: 70px; font-size: 11px; }
+}
+
+/* --- Mobile (max-width: 520px) --- */
 @media (max-width: 520px) {
+    /* Panel: full width */
     .panel { width: 100%; }
     .actions-bar { grid-template-columns: 1fr; }
     .panel-footer { flex-direction: column; }
+
+    /* Print flow nav: hide text labels on buttons, show only arrows */
+    .flow-nav-btn { padding: 8px 10px; font-size: 0; }
+    .flow-nav-btn svg { width: 18px; height: 18px; }
+
+    /* Print flow: hide step labels, show only step numbers */
+    .flow-step-label { display: none; }
+    .flow-step { padding: 4px 6px; gap: 4px; }
+    .flow-connector { width: 12px; }
+    .flow-nav-spacer { width: 8px; }
+
+    /* Flow info text */
+    .flow-info { padding: 6px 12px; font-size: 11px; }
+
+    /* Item modal field rows: stack vertically */
+    .item-modal-field-row {
+        flex-direction: column;
+        gap: 2px;
+    }
+    .item-modal-field-row .field-label {
+        min-width: unset;
+        padding-top: 0;
+    }
+
+    /* Identity line: allow wrapping */
+    .identity-line { gap: 4px; }
+    .field-family-select { max-width: 120px; }
 }
 
+/* --- Small mobile / iPhone (max-width: 480px) --- */
 @media (max-width: 480px) {
+    /* Header: minimal */
+    .header { padding: 10px 10px; gap: 6px; }
+    .header .header-logo { height: 40px; }
+    .credits-badge { font-size: 11px; padding: 3px 8px; gap: 4px; }
+    .credits-qr-icon { width: 14px; height: 14px; }
+    .btn-notification svg { width: 20px; height: 20px; }
+    .user-avatar { width: 32px; height: 32px; font-size: 13px; }
+    .user-menu { padding: 4px 6px; gap: 6px; }
+
+    /* Breadcrumb bar: compact, truncate */
+    .breadcrumb-bar {
+        padding: 10px 10px;
+        font-size: 13px;
+        gap: 6px;
+        top: 60px;
+        overflow: hidden;
+    }
+    .breadcrumb-current {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 160px;
+    }
+    .breadcrumb-link {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100px;
+    }
+    .breadcrumb-sep { font-size: 14px; }
+
+    /* Toolbar */
+    .toolbar { top: 60px; padding: 8px 10px; }
+
+    /* Category filter icons: smaller */
+    .cat-icon-btn { width: 42px; height: 42px; }
+    .cat-icon-svg, .cat-icon-svg svg { width: 32px; height: 32px; }
+
+    /* Items grid: single column */
     .items-grid { grid-template-columns: 1fr; }
+
+    /* Content */
+    .content { padding: 8px 10px; }
+
+    /* Item form card: full width, no margin */
+    .item-form-card { margin: 10px 8px; border-radius: 10px; }
+
+    /* Empty state */
+    .empty-state { padding: 40px 16px; }
+    .empty-state-logo { width: 180px; }
+
+    /* Print carousel */
+    .print-card { min-width: 140px; padding: 10px; }
+
+    /* Item modal hero: shorter */
+    .item-modal-hero { height: 160px; }
+    .item-hero img, .item-hero .placeholder-initial-lg { height: 160px; }
+    .hero-icon { width: 120px; min-width: 120px; height: 160px; }
+    .hero-icon svg { width: 120px; height: 120px; }
+
+    /* Card icon: smaller on narrow screens */
+    .card-icon { width: 70px; min-width: 70px; }
+    .card-icon svg { width: 80px; height: 80px; }
+
+    /* Activity feed */
+    .activity-item.unread { margin: 0 -10px; padding: 10px; }
+
+    /* Form groups: tighter */
+    .form-group input, .form-group textarea, .form-group select {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
 }
 
 /* MudBlazor overlays must render above our custom panels (z-index 300) */

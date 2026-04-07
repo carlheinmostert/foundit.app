@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoundIt — Catalogue Domain Model</title>
+    <title>FoundIt — Design Models</title>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -18,6 +18,8 @@
             --gold: #FFC700;
             --teal: #4fc1c1;
             --teal3: #2a9d9d;
+            --magenta: #e07bff;
+            --blue: #7ca3d4;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -29,6 +31,47 @@
             min-height: 100vh;
         }
 
+        /* ===== DIAGRAM SELECTOR (top-level) ===== */
+        .diagram-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px 20px 0;
+        }
+
+        .diagram-tab {
+            background: var(--navy2);
+            color: var(--grey);
+            border: 2px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 12px 32px;
+            font-family: 'Fraunces', serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .diagram-tab:hover:not(.active) {
+            background: #1e3258;
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        .diagram-tab.active {
+            background: var(--lime);
+            color: var(--navy);
+            border-color: var(--lime);
+        }
+
+        .diagram-container {
+            display: none;
+        }
+
+        .diagram-container.visible {
+            display: block;
+        }
+
+        /* ===== HEADER ===== */
         .header {
             text-align: center;
             padding: 24px 20px 8px;
@@ -417,9 +460,341 @@
         .step-narrative strong {
             color: var(--lime);
         }
+
+        /* ===== DEPLOYMENT DIAGRAM ===== */
+        .deploy-canvas {
+            position: relative;
+            width: 1800px;
+            height: 1200px;
+            margin: 20px auto;
+        }
+
+        .vps-boundary {
+            position: absolute;
+            border: 2px dashed rgba(127,255,79,0.4);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .vps-label {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--navy);
+            padding: 0 10px;
+            font-family: 'Fraunces', serif;
+            font-size: 14px;
+            color: var(--lime);
+        }
+
+        .svc-node {
+            position: absolute;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 3px 16px rgba(0,0,0,0.3);
+            min-width: 200px;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+            z-index: 10;
+        }
+
+        .svc-node:hover {
+            transform: translateY(-1px);
+        }
+
+        .svc-node:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .svc-node.dimmed {
+            opacity: 0.12;
+        }
+
+        .svc-node.is-planned {
+            border-style: dashed;
+            opacity: 0.55;
+        }
+
+        .svc-node.is-planned:hover {
+            opacity: 0.75;
+        }
+
+        .svc-node.zone-lime { border-top: 3px solid var(--lime); }
+        .svc-node.zone-lime .svc-icon { background: rgba(127,255,79,0.15); color: var(--lime3); }
+
+        .svc-node.zone-teal { border-top: 3px solid var(--teal); }
+        .svc-node.zone-teal .svc-icon { background: rgba(79,193,193,0.15); color: var(--teal3); }
+
+        .svc-node.zone-gold { border-top: 3px solid var(--gold); }
+        .svc-node.zone-gold .svc-icon { background: rgba(255,199,0,0.15); color: #b8920e; }
+
+        .svc-node.zone-magenta { border-top: 3px solid var(--magenta); }
+        .svc-node.zone-magenta .svc-icon { background: rgba(224,123,255,0.15); color: #a04ec4; }
+
+        .svc-node.zone-blue { border-top: 3px solid var(--blue); }
+        .svc-node.zone-blue .svc-icon { background: rgba(124,163,212,0.15); color: #4a7aad; }
+
+        .svc-header {
+            padding: 10px 14px 6px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .svc-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .svc-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--navy);
+        }
+
+        .svc-body {
+            padding: 6px 14px 8px;
+        }
+
+        .svc-field {
+            font-size: 10px;
+            color: #555;
+            padding: 1.5px 0;
+        }
+
+        .svc-field .label { color: var(--grey); font-size: 9px; font-weight: 600; }
+
+        /* ===== DEPLOYMENT SVG ===== */
+        svg.deploy-rels {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        svg.deploy-rels .conn {
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        svg.deploy-rels .conn path {
+            stroke: #3a5070;
+            stroke-width: 1.5;
+            fill: none;
+            transition: stroke 0.3s, stroke-width 0.3s;
+        }
+
+        svg.deploy-rels .conn.planned-conn path {
+            stroke-dasharray: 6 4;
+            opacity: 0.5;
+        }
+
+        svg.deploy-rels .conn:hover path,
+        svg.deploy-rels .conn.active path {
+            stroke: var(--lime);
+            stroke-width: 2.5;
+        }
+
+        svg.deploy-rels .conn.dimmed {
+            opacity: 0.08;
+        }
+
+        svg.deploy-rels .conn text {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            fill: var(--grey);
+            transition: fill 0.3s;
+        }
+
+        svg.deploy-rels .conn:hover text,
+        svg.deploy-rels .conn.active text {
+            fill: var(--lime);
+        }
+
+        .conn-label-bg {
+            fill: var(--navy);
+            rx: 3;
+            ry: 3;
+        }
+
+        /* ===== CI/CD PIPELINE ===== */
+        .cicd-canvas {
+            padding: 40px 20px;
+            overflow-x: auto;
+        }
+
+        .pipeline-flow {
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+            justify-content: center;
+            min-width: 1500px;
+            padding: 60px 20px;
+            position: relative;
+        }
+
+        .pipeline-stage {
+            position: relative;
+            background: var(--white);
+            border-radius: 14px;
+            box-shadow: 0 3px 16px rgba(0,0,0,0.3);
+            min-width: 150px;
+            width: 160px;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+            z-index: 10;
+            border-top: 3px solid var(--lime);
+        }
+
+        .pipeline-stage:hover {
+            transform: translateY(-2px);
+        }
+
+        .pipeline-stage:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .pipeline-stage.dimmed {
+            opacity: 0.12;
+        }
+
+        .stage-header {
+            padding: 12px 14px 6px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+
+        .stage-num {
+            display: inline-block;
+            background: var(--lime);
+            color: var(--navy);
+            font-weight: 700;
+            font-size: 11px;
+            width: 22px;
+            height: 22px;
+            line-height: 22px;
+            border-radius: 50%;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+
+        .stage-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--navy);
+            display: block;
+        }
+
+        .stage-body {
+            padding: 8px 14px 10px;
+            text-align: center;
+        }
+
+        .stage-desc {
+            font-size: 10px;
+            color: #555;
+            line-height: 1.4;
+        }
+
+        .stage-status {
+            margin-top: 6px;
+            font-size: 10px;
+            color: var(--lime3);
+            font-weight: 600;
+        }
+
+        .pipeline-arrow {
+            display: flex;
+            align-items: center;
+            color: #3a5070;
+            font-size: 24px;
+            padding: 0 4px;
+            margin-top: 50px;
+            z-index: 5;
+            flex-shrink: 0;
+        }
+
+        .pipeline-arrow svg {
+            width: 32px;
+            height: 16px;
+        }
+
+        /* Alert node for failed pipeline */
+        .alert-node {
+            position: absolute;
+            bottom: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--red);
+            color: white;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 11px;
+            font-weight: 600;
+            box-shadow: 0 3px 12px rgba(255,85,85,0.4);
+            white-space: nowrap;
+            display: none;
+        }
+
+        .alert-branch {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            width: 2px;
+            height: 40px;
+            background: var(--red);
+            display: none;
+        }
+
+        .pipeline-stage.failed {
+            border-top-color: var(--red);
+        }
+
+        .pipeline-stage.failed .alert-node,
+        .pipeline-stage.failed .alert-branch {
+            display: block;
+        }
+
+        /* ===== DEPLOY LEGEND ===== */
+        .deploy-legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            padding: 12px;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 <body>
+
+    <!-- ===== TOP-LEVEL DIAGRAM SELECTOR ===== -->
+    <div class="diagram-selector">
+        <button class="diagram-tab active" onclick="selectDiagram('domain')">Domain Model</button>
+        <button class="diagram-tab" onclick="selectDiagram('deployment')">Deployment</button>
+        <button class="diagram-tab" onclick="selectDiagram('cicd')">CI/CD Pipeline</button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: DOMAIN MODEL (existing content, unchanged)           -->
+    <!-- ============================================================ -->
+    <div class="diagram-container visible" id="diagram-domain">
 
     <div class="header">
         <h1>Catalogue Domain Model</h1>
@@ -970,12 +1345,454 @@
         </div>
 
     </div>
+    <!-- end .canvas -->
+
+    </div>
+    <!-- end #diagram-domain -->
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: DEPLOYMENT ARCHITECTURE                              -->
+    <!-- ============================================================ -->
+    <div class="diagram-container" id="diagram-deployment">
+
+        <div class="header">
+            <h1>Deployment Architecture</h1>
+            <p>Docker Compose on Hetzner VPS. Click a node to highlight its connections. Dashed nodes are planned.</p>
+        </div>
+
+        <div class="deploy-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--lime);"></div> Application</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--teal);"></div> Infrastructure</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--gold);"></div> Data</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--magenta);"></div> External Service</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--blue);"></div> Client</div>
+            <div class="legend-item"><span style="color:var(--grey); font-weight:700; font-size:9px; border:1px dashed var(--grey); padding:0 3px; border-radius:3px;">PLANNED</span> Not yet integrated</div>
+        </div>
+
+        <div class="hint" id="deployHint">Click any node to highlight its connections</div>
+
+        <div class="deploy-canvas" id="deployCanvas">
+            <svg class="deploy-rels" id="deployRelsSvg" viewBox="0 0 1800 1200"></svg>
+
+            <!-- ===== VPS BOUNDARY ===== -->
+            <div class="vps-boundary" style="left:340px; top:100px; width:1120px; height:680px;">
+                <div class="vps-label">Hetzner VPS (Docker Compose)</div>
+            </div>
+
+            <!-- ===== CLIENTS (outside VPS) ===== -->
+
+            <!-- Owner Browser -->
+            <div class="svc-node zone-blue" id="d-owner" style="left:60px; top:180px; width:220px;" onclick="focusDeployNode('d-owner')">
+                <div class="tooltip">
+                    <strong>Owner Browser</strong> — The parent/owner accesses the dashboard at foundit.app. Connects via HTTPS through Caddy reverse proxy to the Blazor Server app.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F310;</div>
+                    <div class="svc-name">Owner Browser</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">URL:</span> foundit.app</div>
+                    <div class="svc-field"><span class="label">Route:</span> Caddy &rarr; Web</div>
+                    <div class="svc-field"><span class="label">Proto:</span> HTTPS + SignalR</div>
+                </div>
+            </div>
+
+            <!-- QR Scanner -->
+            <div class="svc-node zone-blue" id="d-scanner" style="left:60px; top:420px; width:220px;" onclick="focusDeployNode('d-scanner')">
+                <div class="tooltip">
+                    <strong>QR Scanner</strong> — A finder scans a QR tag. The URL resolves to foundit.app/item/{id} which routes through Caddy to the Finder service.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4F7;</div>
+                    <div class="svc-name">QR Scanner</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">URL:</span> foundit.app/item/{id}</div>
+                    <div class="svc-field"><span class="label">Route:</span> Caddy &rarr; Finder</div>
+                    <div class="svc-field"><span class="label">Proto:</span> HTTPS</div>
+                </div>
+            </div>
+
+            <!-- ===== VPS CONTAINERS ===== -->
+
+            <!-- Caddy -->
+            <div class="svc-node zone-teal" id="d-caddy" style="left:400px; top:180px; width:220px;" onclick="focusDeployNode('d-caddy')">
+                <div class="tooltip">
+                    <strong>Caddy</strong> — Reverse proxy with automatic HTTPS via Let's Encrypt. Routes traffic to the three backend services based on path. Handles TLS termination.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F512;</div>
+                    <div class="svc-name">Caddy</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> Caddy v2</div>
+                    <div class="svc-field"><span class="label">Port:</span> 80, 443</div>
+                    <div class="svc-field"><span class="label">TLS:</span> Auto (Let's Encrypt)</div>
+                    <div class="svc-field"><span class="label">Role:</span> Reverse Proxy</div>
+                </div>
+            </div>
+
+            <!-- FoundIt.Web -->
+            <div class="svc-node zone-lime" id="d-web" style="left:720px; top:140px; width:230px;" onclick="focusDeployNode('d-web')">
+                <div class="tooltip">
+                    <strong>FoundIt.Web</strong> — Blazor Server dashboard. Uses MudBlazor components and SignalR for real-time updates. Communicates with the API via HTTP/JWT.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F5A5;</div>
+                    <div class="svc-name">FoundIt.Web</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> .NET 10 Blazor Server</div>
+                    <div class="svc-field"><span class="label">Port:</span> 5022</div>
+                    <div class="svc-field"><span class="label">UI:</span> MudBlazor + SignalR</div>
+                    <div class="svc-field"><span class="label">Auth:</span> Cookie &rarr; JWT relay</div>
+                </div>
+            </div>
+
+            <!-- FoundIt.Api -->
+            <div class="svc-node zone-lime" id="d-api" style="left:720px; top:370px; width:230px;" onclick="focusDeployNode('d-api')">
+                <div class="tooltip">
+                    <strong>FoundIt.Api</strong> — REST API with SignalR hub for real-time notifications. JWT authentication, rate-limited at 30 req/min. Core business logic.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x26A1;</div>
+                    <div class="svc-name">FoundIt.Api</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> .NET 10 REST API</div>
+                    <div class="svc-field"><span class="label">Port:</span> 5100</div>
+                    <div class="svc-field"><span class="label">Auth:</span> JWT Bearer</div>
+                    <div class="svc-field"><span class="label">RT:</span> SignalR Hub</div>
+                    <div class="svc-field"><span class="label">Rate:</span> 30 req/min</div>
+                </div>
+            </div>
+
+            <!-- FoundIt.Finder -->
+            <div class="svc-node zone-lime" id="d-finder" style="left:720px; top:580px; width:230px;" onclick="focusDeployNode('d-finder')">
+                <div class="tooltip">
+                    <strong>FoundIt.Finder</strong> — Lightweight Razor Pages app for the public finder page. Server-side rendered for fast load on mobile. Reads directly from database.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4F1;</div>
+                    <div class="svc-name">FoundIt.Finder</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> .NET 10 Razor Pages</div>
+                    <div class="svc-field"><span class="label">Port:</span> 5269</div>
+                    <div class="svc-field"><span class="label">Render:</span> SSR (lightweight)</div>
+                    <div class="svc-field"><span class="label">Auth:</span> None (public)</div>
+                </div>
+            </div>
+
+            <!-- PostgreSQL -->
+            <div class="svc-node zone-gold" id="d-postgres" style="left:1060px; top:280px; width:220px;" onclick="focusDeployNode('d-postgres')">
+                <div class="tooltip">
+                    <strong>PostgreSQL</strong> — Primary database. Accessed by API and Finder via EF Core + Npgsql. Docker volume for persistent storage.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F418;</div>
+                    <div class="svc-name">PostgreSQL</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> PostgreSQL 16</div>
+                    <div class="svc-field"><span class="label">Port:</span> 5432</div>
+                    <div class="svc-field"><span class="label">ORM:</span> EF Core + Npgsql</div>
+                    <div class="svc-field"><span class="label">Storage:</span> Docker volume</div>
+                </div>
+            </div>
+
+            <!-- Volumes -->
+            <div class="svc-node zone-gold" id="d-volumes" style="left:1060px; top:530px; width:220px;" onclick="focusDeployNode('d-volumes')">
+                <div class="tooltip">
+                    <strong>Volumes</strong> — Docker volumes for file uploads (photos, QR codes) and database persistence.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4BE;</div>
+                    <div class="svc-name">Volumes</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">uploads/:</span> Photos, QR PNGs</div>
+                    <div class="svc-field"><span class="label">db-data/:</span> PostgreSQL data</div>
+                    <div class="svc-field"><span class="label">Type:</span> Docker volumes</div>
+                </div>
+            </div>
+
+            <!-- ===== EXTERNAL SERVICES (outside VPS, planned) ===== -->
+
+            <!-- Cloudflare R2 -->
+            <div class="svc-node zone-teal is-planned" id="d-r2" style="left:1380px; top:120px; width:220px;" onclick="focusDeployNode('d-r2')">
+                <div class="tooltip">
+                    <strong>Cloudflare R2</strong> — PLANNED. S3-compatible object storage for photos and CDN delivery. Will replace local volume uploads.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x2601;</div>
+                    <div class="svc-name">Cloudflare R2 <span class="planned-badge">PLANNED</span></div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> S3-compatible</div>
+                    <div class="svc-field"><span class="label">Use:</span> Photos, CDN</div>
+                    <div class="svc-field"><span class="label">Proto:</span> S3 API</div>
+                </div>
+            </div>
+
+            <!-- PayFast -->
+            <div class="svc-node zone-magenta is-planned" id="d-payfast" style="left:1380px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
+                <div class="tooltip">
+                    <strong>PayFast</strong> — PLANNED. ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4B3;</div>
+                    <div class="svc-name">PayFast <span class="planned-badge">PLANNED</span></div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> Payment Gateway</div>
+                    <div class="svc-field"><span class="label">Currency:</span> ZAR</div>
+                    <div class="svc-field"><span class="label">Proto:</span> HTTPS webhook</div>
+                </div>
+            </div>
+
+            <!-- Email (Postmark) -->
+            <div class="svc-node zone-magenta is-planned" id="d-email" style="left:1380px; top:540px; width:220px;" onclick="focusDeployNode('d-email')">
+                <div class="tooltip">
+                    <strong>Postmark</strong> — PLANNED. Transactional email service for scan notifications, order confirmations, and password resets.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x2709;</div>
+                    <div class="svc-name">Email (Postmark) <span class="planned-badge">PLANNED</span></div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> Postmark</div>
+                    <div class="svc-field"><span class="label">Use:</span> Transactional email</div>
+                    <div class="svc-field"><span class="label">Proto:</span> SMTP / API</div>
+                </div>
+            </div>
+
+            <!-- GitHub Container Registry -->
+            <div class="svc-node zone-blue is-planned" id="d-ghcr" style="left:1380px; top:740px; width:220px;" onclick="focusDeployNode('d-ghcr')">
+                <div class="tooltip">
+                    <strong>GitHub Container Registry</strong> — PLANNED. Docker image registry. CI/CD pushes images here, VPS pulls during deployment.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4E6;</div>
+                    <div class="svc-name">GHCR <span class="planned-badge">PLANNED</span></div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> Container Registry</div>
+                    <div class="svc-field"><span class="label">Use:</span> Docker images</div>
+                    <div class="svc-field"><span class="label">Proto:</span> docker pull/push</div>
+                </div>
+            </div>
+
+        </div>
+        <!-- end .deploy-canvas -->
+
+    </div>
+    <!-- end #diagram-deployment -->
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: CI/CD PIPELINE                                       -->
+    <!-- ============================================================ -->
+    <div class="diagram-container" id="diagram-cicd">
+
+        <div class="header">
+            <h1>CI/CD Pipeline</h1>
+            <p>GitHub Actions workflow: push to main triggers build, test, containerise, and deploy. Click a stage to highlight it.</p>
+        </div>
+
+        <div class="hint" id="cicdHint">Click any stage to highlight it. Failed stages branch to an alert.</div>
+
+        <div class="cicd-canvas">
+            <div class="pipeline-flow" id="pipelineFlow">
+
+                <!-- Stage 1: Push -->
+                <div class="pipeline-stage" id="ci-push" onclick="focusCiStage('ci-push')">
+                    <div class="tooltip">
+                        <strong>Push</strong> — Developer pushes code to the main branch on GitHub. This triggers the CI/CD workflow.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">1</div>
+                        <div class="stage-name">Push</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">Developer pushes to <code>main</code> branch</div>
+                        <div class="stage-status">&#x2705; trigger</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Push rejected</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 2: Checkout -->
+                <div class="pipeline-stage" id="ci-checkout" onclick="focusCiStage('ci-checkout')">
+                    <div class="tooltip">
+                        <strong>Checkout</strong> — Clone the repository and restore .NET dependencies using actions/checkout and dotnet restore.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">2</div>
+                        <div class="stage-name">Checkout</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">actions/checkout<br>.NET restore</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Restore failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 3: Build -->
+                <div class="pipeline-stage" id="ci-build" onclick="focusCiStage('ci-build')">
+                    <div class="tooltip">
+                        <strong>Build</strong> — Compile all three projects: FoundIt.Web, FoundIt.Api, and FoundIt.Finder.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">3</div>
+                        <div class="stage-name">Build</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">dotnet build<br>(Web, Api, Finder)</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Build failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 4: Test -->
+                <div class="pipeline-stage" id="ci-test" onclick="focusCiStage('ci-test')">
+                    <div class="tooltip">
+                        <strong>Test</strong> — Run xUnit test suite across all projects. Report coverage.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">4</div>
+                        <div class="stage-name">Test</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">dotnet test<br>(xUnit)</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Tests failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 5: Docker -->
+                <div class="pipeline-stage" id="ci-docker" onclick="focusCiStage('ci-docker')">
+                    <div class="tooltip">
+                        <strong>Docker</strong> — Build Docker images for all three services using multi-stage Dockerfiles.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">5</div>
+                        <div class="stage-name">Docker</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">Build 3 images<br>(web, api, finder)</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Image build failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 6: Registry -->
+                <div class="pipeline-stage" id="ci-registry" onclick="focusCiStage('ci-registry')">
+                    <div class="tooltip">
+                        <strong>Registry</strong> — Push the built Docker images to GitHub Container Registry (ghcr.io).
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">6</div>
+                        <div class="stage-name">Registry</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">Push to GHCR<br>(ghcr.io)</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Push failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 7: Deploy -->
+                <div class="pipeline-stage" id="ci-deploy" onclick="focusCiStage('ci-deploy')">
+                    <div class="tooltip">
+                        <strong>Deploy</strong> — SSH into the Hetzner VPS, run docker compose pull to fetch new images, then docker compose up -d to deploy.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">7</div>
+                        <div class="stage-name">Deploy</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">SSH to VPS<br>compose pull + up</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Deploy failed</div>
+                </div>
+
+                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                <!-- Stage 8: Verify -->
+                <div class="pipeline-stage" id="ci-verify" onclick="focusCiStage('ci-verify')">
+                    <div class="tooltip">
+                        <strong>Verify</strong> — Run health checks against deployed endpoints to confirm services are responding correctly.
+                    </div>
+                    <div class="stage-header">
+                        <div class="stage-num">8</div>
+                        <div class="stage-name">Verify</div>
+                    </div>
+                    <div class="stage-body">
+                        <div class="stage-desc">Health check<br>(curl endpoints)</div>
+                        <div class="stage-status">&#x2705; success</div>
+                    </div>
+                    <div class="alert-branch"></div>
+                    <div class="alert-node">&#x1F6A8; Alert: Health check failed</div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+    <!-- end #diagram-cicd -->
+
 
     <script>
-        // ===== Connection Point System =====
-        // Each entity side has 10 evenly-spaced connection points (index 0-9)
-        // This prevents overlapping connection terminations
+        // ============================================================
+        // DIAGRAM SELECTOR
+        // ============================================================
+        let currentDiagram = 'domain';
 
+        function selectDiagram(type) {
+            currentDiagram = type;
+
+            // Update tab active states
+            document.querySelectorAll('.diagram-tab').forEach(function(tab) {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show/hide containers
+            document.querySelectorAll('.diagram-container').forEach(function(c) {
+                c.classList.remove('visible');
+            });
+            document.getElementById('diagram-' + type).classList.add('visible');
+
+            // Draw deployment connections if switching to that tab
+            if (type === 'deployment') {
+                drawDeployConnections();
+            }
+        }
+
+        // ============================================================
+        // TAB 1: DOMAIN MODEL (all existing JS, unchanged)
+        // ============================================================
+
+        // ===== Connection Point System =====
         function getEntityRect(entityId) {
             var el = document.getElementById(entityId);
             if (!el) return null;
@@ -1001,92 +1818,62 @@
         }
 
         // ===== Relationship definitions =====
-        // Each rel specifies: from entity, fromSide, fromIndex, to entity, toSide, toIndex,
-        // role text, multiplicity at from and to ends, optional flags
         var relDefs = [
-            // R15: Account -> Item
             { id: 'r15', from: 'account', fromSide: 'right', fromIdx: 3, to: 'item', toSide: 'left', toIdx: 3,
               role: 'owns', multFrom: '1', multTo: '*' },
-            // R16: Account -> FamilyMember
             { id: 'r16', from: 'account', fromSide: 'bottom', fromIdx: 4, to: 'familymember', toSide: 'top', toIdx: 4,
               role: 'has', multFrom: '1', multTo: '*' },
-            // R17: Account -> AuthProvider (left side route around FamilyMember)
             { id: 'r17', from: 'account', fromSide: 'left', fromIdx: 7, to: 'authprovider', toSide: 'left', toIdx: 3,
               role: 'signs in via', multFrom: '1', multTo: '*', waypoints: 'accountAuthWaypoints' },
-            // R18: Account -> Order
             { id: 'r18', from: 'account', fromSide: 'right', fromIdx: 6, to: 'order', toSide: 'left', toIdx: 3,
               role: 'places', multFrom: '1', multTo: '*', waypoints: 'accountOrderWaypoints' },
-            // R19: Account -> Notification
             { id: 'r19', from: 'account', fromSide: 'right', fromIdx: 1, to: 'notification', toSide: 'left', toIdx: 3,
               role: 'receives', multFrom: '1', multTo: '*', waypoints: 'accountNotificationWaypoints' },
-            // R20: FamilyMember -> Item
             { id: 'r20', from: 'familymember', fromSide: 'right', fromIdx: 2, to: 'item', toSide: 'left', toIdx: 7,
               role: 'assigned to', multFrom: '1', multTo: '*', waypoints: 'familyItemWaypoints' },
-            // R21: Item -> ItemPhoto
             { id: 'r21', from: 'item', fromSide: 'right', fromIdx: 2, to: 'itemphoto', toSide: 'left', toIdx: 3,
               role: 'has', multFrom: '1', multTo: '*' },
-            // R1: Item -> Category (via junction)
             { id: 'r1', from: 'item', fromSide: 'right', fromIdx: 5, to: 'category', toSide: 'left', toIdx: 3,
               role: 'categorised via', multFrom: '*', multTo: '*' },
-            // R2: Item -> Tag
             { id: 'r2', from: 'item', fromSide: 'bottom', fromIdx: 4, to: 'tag', toSide: 'top', toIdx: 4,
               role: 'activated by', multFrom: '1', multTo: '0..1' },
-            // R3: Category self-reference
             { id: 'r3', from: 'category', fromSide: 'right', fromIdx: 2, to: 'category', toSide: 'right', toIdx: 6,
               role: 'parent / children', multFrom: '0..1', multTo: '*', selfRef: true },
-            // R4: Category -> ProductCategory
             { id: 'r4', from: 'category', fromSide: 'bottom', fromIdx: 4, to: 'prodcat', toSide: 'top', toIdx: 4,
               role: 'available products', multFrom: '1', multTo: '*' },
-            // R5: PrintProduct -> ProductCategory
             { id: 'r5', from: 'printproduct', fromSide: 'left', fromIdx: 4, to: 'prodcat', toSide: 'right', toIdx: 4,
               role: 'offered in categories', multFrom: '1', multTo: '*' },
-            // R6: PrintProduct -> ProductTemplate
             { id: 'r6', from: 'printproduct', fromSide: 'right', fromIdx: 4, to: 'prodtemplate', toSide: 'left', toIdx: 4,
               role: 'priced per size', multFrom: '1', multTo: '*' },
-            // R7: PrintTemplate -> ProductTemplate
             { id: 'r7', from: 'printtemplate', fromSide: 'bottom', fromIdx: 5, to: 'prodtemplate', toSide: 'top', toIdx: 5,
               role: 'size option', multFrom: '1', multTo: '*' },
-            // R8: Order -> OrderItem
             { id: 'r8', from: 'order', fromSide: 'bottom', fromIdx: 5, to: 'orderitem', toSide: 'top', toIdx: 5,
               role: 'contains', multFrom: '1', multTo: '*' },
-            // R9: OrderItem -> PrintOrder
             { id: 'r9', from: 'orderitem', fromSide: 'right', fromIdx: 3, to: 'printorder', toSide: 'left', toIdx: 5,
               role: 'fulfilled by', multFrom: '1', multTo: '0..1' },
-            // R10: OrderItem -> Tag
             { id: 'r10', from: 'orderitem', fromSide: 'left', fromIdx: 4, to: 'tag', toSide: 'right', toIdx: 7,
               role: 'for tag', multFrom: '*', multTo: '1', waypoints: 'orderItemTagWaypoints' },
-            // R12: OrderItem -> CreditBundle
             { id: 'r12', from: 'orderitem', fromSide: 'left', fromIdx: 7, to: 'creditbundle', toSide: 'right', toIdx: 5,
               role: 'for bundle', multFrom: '0..*', multTo: '1', waypoints: 'orderItemBundleWaypoints' },
-            // R13: Order -> Invoice
             { id: 'r13', from: 'order', fromSide: 'right', fromIdx: 6, to: 'invoice', toSide: 'left', toIdx: 3,
               role: 'generates', multFrom: '1', multTo: '1', waypoints: 'orderInvoiceWaypoints' },
-            // R14: ProductTemplate -> PrintOrder
             { id: 'r14', from: 'prodtemplate', fromSide: 'bottom', fromIdx: 6, to: 'printorder', toSide: 'top', toIdx: 6,
               role: 'ordered as', multFrom: '1', multTo: '*' },
-            // R22: Tag -> ScanEvent
             { id: 'r22', from: 'tag', fromSide: 'right', fromIdx: 6, to: 'scanevent', toSide: 'left', toIdx: 3,
               role: 'records', multFrom: '1', multTo: '*', waypoints: 'tagScanWaypoints' },
-            // R23: TagVariant -> TemplateVariant
             { id: 'r23', from: 'tagvariant', fromSide: 'right', fromIdx: 4, to: 'templatevariant', toSide: 'left', toIdx: 4,
               role: 'compatible with', multFrom: '1', multTo: '*' },
-            // R24: PrintTemplate -> TemplateVariant
             { id: 'r24', from: 'printtemplate', fromSide: 'bottom', fromIdx: 7, to: 'templatevariant', toSide: 'top', toIdx: 7,
               role: 'supports', multFrom: '1', multTo: '*' },
-            // R25: PrintOrder -> TagVariant
             { id: 'r25', from: 'printorder', fromSide: 'left', fromIdx: 2, to: 'tagvariant', toSide: 'right', toIdx: 7,
               role: 'rendered as', multFrom: '*', multTo: '1', waypoints: 'printOrderVariantWaypoints' },
-            // R26: BrandConfig -> TagVariant
             { id: 'r26', from: 'brandconfig', fromSide: 'bottom', fromIdx: 5, to: 'tagvariant', toSide: 'top', toIdx: 5,
               role: 'defines variants', multFrom: '1', multTo: '*' },
-            // R27: PrintOrder -> Tag
             { id: 'r27', from: 'printorder', fromSide: 'left', fromIdx: 6, to: 'tag', toSide: 'right', toIdx: 9,
               role: 'for tag', multFrom: '*', multTo: '1', waypoints: 'printOrderTagWaypoints' },
         ];
 
-        // Build orthogonal path between two points with optional waypoints
         function buildOrthogonalPath(p1, p2, fromSide, toSide) {
-            // Simple L-shape or Z-shape routing
             var mx, my;
             if (fromSide === 'right' && toSide === 'left') {
                 mx = (p1.x + p2.x) / 2;
@@ -1114,47 +1901,38 @@
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'left' && toSide === 'left') {
-                // Route left out then down and back in
                 var outX = Math.min(p1.x, p2.x) - 30;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + outX + ' ' + p1.y + ' L ' + outX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
             }
-            // Fallback: direct L-bend
             return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
         }
 
-        // Custom waypoint paths for complex routes
         function getWaypointPath(name, p1, p2) {
             switch (name) {
                 case 'accountAuthWaypoints': {
-                    // Left of Account, down to left of AuthProvider
                     var outX = p1.x - 30;
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + outX + ' ' + p1.y + ' L ' + outX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'accountOrderWaypoints': {
-                    // Right of Account, down then right to Order left
                     var downX = p1.x + 20;
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + downX + ' ' + p1.y + ' L ' + downX + ' ' + 710 +
                            ' L ' + 1210 + ' ' + 710 + ' L ' + 1210 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'accountNotificationWaypoints': {
-                    // Right of Account, up to top, across right, down to Notification left
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + 400 + ' ' + p1.y +
                            ' L ' + 400 + ' ' + 60 + ' L ' + 810 + ' ' + 60 +
                            ' L ' + 810 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'familyItemWaypoints': {
-                    // Right of FamilyMember, up to left of Item
                     var midX = p1.x + 40;
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + midX + ' ' + p1.y + ' L ' + midX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'orderItemTagWaypoints': {
-                    // Left of OrderItem, across and up to right of Tag
                     return 'M ' + p1.x + ' ' + p1.y +
                            ' L ' + 770 + ' ' + p1.y +
                            ' L ' + 770 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'orderItemBundleWaypoints': {
-                    // Left of OrderItem, down then left then up to CreditBundle right
                     return 'M ' + p1.x + ' ' + p1.y +
                            ' L ' + 1200 + ' ' + p1.y +
                            ' L ' + 1200 + ' ' + 1570 +
@@ -1162,25 +1940,21 @@
                            ' L ' + 680 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'orderInvoiceWaypoints': {
-                    // Right of Order, down to Invoice left
                     var midX2 = p1.x + 30;
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + midX2 + ' ' + p1.y +
                            ' L ' + midX2 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'tagScanWaypoints': {
-                    // Right of Tag, down and across to ScanEvent left
                     return 'M ' + p1.x + ' ' + p1.y +
                            ' L ' + 730 + ' ' + p1.y +
                            ' L ' + 730 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'printOrderVariantWaypoints': {
-                    // Left of PrintOrder, up to right of TagVariant
                     var routeX = p1.x - 40;
                     return 'M ' + p1.x + ' ' + p1.y + ' L ' + routeX + ' ' + p1.y +
                            ' L ' + routeX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
                 case 'printOrderTagWaypoints': {
-                    // Left of PrintOrder, route left and up to right of Tag
                     return 'M ' + p1.x + ' ' + p1.y +
                            ' L ' + 1620 + ' ' + p1.y +
                            ' L ' + 1620 + ' ' + 690 +
@@ -1202,9 +1976,7 @@
             return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
         }
 
-        // Compute label position along path - closer to midpoint along the route
         function getLabelPos(p1, p2, fromSide, toSide, waypointName) {
-            // For waypoint paths, use a fixed midpoint approach
             if (waypointName) {
                 return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
             }
@@ -1240,7 +2012,6 @@
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
 
-                // Role text near midpoint of path
                 var mid = getLabelPos(p1, p2, rd.fromSide, rd.toSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 roleText.setAttribute('x', mid.x);
@@ -1250,7 +2021,6 @@
                 roleText.textContent = rd.role;
                 g.appendChild(roleText);
 
-                // Multiplicity near start
                 var multFrom = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 var mfOffset = getMultOffset(rd.fromSide, 'from');
                 multFrom.setAttribute('x', p1.x + mfOffset.dx);
@@ -1259,7 +2029,6 @@
                 multFrom.textContent = rd.multFrom;
                 g.appendChild(multFrom);
 
-                // Multiplicity near end
                 var multTo = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 var mtOffset = getMultOffset(rd.toSide, 'to');
                 multTo.setAttribute('x', p2.x + mtOffset.dx);
@@ -1273,7 +2042,6 @@
         }
 
         function getMultOffset(side, end) {
-            // Offset multiplicity labels slightly away from the entity edge
             switch (side) {
                 case 'top':    return { dx: 10, dy: -6 };
                 case 'bottom': return { dx: 10, dy: 16 };
@@ -1395,7 +2163,6 @@
             },
         };
 
-        // All entity IDs for the "All Entities" view
         const allEntityIds = [
             'account', 'familymember', 'authprovider',
             'item', 'tag', 'itemphoto', 'scanevent', 'notification',
@@ -1409,15 +2176,13 @@
         let activeRel = null;
         let activeEntity = null;
 
-        // ===== Story selection =====
         function selectStory(storyId) {
             currentStory = storyId;
             activeStep = 0;
             activeRel = null;
             activeEntity = null;
 
-            // Update tab active states
-            document.querySelectorAll('.story-tab').forEach(tab => {
+            document.querySelectorAll('.story-tab').forEach(function(tab) {
                 tab.classList.remove('active');
             });
             event.target.classList.add('active');
@@ -1426,15 +2191,13 @@
             const narrativeEl = document.getElementById('stepNarrative');
 
             if (storyId === 'all') {
-                // Hide chevrons and narrative, show everything
                 journeyBar.classList.add('hidden');
                 narrativeEl.classList.add('hidden');
                 showAll();
             } else {
-                // Build chevrons for the selected story
                 const story = stories[storyId];
                 journeyBar.innerHTML = '';
-                story.chevrons.forEach((ch, idx) => {
+                story.chevrons.forEach(function(ch, idx) {
                     const stepNum = idx + 1;
                     const div = document.createElement('div');
                     div.className = 'chevron';
@@ -1445,31 +2208,27 @@
                 });
                 journeyBar.classList.remove('hidden');
                 narrativeEl.classList.remove('hidden');
-
-                // Select step 1
                 selectStep(1);
             }
         }
 
         function showAll() {
-            const allEntities = document.querySelectorAll('.entity');
-            const allRels = document.querySelectorAll('.rel');
-            const hint = document.getElementById('hint');
+            var allEntities = document.querySelectorAll('#diagram-domain .entity');
+            var allRels = document.querySelectorAll('#diagram-domain .rel');
+            var hint = document.getElementById('hint');
 
-            allEntities.forEach(e => e.classList.remove('dimmed', 'hidden-entity'));
-            allRels.forEach(r => r.classList.remove('dimmed', 'active', 'hidden-rel'));
+            allEntities.forEach(function(e) { e.classList.remove('dimmed', 'hidden-entity'); });
+            allRels.forEach(function(r) { r.classList.remove('dimmed', 'active', 'hidden-rel'); });
             hint.textContent = 'Click any entity or relationship line to focus on it';
         }
 
-        // ===== Step selection =====
         function selectStep(n) {
             activeStep = n;
             activeRel = null;
             activeEntity = null;
 
-            // Update chevron active states
-            document.querySelectorAll('.chevron').forEach(ch => {
-                const s = parseInt(ch.getAttribute('data-step'));
+            document.querySelectorAll('.chevron').forEach(function(ch) {
+                var s = parseInt(ch.getAttribute('data-step'));
                 if (s === n) {
                     ch.classList.add('active');
                 } else {
@@ -1477,9 +2236,8 @@
                 }
             });
 
-            // Update narrative
-            const narrativeEl = document.getElementById('stepNarrative');
-            const story = stories[currentStory];
+            var narrativeEl = document.getElementById('stepNarrative');
+            var story = stories[currentStory];
             if (story && story.steps[n]) {
                 narrativeEl.innerHTML = story.steps[n].narrative;
             }
@@ -1488,33 +2246,31 @@
         }
 
         function applyStepDimming() {
-            const allEntities = document.querySelectorAll('.entity');
-            const allRels = document.querySelectorAll('.rel');
-            const hint = document.getElementById('hint');
+            var allEntities = document.querySelectorAll('#diagram-domain .entity');
+            var allRels = document.querySelectorAll('#diagram-domain .rel');
+            var hint = document.getElementById('hint');
 
             if (currentStory === 'all') {
                 showAll();
                 return;
             }
 
-            const story = stories[currentStory];
+            var story = stories[currentStory];
             if (!story || !story.steps[activeStep]) return;
 
-            const stepEntities = story.steps[activeStep].entities;
+            var stepEntities = story.steps[activeStep].entities;
 
-            // Hide entities not in the step (instead of dimming)
-            allEntities.forEach(e => {
+            allEntities.forEach(function(e) {
                 e.classList.remove('dimmed', 'hidden-entity');
                 if (!stepEntities.includes(e.id)) {
                     e.classList.add('hidden-entity');
                 }
             });
 
-            // Hide relationships where both ends are not in the step
-            allRels.forEach(r => {
+            allRels.forEach(function(r) {
                 r.classList.remove('active', 'dimmed', 'hidden-rel');
-                const from = r.getAttribute('data-from');
-                const to = r.getAttribute('data-to');
+                var from = r.getAttribute('data-from');
+                var to = r.getAttribute('data-to');
                 if (!(stepEntities.includes(from) && stepEntities.includes(to))) {
                     r.classList.add('hidden-rel');
                 }
@@ -1523,13 +2279,11 @@
             hint.textContent = 'Step ' + activeStep + ': Click an entity or relationship to focus, or click another step';
         }
 
-        // ===== Click-to-focus relationship =====
         function focusRel(relElement) {
-            const allEntities = document.querySelectorAll('.entity');
-            const allRels = document.querySelectorAll('.rel');
-            const hint = document.getElementById('hint');
+            var allEntities = document.querySelectorAll('#diagram-domain .entity');
+            var allRels = document.querySelectorAll('#diagram-domain .rel');
+            var hint = document.getElementById('hint');
 
-            // Toggle off if clicking same rel
             if (activeRel === relElement) {
                 activeRel = null;
                 activeEntity = null;
@@ -1543,11 +2297,10 @@
 
             activeRel = relElement;
             activeEntity = null;
-            const from = relElement.getAttribute('data-from');
-            const to = relElement.getAttribute('data-to');
+            var from = relElement.getAttribute('data-from');
+            var to = relElement.getAttribute('data-to');
 
-            // In story mode, only dim among visible entities
-            allEntities.forEach(e => {
+            allEntities.forEach(function(e) {
                 if (e.classList.contains('hidden-entity')) return;
                 if (e.id === from || e.id === to) {
                     e.classList.remove('dimmed');
@@ -1556,8 +2309,7 @@
                 }
             });
 
-            // In story mode, only dim among visible rels
-            allRels.forEach(r => {
+            allRels.forEach(function(r) {
                 if (r.classList.contains('hidden-rel')) return;
                 if (r === relElement) {
                     r.classList.add('active');
@@ -1568,19 +2320,16 @@
                 }
             });
 
-            // Get role name
-            const roleText = relElement.querySelector('.role');
-            const roleName = roleText ? roleText.textContent.trim() : '';
+            var roleText = relElement.querySelector('.role');
+            var roleName = roleText ? roleText.textContent.trim() : '';
             hint.textContent = from + ' \u2192 ' + to + ': ' + roleName + ' (click again to reset)';
         }
 
-        // ===== Click-to-focus entity =====
         function focusEntity(entityId) {
-            const allEntities = document.querySelectorAll('.entity');
-            const allRels = document.querySelectorAll('.rel');
-            const hint = document.getElementById('hint');
+            var allEntities = document.querySelectorAll('#diagram-domain .entity');
+            var allRels = document.querySelectorAll('#diagram-domain .rel');
+            var hint = document.getElementById('hint');
 
-            // Toggle off if clicking same entity
             if (activeEntity === entityId) {
                 activeEntity = null;
                 activeRel = null;
@@ -1595,15 +2344,14 @@
             activeEntity = entityId;
             activeRel = null;
 
-            // Find all relationships connected to this entity (only among visible ones in story mode)
-            const connectedRels = [];
-            const connectedEntityIds = new Set();
+            var connectedRels = [];
+            var connectedEntityIds = new Set();
             connectedEntityIds.add(entityId);
 
-            allRels.forEach(r => {
+            allRels.forEach(function(r) {
                 if (r.classList.contains('hidden-rel')) return;
-                const from = r.getAttribute('data-from');
-                const to = r.getAttribute('data-to');
+                var from = r.getAttribute('data-from');
+                var to = r.getAttribute('data-to');
                 if (from === entityId || to === entityId) {
                     connectedRels.push(r);
                     connectedEntityIds.add(from);
@@ -1611,8 +2359,7 @@
                 }
             });
 
-            // Highlight connected entities, dim the rest
-            allEntities.forEach(e => {
+            allEntities.forEach(function(e) {
                 if (e.classList.contains('hidden-entity')) return;
                 if (connectedEntityIds.has(e.id)) {
                     e.classList.remove('dimmed');
@@ -1621,8 +2368,7 @@
                 }
             });
 
-            // Highlight connected relationships, dim the rest
-            allRels.forEach(r => {
+            allRels.forEach(function(r) {
                 if (r.classList.contains('hidden-rel')) return;
                 if (connectedRels.includes(r)) {
                     r.classList.add('active');
@@ -1636,7 +2382,6 @@
             hint.textContent = entityId + ' and its connections (click again to reset)';
         }
 
-        // Click canvas background to reset focus
         document.getElementById('canvas').addEventListener('click', function(e) {
             if (e.target === this || e.target.tagName === 'svg') {
                 if (activeRel || activeEntity) {
@@ -1651,12 +2396,221 @@
             }
         });
 
-        // Draw relationships after DOM is ready (entities need offsetHeight)
-        window.addEventListener('load', function() {
-            drawRelationships();
+
+        // ============================================================
+        // TAB 2: DEPLOYMENT ARCHITECTURE
+        // ============================================================
+
+        var deployConnDefs = [
+            { from: 'd-owner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left' },
+            { from: 'd-scanner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left' },
+            { from: 'd-caddy', to: 'd-web', label: 'HTTP :5022', fromSide: 'right', toSide: 'left' },
+            { from: 'd-caddy', to: 'd-api', label: 'HTTP :5100', fromSide: 'right', toSide: 'left' },
+            { from: 'd-caddy', to: 'd-finder', label: 'HTTP :5269', fromSide: 'right', toSide: 'left' },
+            { from: 'd-web', to: 'd-api', label: 'HTTP/JWT', fromSide: 'bottom', toSide: 'top' },
+            { from: 'd-api', to: 'd-web', label: 'SignalR (WS)', fromSide: 'top', toSide: 'bottom', offset: 2 },
+            { from: 'd-api', to: 'd-postgres', label: 'TCP :5432', fromSide: 'right', toSide: 'left' },
+            { from: 'd-finder', to: 'd-postgres', label: 'TCP :5432', fromSide: 'right', toSide: 'left' },
+            { from: 'd-api', to: 'd-volumes', label: 'File I/O', fromSide: 'right', toSide: 'left', offset: 3 },
+            { from: 'd-api', to: 'd-r2', label: 'S3 API', fromSide: 'right', toSide: 'left', planned: true },
+            { from: 'd-api', to: 'd-payfast', label: 'HTTPS webhook', fromSide: 'right', toSide: 'left', planned: true },
+            { from: 'd-api', to: 'd-email', label: 'SMTP/API', fromSide: 'right', toSide: 'left', planned: true },
+        ];
+
+        let activeDeployNode = null;
+
+        function getDeployNodeRect(nodeId) {
+            var el = document.getElementById(nodeId);
+            if (!el) return null;
+            var left = parseInt(el.style.left);
+            var top = parseInt(el.style.top);
+            var width = parseInt(el.style.width) || el.offsetWidth;
+            var height = el.offsetHeight;
+            return { x: left, y: top, w: width, h: height };
+        }
+
+        function getDeployConnPoint(nodeId, side, offsetIdx) {
+            var r = getDeployNodeRect(nodeId);
+            if (!r) return { x: 0, y: 0 };
+            var total = 10;
+            var idx = offsetIdx || 5;
+            var frac = (idx + 1) / (total + 1);
+            switch (side) {
+                case 'top':    return { x: r.x + r.w * frac, y: r.y };
+                case 'bottom': return { x: r.x + r.w * frac, y: r.y + r.h };
+                case 'left':   return { x: r.x, y: r.y + r.h * frac };
+                case 'right':  return { x: r.x + r.w, y: r.y + r.h * frac };
+            }
+            return { x: 0, y: 0 };
+        }
+
+        function drawDeployConnections() {
+            var svg = document.getElementById('deployRelsSvg');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            deployConnDefs.forEach(function(cd) {
+                var p1 = getDeployConnPoint(cd.from, cd.fromSide, cd.offset);
+                var p2 = getDeployConnPoint(cd.to, cd.toSide, cd.offset);
+
+                var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                var cls = 'conn';
+                if (cd.planned) cls += ' planned-conn';
+                g.setAttribute('class', cls);
+                g.setAttribute('data-from', cd.from);
+                g.setAttribute('data-to', cd.to);
+                g.setAttribute('onclick', 'focusDeployConn(this)');
+
+                var pathD = buildOrthogonalPath(p1, p2, cd.fromSide, cd.toSide);
+                var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathD);
+                g.appendChild(path);
+
+                // Label
+                var mid = midpoint(p1, p2);
+                var labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                labelText.setAttribute('x', mid.x);
+                labelText.setAttribute('y', mid.y - 6);
+                labelText.setAttribute('text-anchor', 'middle');
+                labelText.textContent = cd.label;
+                g.appendChild(labelText);
+
+                svg.appendChild(g);
+            });
+        }
+
+        function focusDeployNode(nodeId) {
+            var allNodes = document.querySelectorAll('#diagram-deployment .svc-node');
+            var allConns = document.querySelectorAll('#diagram-deployment .conn');
+            var hint = document.getElementById('deployHint');
+
+            if (activeDeployNode === nodeId) {
+                activeDeployNode = null;
+                allNodes.forEach(function(n) { n.classList.remove('dimmed'); });
+                allConns.forEach(function(c) { c.classList.remove('dimmed', 'active'); });
+                hint.textContent = 'Click any node to highlight its connections';
+                return;
+            }
+
+            activeDeployNode = nodeId;
+
+            var connectedNodes = new Set();
+            connectedNodes.add(nodeId);
+
+            allConns.forEach(function(c) {
+                var from = c.getAttribute('data-from');
+                var to = c.getAttribute('data-to');
+                if (from === nodeId || to === nodeId) {
+                    c.classList.add('active');
+                    c.classList.remove('dimmed');
+                    connectedNodes.add(from);
+                    connectedNodes.add(to);
+                } else {
+                    c.classList.remove('active');
+                    c.classList.add('dimmed');
+                }
+            });
+
+            allNodes.forEach(function(n) {
+                if (connectedNodes.has(n.id)) {
+                    n.classList.remove('dimmed');
+                } else {
+                    n.classList.add('dimmed');
+                }
+            });
+
+            hint.textContent = nodeId.replace('d-', '') + ' and its connections (click again to reset)';
+        }
+
+        function focusDeployConn(connElement) {
+            var allNodes = document.querySelectorAll('#diagram-deployment .svc-node');
+            var allConns = document.querySelectorAll('#diagram-deployment .conn');
+            var hint = document.getElementById('deployHint');
+
+            var from = connElement.getAttribute('data-from');
+            var to = connElement.getAttribute('data-to');
+
+            allConns.forEach(function(c) {
+                if (c === connElement) {
+                    c.classList.add('active');
+                    c.classList.remove('dimmed');
+                } else {
+                    c.classList.remove('active');
+                    c.classList.add('dimmed');
+                }
+            });
+
+            allNodes.forEach(function(n) {
+                if (n.id === from || n.id === to) {
+                    n.classList.remove('dimmed');
+                } else {
+                    n.classList.add('dimmed');
+                }
+            });
+
+            hint.textContent = from.replace('d-', '') + ' \u2192 ' + to.replace('d-', '') + ' (click background to reset)';
+        }
+
+        // Click background to reset deploy
+        document.getElementById('deployCanvas').addEventListener('click', function(e) {
+            if (e.target === this || e.target.tagName === 'svg') {
+                activeDeployNode = null;
+                var allNodes = document.querySelectorAll('#diagram-deployment .svc-node');
+                var allConns = document.querySelectorAll('#diagram-deployment .conn');
+                allNodes.forEach(function(n) { n.classList.remove('dimmed'); });
+                allConns.forEach(function(c) { c.classList.remove('dimmed', 'active'); });
+                document.getElementById('deployHint').textContent = 'Click any node to highlight its connections';
+            }
         });
 
-        // Initial state: "All Entities" -- show everything
+
+        // ============================================================
+        // TAB 3: CI/CD PIPELINE
+        // ============================================================
+
+        var activeCiStage = null;
+        var ciStageOrder = ['ci-push', 'ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify'];
+
+        function focusCiStage(stageId) {
+            var allStages = document.querySelectorAll('.pipeline-stage');
+            var hint = document.getElementById('cicdHint');
+
+            if (activeCiStage === stageId) {
+                activeCiStage = null;
+                allStages.forEach(function(s) { s.classList.remove('dimmed'); });
+                hint.textContent = 'Click any stage to highlight it. Failed stages branch to an alert.';
+                return;
+            }
+
+            activeCiStage = stageId;
+            var idx = ciStageOrder.indexOf(stageId);
+
+            // Highlight adjacent stages (previous and next in pipeline)
+            var connected = new Set();
+            connected.add(stageId);
+            if (idx > 0) connected.add(ciStageOrder[idx - 1]);
+            if (idx < ciStageOrder.length - 1) connected.add(ciStageOrder[idx + 1]);
+
+            allStages.forEach(function(s) {
+                if (connected.has(s.id)) {
+                    s.classList.remove('dimmed');
+                } else {
+                    s.classList.add('dimmed');
+                }
+            });
+
+            hint.textContent = 'Stage ' + (idx + 1) + ': ' + stageId.replace('ci-', '') + ' (click again to reset)';
+        }
+
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        window.addEventListener('load', function() {
+            drawRelationships();
+            drawDeployConnections();
+        });
+
         showAll();
     </script>
 

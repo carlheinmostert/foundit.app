@@ -1,21 +1,36 @@
 ---
-name: fi:domain-diagram
-description: Draw diagrams for the FoundIt project — interactive domain models, context diagrams, state machines, sequence diagrams, and architecture diagrams. Use when asked to create, update, or embed any visual diagram. NOT for business logic — that lives in design docs and code.
+name: fi:design-models
+description: Create and maintain the unified Design Models viewer — interactive domain models, deployment architecture, CI/CD pipelines, state machines, sequence diagrams, and more. All diagram types live in one HTML viewer with tab-based navigation. Also produces embeddable context SVGs for specs.
 ---
 
-# Diagram Engine
+# Design Models
 
 ## Purpose
-This skill covers **how to draw diagrams** for the FoundIt project. It supports multiple diagram types, from the full interactive domain model to small embeddable context diagrams for specs. All diagrams share a consistent visual style.
+This skill covers **all design diagrams** for the FoundIt project. The primary artefact is a **unified interactive HTML viewer** that hosts multiple diagram types (domain model, deployment, CI/CD, etc.) switchable via top-level tabs. It also produces small embeddable context SVGs for Obsidian specs.
+
+## Primary Viewer
+- **File**: `Technical Design Documentation/DomainModel/design-models.html`
+- **Format**: Single self-contained HTML file with embedded CSS, SVG, and JavaScript
+- **Access**: Open in any browser — no build step or server needed
+- **Tab structure**: Top-level diagram type selector → each tab shows a different canvas
 
 ## Diagram Types
 
-### 1. Entity Relationship (interactive)
-Full domain model with all entities, relationships, click-to-focus, tooltips, story walkthroughs. One per system.
-- **Format**: Single HTML file with embedded CSS, SVG, and JavaScript
-- **Location**: `Technical Design Documentation/DomainModel/catalogue-commerce.html`
+### 1. Domain Model (interactive — tab in unified viewer)
+Full domain model with all entities, relationships, click-to-focus, tooltips, story walkthroughs.
+- **Viewer tab**: "Domain Model"
 - **When to use**: Visualising the entire domain, onboarding, design reviews
 - **Who maintains it**: Updated whenever entities or relationships change
+
+### 1b. Deployment Architecture (interactive — tab in unified viewer)
+Docker Compose topology on Hetzner VPS. Shows containers, external services, clients, and connections with protocols/ports.
+- **Viewer tab**: "Deployment"
+- **When to use**: Infrastructure discussions, DevOps planning, production readiness reviews
+
+### 1c. CI/CD Pipeline (interactive — tab in unified viewer)
+GitHub Actions pipeline stages from push to deploy. Shows build, test, Docker, deploy, and health check stages.
+- **Viewer tab**: "CI/CD"
+- **When to use**: Automation planning, pipeline design, deployment workflow discussions
 
 ### 2. Context (embeddable)
 Small, focused diagram showing 2-8 entities and their relationships for a specific feature. Embedded directly in Obsidian spec files.
