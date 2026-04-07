@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/logs/
+**/.vs/
+**/node_modules/
+*.md
+.git
+.gitignore

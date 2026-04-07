@@ -1,0 +1,45 @@
+@page "/payment/cancel"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject NavigationManager Navigation
+
+<PageTitle>Payment Cancelled - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Payment Cancelled</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-12" Style="text-align:center;">
+    <div style="width:80px; height:80px; border-radius:50%; background:#fff0f0; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ff5555" stroke-width="3" style="width:40px; height:40px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </div>
+
+    <MudText Typo="Typo.h4" Class="mt-6" Style="font-family:'Fraunces',serif; color:#0d1f3c;">
+        Payment Cancelled
+    </MudText>
+
+    <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
+        Your payment was not completed. Your items are still in your cart — you can try again whenever you're ready.
+    </MudText>
+
+    <div class="d-flex justify-center gap-3 mt-6">
+        <MudButton Variant="Variant.Outlined"
+                   OnClick="@(() => Navigation.NavigateTo("/"))">
+            Back to Items
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Style="background-color: #7fff4f; color: #0d1f3c;"
+                   OnClick="@(() => Navigation.NavigateTo("/cart"))">
+            Return to Cart
+        </MudButton>
+    </div>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+}

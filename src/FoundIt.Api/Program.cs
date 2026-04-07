@@ -161,7 +161,7 @@ builder.Services.AddProblemDetails();
 // ---------------------------------------------------------------------------
 // Application services
 // ---------------------------------------------------------------------------
-builder.Services.AddFoundItServices();
+builder.Services.AddFoundItServices(builder.Configuration);
 
 // ===========================================================================
 // Build & configure the HTTP pipeline

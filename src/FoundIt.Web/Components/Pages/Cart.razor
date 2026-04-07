@@ -145,8 +145,9 @@
             <MudButton Variant="Variant.Filled"
                        Style="background-color: #7fff4f; color: #0d1f3c;"
                        EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="@(_orders.Count == 0)">
-                Checkout
+                       Disabled="@(_orders.Count == 0 || _checkingOut)"
+                       OnClick="InitiateCheckout">
+                @(_checkingOut ? "Processing..." : "Checkout")
             </MudButton>
         </div>
     }
@@ -155,6 +156,7 @@
 @code {
     private List<OrderDto> _orders = [];
     private bool _loading = true;
+    private bool _checkingOut;
 
     private const decimal VatRate = 0.15m;
     private decimal CartSubtotal => _orders.SelectMany(o => o.Items).Sum(i => i.LineTotal);
@@ -209,6 +211,29 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to update cart quantity");
+        }
+    }
+
+    private async Task InitiateCheckout()
+    {
+        if (_orders.Count == 0) return;
+        _checkingOut = true;
+
+        try
+        {
+            var result = await Api.PostAsync<object, PayFastCheckoutResult>("/v1/payments/checkout", new { });
+            if (result is not null)
+            {
+                Navigation.NavigateTo($"/payment/redirect?paymentId={result.PaymentId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Checkout failed");
+        }
+        finally
+        {
+            _checkingOut = false;
         }
     }
 
