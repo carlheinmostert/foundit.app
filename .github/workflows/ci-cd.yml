@@ -5,14 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_prod:
+        description: 'Promote current images to production'
+        type: boolean
+        default: false
 
 jobs:
+  # ─── Stages 1-3: Build & Test (runs on every PR and push to main) ───
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-latest
 
     steps:
-      # Stage 1: Checkout & Restore
       - uses: actions/checkout@v4
 
       - name: Setup .NET
@@ -25,19 +31,16 @@ jobs:
         run: dotnet restore
         working-directory: src
 
-      # Stage 2: Build
       - name: Build
         run: dotnet build --no-restore
         working-directory: src
 
-      # Stage 3: Test (Testcontainers spins up its own Postgres)
       - name: Test
         run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx"
         working-directory: src
 
-      # Stage 4: Gate — PR branches stop here. Docker build & push only on main.
-
-  # Stages 5-6: Docker build & push to GHCR (main only)
+  # ─── Stage 4: Gate — PRs stop after build-and-test ───
+  # ─── Stages 5-6: Docker build & push to GHCR (main only) ───
   docker:
     name: Docker Build & Push
     needs: build-and-test
@@ -46,6 +49,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image_tag: ${{ steps.tag.outputs.sha }}
 
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +66,6 @@ jobs:
         id: tag
         run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
-      # Stage 5 & 6: Build and push all three images
       - name: Build & push API
         uses: docker/build-push-action@v6
         with:
@@ -92,15 +96,32 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/foundit-finder:latest
             ghcr.io/${{ github.repository_owner }}/foundit-finder:${{ steps.tag.outputs.sha }}
 
-  # Stage 7: Deploy — trigger Dokploy to pull new images
-  deploy:
-    name: Deploy to Production
+  # ─── Stage 7a: Deploy to Staging (automatic on main) ───
+  deploy-staging:
+    name: Deploy to Staging
     needs: docker
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
-      - name: Trigger Dokploy deployment
+      - name: Trigger Dokploy staging deployment
         run: |
           curl -s -f -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}" \
-            -H "Content-Type: application/json" || echo "::warning::Dokploy webhook not configured yet"
+            -H "Content-Type: application/json" || echo "::warning::Staging webhook not configured yet"
+
+  # ─── Stage 7b: Deploy to Production (manual approval required) ───
+  deploy-prod:
+    name: Deploy to Production
+    needs: docker
+    if: >-
+      (github.ref == 'refs/heads/main' && github.event_name == 'push') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_prod == 'true')
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Trigger Dokploy production deployment
+        run: |
+          curl -s -f -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" || echo "::warning::Production webhook not configured yet"
