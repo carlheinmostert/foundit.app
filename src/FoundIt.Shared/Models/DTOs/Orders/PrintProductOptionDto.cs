@@ -9,4 +9,5 @@ public sealed class PrintProductOptionDto
     public string? ImageUrl { get; set; }
     public decimal Price { get; set; }
     public string Currency { get; set; } = "ZAR";
+    public List<string> Categories { get; set; } = [];
 }

@@ -40,6 +40,7 @@
 
 <PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="2"
               CanAdvance="@(_order is not null && _order.Items.Count > 0)"
+              NextLabelOverride="Add to Cart"
               OnNext="AddToCart" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
@@ -56,12 +57,12 @@
             <MudIcon Icon="@Icons.Material.Filled.Print" Size="Size.Large" Style="opacity: 0.4;" />
             <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No print order yet</MudText>
             <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
-                Select tag designs in Print Preview first.
+                Select tag designs in QR Designs first.
             </MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.ArrowBack"
                        OnClick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))">
-                Go to Print Preview
+                Go to QR Designs
             </MudButton>
         </MudPaper>
     }

@@ -30,7 +30,7 @@
             <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Style="opacity: 0.4;" />
             <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">Your cart is empty</MudText>
             <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
-                Select tag designs from an item's Print Preview to add print orders.
+                Select tag designs from an item's QR Designs to add print orders.
             </MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.ArrowBack"
@@ -145,7 +145,7 @@
             <MudButton Variant="Variant.Filled"
                        Style="background-color: #7fff4f; color: #0d1f3c;"
                        EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="true">
+                       Disabled="@(_orders.Count == 0)">
                 Checkout
             </MudButton>
         </div>

@@ -110,7 +110,7 @@
                     {
                         new("Details", $"/items/{ItemId}", IsActive: true),
                         new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
-                        new("Print Preview", $"/items/{ItemId}/preview"),
+                        new("QR Designs", $"/items/{ItemId}/preview", _variantCount),
                     })" />
 
                     @* Delete confirmation *@
@@ -375,6 +375,7 @@
     private ItemDto? _item;
     private List<ScanEventDto> _scanEvents = [];
     public int ScanEventCount => _scanEvents.Count;
+    private int _variantCount;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showLostPanel;
@@ -504,13 +505,18 @@
             var eventsTask = Api.GetAsync<List<ScanEventDto>>($"/v1/items/{ItemId.Value}/scan-events");
             var fmTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
             var catTask = Api.GetAsync<List<SystemCategoryDto>>("/v1/system-categories");
+            var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
 
-            await Task.WhenAll(itemTask, eventsTask, fmTask, catTask);
+            await Task.WhenAll(itemTask, eventsTask, fmTask, catTask, variantsTask);
 
             _item = await itemTask;
             _scanEvents = ((await eventsTask) ?? []).OrderByDescending(e => e.CreatedAt).ToList();
             _familyMembers = await fmTask ?? [];
             _systemCategories = await catTask ?? [];
+            var allVariants = await variantsTask ?? [];
+            _variantCount = _item is not null
+                ? allVariants.Count(v => v.Config.Zones.Name == _item.ShowNameOnTag)
+                : allVariants.Count;
 
             if (_item is not null)
             {

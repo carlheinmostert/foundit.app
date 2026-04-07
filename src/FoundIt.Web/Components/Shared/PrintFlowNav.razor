@@ -52,7 +52,7 @@
     @if (NextRoute is not null)
     {
         <button class="flow-nav-btn forward" disabled="@(!CanAdvance)" @onclick="HandleNext">
-            @NextLabel
+            @(NextLabelOverride ?? NextLabel)
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
     }
@@ -62,20 +62,28 @@
     }
 </div>
 
+@* Step info text *@
+<div class="flow-info">@_steps[CurrentStep].Info</div>
+
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
     [Parameter] public int CurrentStep { get; set; }
     [Parameter] public bool CanAdvance { get; set; } = true;
+    [Parameter] public string? NextLabelOverride { get; set; }
     [Parameter] public EventCallback OnNext { get; set; }
 
-    private record FlowStep(string Label, string? Route);
+    private record FlowStep(string Label, string? Route, string Info);
 
     private FlowStep[] _steps => new[]
     {
-        new FlowStep("Preview", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null),
-        new FlowStep("Products", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/select-products" : null),
-        new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null),
-        new FlowStep("Checkout", "/cart"),
+        new FlowStep("QR Designs", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null,
+            "Select the QR code design and size."),
+        new FlowStep("Products", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/select-products" : null,
+            "Select the physical products on which the QR Code Designs will be printed."),
+        new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null,
+            "Review your order and add to cart."),
+        new FlowStep("Checkout", "/cart",
+            "Finalize your order and checkout."),
     };
 
     private string? PrevRoute => CurrentStep > 0 ? _steps[CurrentStep - 1].Route : null;

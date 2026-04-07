@@ -432,6 +432,15 @@ h1:focus { outline: none; }
     background: var(--lime, #7fff4f);
 }
 
+.flow-info {
+    text-align: center;
+    font-size: 12px;
+    color: #8a8f9a;
+    padding: 8px 24px;
+    background: var(--white);
+    border-bottom: 1px solid #e8e5e0;
+}
+
 /* ===== TAG PREVIEW SVG SIZING ===== */
 .tag-preview-svg {
     overflow: visible;
@@ -737,6 +746,18 @@ h1:focus { outline: none; }
     border: 2px solid var(--red);
 }
 
+.item-card.selected {
+    border: 2px solid var(--lime);
+    box-shadow: 0 0 0 2px rgba(127,255,79,0.2);
+}
+
+.card-select-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 20;
+}
+
 .item-card.attention-item {
     border-left: 4px solid var(--lime);
 }
@@ -789,8 +810,8 @@ h1:focus { outline: none; }
 }
 
 .card-icon svg {
-    width: 80px;
-    height: 80px;
+    width: 104px;
+    height: 104px;
     flex-shrink: 0;
     display: block;
     margin: 0 auto;
@@ -1115,8 +1136,8 @@ h1:focus { outline: none; }
 }
 
 .hero-icon svg {
-    width: 140px;
-    height: 140px;
+    width: 182px;
+    height: 182px;
     display: block;
     margin: 0 auto;
 }

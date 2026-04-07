@@ -168,9 +168,6 @@
     .category-tile-icon svg {
         width: 22px;
         height: 22px;
-        stroke: var(--navy, #0a1628);
-        stroke-width: 1.5;
-        fill: none;
     }
 
     .category-l2-chips {
@@ -333,8 +330,6 @@
             return "";
         }
     }
-
-    public static readonly Dictionary<string, string> Icons = CategoryIcons.Icons;
 
     public static string GetIcon(string categoryName) => CategoryIcons.GetIcon(categoryName);
 
