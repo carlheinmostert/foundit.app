@@ -856,23 +856,26 @@
         /* ===== CI/CD TRIGGER FORK ===== */
         .trigger-fork {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             gap: 12px;
-            align-items: center;
+            align-items: stretch;
+            justify-content: center;
             padding: 0 20px;
         }
 
         .trigger-path {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 12px;
+            text-align: center;
+            gap: 4px;
             background: var(--navy);
             border: 2px solid #4a6080;
             border-radius: 12px;
-            padding: 12px 20px;
+            padding: 12px 16px;
             cursor: pointer;
             transition: opacity 0.3s, border-color 0.3s, transform 0.2s;
-            width: 380px;
+            width: 200px;
         }
 
         .trigger-path:hover {
@@ -904,7 +907,6 @@
         .trigger-detail {
             font-size: 10px;
             color: var(--grey);
-            margin-left: auto;
         }
 
         .trigger-scope {
@@ -915,7 +917,7 @@
             padding: 2px 8px;
             border-radius: 6px;
             white-space: nowrap;
-            margin-left: 8px;
+            margin-top: 4px;
         }
 
         .trigger-converge-arrow {
@@ -985,6 +987,118 @@
         /* CD-only stages (after the gate) — subtle left border accent */
         .pipeline-stage.cd-only {
             border-left: 3px solid var(--gold);
+        }
+
+        /* ===== CI/CD DEPLOY LANES (staging / production) ===== */
+        .deploy-lanes {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .deploy-lane {
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        .deploy-lane .pipeline-stage {
+            margin-top: 0;
+        }
+
+        .deploy-lane .pipeline-arrow {
+            margin-top: 12px;
+        }
+
+        .deploy-lane-label {
+            position: absolute;
+            top: -12px;
+            right: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .env-staging .deploy-lane-label {
+            background: var(--teal);
+            color: var(--navy);
+        }
+
+        .env-prod .deploy-lane-label {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        /* Staging env boundary */
+        .env-boundary.env-staging {
+            border-color: var(--teal);
+            background: rgba(45,212,191,0.04);
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        .env-staging .env-label {
+            background: var(--teal);
+            color: var(--navy);
+        }
+
+        /* Production env boundary */
+        .env-boundary.env-prod {
+            border-color: #ff6b6b;
+            background: rgba(255,107,107,0.04);
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        .env-prod .env-label {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        /* Approval gate between staging and production */
+        .approval-gate {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 12px;
+            z-index: 10;
+        }
+
+        .approval-diamond {
+            font-size: 28px;
+            color: #ff6b6b;
+            line-height: 1;
+            filter: drop-shadow(0 2px 6px rgba(255,107,107,0.4));
+        }
+
+        .approval-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-top: 2px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .lane-fork-arrow {
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+            flex-shrink: 0;
+        }
+
+        .lane-fork-arrow svg {
+            width: 32px;
+            height: 16px;
         }
 
         /* ===== CI/CD TOOLING LAYER ===== */
@@ -1120,6 +1234,7 @@
         <button class="story-tab" onclick="selectStory('print')">Buy Print Products</button>
         <button class="story-tab" onclick="selectStory('credit')">Buy Credit Bundle</button>
         <button class="story-tab" onclick="selectStory('design')">Design to Print</button>
+        <button class="story-tab" onclick="selectStory('creditsystem')">Credit System</button>
     </div>
 
     <div class="journey hidden" id="journeyBar"></div>
@@ -1671,7 +1786,7 @@
 
         <div class="header">
             <h1>Deployment Architecture</h1>
-            <p>Dokploy-managed stack on Hetzner VPS. Click a node to highlight its connections. Dashed nodes are planned.</p>
+            <p>Dokploy-managed stack on Hetzner VPS. Two Dokploy projects on the same VPS: <strong>Staging</strong> (auto-deploy on merge to main) and <strong>Production</strong> (manual approval). Each has its own database, env vars, domain, and webhook. Click a node to highlight its connections. Dashed nodes are planned.</p>
         </div>
 
         <div class="deploy-legend">
@@ -1750,7 +1865,7 @@
             <!-- Dokploy -->
             <div class="svc-node zone-teal" id="d-dokploy" style="left:420px; top:520px; width:220px;" onclick="focusDeployNode('d-dokploy')">
                 <div class="tooltip">
-                    <strong>Dokploy</strong> — Self-hosted PaaS. Manages deployments, secrets, rollbacks, and monitoring via web UI. Configures Traefik automatically. Pulls images from GHCR on update.
+                    <strong>Dokploy</strong> — Self-hosted PaaS. Two projects: Staging (auto-deploy) and Production (manual approval). Each has its own services, database, env vars, and webhook. Manages Traefik, secrets, rollbacks, and monitoring via web UI.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F3AF;</div>
@@ -1966,7 +2081,7 @@
 
         <div class="header">
             <h1>CI/CD Pipeline</h1>
-            <p>GitHub Actions workflow: feature branch pushes run CI (build + test); merges to main run the full pipeline including deploy. Click a trigger, stage, or tool to explore.</p>
+            <p>GitHub Actions workflow: feature branch pushes run CI (build + test); merges to main build Docker images, auto-deploy to staging, then await manual approval before deploying to production. Click a trigger, stage, or tool to explore.</p>
         </div>
 
         <div class="hint" id="cicdHint">Click any stage or tool to highlight connections.</div>
@@ -1989,7 +2104,13 @@
                         <div class="trigger-icon">&#x1F680;</div>
                         <div class="trigger-label">Merge to Main</div>
                         <div class="trigger-detail">PR merged / push to main</div>
-                        <div class="trigger-scope">Full pipeline (deploy)</div>
+                        <div class="trigger-scope">Full pipeline (staging + prod)</div>
+                    </div>
+                    <div class="trigger-path trigger-promote" id="trigger-promote" onclick="focusTrigger('trigger-promote')">
+                        <div class="trigger-icon">&#x1F3AF;</div>
+                        <div class="trigger-label">Manual Promote</div>
+                        <div class="trigger-detail">workflow_dispatch</div>
+                        <div class="trigger-scope">Production deploy only</div>
                     </div>
                 </div>
             </div>
@@ -2113,48 +2234,97 @@
                     <svg viewBox="0 0 48 16"><path d="M0 8 L40 8 M36 3 L44 8 L36 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg>
                 </div>
 
-                <!-- ===== ENVIRONMENT: HETZNER VPS ===== -->
-                <div class="env-boundary env-vps">
-                    <div class="env-label">Hetzner VPS (Dokploy)</div>
+                <!-- ===== DEPLOY LANES: STAGING + PRODUCTION ===== -->
+                <div class="deploy-lanes">
 
-                    <!-- Stage 6: Deploy -->
-                    <div class="pipeline-stage cd-only" id="ci-deploy" onclick="focusCiStage('ci-deploy')">
-                        <div class="tooltip">
-                            <strong>Deploy</strong> — Dokploy auto-deploys when it detects a new image in GHCR. No manual SSH required. Runs ON the VPS.
+                    <!-- ── STAGING LANE ── -->
+                    <div class="env-boundary env-staging">
+                        <div class="env-label">Hetzner VPS — Staging</div>
+                        <div class="deploy-lane">
+                            <div class="pipeline-stage cd-only" id="ci-deploy-staging" onclick="focusCiStage('ci-deploy-staging')">
+                                <div class="tooltip">
+                                    <strong>Deploy Staging</strong> — Automatic on merge to main. GitHub Actions triggers the Dokploy staging webhook. Same images from GHCR.
+                                </div>
+                                <div class="stage-header">
+                                    <div class="stage-num">6a</div>
+                                    <div class="stage-name">Deploy Staging</div>
+                                </div>
+                                <div class="stage-body">
+                                    <div class="stage-desc">Dokploy webhook<br>(automatic)</div>
+                                    <div class="stage-status">&#x2705; success</div>
+                                </div>
+                                <div class="alert-branch"></div>
+                                <div class="alert-node">&#x1F6A8; Alert: Staging deploy failed</div>
+                            </div>
+
+                            <div class="lane-fork-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                            <div class="pipeline-stage cd-only" id="ci-verify-staging" onclick="focusCiStage('ci-verify-staging')">
+                                <div class="tooltip">
+                                    <strong>Verify Staging</strong> — Dokploy monitors container health. Uptime Kuma checks staging endpoints externally. Manual QA before promoting to production.
+                                </div>
+                                <div class="stage-header">
+                                    <div class="stage-num">7a</div>
+                                    <div class="stage-name">Verify Staging</div>
+                                </div>
+                                <div class="stage-body">
+                                    <div class="stage-desc">Health checks +<br>manual QA</div>
+                                    <div class="stage-status">&#x2705; success</div>
+                                </div>
+                                <div class="alert-branch"></div>
+                                <div class="alert-node">&#x1F6A8; Alert: Staging health check failed</div>
+                            </div>
                         </div>
-                        <div class="stage-header">
-                            <div class="stage-num">6</div>
-                            <div class="stage-name">Deploy</div>
-                        </div>
-                        <div class="stage-body">
-                            <div class="stage-desc">Dokploy auto-deploy<br>(image push trigger)</div>
-                            <div class="stage-status">&#x2705; success</div>
-                        </div>
-                        <div class="alert-branch"></div>
-                        <div class="alert-node">&#x1F6A8; Alert: Deploy failed</div>
                     </div>
 
-                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+                    <!-- ── APPROVAL GATE ── -->
+                    <div class="approval-gate">
+                        <div class="approval-diamond">&#x1F512;</div>
+                        <div class="approval-label">Manual Approval<br>Required</div>
+                    </div>
 
-                    <!-- Stage 7: Verify -->
-                    <div class="pipeline-stage cd-only" id="ci-verify" onclick="focusCiStage('ci-verify')">
-                        <div class="tooltip">
-                            <strong>Verify</strong> — Dokploy monitors container health. Uptime Kuma checks endpoint availability externally.
+                    <!-- ── PRODUCTION LANE ── -->
+                    <div class="env-boundary env-prod">
+                        <div class="env-label">Hetzner VPS — Production</div>
+                        <div class="deploy-lane">
+                            <div class="pipeline-stage cd-only" id="ci-deploy-prod" onclick="focusCiStage('ci-deploy-prod')">
+                                <div class="tooltip">
+                                    <strong>Deploy Production</strong> — Requires manual approval via GitHub environment protection rules. Same images promoted from GHCR. Can also be triggered via workflow_dispatch.
+                                </div>
+                                <div class="stage-header">
+                                    <div class="stage-num">6b</div>
+                                    <div class="stage-name">Deploy Prod</div>
+                                </div>
+                                <div class="stage-body">
+                                    <div class="stage-desc">Dokploy webhook<br>(after approval)</div>
+                                    <div class="stage-status">&#x1F512; approval required</div>
+                                </div>
+                                <div class="alert-branch"></div>
+                                <div class="alert-node">&#x1F6A8; Alert: Prod deploy failed</div>
+                            </div>
+
+                            <div class="lane-fork-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                            <div class="pipeline-stage cd-only" id="ci-verify-prod" onclick="focusCiStage('ci-verify-prod')">
+                                <div class="tooltip">
+                                    <strong>Verify Production</strong> — Dokploy monitors container health. Uptime Kuma checks production endpoints externally. Alerts on failure.
+                                </div>
+                                <div class="stage-header">
+                                    <div class="stage-num">7b</div>
+                                    <div class="stage-name">Verify Prod</div>
+                                </div>
+                                <div class="stage-body">
+                                    <div class="stage-desc">Dokploy + Uptime Kuma<br>(health monitoring)</div>
+                                    <div class="stage-status">&#x2705; success</div>
+                                </div>
+                                <div class="alert-branch"></div>
+                                <div class="alert-node">&#x1F6A8; Alert: Prod health check failed</div>
+                            </div>
                         </div>
-                        <div class="stage-header">
-                            <div class="stage-num">7</div>
-                            <div class="stage-name">Verify</div>
-                        </div>
-                        <div class="stage-body">
-                            <div class="stage-desc">Dokploy + Uptime Kuma<br>(health monitoring)</div>
-                            <div class="stage-status">&#x2705; success</div>
-                        </div>
-                        <div class="alert-branch"></div>
-                        <div class="alert-node">&#x1F6A8; Alert: Health check failed</div>
                     </div>
 
                 </div>
-                <!-- end env-vps -->
+                <!-- end deploy-lanes -->
 
             </div>
 
@@ -2175,7 +2345,7 @@
 
                 <!-- Tool: GitHub Actions -->
                 <div class="tool-node" id="tool-gha" onclick="focusTool('tool-gha')"
-                     data-stages="ci-checkout,ci-build,ci-test,ci-docker,ci-registry,ci-deploy,ci-verify">
+                     data-stages="ci-checkout,ci-build,ci-test,ci-docker,ci-registry,ci-deploy-staging,ci-verify-staging,ci-deploy-prod,ci-verify-prod">
                     <div class="tool-icon">&#x2699;</div>
                     <div class="tool-name">GitHub Actions</div>
                     <div class="tool-detail">CI/CD runner</div>
@@ -2215,7 +2385,7 @@
 
                 <!-- Tool: Dokploy -->
                 <div class="tool-node" id="tool-dokploy" onclick="focusTool('tool-dokploy')"
-                     data-stages="ci-deploy,ci-verify">
+                     data-stages="ci-deploy-staging,ci-verify-staging,ci-deploy-prod,ci-verify-prod">
                     <div class="tool-icon">&#x1F3AF;</div>
                     <div class="tool-name">Dokploy</div>
                     <div class="tool-detail">auto-deploy + monitor</div>
@@ -2223,7 +2393,7 @@
 
                 <!-- Tool: Uptime Kuma -->
                 <div class="tool-node" id="tool-kuma" onclick="focusTool('tool-kuma')"
-                     data-stages="ci-verify">
+                     data-stages="ci-verify-staging,ci-verify-prod">
                     <div class="tool-icon">&#x1F4C8;</div>
                     <div class="tool-name">Uptime Kuma</div>
                     <div class="tool-detail">health monitoring</div>
@@ -2736,6 +2906,32 @@
                     6: {
                         entities: ['printorder', 'orderitem', 'prodtemplate', 'printtemplate', 'tagvariant', 'brandconfig', 'tag', 'item', 'familymember'],
                         narrative: '<strong>Render</strong> \u2014 A <strong>PrintOrder</strong> is created for each print <strong>OrderItem</strong>. The render pipeline combines: <strong>PrintTemplate</strong> (physical size + bleed) + <strong>TagVariant</strong> (design recipe) + <strong>BrandConfig</strong> (global brand) + <strong>Tag</strong> data (QR URL) + <strong>Item</strong>/<strong>FamilyMember</strong> (name, privacy flags) \u2192 print-ready PDF.',
+                    },
+                },
+            },
+            creditsystem: {
+                chevrons: [
+                    { num: '1', label: 'Account Credits' },
+                    { num: '2', label: 'Buy Credits' },
+                    { num: '3', label: 'Activate Item' },
+                    { num: '4', label: 'Tag Created' },
+                ],
+                steps: {
+                    1: {
+                        entities: ['account'],
+                        narrative: '<strong>Account Credits</strong> — Every <strong>Account</strong> has a <code>FreeCreditsRemaining</code> balance (integer). New accounts start with a number of free credits that can be used to activate items.',
+                    },
+                    2: {
+                        entities: ['creditbundle', 'order', 'orderitem'],
+                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> with an <strong>OrderItem</strong> of type "Tag". After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
+                    },
+                    3: {
+                        entities: ['item', 'tag', 'account'],
+                        narrative: '<strong>Activate Item</strong> — Owner activates an <strong>Item</strong> by creating a <strong>Tag</strong> (the QR code). One credit is consumed from the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> balance. The Tag is now linked to the Item.',
+                    },
+                    4: {
+                        entities: ['tag'],
+                        narrative: '<strong>Tag Created</strong> — The <strong>Tag</strong> is now live with a unique <code>OpaqueId</code>. A branded QR code is generated pointing to the finder page. The Tag can be scanned by anyone who finds the item.',
                     },
                 },
             },
@@ -3356,9 +3552,11 @@
         var activeCiStage = null;
         var activeTool = null;
         var activeTrigger = null;
-        var ciStageOrder = ['ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify'];
+        var ciStageOrder = ['ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy-staging', 'ci-verify-staging', 'ci-deploy-prod', 'ci-verify-prod'];
         var ciOnlyStages = new Set(['ci-checkout', 'ci-build', 'ci-test']);
-        var cdOnlyStages = new Set(['ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify']);
+        var cdOnlyStages = new Set(['ci-docker', 'ci-registry', 'ci-deploy-staging', 'ci-verify-staging', 'ci-deploy-prod', 'ci-verify-prod']);
+        var stagingOnlyStages = new Set(['ci-deploy-staging', 'ci-verify-staging']);
+        var prodOnlyStages = new Set(['ci-deploy-prod', 'ci-verify-prod']);
 
         function drawToolConnections() {
             var svg = document.getElementById('toolConnsSvg');
@@ -3405,11 +3603,13 @@
             var allPaths = document.querySelectorAll('#toolConnsSvg path');
             var allTriggers = document.querySelectorAll('.trigger-path');
             var gate = document.getElementById('ci-gate');
+            var approvalGate = document.querySelector('.approval-gate');
             allStages.forEach(function(s) { s.classList.remove('dimmed'); });
             allTools.forEach(function(t) { t.classList.remove('dimmed', 'active'); });
             allPaths.forEach(function(p) { p.classList.remove('dimmed', 'active'); });
             allTriggers.forEach(function(tr) { tr.classList.remove('dimmed', 'active'); });
             if (gate) gate.classList.remove('dimmed');
+            if (approvalGate) approvalGate.classList.remove('dimmed');
             document.getElementById('cicdHint').textContent = 'Click any stage, tool, or trigger to highlight connections.';
         }
 
@@ -3431,7 +3631,15 @@
             activeTool = null;
 
             var isPR = (triggerId === 'trigger-pr');
-            var activeStages = isPR ? ciOnlyStages : new Set(ciStageOrder);
+            var isPromote = (triggerId === 'trigger-promote');
+            var activeStages;
+            if (isPR) {
+                activeStages = ciOnlyStages;
+            } else if (isPromote) {
+                activeStages = prodOnlyStages;
+            } else {
+                activeStages = new Set(ciStageOrder);
+            }
 
             allTriggers.forEach(function(tr) {
                 if (tr.id === triggerId) {
@@ -3478,7 +3686,9 @@
 
             hint.textContent = isPR
                 ? 'Feature branch: CI only (stages 1\u20133, then stops at gate)'
-                : 'Merge to main: full pipeline (stages 1\u20137 including deploy)';
+                : isPromote
+                ? 'Manual promote: deploy to production only (stages 6b\u20137b)'
+                : 'Merge to main: full pipeline (stages 1\u20137b, staging auto + prod approval)';
         }
 
         function focusCiStage(stageId) {
