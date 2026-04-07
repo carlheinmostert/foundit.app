@@ -24,6 +24,18 @@ public sealed class AdminCreditBundlesController(AppDbContext db) : ControllerBa
         return Ok(items);
     }
 
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Get(Guid id)
+    {
+        var b = await db.CreditBundles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (b is null) return NotFound();
+        return Ok(new CreditBundleDto
+        {
+            Id = b.Id, Name = b.Name, Credits = b.Credits, Price = b.Price,
+            Currency = b.Currency, IsActive = b.IsActive, SortOrder = b.SortOrder, CreatedAt = b.CreatedAt
+        });
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveCreditBundleRequest req)
     {

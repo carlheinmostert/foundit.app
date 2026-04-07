@@ -32,14 +32,14 @@ public sealed class AdminProductCategoriesController(AppDbContext db) : Controll
     {
         var exists = await db.ProductCategories.AnyAsync(pc =>
             pc.CategoryId == req.CategoryId && pc.PrintProductId == req.PrintProductId);
-        if (exists) return Ok(); // Idempotent
+        if (exists) return Ok(true); // Idempotent
 
         db.ProductCategories.Add(new ProductCategory
         {
             CategoryId = req.CategoryId, PrintProductId = req.PrintProductId
         });
         await db.SaveChangesAsync();
-        return Ok();
+        return Ok(true);
     }
 
     [HttpDelete("{categoryId:guid}/{productId:guid}")]

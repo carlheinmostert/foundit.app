@@ -37,7 +37,7 @@
                 </div></div>
             }
             <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
-                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Display name for this size template" />
                 <div class="d-flex gap-3">
                     <MudNumericField @bind-Value="_widthMm" Label="Width (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                     <MudNumericField @bind-Value="_heightMm" Label="Height (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
@@ -46,14 +46,24 @@
                     <MudSelectItem Value="@("Square")">Square</MudSelectItem>
                     <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
                 </MudSelect>
-                <MudCheckBox @bind-Value="_showBrand" Label="Show Brand Text" Color="Color.Success" CheckedChanged="@(async (bool v) => { _showBrand = v; await Save(); })" />
-                <MudCheckBox @bind-Value="_showTagline" Label="Show Tagline" Color="Color.Success" CheckedChanged="@(async (bool v) => { _showTagline = v; await Save(); })" />
-                <MudCheckBox @bind-Value="_allowName" Label="Allow Name" Color="Color.Success" CheckedChanged="@(async (bool v) => { _allowName = v; await Save(); })" />
+                <div style="display:flex; flex-direction:column; gap:0;">
+                    <MudCheckBox T="bool" Value="_showBrand" Label="Show Brand Text" Color="Color.Success"
+                                 CheckedChanged="@(async (bool v) => { _showBrand = v; await Save(); })"
+                                 title="Show 'FOUNDTHAT.APP' brand text on the printed tag" />
+                    <MudCheckBox T="bool" Value="_showTagline" Label="Show Tagline" Color="Color.Success"
+                                 CheckedChanged="@(async (bool v) => { _showTagline = v; await Save(); })"
+                                 title="Show 'LOST · FOUND · RETURNED' tagline below the brand" />
+                    <MudCheckBox T="bool" Value="_allowName" Label="Allow Name" Color="Color.Success"
+                                 CheckedChanged="@(async (bool v) => { _allowName = v; await Save(); })"
+                                 title="Allow the owner's name to be printed on the tag" />
+                </div>
                 <div class="d-flex gap-3">
                     <MudNumericField @bind-Value="_bleedMm" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                     <MudNumericField @bind-Value="_sortOrder" Label="Sort Order" Variant="Variant.Outlined" Min="0" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                 </div>
-                <MudCheckBox @bind-Value="_isActive" Label="Active" Color="Color.Success" CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })" />
+                <MudCheckBox T="bool" Value="_isActive" Label="Active" Color="Color.Success"
+                             CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })"
+                             title="Whether this template is available for selection" />
             </div>
         </MudPaper>
     }

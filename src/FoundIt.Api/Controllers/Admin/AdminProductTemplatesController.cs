@@ -58,7 +58,16 @@ public sealed class AdminProductTemplatesController(AppDbContext db) : Controlle
         if (entity is null) return NotFound();
         entity.Price = req.Price; entity.Currency = req.Currency; entity.IsActive = req.IsActive;
         await db.SaveChangesAsync();
-        return Ok(new ProductTemplateDto { Id = entity.Id, Price = entity.Price, Currency = entity.Currency, IsActive = entity.IsActive });
+
+        var pp = await db.PrintProducts.FindAsync(entity.PrintProductId);
+        var t = await db.PrintTemplates.FindAsync(entity.PrintTemplateId);
+        return Ok(new ProductTemplateDto
+        {
+            Id = entity.Id, PrintProductId = entity.PrintProductId, PrintProductName = pp?.Name ?? "",
+            PrintTemplateId = entity.PrintTemplateId, PrintTemplateName = t?.Name ?? "",
+            WidthMm = t?.WidthMm ?? 0, HeightMm = t?.HeightMm ?? 0,
+            Price = entity.Price, Currency = entity.Currency, IsActive = entity.IsActive, CreatedAt = entity.CreatedAt
+        });
     }
 
     [HttpDelete("{id:guid}")]

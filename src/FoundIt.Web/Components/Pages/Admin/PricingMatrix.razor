@@ -21,7 +21,7 @@
             <table style="width:100%; border-collapse:collapse; font-size:13px;">
                 <thead>
                     <tr style="background:#f5f3ef;">
-                        <th style="padding:10px 12px; text-align:left; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8;">Product</th>
+                        <th style="padding:10px 12px; text-align:left; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8;">Product \ Template<br/><span style="font-size:10px; font-weight:400; color:#8a8f9a;">Prices in ZAR (R)</span></th>
                         @foreach (var t in _templates)
                         {
                             <th style="padding:10px 8px; text-align:center; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8; min-width:100px;">
@@ -45,8 +45,9 @@
                                     {
                                         var ptId = pricing.Id;
                                         <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
+                                            <span style="font-size:12px; color:#8a8f9a;">R</span>
                                             <input type="number" value="@pricing.Price" step="0.01" min="0"
-                                                   @onchange="@(async (ChangeEventArgs e) => await UpdatePrice(ptId, decimal.TryParse(e.Value?.ToString(), out var v) ? v : pricing.Price))"
+                                                   @onchange="@(async (ChangeEventArgs e) => await UpdatePrice(ptId, pId, tId, decimal.TryParse(e.Value?.ToString(), out var v) ? v : pricing.Price))"
                                                    style="width:70px; padding:4px 6px; border:1px solid #e0ddd8; border-radius:6px; font-size:12px; text-align:center;" />
                                             <button @onclick="@(async () => await DeletePricing(ptId))" style="background:none; border:none; cursor:pointer; color:#8a8f9a; font-size:14px;" title="Remove">&times;</button>
                                         </div>
@@ -96,12 +97,12 @@
         } catch { ShowToast("Failed", "error"); }
     }
 
-    private async Task UpdatePrice(Guid id, decimal price)
+    private async Task UpdatePrice(Guid id, Guid productId, Guid templateId, decimal price)
     {
         try
         {
             await Api.PatchAsync<SaveProductTemplateRequest, ProductTemplateDto>($"/v1/admin/product-templates/{id}",
-                new SaveProductTemplateRequest { Price = price, IsActive = true });
+                new SaveProductTemplateRequest { PrintProductId = productId, PrintTemplateId = templateId, Price = price, Currency = "ZAR", IsActive = true });
             var p = _pricings.FirstOrDefault(x => x.Id == id);
             if (p is not null) p.Price = price;
             ShowToast("Saved");

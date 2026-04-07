@@ -25,6 +25,19 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
         return Ok(items);
     }
 
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Get(Guid id)
+    {
+        var t = await db.PrintTemplates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (t is null) return NotFound();
+        return Ok(new PrintTemplateAdminDto
+        {
+            Id = t.Id, Name = t.Name, WidthMm = t.WidthMm, HeightMm = t.HeightMm, Shape = t.Shape,
+            ShowBrandText = t.ShowBrandText, ShowTagline = t.ShowTagline, AllowName = t.AllowName,
+            BleedMm = t.BleedMm, IsActive = t.IsActive, SortOrder = t.SortOrder, CreatedAt = t.CreatedAt
+        });
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SavePrintTemplateRequest req)
     {

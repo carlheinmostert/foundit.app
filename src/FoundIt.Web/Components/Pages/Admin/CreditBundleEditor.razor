@@ -49,7 +49,7 @@
                     </MudSelect>
                 </div>
                 <div class="d-flex gap-4 align-center">
-                    <MudCheckBox @bind-Value="_isActive" Label="Active" Color="Color.Success" CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })" />
+                    <MudCheckBox T="bool" Value="_isActive" Label="Active" Color="Color.Success" CheckedChanged="@(async (bool v) => { _isActive = v; await Save(); })" />
                     <MudNumericField @bind-Value="_sortOrder" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
                 </div>
             </div>
