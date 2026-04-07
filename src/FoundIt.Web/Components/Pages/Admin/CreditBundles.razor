@@ -26,7 +26,10 @@
                                 <MudText Typo="Typo.h6">@b.Name</MudText>
                                 <MudIcon Icon="@(b.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)" Color="@(b.IsActive ? Color.Success : Color.Error)" Size="Size.Small" />
                             </div>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">@b.Credits credits · R @b.Price.ToString("N2")</MudText>
+                            <div style="font-size:13px; color:#555; margin-top:4px;">
+                                @b.Credits credits · R @b.Price.ToString("N2")
+                                <span style="color:#8a8f9a; font-size:11px;">· R @((b.Price / Math.Max(b.Credits, 1)).ToString("N2"))/credit</span>
+                            </div>
                         </MudCardContent>
                     </MudCard>
                 </MudItem>

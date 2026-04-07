@@ -22,7 +22,7 @@
     @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
     else if (_entityId.HasValue)
     {
-        <MudPaper Elevation="1" Style="border-radius:12px; overflow:hidden;">
+        <MudPaper Elevation="1" Style="border-radius:12px; ">
             <div class="item-modal-actions">
                 <button class="btn-action danger" @onclick="@(() => _showDelete = true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Delete</button>
             </div>
@@ -90,7 +90,7 @@
 
     private async Task Save()
     {
-        if (!_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        if (_loading || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
         _hasEdits = true;
         try
         {
