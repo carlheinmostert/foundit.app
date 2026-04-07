@@ -464,8 +464,8 @@
         /* ===== DEPLOYMENT DIAGRAM ===== */
         .deploy-canvas {
             position: relative;
-            width: 1800px;
-            height: 1200px;
+            min-width: 2000px;
+            min-height: 1250px;
             margin: 20px auto;
         }
 
@@ -573,6 +573,17 @@
         }
 
         .svc-field .label { color: var(--grey); font-size: 9px; font-weight: 600; }
+
+        .built-badge {
+            font-size: 8px;
+            font-weight: 700;
+            background: var(--teal);
+            color: var(--navy);
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 4px;
+            letter-spacing: 0.3px;
+        }
 
         /* ===== DEPLOYMENT SVG ===== */
         svg.deploy-rels {
@@ -770,6 +781,309 @@
         .pipeline-stage.failed .alert-node,
         .pipeline-stage.failed .alert-branch {
             display: block;
+        }
+
+        /* ===== CI/CD ENVIRONMENT BOUNDARIES ===== */
+        .env-boundary {
+            position: relative;
+            border: 2px dashed;
+            border-radius: 16px;
+            padding: 40px 16px 16px;
+        }
+
+        .env-boundary.env-dev {
+            border-color: var(--blue);
+            background: rgba(96,165,250,0.04);
+        }
+
+        .env-boundary.env-gha {
+            border-color: var(--teal);
+            background: rgba(45,212,191,0.04);
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        .env-boundary.env-vps {
+            border-color: var(--gold);
+            background: rgba(234,179,8,0.04);
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+        }
+
+        .env-label {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 2px 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .env-dev .env-label {
+            background: var(--blue);
+            color: var(--navy);
+        }
+
+        .env-gha .env-label {
+            background: var(--teal);
+            color: var(--navy);
+        }
+
+        .env-vps .env-label {
+            background: var(--gold);
+            color: var(--navy);
+        }
+
+        .env-connector {
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            margin-top: 50px;
+            flex-shrink: 0;
+        }
+
+        .env-connector svg {
+            width: 48px;
+            height: 16px;
+        }
+
+        /* ===== CI/CD TRIGGER FORK ===== */
+        .trigger-fork {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .trigger-path {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--navy);
+            border: 2px solid #4a6080;
+            border-radius: 12px;
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: opacity 0.3s, border-color 0.3s, transform 0.2s;
+            width: 380px;
+        }
+
+        .trigger-path:hover {
+            transform: translateY(-1px);
+            border-color: var(--lime);
+        }
+
+        .trigger-path.active {
+            border-color: var(--lime);
+            box-shadow: 0 0 16px rgba(163,230,53,0.25);
+        }
+
+        .trigger-path.dimmed {
+            opacity: 0.15;
+        }
+
+        .trigger-icon {
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .trigger-label {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--cream);
+        }
+
+        .trigger-detail {
+            font-size: 10px;
+            color: var(--grey);
+            margin-left: auto;
+        }
+
+        .trigger-scope {
+            font-size: 9px;
+            color: var(--lime);
+            font-weight: 600;
+            background: rgba(163,230,53,0.1);
+            padding: 2px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            margin-left: 8px;
+        }
+
+        .trigger-converge-arrow {
+            display: flex;
+            justify-content: center;
+            padding: 8px 0;
+        }
+
+        .trigger-converge-arrow svg {
+            width: 60px;
+            height: 16px;
+        }
+
+        /* ===== CI/CD GATE (branch decision) ===== */
+        .pipeline-gate {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px;
+            margin-top: 38px;
+            z-index: 10;
+        }
+
+        .gate-diamond {
+            font-size: 36px;
+            color: var(--gold);
+            line-height: 1;
+            filter: drop-shadow(0 2px 6px rgba(234,179,8,0.4));
+        }
+
+        .gate-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--gold);
+            margin-top: 2px;
+        }
+
+        .gate-branch-up {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            width: 2px;
+            height: 40px;
+            transform: translateX(-50%) translateY(-100%);
+            border-left: 2px dashed var(--grey);
+        }
+
+        .gate-stop-label {
+            position: absolute;
+            top: -56px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--grey);
+            background: var(--navy);
+            border: 1px dashed var(--grey);
+            border-radius: 6px;
+            padding: 3px 10px;
+            white-space: nowrap;
+        }
+
+        /* CD-only stages (after the gate) — subtle left border accent */
+        .pipeline-stage.cd-only {
+            border-left: 3px solid var(--gold);
+        }
+
+        /* ===== CI/CD TOOLING LAYER ===== */
+        .tooling-layer {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 20px 40px 30px;
+            min-width: 1500px;
+        }
+
+        .tooling-layer svg.tool-conns {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        .tooling-layer svg.tool-conns path {
+            stroke: var(--grey);
+            stroke-width: 1.5;
+            stroke-dasharray: 6 4;
+            fill: none;
+            opacity: 0.5;
+            transition: opacity 0.3s, stroke 0.3s;
+        }
+
+        .tooling-layer svg.tool-conns path.active {
+            stroke: var(--lime);
+            opacity: 1;
+            stroke-width: 2;
+        }
+
+        .tooling-layer svg.tool-conns path.dimmed {
+            opacity: 0.08;
+        }
+
+        .tool-node {
+            position: relative;
+            background: var(--navy);
+            border: 1px solid #4a6080;
+            border-radius: 10px;
+            padding: 10px 16px;
+            min-width: 120px;
+            text-align: center;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s, border-color 0.3s;
+            z-index: 10;
+        }
+
+        .tool-node:hover {
+            transform: translateY(-2px);
+            border-color: var(--lime);
+        }
+
+        .tool-node.dimmed {
+            opacity: 0.12;
+        }
+
+        .tool-node.active {
+            border-color: var(--lime);
+            box-shadow: 0 0 12px rgba(163,230,53,0.3);
+        }
+
+        .tool-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .tool-name {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 700;
+            font-size: 11px;
+            color: var(--cream);
+            letter-spacing: 0.3px;
+        }
+
+        .tool-detail {
+            font-size: 9px;
+            color: var(--grey);
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        .tool-label {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--grey);
+            text-align: center;
+            padding: 24px 0 8px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            min-width: 1500px;
         }
 
         /* ===== DEPLOY LEGEND ===== */
@@ -1357,7 +1671,7 @@
 
         <div class="header">
             <h1>Deployment Architecture</h1>
-            <p>Docker Compose on Hetzner VPS. Click a node to highlight its connections. Dashed nodes are planned.</p>
+            <p>Dokploy-managed stack on Hetzner VPS. Click a node to highlight its connections. Dashed nodes are planned.</p>
         </div>
 
         <div class="deploy-legend">
@@ -1372,19 +1686,19 @@
         <div class="hint" id="deployHint">Click any node to highlight its connections</div>
 
         <div class="deploy-canvas" id="deployCanvas">
-            <svg class="deploy-rels" id="deployRelsSvg" viewBox="0 0 1800 1200"></svg>
+            <svg class="deploy-rels" id="deployRelsSvg"></svg>
 
             <!-- ===== VPS BOUNDARY ===== -->
-            <div class="vps-boundary" style="left:340px; top:100px; width:1120px; height:680px;">
-                <div class="vps-label">Hetzner VPS (Docker Compose)</div>
+            <div class="vps-boundary" style="left:360px; top:100px; width:1240px; height:1000px;">
+                <div class="vps-label">Hetzner VPS (Dokploy)</div>
             </div>
 
             <!-- ===== CLIENTS (outside VPS) ===== -->
 
             <!-- Owner Browser -->
-            <div class="svc-node zone-blue" id="d-owner" style="left:60px; top:180px; width:220px;" onclick="focusDeployNode('d-owner')">
+            <div class="svc-node zone-blue" id="d-owner" style="left:60px; top:200px; width:220px;" onclick="focusDeployNode('d-owner')">
                 <div class="tooltip">
-                    <strong>Owner Browser</strong> — The parent/owner accesses the dashboard at foundit.app. Connects via HTTPS through Caddy reverse proxy to the Blazor Server app.
+                    <strong>Owner Browser</strong> — The parent/owner accesses the dashboard at foundit.app. Connects via HTTPS through Traefik reverse proxy to the Blazor Server app.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F310;</div>
@@ -1392,15 +1706,15 @@
                 </div>
                 <div class="svc-body">
                     <div class="svc-field"><span class="label">URL:</span> foundit.app</div>
-                    <div class="svc-field"><span class="label">Route:</span> Caddy &rarr; Web</div>
+                    <div class="svc-field"><span class="label">Route:</span> Traefik &rarr; Web</div>
                     <div class="svc-field"><span class="label">Proto:</span> HTTPS + SignalR</div>
                 </div>
             </div>
 
             <!-- QR Scanner -->
-            <div class="svc-node zone-blue" id="d-scanner" style="left:60px; top:420px; width:220px;" onclick="focusDeployNode('d-scanner')">
+            <div class="svc-node zone-blue" id="d-scanner" style="left:60px; top:500px; width:220px;" onclick="focusDeployNode('d-scanner')">
                 <div class="tooltip">
-                    <strong>QR Scanner</strong> — A finder scans a QR tag. The URL resolves to foundit.app/item/{id} which routes through Caddy to the Finder service.
+                    <strong>QR Scanner</strong> — A finder scans a QR tag. The URL resolves to foundit.app/item/{id} which routes through Traefik to the Finder service.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F4F7;</div>
@@ -1408,32 +1722,51 @@
                 </div>
                 <div class="svc-body">
                     <div class="svc-field"><span class="label">URL:</span> foundit.app/item/{id}</div>
-                    <div class="svc-field"><span class="label">Route:</span> Caddy &rarr; Finder</div>
+                    <div class="svc-field"><span class="label">Route:</span> Traefik &rarr; Finder</div>
                     <div class="svc-field"><span class="label">Proto:</span> HTTPS</div>
                 </div>
             </div>
 
             <!-- ===== VPS CONTAINERS ===== -->
 
-            <!-- Caddy -->
-            <div class="svc-node zone-teal" id="d-caddy" style="left:400px; top:180px; width:220px;" onclick="focusDeployNode('d-caddy')">
+            <!-- Traefik (managed by Dokploy) -->
+            <div class="svc-node zone-teal" id="d-caddy" style="left:420px; top:200px; width:220px;" onclick="focusDeployNode('d-caddy')">
                 <div class="tooltip">
-                    <strong>Caddy</strong> — Reverse proxy with automatic HTTPS via Let's Encrypt. Routes traffic to the three backend services based on path. Handles TLS termination.
+                    <strong>Traefik</strong> — Reverse proxy managed by Dokploy. Handles HTTPS termination via Let's Encrypt, routes traffic to backend services by domain/path. You never configure this directly.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F512;</div>
-                    <div class="svc-name">Caddy</div>
+                    <div class="svc-name">Traefik</div>
                 </div>
                 <div class="svc-body">
-                    <div class="svc-field"><span class="label">Tech:</span> Caddy v2</div>
+                    <div class="svc-field"><span class="label">Image:</span> traefik:v3</div>
                     <div class="svc-field"><span class="label">Port:</span> 80, 443</div>
                     <div class="svc-field"><span class="label">TLS:</span> Auto (Let's Encrypt)</div>
                     <div class="svc-field"><span class="label">Role:</span> Reverse Proxy</div>
+                    <div class="svc-field"><span class="label">Managed by:</span> Dokploy</div>
+                </div>
+            </div>
+
+            <!-- Dokploy -->
+            <div class="svc-node zone-teal" id="d-dokploy" style="left:420px; top:520px; width:220px;" onclick="focusDeployNode('d-dokploy')">
+                <div class="tooltip">
+                    <strong>Dokploy</strong> — Self-hosted PaaS. Manages deployments, secrets, rollbacks, and monitoring via web UI. Configures Traefik automatically. Pulls images from GHCR on update.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F3AF;</div>
+                    <div class="svc-name">Dokploy</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Image:</span> dokploy/dokploy</div>
+                    <div class="svc-field"><span class="label">Port:</span> 3000 (admin UI)</div>
+                    <div class="svc-field"><span class="label">Role:</span> PaaS Manager</div>
+                    <div class="svc-field"><span class="label">Deploys:</span> Web, API, Finder</div>
+                    <div class="svc-field"><span class="label">Registry:</span> GHCR</div>
                 </div>
             </div>
 
             <!-- FoundIt.Web -->
-            <div class="svc-node zone-lime" id="d-web" style="left:720px; top:140px; width:230px;" onclick="focusDeployNode('d-web')">
+            <div class="svc-node zone-lime" id="d-web" style="left:840px; top:140px; width:230px;" onclick="focusDeployNode('d-web')">
                 <div class="tooltip">
                     <strong>FoundIt.Web</strong> — Blazor Server dashboard. Uses MudBlazor components and SignalR for real-time updates. Communicates with the API via HTTP/JWT.
                 </div>
@@ -1446,11 +1779,12 @@
                     <div class="svc-field"><span class="label">Port:</span> 5022</div>
                     <div class="svc-field"><span class="label">UI:</span> MudBlazor + SignalR</div>
                     <div class="svc-field"><span class="label">Auth:</span> Cookie &rarr; JWT relay</div>
+                    <div class="svc-field"><span class="label">Image:</span> ghcr.io/carlheinmostert/foundit-web <span class="built-badge">CI/CD</span></div>
                 </div>
             </div>
 
             <!-- FoundIt.Api -->
-            <div class="svc-node zone-lime" id="d-api" style="left:720px; top:370px; width:230px;" onclick="focusDeployNode('d-api')">
+            <div class="svc-node zone-lime" id="d-api" style="left:840px; top:420px; width:230px;" onclick="focusDeployNode('d-api')">
                 <div class="tooltip">
                     <strong>FoundIt.Api</strong> — REST API with SignalR hub for real-time notifications. JWT authentication, rate-limited at 30 req/min. Core business logic.
                 </div>
@@ -1464,13 +1798,14 @@
                     <div class="svc-field"><span class="label">Auth:</span> JWT Bearer</div>
                     <div class="svc-field"><span class="label">RT:</span> SignalR Hub</div>
                     <div class="svc-field"><span class="label">Rate:</span> 30 req/min</div>
+                    <div class="svc-field"><span class="label">Image:</span> ghcr.io/carlheinmostert/foundit-api <span class="built-badge">CI/CD</span></div>
                 </div>
             </div>
 
             <!-- FoundIt.Finder -->
-            <div class="svc-node zone-lime" id="d-finder" style="left:720px; top:580px; width:230px;" onclick="focusDeployNode('d-finder')">
+            <div class="svc-node zone-lime" id="d-finder" style="left:840px; top:700px; width:230px;" onclick="focusDeployNode('d-finder')">
                 <div class="tooltip">
-                    <strong>FoundIt.Finder</strong> — Lightweight Razor Pages app for the public finder page. Server-side rendered for fast load on mobile. Reads directly from database.
+                    <strong>FoundIt.Finder</strong> — Lightweight Razor Pages app for the public finder page. Server-side rendered for fast load on mobile. Communicates with the API for reads and report submissions.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F4F1;</div>
@@ -1481,11 +1816,12 @@
                     <div class="svc-field"><span class="label">Port:</span> 5269</div>
                     <div class="svc-field"><span class="label">Render:</span> SSR (lightweight)</div>
                     <div class="svc-field"><span class="label">Auth:</span> None (public)</div>
+                    <div class="svc-field"><span class="label">Image:</span> ghcr.io/carlheinmostert/foundit-finder <span class="built-badge">CI/CD</span></div>
                 </div>
             </div>
 
             <!-- PostgreSQL -->
-            <div class="svc-node zone-gold" id="d-postgres" style="left:1060px; top:280px; width:220px;" onclick="focusDeployNode('d-postgres')">
+            <div class="svc-node zone-gold" id="d-postgres" style="left:1260px; top:300px; width:220px;" onclick="focusDeployNode('d-postgres')">
                 <div class="tooltip">
                     <strong>PostgreSQL</strong> — Primary database. Accessed by API and Finder via EF Core + Npgsql. Docker volume for persistent storage.
                 </div>
@@ -1498,11 +1834,12 @@
                     <div class="svc-field"><span class="label">Port:</span> 5432</div>
                     <div class="svc-field"><span class="label">ORM:</span> EF Core + Npgsql</div>
                     <div class="svc-field"><span class="label">Storage:</span> Docker volume</div>
+                    <div class="svc-field"><span class="label">Image:</span> postgres:16</div>
                 </div>
             </div>
 
             <!-- Volumes -->
-            <div class="svc-node zone-gold" id="d-volumes" style="left:1060px; top:530px; width:220px;" onclick="focusDeployNode('d-volumes')">
+            <div class="svc-node zone-gold" id="d-volumes" style="left:1260px; top:560px; width:220px;" onclick="focusDeployNode('d-volumes')">
                 <div class="tooltip">
                     <strong>Volumes</strong> — Docker volumes for file uploads (photos, QR codes) and database persistence.
                 </div>
@@ -1517,10 +1854,27 @@
                 </div>
             </div>
 
+            <!-- Uptime Kuma -->
+            <div class="svc-node zone-teal" id="d-kuma" style="left:1260px; top:820px; width:220px;" onclick="focusDeployNode('d-kuma')">
+                <div class="tooltip">
+                    <strong>Uptime Kuma</strong> — Self-hosted uptime monitor. Pings health endpoints every 60 seconds and sends alerts via email/WhatsApp/Telegram if a service goes down.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4C8;</div>
+                    <div class="svc-name">Uptime Kuma</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Image:</span> louislam/uptime-kuma:1</div>
+                    <div class="svc-field"><span class="label">Port:</span> 3001</div>
+                    <div class="svc-field"><span class="label">Role:</span> Health monitoring</div>
+                    <div class="svc-field"><span class="label">Alerts:</span> Email, WhatsApp</div>
+                </div>
+            </div>
+
             <!-- ===== EXTERNAL SERVICES (outside VPS, planned) ===== -->
 
             <!-- Cloudflare R2 -->
-            <div class="svc-node zone-teal is-planned" id="d-r2" style="left:1380px; top:120px; width:220px;" onclick="focusDeployNode('d-r2')">
+            <div class="svc-node zone-teal is-planned" id="d-r2" style="left:1700px; top:120px; width:220px;" onclick="focusDeployNode('d-r2')">
                 <div class="tooltip">
                     <strong>Cloudflare R2</strong> — PLANNED. S3-compatible object storage for photos and CDN delivery. Will replace local volume uploads.
                 </div>
@@ -1536,7 +1890,7 @@
             </div>
 
             <!-- PayFast -->
-            <div class="svc-node zone-magenta is-planned" id="d-payfast" style="left:1380px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
+            <div class="svc-node zone-magenta is-planned" id="d-payfast" style="left:1700px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
                 <div class="tooltip">
                     <strong>PayFast</strong> — PLANNED. ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation.
                 </div>
@@ -1552,7 +1906,7 @@
             </div>
 
             <!-- Email (Postmark) -->
-            <div class="svc-node zone-magenta is-planned" id="d-email" style="left:1380px; top:540px; width:220px;" onclick="focusDeployNode('d-email')">
+            <div class="svc-node zone-magenta is-planned" id="d-email" style="left:1700px; top:560px; width:220px;" onclick="focusDeployNode('d-email')">
                 <div class="tooltip">
                     <strong>Postmark</strong> — PLANNED. Transactional email service for scan notifications, order confirmations, and password resets.
                 </div>
@@ -1567,14 +1921,30 @@
                 </div>
             </div>
 
-            <!-- GitHub Container Registry -->
-            <div class="svc-node zone-blue is-planned" id="d-ghcr" style="left:1380px; top:740px; width:220px;" onclick="focusDeployNode('d-ghcr')">
+            <!-- WhatsApp Business -->
+            <div class="svc-node zone-magenta is-planned" id="d-whatsapp" style="left:1700px; top:780px; width:220px;" onclick="focusDeployNode('d-whatsapp')">
                 <div class="tooltip">
-                    <strong>GitHub Container Registry</strong> — PLANNED. Docker image registry. CI/CD pushes images here, VPS pulls during deployment.
+                    <strong>WhatsApp Business API</strong> — PLANNED. Sends scan notifications and report alerts to item owners via WhatsApp. Triggered by background jobs in the API.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4AC;</div>
+                    <div class="svc-name">WhatsApp <span class="planned-badge">PLANNED</span></div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Tech:</span> WhatsApp Business API</div>
+                    <div class="svc-field"><span class="label">Use:</span> Scan notifications</div>
+                    <div class="svc-field"><span class="label">Proto:</span> HTTPS webhook</div>
+                </div>
+            </div>
+
+            <!-- GitHub Container Registry -->
+            <div class="svc-node zone-blue" id="d-ghcr" style="left:1700px; top:1000px; width:220px;" onclick="focusDeployNode('d-ghcr')">
+                <div class="tooltip">
+                    <strong>GitHub Container Registry</strong> — Docker image registry. CI/CD pushes images here, Dokploy pulls on image update.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F4E6;</div>
-                    <div class="svc-name">GHCR <span class="planned-badge">PLANNED</span></div>
+                    <div class="svc-name">GHCR</div>
                 </div>
                 <div class="svc-body">
                     <div class="svc-field"><span class="label">Tech:</span> Container Registry</div>
@@ -1596,165 +1966,270 @@
 
         <div class="header">
             <h1>CI/CD Pipeline</h1>
-            <p>GitHub Actions workflow: push to main triggers build, test, containerise, and deploy. Click a stage to highlight it.</p>
+            <p>GitHub Actions workflow: feature branch pushes run CI (build + test); merges to main run the full pipeline including deploy. Click a trigger, stage, or tool to explore.</p>
         </div>
 
-        <div class="hint" id="cicdHint">Click any stage to highlight it. Failed stages branch to an alert.</div>
+        <div class="hint" id="cicdHint">Click any stage or tool to highlight connections.</div>
 
         <div class="cicd-canvas">
+
+            <!-- ===== ENVIRONMENT: YOUR MACHINE ===== -->
+            <div class="env-boundary env-dev" style="text-align:center;">
+                <div class="env-label">Your Machine</div>
+
+                <!-- Trigger Fork: two entry points -->
+                <div class="trigger-fork" id="triggerFork">
+                    <div class="trigger-path trigger-pr" id="trigger-pr" onclick="focusTrigger('trigger-pr')">
+                        <div class="trigger-icon">&#x1F500;</div>
+                        <div class="trigger-label">Push to Feature Branch</div>
+                        <div class="trigger-detail">PR opened / updated</div>
+                        <div class="trigger-scope">CI only (build + test)</div>
+                    </div>
+                    <div class="trigger-path trigger-main" id="trigger-main" onclick="focusTrigger('trigger-main')">
+                        <div class="trigger-icon">&#x1F680;</div>
+                        <div class="trigger-label">Merge to Main</div>
+                        <div class="trigger-detail">PR merged / push to main</div>
+                        <div class="trigger-scope">Full pipeline (deploy)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="trigger-converge-arrow">
+                <svg viewBox="0 0 60 16"><path d="M0 8 L52 8 M48 3 L56 8 L48 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg>
+            </div>
+
             <div class="pipeline-flow" id="pipelineFlow">
 
-                <!-- Stage 1: Push -->
-                <div class="pipeline-stage" id="ci-push" onclick="focusCiStage('ci-push')">
-                    <div class="tooltip">
-                        <strong>Push</strong> — Developer pushes code to the main branch on GitHub. This triggers the CI/CD workflow.
+                <!-- ===== ENVIRONMENT: GITHUB ACTIONS RUNNER ===== -->
+                <div class="env-boundary env-gha">
+                    <div class="env-label">GitHub Actions Runner</div>
+
+                    <!-- Stage 1: Checkout -->
+                    <div class="pipeline-stage" id="ci-checkout" onclick="focusCiStage('ci-checkout')">
+                        <div class="tooltip">
+                            <strong>Checkout</strong> — Clone the repository and restore .NET dependencies using actions/checkout and dotnet restore. Runs on GitHub's cloud VM.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">1</div>
+                            <div class="stage-name">Checkout</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">actions/checkout<br>.NET restore</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Restore failed</div>
                     </div>
-                    <div class="stage-header">
-                        <div class="stage-num">1</div>
-                        <div class="stage-name">Push</div>
+
+                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                    <!-- Stage 2: Build -->
+                    <div class="pipeline-stage" id="ci-build" onclick="focusCiStage('ci-build')">
+                        <div class="tooltip">
+                            <strong>Build</strong> — Compile all three projects: FoundIt.Web, FoundIt.Api, and FoundIt.Finder. Runs on GitHub's cloud VM.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">2</div>
+                            <div class="stage-name">Build</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">dotnet build<br>(Web, Api, Finder)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Build failed</div>
                     </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">Developer pushes to <code>main</code> branch</div>
-                        <div class="stage-status">&#x2705; trigger</div>
+
+                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                    <!-- Stage 3: Test -->
+                    <div class="pipeline-stage" id="ci-test" onclick="focusCiStage('ci-test')">
+                        <div class="tooltip">
+                            <strong>Test</strong> — Run xUnit test suite across all projects. Report coverage. Runs on GitHub's cloud VM.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">3</div>
+                            <div class="stage-name">Test</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">dotnet test<br>(xUnit)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Tests failed</div>
                     </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Push rejected</div>
+
+                    <!-- Gate: main-only beyond this point -->
+                    <div class="pipeline-gate" id="ci-gate">
+                        <div class="gate-diamond">&#x25C6;</div>
+                        <div class="gate-label">main?</div>
+                        <div class="gate-branch-up"></div>
+                        <div class="gate-stop-label">PR: done</div>
+                    </div>
+
+                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                    <!-- Stage 4: Docker -->
+                    <div class="pipeline-stage cd-only" id="ci-docker" onclick="focusCiStage('ci-docker')">
+                        <div class="tooltip">
+                            <strong>Docker</strong> — Build Docker images for all three services using multi-stage Dockerfiles. Runs on GitHub's cloud VM. Only on merge to main.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">4</div>
+                            <div class="stage-name">Docker</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">Build 3 images<br>(web, api, finder)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Image build failed</div>
+                    </div>
+
+                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                    <!-- Stage 5: Registry -->
+                    <div class="pipeline-stage cd-only" id="ci-registry" onclick="focusCiStage('ci-registry')">
+                        <div class="tooltip">
+                            <strong>Registry</strong> — Push the built Docker images to GitHub Container Registry (ghcr.io). Runs on GitHub's cloud VM. Only on merge to main.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">5</div>
+                            <div class="stage-name">Registry</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">Push to GHCR<br>(ghcr.io)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Push failed</div>
+                    </div>
+
+                </div>
+                <!-- end env-gha -->
+
+                <!-- Connector between environments -->
+                <div class="env-connector">
+                    <svg viewBox="0 0 48 16"><path d="M0 8 L40 8 M36 3 L44 8 L36 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg>
                 </div>
 
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+                <!-- ===== ENVIRONMENT: HETZNER VPS ===== -->
+                <div class="env-boundary env-vps">
+                    <div class="env-label">Hetzner VPS (Dokploy)</div>
 
-                <!-- Stage 2: Checkout -->
-                <div class="pipeline-stage" id="ci-checkout" onclick="focusCiStage('ci-checkout')">
-                    <div class="tooltip">
-                        <strong>Checkout</strong> — Clone the repository and restore .NET dependencies using actions/checkout and dotnet restore.
+                    <!-- Stage 6: Deploy -->
+                    <div class="pipeline-stage cd-only" id="ci-deploy" onclick="focusCiStage('ci-deploy')">
+                        <div class="tooltip">
+                            <strong>Deploy</strong> — Dokploy auto-deploys when it detects a new image in GHCR. No manual SSH required. Runs ON the VPS.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">6</div>
+                            <div class="stage-name">Deploy</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">Dokploy auto-deploy<br>(image push trigger)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Deploy failed</div>
                     </div>
-                    <div class="stage-header">
-                        <div class="stage-num">2</div>
-                        <div class="stage-name">Checkout</div>
+
+                    <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
+
+                    <!-- Stage 7: Verify -->
+                    <div class="pipeline-stage cd-only" id="ci-verify" onclick="focusCiStage('ci-verify')">
+                        <div class="tooltip">
+                            <strong>Verify</strong> — Dokploy monitors container health. Uptime Kuma checks endpoint availability externally.
+                        </div>
+                        <div class="stage-header">
+                            <div class="stage-num">7</div>
+                            <div class="stage-name">Verify</div>
+                        </div>
+                        <div class="stage-body">
+                            <div class="stage-desc">Dokploy + Uptime Kuma<br>(health monitoring)</div>
+                            <div class="stage-status">&#x2705; success</div>
+                        </div>
+                        <div class="alert-branch"></div>
+                        <div class="alert-node">&#x1F6A8; Alert: Health check failed</div>
                     </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">actions/checkout<br>.NET restore</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Restore failed</div>
+
                 </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 3: Build -->
-                <div class="pipeline-stage" id="ci-build" onclick="focusCiStage('ci-build')">
-                    <div class="tooltip">
-                        <strong>Build</strong> — Compile all three projects: FoundIt.Web, FoundIt.Api, and FoundIt.Finder.
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">3</div>
-                        <div class="stage-name">Build</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">dotnet build<br>(Web, Api, Finder)</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Build failed</div>
-                </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 4: Test -->
-                <div class="pipeline-stage" id="ci-test" onclick="focusCiStage('ci-test')">
-                    <div class="tooltip">
-                        <strong>Test</strong> — Run xUnit test suite across all projects. Report coverage.
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">4</div>
-                        <div class="stage-name">Test</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">dotnet test<br>(xUnit)</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Tests failed</div>
-                </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 5: Docker -->
-                <div class="pipeline-stage" id="ci-docker" onclick="focusCiStage('ci-docker')">
-                    <div class="tooltip">
-                        <strong>Docker</strong> — Build Docker images for all three services using multi-stage Dockerfiles.
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">5</div>
-                        <div class="stage-name">Docker</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">Build 3 images<br>(web, api, finder)</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Image build failed</div>
-                </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 6: Registry -->
-                <div class="pipeline-stage" id="ci-registry" onclick="focusCiStage('ci-registry')">
-                    <div class="tooltip">
-                        <strong>Registry</strong> — Push the built Docker images to GitHub Container Registry (ghcr.io).
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">6</div>
-                        <div class="stage-name">Registry</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">Push to GHCR<br>(ghcr.io)</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Push failed</div>
-                </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 7: Deploy -->
-                <div class="pipeline-stage" id="ci-deploy" onclick="focusCiStage('ci-deploy')">
-                    <div class="tooltip">
-                        <strong>Deploy</strong> — SSH into the Hetzner VPS, run docker compose pull to fetch new images, then docker compose up -d to deploy.
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">7</div>
-                        <div class="stage-name">Deploy</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">SSH to VPS<br>compose pull + up</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Deploy failed</div>
-                </div>
-
-                <div class="pipeline-arrow"><svg viewBox="0 0 32 16"><path d="M0 8 L24 8 M20 3 L28 8 L20 13" stroke="#3a5070" stroke-width="2" fill="none"/></svg></div>
-
-                <!-- Stage 8: Verify -->
-                <div class="pipeline-stage" id="ci-verify" onclick="focusCiStage('ci-verify')">
-                    <div class="tooltip">
-                        <strong>Verify</strong> — Run health checks against deployed endpoints to confirm services are responding correctly.
-                    </div>
-                    <div class="stage-header">
-                        <div class="stage-num">8</div>
-                        <div class="stage-name">Verify</div>
-                    </div>
-                    <div class="stage-body">
-                        <div class="stage-desc">Health check<br>(curl endpoints)</div>
-                        <div class="stage-status">&#x2705; success</div>
-                    </div>
-                    <div class="alert-branch"></div>
-                    <div class="alert-node">&#x1F6A8; Alert: Health check failed</div>
-                </div>
+                <!-- end env-vps -->
 
             </div>
+
+            <!-- Tooling Label -->
+            <div class="tool-label">Tooling</div>
+
+            <!-- Tooling Layer -->
+            <div class="tooling-layer" id="toolingLayer">
+                <svg class="tool-conns" id="toolConnsSvg"></svg>
+
+                <!-- Tool: Git -->
+                <div class="tool-node" id="tool-git" onclick="focusTool('tool-git')"
+                     data-stages="ci-checkout">
+                    <div class="tool-icon">&#x1F500;</div>
+                    <div class="tool-name">Git</div>
+                    <div class="tool-detail">git push</div>
+                </div>
+
+                <!-- Tool: GitHub Actions -->
+                <div class="tool-node" id="tool-gha" onclick="focusTool('tool-gha')"
+                     data-stages="ci-checkout,ci-build,ci-test,ci-docker,ci-registry,ci-deploy,ci-verify">
+                    <div class="tool-icon">&#x2699;</div>
+                    <div class="tool-name">GitHub Actions</div>
+                    <div class="tool-detail">CI/CD runner</div>
+                </div>
+
+                <!-- Tool: .NET SDK -->
+                <div class="tool-node" id="tool-dotnet" onclick="focusTool('tool-dotnet')"
+                     data-stages="ci-checkout,ci-build,ci-test">
+                    <div class="tool-icon">&#x1F4E6;</div>
+                    <div class="tool-name">.NET SDK</div>
+                    <div class="tool-detail">restore, build, test</div>
+                </div>
+
+                <!-- Tool: xUnit + Testcontainers -->
+                <div class="tool-node" id="tool-xunit" onclick="focusTool('tool-xunit')"
+                     data-stages="ci-test">
+                    <div class="tool-icon">&#x1F9EA;</div>
+                    <div class="tool-name">xUnit</div>
+                    <div class="tool-detail">Testcontainers</div>
+                </div>
+
+                <!-- Tool: Docker CLI -->
+                <div class="tool-node" id="tool-docker" onclick="focusTool('tool-docker')"
+                     data-stages="ci-docker">
+                    <div class="tool-icon">&#x1F433;</div>
+                    <div class="tool-name">Docker CLI</div>
+                    <div class="tool-detail">docker build</div>
+                </div>
+
+                <!-- Tool: GHCR -->
+                <div class="tool-node" id="tool-ghcr" onclick="focusTool('tool-ghcr')"
+                     data-stages="ci-registry">
+                    <div class="tool-icon">&#x1F4E5;</div>
+                    <div class="tool-name">GHCR</div>
+                    <div class="tool-detail">ghcr.io registry</div>
+                </div>
+
+                <!-- Tool: Dokploy -->
+                <div class="tool-node" id="tool-dokploy" onclick="focusTool('tool-dokploy')"
+                     data-stages="ci-deploy,ci-verify">
+                    <div class="tool-icon">&#x1F3AF;</div>
+                    <div class="tool-name">Dokploy</div>
+                    <div class="tool-detail">auto-deploy + monitor</div>
+                </div>
+
+                <!-- Tool: Uptime Kuma -->
+                <div class="tool-node" id="tool-kuma" onclick="focusTool('tool-kuma')"
+                     data-stages="ci-verify">
+                    <div class="tool-icon">&#x1F4C8;</div>
+                    <div class="tool-name">Uptime Kuma</div>
+                    <div class="tool-detail">health monitoring</div>
+                </div>
+            </div>
+
         </div>
 
     </div>
@@ -1782,9 +2257,12 @@
             });
             document.getElementById('diagram-' + type).classList.add('visible');
 
-            // Draw deployment connections if switching to that tab
+            // Draw connections after tab is visible and browser has done layout
             if (type === 'deployment') {
-                drawDeployConnections();
+                setTimeout(drawDeployConnections, 50);
+            }
+            if (type === 'cicd') {
+                setTimeout(drawToolConnections, 50);
             }
         }
 
@@ -1873,38 +2351,51 @@
               role: 'for tag', multFrom: '*', multTo: '1', waypoints: 'printOrderTagWaypoints' },
         ];
 
-        function buildOrthogonalPath(p1, p2, fromSide, toSide) {
+        // channelPos: optional override for the shared vertical (mx) or horizontal (my) segment
+        function buildOrthogonalPath(p1, p2, fromSide, toSide, channelPos) {
             var mx, my;
             if (fromSide === 'right' && toSide === 'left') {
-                mx = (p1.x + p2.x) / 2;
+                mx = channelPos !== undefined ? channelPos : (p1.x + p2.x) / 2;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + mx + ' ' + p1.y + ' L ' + mx + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'left' && toSide === 'right') {
-                mx = (p1.x + p2.x) / 2;
+                mx = channelPos !== undefined ? channelPos : (p1.x + p2.x) / 2;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + mx + ' ' + p1.y + ' L ' + mx + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'bottom' && toSide === 'top') {
-                my = (p1.y + p2.y) / 2;
+                my = channelPos !== undefined ? channelPos : (p1.y + p2.y) / 2;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + my + ' L ' + p2.x + ' ' + my + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'top' && toSide === 'bottom') {
-                my = (p1.y + p2.y) / 2;
+                my = channelPos !== undefined ? channelPos : (p1.y + p2.y) / 2;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + my + ' L ' + p2.x + ' ' + my + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'right' && toSide === 'top') {
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'bottom' && toSide === 'left') {
+                mx = channelPos !== undefined ? channelPos : p1.x;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'right' && toSide === 'bottom') {
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
             }
             if (fromSide === 'left' && toSide === 'left') {
-                var outX = Math.min(p1.x, p2.x) - 30;
+                var outX = channelPos !== undefined ? channelPos : Math.min(p1.x, p2.x) - 30;
                 return 'M ' + p1.x + ' ' + p1.y + ' L ' + outX + ' ' + p1.y + ' L ' + outX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
             }
             return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
+        }
+
+        function buildDeployWaypointPath(name, p1, p2) {
+            switch (name) {
+                case 'dokploy-ghcr': {
+                    // Route below all nodes: down from dokploy, across bottom, up to GHCR
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + 1150 +
+                           ' L ' + p2.x + ' ' + 1150 + ' L ' + p2.x + ' ' + p2.y;
+                }
+            }
+            return null;
         }
 
         function getWaypointPath(name, p1, p2) {
@@ -1987,7 +2478,55 @@
             var svg = document.getElementById('relsSvg');
             svg.innerHTML = '';
 
-            relDefs.forEach(function(rd) {
+            // Pre-compute channel positions so connections sharing a corridor don't overlap.
+            var CHANNEL_SPACING = 14;
+            var corridors = {};
+            var connChannels = []; // parallel array to relDefs
+
+            relDefs.forEach(function(rd, idx) {
+                if (rd.selfRef || rd.waypoints) {
+                    connChannels.push(undefined);
+                    return;
+                }
+                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
+                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+
+                var corridorKey;
+                var corridorMid;
+                if ((rd.fromSide === 'right' && rd.toSide === 'left') ||
+                    (rd.fromSide === 'left' && rd.toSide === 'right')) {
+                    corridorMid = (p1.x + p2.x) / 2;
+                    corridorKey = 'h-' + Math.round(corridorMid / 100);
+                } else if ((rd.fromSide === 'bottom' && rd.toSide === 'top') ||
+                           (rd.fromSide === 'top' && rd.toSide === 'bottom')) {
+                    corridorMid = (p1.y + p2.y) / 2;
+                    corridorKey = 'v-' + Math.round(corridorMid / 100);
+                } else {
+                    connChannels.push(undefined);
+                    return;
+                }
+
+                if (!corridors[corridorKey]) {
+                    corridors[corridorKey] = { mid: corridorMid, members: [] };
+                }
+                corridors[corridorKey].members.push(idx);
+                connChannels.push(corridorKey);
+            });
+
+            var channelPositions = {};
+            Object.keys(corridors).forEach(function(key) {
+                var group = corridors[key];
+                var n = group.members.length;
+                var totalWidth = (n - 1) * CHANNEL_SPACING;
+                var startPos = group.mid - totalWidth / 2;
+                group.members.forEach(function(connIdx, i) {
+                    channelPositions[connIdx] = startPos + i * CHANNEL_SPACING;
+                });
+            });
+
+            // Phase 1: compute all paths and collect segment data (don't render yet)
+            var connData = [];
+            relDefs.forEach(function(rd, idx) {
                 var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
                 var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
 
@@ -1998,8 +2537,44 @@
                     pathD = getWaypointPath(rd.waypoints, p1, p2);
                     if (!pathD) pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
                 } else {
-                    pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
+                    var channel = channelPositions[idx];
+                    pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide, channel);
                 }
+
+                var points = parsePathToPoints(pathD);
+                var segments = pointsToSegments(points);
+                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {} });
+            });
+
+            // Phase 2: detect crossings — later connections jump over earlier ones
+            for (var i = 1; i < connData.length; i++) {
+                for (var j = 0; j < i; j++) {
+                    var segsI = connData[i].segments;
+                    var segsJ = connData[j].segments;
+                    for (var si = 0; si < segsI.length; si++) {
+                        for (var sj = 0; sj < segsJ.length; sj++) {
+                            var segA = segsI[si];
+                            var segB = segsJ[sj];
+                            var crossing = null;
+                            if (isHorizontal(segA) && isVertical(segB)) {
+                                crossing = findHVCrossing(segA, segB);
+                            } else if (isVertical(segA) && isHorizontal(segB)) {
+                                crossing = findHVCrossing(segB, segA);
+                            }
+                            if (crossing) {
+                                if (!connData[i].crossingsPerSegment[si]) {
+                                    connData[i].crossingsPerSegment[si] = [];
+                                }
+                                connData[i].crossingsPerSegment[si].push(crossing);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Phase 3: render all connections with jump arcs where crossings exist
+            connData.forEach(function(c) {
+                var rd = c.rd;
 
                 var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 g.setAttribute('class', 'rel');
@@ -2007,12 +2582,15 @@
                 g.setAttribute('data-to', rd.to);
                 g.setAttribute('onclick', 'focusRel(this)');
 
+                var hasCrossings = Object.keys(c.crossingsPerSegment).length > 0;
+                var finalPath = hasCrossings ? buildPathWithJumps(c.points, c.crossingsPerSegment) : c.pathD;
+
                 var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                path.setAttribute('d', pathD);
+                path.setAttribute('d', finalPath);
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
 
-                var mid = getLabelPos(p1, p2, rd.fromSide, rd.toSide, rd.waypoints);
+                var mid = getLabelPos(c.p1, c.p2, rd.fromSide, rd.toSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 roleText.setAttribute('x', mid.x);
                 roleText.setAttribute('y', mid.y - 6);
@@ -2023,16 +2601,16 @@
 
                 var multFrom = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 var mfOffset = getMultOffset(rd.fromSide, 'from');
-                multFrom.setAttribute('x', p1.x + mfOffset.dx);
-                multFrom.setAttribute('y', p1.y + mfOffset.dy);
+                multFrom.setAttribute('x', c.p1.x + mfOffset.dx);
+                multFrom.setAttribute('y', c.p1.y + mfOffset.dy);
                 multFrom.setAttribute('class', 'mult');
                 multFrom.textContent = rd.multFrom;
                 g.appendChild(multFrom);
 
                 var multTo = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 var mtOffset = getMultOffset(rd.toSide, 'to');
-                multTo.setAttribute('x', p2.x + mtOffset.dx);
-                multTo.setAttribute('y', p2.y + mtOffset.dy);
+                multTo.setAttribute('x', c.p2.x + mtOffset.dx);
+                multTo.setAttribute('y', c.p2.y + mtOffset.dy);
                 multTo.setAttribute('class', 'mult');
                 multTo.textContent = rd.multTo;
                 g.appendChild(multTo);
@@ -2402,19 +2980,34 @@
         // ============================================================
 
         var deployConnDefs = [
-            { from: 'd-owner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left' },
-            { from: 'd-scanner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left' },
-            { from: 'd-caddy', to: 'd-web', label: 'HTTP :5022', fromSide: 'right', toSide: 'left' },
-            { from: 'd-caddy', to: 'd-api', label: 'HTTP :5100', fromSide: 'right', toSide: 'left' },
-            { from: 'd-caddy', to: 'd-finder', label: 'HTTP :5269', fromSide: 'right', toSide: 'left' },
-            { from: 'd-web', to: 'd-api', label: 'HTTP/JWT', fromSide: 'bottom', toSide: 'top' },
-            { from: 'd-api', to: 'd-web', label: 'SignalR (WS)', fromSide: 'top', toSide: 'bottom', offset: 2 },
-            { from: 'd-api', to: 'd-postgres', label: 'TCP :5432', fromSide: 'right', toSide: 'left' },
-            { from: 'd-finder', to: 'd-postgres', label: 'TCP :5432', fromSide: 'right', toSide: 'left' },
-            { from: 'd-api', to: 'd-volumes', label: 'File I/O', fromSide: 'right', toSide: 'left', offset: 3 },
-            { from: 'd-api', to: 'd-r2', label: 'S3 API', fromSide: 'right', toSide: 'left', planned: true },
-            { from: 'd-api', to: 'd-payfast', label: 'HTTPS webhook', fromSide: 'right', toSide: 'left', planned: true },
-            { from: 'd-api', to: 'd-email', label: 'SMTP/API', fromSide: 'right', toSide: 'left', planned: true },
+            // Clients → Traefik (d-caddy LEFT: owner=3, scanner=7)
+            { from: 'd-owner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left', fromOffset: 5, toOffset: 3 },
+            { from: 'd-scanner', to: 'd-caddy', label: 'HTTPS', fromSide: 'right', toSide: 'left', fromOffset: 5, toOffset: 7 },
+            // Traefik → Services (d-caddy RIGHT: web=3, api=5, finder=7; targets LEFT: caddy=5)
+            { from: 'd-caddy', to: 'd-web', label: 'Traefik :5022', fromSide: 'right', toSide: 'left', fromOffset: 3, toOffset: 5 },
+            { from: 'd-caddy', to: 'd-api', label: 'Traefik :5100', fromSide: 'right', toSide: 'left', fromOffset: 5, toOffset: 5 },
+            { from: 'd-caddy', to: 'd-finder', label: 'Traefik :5269', fromSide: 'right', toSide: 'left', fromOffset: 7, toOffset: 5 },
+            // Web ↔ API vertical (d-web BOTTOM=6, d-api TOP=4; SignalR: d-api TOP=2, d-web BOTTOM=2)
+            { from: 'd-web', to: 'd-api', label: 'HTTP/JWT', fromSide: 'bottom', toSide: 'top', fromOffset: 6, toOffset: 4 },
+            { from: 'd-api', to: 'd-web', label: 'SignalR (WS)', fromSide: 'top', toSide: 'bottom', fromOffset: 2, toOffset: 2 },
+            // API → Data/External (d-api RIGHT: postgres=1, volumes=3, r2=4, payfast=5, email=6, whatsapp=7)
+            { from: 'd-api', to: 'd-postgres', label: 'TCP :5432', fromSide: 'right', toSide: 'left', fromOffset: 1, toOffset: 5 },
+            { from: 'd-finder', to: 'd-api', label: 'HTTP/JWT', fromSide: 'top', toSide: 'bottom', fromOffset: 5, toOffset: 7 },
+            { from: 'd-api', to: 'd-volumes', label: 'File I/O', fromSide: 'right', toSide: 'left', fromOffset: 3, toOffset: 5 },
+            { from: 'd-api', to: 'd-r2', label: 'S3 API', fromSide: 'right', toSide: 'left', fromOffset: 4, toOffset: 5, planned: true },
+            { from: 'd-api', to: 'd-payfast', label: 'HTTPS webhook', fromSide: 'right', toSide: 'left', fromOffset: 5, toOffset: 5, planned: true },
+            { from: 'd-api', to: 'd-email', label: 'SMTP/API', fromSide: 'right', toSide: 'left', fromOffset: 6, toOffset: 5, planned: true },
+            { from: 'd-api', to: 'd-whatsapp', label: 'HTTPS API', fromSide: 'right', toSide: 'left', fromOffset: 7, toOffset: 5, planned: true },
+            // Dokploy (d-dokploy TOP=5→d-caddy BOTTOM=5; d-dokploy RIGHT: web=3, api=5, finder=7, ghcr=9)
+            { from: 'd-dokploy', to: 'd-caddy', label: 'configures', fromSide: 'top', toSide: 'bottom', fromOffset: 5, toOffset: 5 },
+            { from: 'd-dokploy', to: 'd-web', label: 'deploys', fromSide: 'right', toSide: 'left', fromOffset: 3, toOffset: 8 },
+            { from: 'd-dokploy', to: 'd-api', label: 'deploys', fromSide: 'right', toSide: 'left', fromOffset: 5, toOffset: 8 },
+            { from: 'd-dokploy', to: 'd-finder', label: 'deploys', fromSide: 'right', toSide: 'left', fromOffset: 7, toOffset: 8 },
+            { from: 'd-dokploy', to: 'd-ghcr', label: 'pulls images', fromSide: 'bottom', toSide: 'left', fromOffset: 7, toOffset: 3, waypoints: 'dokploy-ghcr' },
+            // Uptime Kuma (d-kuma LEFT: web=3, api=5, finder=7; targets RIGHT: kuma=9)
+            { from: 'd-kuma', to: 'd-web', label: 'HTTP poll', fromSide: 'left', toSide: 'right', fromOffset: 3, toOffset: 9 },
+            { from: 'd-kuma', to: 'd-api', label: 'HTTP poll', fromSide: 'left', toSide: 'right', fromOffset: 5, toOffset: 9 },
+            { from: 'd-kuma', to: 'd-finder', label: 'HTTP poll', fromSide: 'left', toSide: 'right', fromOffset: 7, toOffset: 9 },
         ];
 
         let activeDeployNode = null;
@@ -2433,7 +3026,7 @@
             var r = getDeployNodeRect(nodeId);
             if (!r) return { x: 0, y: 0 };
             var total = 10;
-            var idx = offsetIdx || 5;
+            var idx = (offsetIdx !== undefined && offsetIdx !== null) ? offsetIdx : 5;
             var frac = (idx + 1) / (total + 1);
             switch (side) {
                 case 'top':    return { x: r.x + r.w * frac, y: r.y };
@@ -2444,15 +3037,204 @@
             return { x: 0, y: 0 };
         }
 
+        // Parse an SVG path "M x y L x y L x y ..." into an array of {x,y} points
+        function parsePathToPoints(d) {
+            var points = [];
+            var parts = d.replace(/([ML])/g, ' $1 ').trim().split(/\s+/);
+            for (var i = 0; i < parts.length; i++) {
+                if (parts[i] === 'M' || parts[i] === 'L') {
+                    points.push({ x: parseFloat(parts[i+1]), y: parseFloat(parts[i+2]) });
+                    i += 2;
+                }
+            }
+            return points;
+        }
+
+        // Extract line segments from points array
+        function pointsToSegments(points) {
+            var segs = [];
+            for (var i = 0; i < points.length - 1; i++) {
+                segs.push({ a: points[i], b: points[i+1], idx: i });
+            }
+            return segs;
+        }
+
+        // Check if a horizontal segment and a vertical segment cross; return crossing point or null
+        function findHVCrossing(hSeg, vSeg) {
+            var hMinX = Math.min(hSeg.a.x, hSeg.b.x);
+            var hMaxX = Math.max(hSeg.a.x, hSeg.b.x);
+            var vMinY = Math.min(vSeg.a.y, vSeg.b.y);
+            var vMaxY = Math.max(vSeg.a.y, vSeg.b.y);
+            var hY = hSeg.a.y;
+            var vX = vSeg.a.x;
+            // Check crossing with margin to avoid endpoint touches
+            if (vX > hMinX + 1 && vX < hMaxX - 1 && hY > vMinY + 1 && hY < vMaxY - 1) {
+                return { x: vX, y: hY };
+            }
+            return null;
+        }
+
+        function isHorizontal(seg) {
+            return Math.abs(seg.a.y - seg.b.y) < 0.5;
+        }
+
+        function isVertical(seg) {
+            return Math.abs(seg.a.x - seg.b.x) < 0.5;
+        }
+
+        // Build path string from points, inserting jump arcs at crossing points
+        // crossings: array of {x, y} sorted along the path direction for each segment
+        function buildPathWithJumps(points, crossingsPerSegment) {
+            var ARC_R = 6;
+            var d = 'M ' + points[0].x + ' ' + points[0].y;
+            for (var i = 0; i < points.length - 1; i++) {
+                var a = points[i];
+                var b = points[i+1];
+                var jumps = crossingsPerSegment[i] || [];
+                if (jumps.length === 0) {
+                    d += ' L ' + b.x + ' ' + b.y;
+                    continue;
+                }
+                // Sort jumps along segment direction
+                if (isHorizontal({ a: a, b: b })) {
+                    var dir = b.x > a.x ? 1 : -1;
+                    jumps.sort(function(u, v) { return (u.x - v.x) * dir; });
+                    for (var j = 0; j < jumps.length; j++) {
+                        var cx = jumps[j].x;
+                        var cy = jumps[j].y;
+                        // Draw to just before the crossing, arc over, continue
+                        d += ' L ' + (cx - ARC_R * dir) + ' ' + cy;
+                        // Sweep flag: for left-to-right use 0 1 (arc above), for right-to-left use 0 0
+                        var sweep = dir > 0 ? 1 : 0;
+                        d += ' A ' + ARC_R + ' ' + ARC_R + ' 0 0 ' + sweep + ' ' + (cx + ARC_R * dir) + ' ' + cy;
+                    }
+                    d += ' L ' + b.x + ' ' + b.y;
+                } else if (isVertical({ a: a, b: b })) {
+                    var dirY = b.y > a.y ? 1 : -1;
+                    jumps.sort(function(u, v) { return (u.y - v.y) * dirY; });
+                    for (var j = 0; j < jumps.length; j++) {
+                        var cx = jumps[j].x;
+                        var cy = jumps[j].y;
+                        d += ' L ' + cx + ' ' + (cy - ARC_R * dirY);
+                        var sweep = dirY > 0 ? 1 : 0;
+                        d += ' A ' + ARC_R + ' ' + ARC_R + ' 0 0 ' + sweep + ' ' + cx + ' ' + (cy + ARC_R * dirY);
+                    }
+                    d += ' L ' + b.x + ' ' + b.y;
+                } else {
+                    d += ' L ' + b.x + ' ' + b.y;
+                }
+            }
+            return d;
+        }
+
         function drawDeployConnections() {
             var svg = document.getElementById('deployRelsSvg');
             if (!svg) return;
             svg.innerHTML = '';
 
-            deployConnDefs.forEach(function(cd) {
-                var p1 = getDeployConnPoint(cd.from, cd.fromSide, cd.offset);
-                var p2 = getDeployConnPoint(cd.to, cd.toSide, cd.offset);
+            // Phase 0: compute channel positions so connections sharing a corridor don't overlap.
+            // Group connections by their corridor (the gap between from-right-edge and to-left-edge,
+            // or from-bottom-edge and to-top-edge). Each connection in a group gets a unique channel.
+            var CHANNEL_SPACING = 14; // px between parallel channels
 
+            // For right→left and left→right: corridor is the vertical segment x-position
+            // For bottom→top and top→bottom: corridor is the horizontal segment y-position
+            // Key: "fromSide-toSide-corridorBand" where corridorBand groups by approximate x or y range
+            var corridors = {};
+            var connChannels = []; // parallel array to deployConnDefs
+
+            deployConnDefs.forEach(function(cd, idx) {
+                if (cd.waypoints) {
+                    connChannels.push(undefined); // waypoint connections manage their own path
+                    return;
+                }
+                var p1 = getDeployConnPoint(cd.from, cd.fromSide, cd.fromOffset || cd.offset || 5);
+                var p2 = getDeployConnPoint(cd.to, cd.toSide, cd.toOffset || cd.offset || 5);
+
+                var corridorKey;
+                var corridorMid;
+                if ((cd.fromSide === 'right' && cd.toSide === 'left') ||
+                    (cd.fromSide === 'left' && cd.toSide === 'right')) {
+                    // Vertical channel — group by the midpoint x band (round to nearest 100)
+                    corridorMid = (p1.x + p2.x) / 2;
+                    corridorKey = 'h-' + Math.round(corridorMid / 100);
+                } else if ((cd.fromSide === 'bottom' && cd.toSide === 'top') ||
+                           (cd.fromSide === 'top' && cd.toSide === 'bottom')) {
+                    // Horizontal channel — group by midpoint y band
+                    corridorMid = (p1.y + p2.y) / 2;
+                    corridorKey = 'v-' + Math.round(corridorMid / 100);
+                } else {
+                    connChannels.push(undefined);
+                    return;
+                }
+
+                if (!corridors[corridorKey]) {
+                    corridors[corridorKey] = { mid: corridorMid, members: [] };
+                }
+                corridors[corridorKey].members.push(idx);
+                connChannels.push(corridorKey);
+            });
+
+            // Compute channel positions for each corridor group
+            var channelPositions = {}; // idx → channel position
+            Object.keys(corridors).forEach(function(key) {
+                var group = corridors[key];
+                var n = group.members.length;
+                var totalWidth = (n - 1) * CHANNEL_SPACING;
+                var startPos = group.mid - totalWidth / 2;
+                group.members.forEach(function(connIdx, i) {
+                    channelPositions[connIdx] = startPos + i * CHANNEL_SPACING;
+                });
+            });
+
+            // Phase 1: compute all paths using channel positions
+            var connData = [];
+            deployConnDefs.forEach(function(cd, idx) {
+                var p1 = getDeployConnPoint(cd.from, cd.fromSide, cd.fromOffset || cd.offset || 5);
+                var p2 = getDeployConnPoint(cd.to, cd.toSide, cd.toOffset || cd.offset || 5);
+                var pathD;
+                if (cd.waypoints) {
+                    pathD = buildDeployWaypointPath(cd.waypoints, p1, p2);
+                }
+                if (!pathD) {
+                    var channel = channelPositions[idx];
+                    pathD = buildOrthogonalPath(p1, p2, cd.fromSide, cd.toSide, channel);
+                }
+                var points = parsePathToPoints(pathD);
+                var segments = pointsToSegments(points);
+                connData.push({ cd: cd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {} });
+            });
+
+            // Phase 2: detect crossings — later connections jump over earlier ones
+            for (var i = 1; i < connData.length; i++) {
+                for (var j = 0; j < i; j++) {
+                    var segsI = connData[i].segments;
+                    var segsJ = connData[j].segments;
+                    for (var si = 0; si < segsI.length; si++) {
+                        for (var sj = 0; sj < segsJ.length; sj++) {
+                            var segA = segsI[si];
+                            var segB = segsJ[sj];
+                            var crossing = null;
+                            if (isHorizontal(segA) && isVertical(segB)) {
+                                crossing = findHVCrossing(segA, segB);
+                            } else if (isVertical(segA) && isHorizontal(segB)) {
+                                crossing = findHVCrossing(segB, segA);
+                            }
+                            if (crossing) {
+                                // The later connection (i) gets the jump arc
+                                if (!connData[i].crossingsPerSegment[si]) {
+                                    connData[i].crossingsPerSegment[si] = [];
+                                }
+                                connData[i].crossingsPerSegment[si].push(crossing);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Phase 3: render all connections with jump arcs
+            connData.forEach(function(c) {
+                var cd = c.cd;
                 var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 var cls = 'conn';
                 if (cd.planned) cls += ' planned-conn';
@@ -2461,13 +3243,16 @@
                 g.setAttribute('data-to', cd.to);
                 g.setAttribute('onclick', 'focusDeployConn(this)');
 
-                var pathD = buildOrthogonalPath(p1, p2, cd.fromSide, cd.toSide);
+                // Build path with jump arcs if any crossings detected
+                var hasCrossings = Object.keys(c.crossingsPerSegment).length > 0;
+                var finalPath = hasCrossings ? buildPathWithJumps(c.points, c.crossingsPerSegment) : c.pathD;
+
                 var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                path.setAttribute('d', pathD);
+                path.setAttribute('d', finalPath);
                 g.appendChild(path);
 
                 // Label
-                var mid = midpoint(p1, p2);
+                var mid = midpoint(c.p1, c.p2);
                 var labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 labelText.setAttribute('x', mid.x);
                 labelText.setAttribute('y', mid.y - 6);
@@ -2569,23 +3354,152 @@
         // ============================================================
 
         var activeCiStage = null;
-        var ciStageOrder = ['ci-push', 'ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify'];
+        var activeTool = null;
+        var activeTrigger = null;
+        var ciStageOrder = ['ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify'];
+        var ciOnlyStages = new Set(['ci-checkout', 'ci-build', 'ci-test']);
+        var cdOnlyStages = new Set(['ci-docker', 'ci-registry', 'ci-deploy', 'ci-verify']);
+
+        function drawToolConnections() {
+            var svg = document.getElementById('toolConnsSvg');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            var toolNodes = document.querySelectorAll('.tool-node');
+            var layerRect = document.getElementById('toolingLayer').getBoundingClientRect();
+
+            toolNodes.forEach(function(toolEl) {
+                var stages = (toolEl.getAttribute('data-stages') || '').split(',');
+                var toolRect = toolEl.getBoundingClientRect();
+                var toolCx = toolRect.left + toolRect.width / 2 - layerRect.left;
+                var toolTop = toolRect.top - layerRect.top;
+
+                stages.forEach(function(stageId) {
+                    stageId = stageId.trim();
+                    var stageEl = document.getElementById(stageId);
+                    if (!stageEl) return;
+
+                    var stageRect = stageEl.getBoundingClientRect();
+                    var stageCx = stageRect.left + stageRect.width / 2 - layerRect.left;
+                    var stageBottom = stageRect.bottom - layerRect.top;
+
+                    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    // Curved dashed line from stage bottom to tool top
+                    var midY = stageBottom + (toolTop - stageBottom) / 2;
+                    var d = 'M' + stageCx + ' ' + stageBottom +
+                            ' C' + stageCx + ' ' + midY + ' ' + toolCx + ' ' + midY + ' ' + toolCx + ' ' + toolTop;
+                    path.setAttribute('d', d);
+                    path.setAttribute('data-tool', toolEl.id);
+                    path.setAttribute('data-stage', stageId);
+                    svg.appendChild(path);
+                });
+            });
+        }
+
+        function resetCicd() {
+            activeCiStage = null;
+            activeTool = null;
+            activeTrigger = null;
+            var allStages = document.querySelectorAll('.pipeline-stage');
+            var allTools = document.querySelectorAll('.tool-node');
+            var allPaths = document.querySelectorAll('#toolConnsSvg path');
+            var allTriggers = document.querySelectorAll('.trigger-path');
+            var gate = document.getElementById('ci-gate');
+            allStages.forEach(function(s) { s.classList.remove('dimmed'); });
+            allTools.forEach(function(t) { t.classList.remove('dimmed', 'active'); });
+            allPaths.forEach(function(p) { p.classList.remove('dimmed', 'active'); });
+            allTriggers.forEach(function(tr) { tr.classList.remove('dimmed', 'active'); });
+            if (gate) gate.classList.remove('dimmed');
+            document.getElementById('cicdHint').textContent = 'Click any stage, tool, or trigger to highlight connections.';
+        }
+
+        function focusTrigger(triggerId) {
+            var allStages = document.querySelectorAll('.pipeline-stage');
+            var allTools = document.querySelectorAll('.tool-node');
+            var allPaths = document.querySelectorAll('#toolConnsSvg path');
+            var allTriggers = document.querySelectorAll('.trigger-path');
+            var gate = document.getElementById('ci-gate');
+            var hint = document.getElementById('cicdHint');
+
+            if (activeTrigger === triggerId) {
+                resetCicd();
+                return;
+            }
+
+            activeTrigger = triggerId;
+            activeCiStage = null;
+            activeTool = null;
+
+            var isPR = (triggerId === 'trigger-pr');
+            var activeStages = isPR ? ciOnlyStages : new Set(ciStageOrder);
+
+            allTriggers.forEach(function(tr) {
+                if (tr.id === triggerId) {
+                    tr.classList.add('active');
+                    tr.classList.remove('dimmed');
+                } else {
+                    tr.classList.remove('active');
+                    tr.classList.add('dimmed');
+                }
+            });
+
+            allStages.forEach(function(s) {
+                if (activeStages.has(s.id)) {
+                    s.classList.remove('dimmed');
+                } else {
+                    s.classList.add('dimmed');
+                }
+            });
+
+            if (gate) gate.classList.remove('dimmed');
+
+            // Highlight tools connected to active stages
+            var connectedTools = new Set();
+            allPaths.forEach(function(p) {
+                if (activeStages.has(p.getAttribute('data-stage'))) {
+                    p.classList.add('active');
+                    p.classList.remove('dimmed');
+                    connectedTools.add(p.getAttribute('data-tool'));
+                } else {
+                    p.classList.remove('active');
+                    p.classList.add('dimmed');
+                }
+            });
+
+            allTools.forEach(function(t) {
+                if (connectedTools.has(t.id)) {
+                    t.classList.add('active');
+                    t.classList.remove('dimmed');
+                } else {
+                    t.classList.remove('active');
+                    t.classList.add('dimmed');
+                }
+            });
+
+            hint.textContent = isPR
+                ? 'Feature branch: CI only (stages 1\u20133, then stops at gate)'
+                : 'Merge to main: full pipeline (stages 1\u20137 including deploy)';
+        }
 
         function focusCiStage(stageId) {
             var allStages = document.querySelectorAll('.pipeline-stage');
+            var allTools = document.querySelectorAll('.tool-node');
+            var allPaths = document.querySelectorAll('#toolConnsSvg path');
+            var allTriggers = document.querySelectorAll('.trigger-path');
+            var gate = document.getElementById('ci-gate');
             var hint = document.getElementById('cicdHint');
 
             if (activeCiStage === stageId) {
-                activeCiStage = null;
-                allStages.forEach(function(s) { s.classList.remove('dimmed'); });
-                hint.textContent = 'Click any stage to highlight it. Failed stages branch to an alert.';
+                resetCicd();
                 return;
             }
 
             activeCiStage = stageId;
+            activeTool = null;
+            activeTrigger = null;
             var idx = ciStageOrder.indexOf(stageId);
 
-            // Highlight adjacent stages (previous and next in pipeline)
+            // Highlight adjacent stages
             var connected = new Set();
             connected.add(stageId);
             if (idx > 0) connected.add(ciStageOrder[idx - 1]);
@@ -2599,7 +3513,84 @@
                 }
             });
 
+            // Dim triggers and gate
+            allTriggers.forEach(function(tr) { tr.classList.add('dimmed'); tr.classList.remove('active'); });
+            if (gate) gate.classList.add('dimmed');
+
+            // Highlight connected tools
+            var connectedTools = new Set();
+            allPaths.forEach(function(p) {
+                if (p.getAttribute('data-stage') === stageId) {
+                    p.classList.add('active');
+                    p.classList.remove('dimmed');
+                    connectedTools.add(p.getAttribute('data-tool'));
+                } else {
+                    p.classList.remove('active');
+                    p.classList.add('dimmed');
+                }
+            });
+
+            allTools.forEach(function(t) {
+                if (connectedTools.has(t.id)) {
+                    t.classList.add('active');
+                    t.classList.remove('dimmed');
+                } else {
+                    t.classList.remove('active');
+                    t.classList.add('dimmed');
+                }
+            });
+
             hint.textContent = 'Stage ' + (idx + 1) + ': ' + stageId.replace('ci-', '') + ' (click again to reset)';
+        }
+
+        function focusTool(toolId) {
+            var allStages = document.querySelectorAll('.pipeline-stage');
+            var allTools = document.querySelectorAll('.tool-node');
+            var allPaths = document.querySelectorAll('#toolConnsSvg path');
+            var hint = document.getElementById('cicdHint');
+
+            if (activeTool === toolId) {
+                resetCicd();
+                return;
+            }
+
+            activeTool = toolId;
+            activeCiStage = null;
+
+            var toolEl = document.getElementById(toolId);
+            var connectedStages = new Set();
+
+            allPaths.forEach(function(p) {
+                if (p.getAttribute('data-tool') === toolId) {
+                    p.classList.add('active');
+                    p.classList.remove('dimmed');
+                    connectedStages.add(p.getAttribute('data-stage'));
+                } else {
+                    p.classList.remove('active');
+                    p.classList.add('dimmed');
+                }
+            });
+
+            allStages.forEach(function(s) {
+                if (connectedStages.has(s.id)) {
+                    s.classList.remove('dimmed');
+                } else {
+                    s.classList.add('dimmed');
+                }
+            });
+
+            allTools.forEach(function(t) {
+                if (t.id === toolId) {
+                    t.classList.add('active');
+                    t.classList.remove('dimmed');
+                } else {
+                    t.classList.remove('active');
+                    t.classList.add('dimmed');
+                }
+            });
+
+            var toolName = toolEl.querySelector('.tool-name').textContent;
+            hint.textContent = toolName + ' \u2014 supports ' + connectedStages.size + ' stage(s) (click again to reset)';
         }
 
 
@@ -2608,7 +3599,12 @@
         // ============================================================
         window.addEventListener('load', function() {
             drawRelationships();
-            drawDeployConnections();
+            // Deployment and CI/CD connections are drawn when their tabs become visible
+            // (offsetHeight is 0 when display:none, so drawing here produces wrong positions)
+        });
+
+        window.addEventListener('resize', function() {
+            drawToolConnections();
         });
 
         showAll();

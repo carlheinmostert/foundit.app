@@ -200,6 +200,8 @@
   },
   "active": "104d68c0472c05c9",
   "lastOpenFiles": [
+    "Specs/Planned/Operational Procedures.md",
+    "Specs/Planned/Branch Strategy.md",
     "Specs/Review Dashboard.md",
     "Specs/INDEX.md",
     "Specs/Design/Authentication.md",
@@ -236,8 +238,6 @@
     "Specs/Planned/Landing Page.md",
     "Specs/Planned/Finder-Owner Messaging.md",
     "Specs/Planned/Email Notifications.md",
-    "Specs/Planned/Deployment Pipeline.md",
-    "Specs/Planned/Bulk Operations.md",
     "Specs/Planned",
     "Specs/Features",
     "Specs/Design",

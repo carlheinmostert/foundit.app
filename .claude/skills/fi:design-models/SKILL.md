@@ -115,6 +115,30 @@ Same as the interactive model — Identity (teal), Core (lime), Catalogue (gold)
 - Multiplicity labels: 11px bold white
 - Role labels: 9px grey italic
 
+### Channel Routing (mandatory for all diagram types)
+When multiple orthogonal connections share the same routing corridor (vertical or horizontal segment), they MUST be spread into individual channels to prevent overlapping:
+
+- **Channel spacing**: 14px between parallel channels
+- **Algorithm**: Group connections by corridor (identified by rounding the midpoint x or y to nearest 100px). Within each group, spread channel positions symmetrically around the corridor midpoint.
+- **Implementation**: The `buildOrthogonalPath(p1, p2, fromSide, toSide, channelPos)` function accepts an optional 5th parameter `channelPos` that overrides the default midpoint for the shared segment.
+- Both `drawRelationships` (domain model) and `drawDeployConnections` (deployment) implement this pre-computation.
+
+### Obstacle Avoidance
+- Connectors must NEVER route through or under a node/entity block
+- Maintain minimum 190px horizontal gap between node columns to allow clean routing channels
+- When a connection must cross multiple columns, use waypoints to route around intermediate nodes (see `buildDeployWaypointPath` for deployment, `getWaypointPath` for domain model)
+- Canvas and node spacing must be wide enough that the midpoint between columns falls in clear space, not inside any node
+
+### SVG Coordinate System (deployment diagram)
+- The deployment SVG must NOT use a `viewBox` attribute — this causes coordinate mismatch with CSS-positioned nodes
+- SVG is `position: absolute; width: 100%; height: 100%` of the canvas, so SVG pixel coordinates match CSS pixel coordinates 1:1
+- The domain model SVG DOES use a viewBox because its entities are also SVG elements (not CSS-positioned divs)
+
+### Connection Drawing Timing
+- Connections for hidden tabs must NOT be drawn on page load (offsetHeight returns 0 for display:none elements)
+- Draw connections only when the tab becomes visible, with a 50ms setTimeout to allow browser layout
+- The `window.addEventListener('load')` handler only draws domain model relationships (the default visible tab)
+
 ### Connection Points (mandatory)
 Connections MUST NOT terminate at the same pixel as another connection. To enforce this:
 
@@ -294,6 +318,9 @@ Context diagrams are standalone SVGs that can be embedded in Obsidian. They reus
 7. No entities overlapping — minimum 30% spacing
 8. Verify all entity IDs match between HTML/SVG elements
 9. Test interactions (interactive diagrams only)
+10. Verify no connector overlaps — channel algorithm assigns unique positions
+11. Verify no connector routes through a node — check column spacing
+12. Verify jump arcs at all line crossings
 
 ## Where Business Logic Lives
 - **Entity definitions**: `src/FoundIt.Shared/Models/Entities/`
