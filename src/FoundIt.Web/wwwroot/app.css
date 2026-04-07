@@ -358,8 +358,15 @@ h1:focus { outline: none; }
 }
 
 .flow-nav-btn:disabled {
-    opacity: 0.4;
+    opacity: 0.5;
     cursor: default;
+}
+
+.flow-nav-btn.forward:disabled {
+    background: #d0efc0;
+    border-color: #d0efc0;
+    color: #0d1f3c;
+    opacity: 0.6;
 }
 
 .flow-nav-spacer {
