@@ -455,6 +455,24 @@ h1:focus { outline: none; }
     border-bottom: 1px solid #e8e5e0;
 }
 
+/* ===== SCAN SIMULATOR BUTTON ===== */
+.btn-scan-sim {
+    background: #f0ffe8;
+    border: 1.5px solid #d0efc0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+}
+
+.btn-scan-sim:hover {
+    background: #e0ffd0;
+    border-color: #7fff4f;
+    transform: scale(1.05);
+}
+
 /* ===== QR SCAN SIMULATOR ===== */
 .qr-sim-overlay {
     position: fixed;
