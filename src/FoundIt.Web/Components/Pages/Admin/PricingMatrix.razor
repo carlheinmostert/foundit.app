@@ -14,6 +14,9 @@
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Set prices for each product at each template size. Rows are print products, columns are template sizes. Click "+ Add" to make a product available at a size, then enter the price in ZAR. This is what users see when selecting products during the print order flow.
+    </div>
     @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
     else
     {
@@ -46,8 +49,8 @@
                                         var ptId = pricing.Id;
                                         <div style="display:flex; align-items:center; justify-content:center; gap:4px;">
                                             <span style="font-size:12px; color:#8a8f9a;">R</span>
-                                            <input type="number" value="@pricing.Price" step="0.01" min="0"
-                                                   @onchange="@(async (ChangeEventArgs e) => await UpdatePrice(ptId, pId, tId, decimal.TryParse(e.Value?.ToString(), out var v) ? v : pricing.Price))"
+                                            <input type="number" value="@pricing.Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" step="0.01" min="0" placeholder="0.00"
+                                                   @onchange="@(async (ChangeEventArgs e) => await UpdatePrice(ptId, pId, tId, decimal.TryParse(e.Value?.ToString(), out var v) ? v : 0))"
                                                    style="width:70px; padding:4px 6px; border:1px solid #e0ddd8; border-radius:6px; font-size:12px; text-align:center;" />
                                             <button @onclick="@(async () => await DeletePricing(ptId))" style="background:none; border:none; cursor:pointer; color:#8a8f9a; font-size:14px;" title="Remove">&times;</button>
                                         </div>
@@ -101,12 +104,14 @@
     {
         try
         {
-            await Api.PatchAsync<SaveProductTemplateRequest, ProductTemplateDto>($"/v1/admin/product-templates/{id}",
+            Logger.LogInformation("UpdatePrice: id={Id}, product={Product}, template={Template}, price={Price}", id, productId, templateId, price);
+            var result = await Api.PatchAsync<SaveProductTemplateRequest, ProductTemplateDto>($"/v1/admin/product-templates/{id}",
                 new SaveProductTemplateRequest { PrintProductId = productId, PrintTemplateId = templateId, Price = price, Currency = "ZAR", IsActive = true });
+            Logger.LogInformation("UpdatePrice result: price={Price}", result?.Price);
             var p = _pricings.FirstOrDefault(x => x.Id == id);
             if (p is not null) p.Price = price;
             ShowToast("Saved");
-        } catch { ShowToast("Save failed", "error"); }
+        } catch (Exception ex) { Logger.LogError(ex, "UpdatePrice failed"); ShowToast("Save failed", "error"); }
     }
 
     private async Task DeletePricing(Guid id)

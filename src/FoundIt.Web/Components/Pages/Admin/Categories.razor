@@ -15,6 +15,9 @@
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Manage the system category hierarchy used to classify items. Level 1 categories (e.g., Clothing, Electronics) contain Level 2 subcategories (e.g., School Uniform, Laptop). Double-click a name to edit it.
+    </div>
     @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
     else
     {
@@ -28,7 +31,7 @@
                 <div style="border-bottom:1px solid #e8e5e0;">
                     <div style="padding:12px 16px; display:flex; align-items:center; gap:10px; cursor:pointer;" @onclick="@(() => ToggleExpand(l1Id))">
                         <span style="font-size:16px; color:#8a8f9a;">@(isExpanded ? "▾" : "▸")</span>
-                        <div style="width:36px; height:36px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <div class="cat-icon-svg" style="flex-shrink:0;">
                             @((MarkupString)CategoryIcons.GetIcon(l1.Name))
                         </div>
                         @if (_editingId == l1Id)

@@ -14,6 +14,9 @@
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Control which print products are available for which item categories. For example, "Iron-On Transfer" makes sense for Clothing but not Electronics. Check a box to make a product available for that category. This determines what users see when ordering prints.
+    </div>
     @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
     else
     {
