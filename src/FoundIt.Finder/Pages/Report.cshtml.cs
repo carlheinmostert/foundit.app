@@ -1,6 +1,9 @@
+using System.Text.Json;
 using FoundIt.Api.Data;
+using FoundIt.Api.Services;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
+using Hangfire;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoundIt.Finder.Pages;
 
 [EnableRateLimiting("finder-page")]
-public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfiguration configuration) : PageModel
+public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfiguration configuration, IBackgroundJobClient backgroundJobs) : PageModel
 {
     public string ApiBaseUrl { get; private set; } = configuration["ApiBaseUrl"] ?? string.Empty;
     // Route parameter
@@ -141,6 +144,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
 
         // Create notification for the owner
         var itemName = tag.Item?.Name ?? "Unknown item";
+        var finderBaseUrl = configuration["FinderBaseUrl"] ?? "https://foundthat.app";
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
@@ -150,12 +154,21 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             Body = string.IsNullOrWhiteSpace(FinderName?.Trim())
                 ? $"Someone found your item at: {LocationText.Trim()}"
                 : $"{FinderName.Trim()} found your item at: {LocationText.Trim()}",
+            Data = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                tagId = tag.Id,
+                itemName,
+                finderName = FinderName?.Trim(),
+                location = LocationText.Trim(),
+                link = $"{finderBaseUrl}/item/{opaqueId}"
+            })),
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
         db.Notifications.Add(notification);
 
         await db.SaveChangesAsync();
+        backgroundJobs.Enqueue<IWhatsAppService>(svc => svc.SendReportAlertAsync(notification.Id));
 
         logger.LogInformation(
             "Report submitted for tag {TagId} from IP {IpAddress}",

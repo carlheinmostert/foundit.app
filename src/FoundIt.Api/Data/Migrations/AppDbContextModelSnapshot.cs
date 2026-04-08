@@ -110,6 +110,29 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("WhatsAppOptIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("WhatsAppOptInAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("WhatsAppVerified")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("WhatsAppVerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WhatsAppVerifyCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<DateTime?>("WhatsAppVerifyCodeExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -462,7 +485,24 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("WhatsAppError")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("WhatsAppMessageId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("WhatsAppStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("WhatsAppStatusAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("WhatsAppMessageId")
+                        .HasFilter("\"WhatsAppMessageId\" IS NOT NULL");
 
                     b.HasIndex("AccountId", "IsRead");
 
@@ -845,6 +885,44 @@ namespace FoundIt.Api.Data.Migrations
                     b.HasIndex("PrintTemplateId");
 
                     b.ToTable("product_templates", (string)null);
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReplacedByToken")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("refresh_tokens", (string)null);
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.ScanEvent", b =>
@@ -1380,6 +1458,17 @@ namespace FoundIt.Api.Data.Migrations
                     b.Navigation("PrintProduct");
 
                     b.Navigation("PrintTemplate");
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("FoundIt.Shared.Models.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.ScanEvent", b =>

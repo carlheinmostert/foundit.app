@@ -12,6 +12,13 @@ public class Account : IdentityUser<Guid>
     public DateTime PrivacyAcceptedAt { get; set; }
     public JsonDocument? NotificationPrefs { get; set; }
     public int FreeCreditsRemaining { get; set; } = 5;
+    public string? WhatsAppNumber { get; set; }
+    public bool WhatsAppVerified { get; set; }
+    public DateTime? WhatsAppVerifiedAt { get; set; }
+    public string? WhatsAppVerifyCode { get; set; }
+    public DateTime? WhatsAppVerifyCodeExpiresAt { get; set; }
+    public bool WhatsAppOptIn { get; set; }
+    public DateTime? WhatsAppOptInAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
