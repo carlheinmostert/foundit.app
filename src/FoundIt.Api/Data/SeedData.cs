@@ -1,10 +1,49 @@
 using FoundIt.Shared.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Data;
 
 public static class SeedData
 {
+    public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
+    {
+        string[] roles = ["Admin", "User"];
+        foreach (var role in roles)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+        }
+    }
+
+    public static async Task BootstrapAdminAsync(
+        UserManager<Account> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var adminEmail = configuration["AdminBootstrap:Email"]
+            ?? Environment.GetEnvironmentVariable("FOUNDIT_ADMIN_EMAIL");
+
+        if (string.IsNullOrEmpty(adminEmail))
+            return;
+
+        var user = await userManager.FindByEmailAsync(adminEmail);
+        if (user is null)
+        {
+            logger.LogWarning("Admin bootstrap: user {Email} not found. Register first, then restart.", adminEmail);
+            return;
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "Admin"))
+        {
+            await userManager.AddToRoleAsync(user, "Admin");
+            logger.LogInformation("Admin bootstrap: promoted {Email} to Admin role.", adminEmail);
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "User"))
+            await userManager.AddToRoleAsync(user, "User");
+    }
+
     public static async Task SeedCatalogueDataAsync(AppDbContext db)
     {
         if (await EntityFrameworkQueryableExtensions.AnyAsync(db.CreditBundles))

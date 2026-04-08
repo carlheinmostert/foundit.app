@@ -345,6 +345,19 @@ else
             }
         </div>
 
+        <!-- Message for the owner (optional) -->
+        <div class="form-group">
+            <label for="finder-message">
+                Message for the owner
+                <span class="optional">(optional)</span>
+            </label>
+            <textarea
+                name="Message"
+                id="finder-message"
+                placeholder="e.g., I found it near the entrance, it looks like it fell out of a bag."
+                rows="3">@Model.Message</textarea>
+        </div>
+
         <!-- ===== SUBMIT BUTTON (above optional details) ===== -->
         <button type="submit" class="btn-submit">
             Send Report
@@ -448,8 +461,8 @@ else
             gpsBtn.addEventListener('click', function() {
                 gpsBtn.textContent = '...';
                 navigator.geolocation.getCurrentPosition(function(pos) {
-                    if (latField) latField.value = pos.coords.latitude;
-                    if (lngField) lngField.value = pos.coords.longitude;
+                    if (latField) latField.value = pos.coords.latitude.toFixed(6);
+                    if (lngField) lngField.value = pos.coords.longitude.toFixed(6);
                     if (gpsStatus) gpsStatus.textContent = 'Location shared';
                     gpsBtn.textContent = 'Done';
                 }, function() {

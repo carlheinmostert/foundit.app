@@ -98,7 +98,8 @@ public sealed class WhatsAppService : IWhatsAppService
     }
 
     private static bool ShouldSend(Shared.Models.Entities.Account account)
-        => account.WhatsAppOptIn && account.WhatsAppVerified && !string.IsNullOrWhiteSpace(account.WhatsAppNumber);
+        // TODO: Re-enable WhatsAppVerified check after business verification and auth template approval
+        => account.WhatsAppOptIn && !string.IsNullOrWhiteSpace(account.WhatsAppNumber);
 
     private async Task<string?> SendTemplateAsync(
         Shared.Models.Entities.Notification notification,
@@ -106,12 +107,8 @@ public sealed class WhatsAppService : IWhatsAppService
         string templateName,
         string[] parameters)
     {
-        var payload = new
-        {
-            messaging_product = "whatsapp",
-            to = recipientNumber,
-            type = "template",
-            template = new
+        var template = parameters.Length > 0
+            ? new
             {
                 name = templateName,
                 language = new { code = "en" },
@@ -124,6 +121,18 @@ public sealed class WhatsAppService : IWhatsAppService
                     }
                 }
             }
+            : (object)new
+            {
+                name = templateName,
+                language = new { code = "en" }
+            };
+
+        var payload = new
+        {
+            messaging_product = "whatsapp",
+            to = recipientNumber,
+            type = "template",
+            template
         };
 
         var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions
@@ -189,7 +198,7 @@ public sealed class WhatsAppService : IWhatsAppService
         account.WhatsAppVerifiedAt = null;
         await _db.SaveChangesAsync();
 
-        // Send the code via WhatsApp authentication template
+        // Send the code via Meta's managed authentication template (copy-code flow)
         var payload = new
         {
             messaging_product = "whatsapp",
@@ -199,11 +208,18 @@ public sealed class WhatsAppService : IWhatsAppService
             {
                 name = "verification_code",
                 language = new { code = "en" },
-                components = new[]
+                components = new object[]
                 {
                     new
                     {
                         type = "body",
+                        parameters = new[] { new { type = "text", text = code } }
+                    },
+                    new
+                    {
+                        type = "button",
+                        sub_type = "url",
+                        index = "0",
                         parameters = new[] { new { type = "text", text = code } }
                     }
                 }

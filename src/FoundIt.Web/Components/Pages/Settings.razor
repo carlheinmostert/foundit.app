@@ -109,18 +109,18 @@
                     </div>
                 }
 
-                @* ── Opt-in toggle (only after verification) ── *@
-                @if (_account.WhatsAppVerified)
+                @* ── Opt-in toggle (shows after number saved; verification enforced server-side) ── *@
+                @if (!string.IsNullOrWhiteSpace(_account.WhatsAppNumber))
                 {
                     <div class="settings-field">
                         <label class="settings-toggle-label">
-                            <input type="checkbox" @bind="_whatsAppOptIn" @bind:event="onchange"
-                                   @onclick="SaveWhatsAppOptInAsync"
+                            <input type="checkbox" checked="@_whatsAppOptIn"
+                                   @onchange="ToggleOptInAsync"
                                    style="width:18px; height:18px; accent-color:var(--lime); cursor:pointer;" />
                             <span>Enable WhatsApp notifications</span>
                         </label>
                         <div class="settings-hint">
-                            I agree to receive WhatsApp notifications from FoundIt when my tagged items are scanned or found.
+                            I agree to receive WhatsApp notifications from Foundly when my tagged items are scanned or found.
                             You can disable this at any time.
                         </div>
                         @if (_account.WhatsAppOptIn && _account.WhatsAppOptInAt.HasValue)
@@ -333,7 +333,7 @@
 
     .settings-toast {
         position: fixed;
-        bottom: 24px;
+        top: 24px;
         right: 24px;
         background: var(--navy);
         color: var(--lime);
@@ -427,9 +427,11 @@
         }
     }
 
-    private async Task SaveWhatsAppOptInAsync()
+    private async Task ToggleOptInAsync(ChangeEventArgs e)
     {
         if (_account is null) return;
+
+        _whatsAppOptIn = (bool)(e.Value ?? false);
 
         var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
             "/v1/auth/me",

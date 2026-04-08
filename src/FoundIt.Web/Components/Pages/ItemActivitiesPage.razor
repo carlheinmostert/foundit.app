@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 @inject ILogger<ItemActivitiesPage> Logger
 
-<PageTitle>Activities - @(_itemName ?? "Item") - FoundIt</PageTitle>
+<PageTitle>Activities - @(_itemName ?? "Item") - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
@@ -24,7 +24,7 @@
     new("QR Designs", $"/items/{ItemIdStr}/preview"),
 })" />
 
-<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+<div class="activities-scroll-container">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -33,38 +33,48 @@
     }
     else
     {
-        <div class="item-modal-section" style="border-bottom:none;">
-            <div class="activity-header">
-                <h3>Activity</h3>
-                @if (_scanEvents.Count > 0)
-                {
-                    var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
-                    var reportCount = _scanEvents.Count(e => IsReportEvent(e));
-                    <span class="activity-count">
-                        @scanCount scan@(scanCount != 1 ? "s" : "")
-                        @if (reportCount > 0)
-                        {
-                            <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
-                        }
-                    </span>
-                }
-            </div>
-
-            @if (_scanEvents.Count == 0)
+        <div class="activity-header">
+            <h3>Activity</h3>
+            @if (_scanEvents.Count > 0)
             {
-                <div class="empty-activity">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <p style="font-size:14px;">No activity yet</p>
-                </div>
-            }
-            else
-            {
-                <div class="activity-feed">
-                    @foreach (var evt in _scanEvents)
+                var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
+                var reportCount = _scanEvents.Count(e => IsReportEvent(e));
+                <span class="activity-count">
+                    @scanCount scan@(scanCount != 1 ? "s" : "")
+                    @if (reportCount > 0)
                     {
-                        var isReport = IsReportEvent(evt);
-                        <div class="activity-item @(!evt.IsRead ? "unread" : "")">
-                            <div class="activity-icon @(isReport ? "report" : "scan")">
+                        <text> &middot; @reportCount report@(reportCount != 1 ? "s" : "")</text>
+                    }
+                </span>
+            }
+        </div>
+
+        @if (_scanEvents.Count == 0)
+        {
+            <div class="empty-activity">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <p style="font-size:14px;">No activity yet</p>
+            </div>
+        }
+        else
+        {
+            <div class="timeline">
+                @foreach (var evt in _scanEvents)
+                {
+                    var isReport = IsReportEvent(evt);
+                    <div class="timeline-entry @(!evt.IsRead ? "unread" : "")">
+
+                        @* ── Left: date/time + timeline connector ── *@
+                        <div class="timeline-left">
+                            <div class="timeline-date">@evt.CreatedAt.ToString("dd MMM")</div>
+                            <div class="timeline-time">@evt.CreatedAt.ToString("HH:mm")</div>
+                            <div class="timeline-dot @(isReport ? "report" : "scan")"></div>
+                            <div class="timeline-line"></div>
+                        </div>
+
+                        @* ── Right: event card ── *@
+                        <div class="timeline-card @(isReport ? "report-card" : "scan-card")">
+                            <div class="card-type-badge @(isReport ? "report-badge" : "scan-badge")">
                                 @if (isReport)
                                 {
                                     <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
@@ -73,63 +83,307 @@
                                 {
                                     <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                 }
+                                <span>@(isReport ? "Found Report" : "Tag Scanned")</span>
                             </div>
 
-                            <div class="activity-content">
-                                <div class="activity-type @(isReport ? "report-type" : "scan-type")">
-                                    @(isReport ? "Report" : "Scan")
-                                </div>
-                                <div class="activity-detail">
-                                    @if (isReport)
-                                    {
-                                        <text>Someone submitted a found report for this item.</text>
-                                    }
-                                    else
-                                    {
-                                        <text>Item scanned — no report submitted.</text>
-                                    }
-                                </div>
-
-                                @if (!string.IsNullOrEmpty(evt.LocationText))
-                                {
-                                    <div class="activity-location">
-                                        <div class="loc-label">Location</div>
-                                        @evt.LocationText
-                                    </div>
-                                }
-
-                                @if (isReport && !string.IsNullOrEmpty(evt.FinderContact))
-                                {
-                                    <div class="activity-contact">Contact: @evt.FinderContact</div>
-                                }
-
-                                @if (isReport && !string.IsNullOrEmpty(evt.Message))
-                                {
-                                    <div class="activity-detail" style="font-style:italic; color:var(--grey); margin-top:4px;">
-                                        "@evt.Message"
-                                    </div>
-                                }
-
-                                <div class="activity-meta">
-                                    <span class="meta-item">@evt.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
-                                    @if (!string.IsNullOrEmpty(evt.GeoCity))
-                                    {
-                                        <span class="meta-item">@evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")</span>
-                                    }
-                                </div>
-                            </div>
-
-                            @if (!evt.IsRead)
+                            @if (!isReport)
                             {
-                                <div class="unread-dot"></div>
+                                <div class="card-summary">Someone scanned this item's QR tag.</div>
+                            }
+
+                            @* ── Location (where is it?) ── *@
+                            @if (!string.IsNullOrEmpty(evt.LocationText))
+                            {
+                                <div class="card-section">
+                                    <div class="card-section-label">Where is the item?</div>
+                                    <div class="card-section-value">@evt.LocationText</div>
+                                </div>
+                            }
+
+                            @* ── Map link (GPS) ── *@
+                            @if (evt.GeoLatitude.HasValue && evt.GeoLongitude.HasValue)
+                            {
+                                <a href="https://www.google.com/maps?q=@(evt.GeoLatitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),@(evt.GeoLongitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                   target="_blank" rel="noopener" class="card-map-link">
+                                    <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    View on map
+                                </a>
+                            }
+
+                            @* ── Message to owner ── *@
+                            @if (isReport && !string.IsNullOrEmpty(evt.Message))
+                            {
+                                <div class="card-section">
+                                    <div class="card-section-label">Message</div>
+                                    <div class="card-message">"@evt.Message"</div>
+                                </div>
+                            }
+
+                            @* ── Contact details ── *@
+                            @if (isReport && (!string.IsNullOrEmpty(evt.FinderName) || !string.IsNullOrEmpty(evt.FinderContact)))
+                            {
+                                <div class="card-section card-contact-section">
+                                    <div class="card-section-label">Contact</div>
+                                    @if (!string.IsNullOrEmpty(evt.FinderName))
+                                    {
+                                        <div class="card-contact-row">
+                                            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            <span>@evt.FinderName</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(evt.FinderContact))
+                                    {
+                                        <div class="card-contact-row">
+                                            <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                            <span>@evt.FinderContact</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            @* ── Geo city/country in footer ── *@
+                            @if (!string.IsNullOrEmpty(evt.GeoCity))
+                            {
+                                <div class="card-geo">
+                                    @evt.GeoCity@(evt.GeoCountry is not null ? $", {evt.GeoCountry}" : "")
+                                </div>
                             }
                         </div>
-                    }
-                </div>
-            }
-        </div>
+
+                    </div>
+                }
+            </div>
+        }
     }
-</MudContainer>
+</div>
+
+<style>
+    .activities-scroll-container {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 16px 20px 40px;
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
+    }
+
+    /* ===== TIMELINE LAYOUT ===== */
+    .timeline {
+        position: relative;
+    }
+
+    .timeline-entry {
+        display: flex;
+        gap: 0;
+        position: relative;
+        min-height: 60px;
+    }
+
+    .timeline-entry.unread .timeline-card {
+        border-left: 3px solid var(--lime);
+    }
+
+    /* ── Left column: date + timeline ── */
+    .timeline-left {
+        width: 60px;
+        flex-shrink: 0;
+        position: relative;
+        text-align: right;
+        padding-right: 20px;
+        padding-top: 4px;
+    }
+
+    .timeline-date {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--navy);
+        line-height: 1.2;
+    }
+
+    .timeline-time {
+        font-size: 10px;
+        color: var(--grey);
+        line-height: 1.2;
+    }
+
+    .timeline-dot {
+        position: absolute;
+        right: -5px;
+        top: 10px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid var(--white);
+        z-index: 2;
+    }
+
+    .timeline-dot.scan {
+        background: var(--grey);
+    }
+
+    .timeline-dot.report {
+        background: var(--lime);
+    }
+
+    .timeline-line {
+        position: absolute;
+        right: -1px;
+        top: 22px;
+        bottom: 0;
+        width: 2px;
+        background: #e0ddd8;
+    }
+
+    .timeline-entry:last-child .timeline-line {
+        display: none;
+    }
+
+    /* ── Right column: event card ── */
+    .timeline-card {
+        flex: 1;
+        background: var(--white);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        margin-left: 12px;
+    }
+
+    .timeline-card.report-card {
+        border-top: 2px solid var(--lime);
+    }
+
+    .timeline-card.scan-card {
+        border-top: 2px solid #e0ddd8;
+    }
+
+    /* ── Type badge ── */
+    .card-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .card-type-badge svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .card-type-badge.report-badge { color: var(--lime3); }
+    .card-type-badge.scan-badge { color: var(--grey); }
+
+    .card-summary {
+        font-size: 13px;
+        color: var(--grey);
+    }
+
+    /* ── Card sections ── */
+    .card-section {
+        margin-top: 10px;
+    }
+
+    .card-section-label {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 3px;
+    }
+
+    .card-section-value {
+        font-size: 13px;
+        color: var(--navy);
+        line-height: 1.4;
+    }
+
+    .card-message {
+        font-size: 13px;
+        font-style: italic;
+        color: var(--navy);
+        padding: 8px 10px;
+        background: var(--cream);
+        border-radius: 8px;
+        border-left: 3px solid var(--lime);
+        line-height: 1.4;
+    }
+
+    .card-map-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--blue);
+        text-decoration: none;
+        background: rgba(124,163,212,0.1);
+        padding: 5px 12px;
+        border-radius: 6px;
+        margin-top: 8px;
+        transition: background 0.2s;
+    }
+
+    .card-map-link:hover {
+        background: rgba(124,163,212,0.2);
+    }
+
+    .card-map-link svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* ── Contact section ── */
+    .card-contact-section {
+        background: #f8f6f2;
+        border-radius: 8px;
+        padding: 8px 10px;
+    }
+
+    .card-contact-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--navy);
+        margin-top: 4px;
+    }
+
+    .card-contact-row:first-of-type {
+        margin-top: 2px;
+    }
+
+    .card-contact-row svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: var(--grey);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .card-geo {
+        font-size: 10px;
+        color: var(--grey);
+        margin-top: 8px;
+    }
+</style>
 
 @code {
     [Parameter] public string? ItemIdStr { get; set; }

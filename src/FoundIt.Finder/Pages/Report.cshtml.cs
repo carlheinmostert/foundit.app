@@ -46,10 +46,13 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
     public IFormFile? FinderPhoto { get; set; }
 
     [BindProperty]
-    public decimal? Latitude { get; set; }
+    public string? Message { get; set; }
 
     [BindProperty]
-    public decimal? Longitude { get; set; }
+    public string? Latitude { get; set; }
+
+    [BindProperty]
+    public string? Longitude { get; set; }
 
     public async Task<IActionResult> OnGetAsync(string opaqueId)
     {
@@ -124,6 +127,10 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             finderPhotoUrl = await SaveFinderPhotoAsync(FinderPhoto);
         }
 
+        decimal? geoLat = decimal.TryParse(Latitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var lat) ? lat : null;
+        decimal? geoLng = decimal.TryParse(Longitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var lng) ? lng : null;
+        logger.LogInformation("Report GPS: Raw Lat={RawLat}, Raw Lng={RawLng}, Parsed Lat={Lat}, Lng={Lng}", Latitude, Longitude, geoLat, geoLng);
+
         var scanEvent = new ScanEvent
         {
             Id = Guid.NewGuid(),
@@ -134,8 +141,9 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             FinderName = FinderName?.Trim(),
             FinderContact = FinderContact?.Trim(),
             FinderPhotoUrl = finderPhotoUrl,
-            GeoLatitude = Latitude,
-            GeoLongitude = Longitude,
+            Message = Message?.Trim(),
+            GeoLatitude = geoLat,
+            GeoLongitude = geoLng,
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
