@@ -1,0 +1,72 @@
+@page "/admin/print-products"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<PrintProducts> Logger
+
+<PageTitle>Print Products - Admin - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print Products</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Manage the physical products available for QR tag printing — stickers, labels, iron-on transfers, and more. Each product can be linked to specific print template sizes via the Pricing Matrix.
+    </div>
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        <MudGrid Spacing="3" Class="mt-4">
+            @foreach (var item in _items)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudCard Elevation="1" Style="border-radius: 12px;" title="@(item.Description ?? "")">
+                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/print-products/{item.Id}"))">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <div style="text-align:center; margin-bottom:8px;">
+                                    <img src="@item.ImageUrl" alt="@item.Name" style="width:48px; height:48px; object-fit:contain;" />
+                                </div>
+                            }
+                            <div class="d-flex justify-space-between align-center">
+                                <MudText Typo="Typo.h6">@item.Name</MudText>
+                                <MudIcon Icon="@(item.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
+                                         Color="@(item.IsActive ? Color.Success : Color.Error)" Size="Size.Small" />
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudCard Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
+                         @onclick="@(() => Navigation.NavigateTo("/admin/print-products/new"))">
+                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 88px;">
+                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Medium" Style="color: var(--lime3, #5dde20); opacity: 0.8;" />
+                        <MudText Typo="Typo.body2" Style="color: var(--grey); margin-top: 4px;">New Product</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    private List<PrintProductDto> _items = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _items = await Api.GetAsync<List<PrintProductDto>>("/v1/admin/print-products") ?? []; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load print products"); }
+        _loading = false;
+    }
+}

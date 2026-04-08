@@ -1,0 +1,106 @@
+@page "/admin/product-categories"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject ILogger<ProductCategories> Logger
+
+@if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
+
+<PageTitle>Product Categories - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Product Categories</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Control which print products are available for which item categories. For example, "Iron-On Transfer" makes sense for Clothing but not Electronics. Check a box to make a product available for that category. This determines what users see when ordering prints.
+    </div>
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <thead>
+                    <tr style="background:#f5f3ef;">
+                        <th style="padding:10px 12px; text-align:left; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8;">Category</th>
+                        @foreach (var p in _products)
+                        {
+                            <th style="padding:10px 8px; text-align:center; font-weight:600; color:#0d1f3c; border-bottom:2px solid #e0ddd8; min-width:80px;">
+                                @p.Name
+                                <div style="font-size:9px; font-weight:400; color:#8a8f9a;">Print Product</div>
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cat in _l1Categories)
+                    {
+                        var catId = cat.Id;
+                        <tr>
+                            <td style="padding:10px 12px; font-weight:600; color:#0d1f3c; border-bottom:1px solid #e8e5e0;">@cat.Name</td>
+                            @foreach (var product in _products)
+                            {
+                                var pId = product.Id;
+                                var isLinked = _mappings.Any(m => m.CategoryId == catId && m.PrintProductId == pId);
+                                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #e8e5e0;">
+                                    <input type="checkbox" checked="@isLinked"
+                                           @onchange="@(async e => await ToggleMapping(catId, pId, (bool)e.Value!))"
+                                           style="width:18px; height:18px; accent-color:#7fff4f; cursor:pointer;" />
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    private List<CategoryAdminDto> _allCategories = [];
+    private List<CategoryAdminDto> _l1Categories => _allCategories.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
+    private List<PrintProductDto> _products = [];
+    private List<ProductCategoryDto> _mappings = [];
+    private bool _loading = true;
+    private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var t1 = Api.GetAsync<List<CategoryAdminDto>>("/v1/admin/categories");
+            var t2 = Api.GetAsync<List<PrintProductDto>>("/v1/admin/print-products");
+            var t3 = Api.GetAsync<List<ProductCategoryDto>>("/v1/admin/product-categories");
+            _allCategories = await t1 ?? []; _products = await t2 ?? []; _mappings = await t3 ?? [];
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load"); }
+        _loading = false;
+    }
+
+    private async Task ToggleMapping(Guid categoryId, Guid productId, bool enabled)
+    {
+        try
+        {
+            if (enabled)
+            {
+                await Api.PostAsync<SaveProductCategoryRequest, bool>("/v1/admin/product-categories",
+                    new SaveProductCategoryRequest { CategoryId = categoryId, PrintProductId = productId });
+                var catName = _allCategories.FirstOrDefault(c => c.Id == categoryId)?.Name ?? "";
+                var prodName = _products.FirstOrDefault(p => p.Id == productId)?.Name ?? "";
+                _mappings.Add(new ProductCategoryDto { CategoryId = categoryId, CategoryName = catName, PrintProductId = productId, PrintProductName = prodName });
+            }
+            else
+            {
+                await Api.DeleteAsync($"/v1/admin/product-categories/{categoryId}/{productId}");
+                _mappings.RemoveAll(m => m.CategoryId == categoryId && m.PrintProductId == productId);
+            }
+            ShowToast("Saved");
+        }
+        catch { ShowToast("Failed", "error"); }
+    }
+
+    private void ShowToast(string msg, string sev = "success") { _toastMessage = msg; _toastSeverity = sev; _toastVisible = true; StateHasChanged(); _toastTimer?.Dispose(); _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite); }
+}

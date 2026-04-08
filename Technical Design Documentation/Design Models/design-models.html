@@ -1011,29 +1011,6 @@
             margin-top: 12px;
         }
 
-        .deploy-lane-label {
-            position: absolute;
-            top: -12px;
-            right: 20px;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            padding: 2px 8px;
-            border-radius: 4px;
-            white-space: nowrap;
-        }
-
-        .env-staging .deploy-lane-label {
-            background: var(--teal);
-            color: var(--navy);
-        }
-
-        .env-prod .deploy-lane-label {
-            background: #ff6b6b;
-            color: white;
-        }
-
         /* Staging env boundary */
         .env-boundary.env-staging {
             border-color: var(--teal);
@@ -3555,7 +3532,6 @@
         var ciStageOrder = ['ci-checkout', 'ci-build', 'ci-test', 'ci-docker', 'ci-registry', 'ci-deploy-staging', 'ci-verify-staging', 'ci-deploy-prod', 'ci-verify-prod'];
         var ciOnlyStages = new Set(['ci-checkout', 'ci-build', 'ci-test']);
         var cdOnlyStages = new Set(['ci-docker', 'ci-registry', 'ci-deploy-staging', 'ci-verify-staging', 'ci-deploy-prod', 'ci-verify-prod']);
-        var stagingOnlyStages = new Set(['ci-deploy-staging', 'ci-verify-staging']);
         var prodOnlyStages = new Set(['ci-deploy-prod', 'ci-verify-prod']);
 
         function drawToolConnections() {

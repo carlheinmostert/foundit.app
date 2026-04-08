@@ -1,0 +1,124 @@
+@page "/admin/credit-bundles/new"
+@page "/admin/credit-bundles/{Id:guid}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<CreditBundleEditor> Logger
+@implements IDisposable
+@implements IAsyncDisposable
+
+@if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
+
+<PageTitle>@(_name.Length > 0 ? _name : "Credit Bundle") - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin/credit-bundles" class="breadcrumb-link">Credit Bundles</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Bundle")</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else if (_entityId.HasValue)
+    {
+        <MudPaper Elevation="1" Style="border-radius:12px; ">
+            <div class="item-modal-actions">
+                <button class="btn-action danger" @onclick="@(() => _showDelete = true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Delete</button>
+            </div>
+            @if (_showDelete)
+            {
+                <div style="padding:0 24px 16px;"><div style="background:#fff0f0;border:2px solid var(--red);border-radius:12px;padding:16px;">
+                    <div style="font-weight:600;color:var(--red);margin-bottom:8px;">Delete this bundle?</div>
+                    <div style="display:flex;gap:8px;">
+                        <button @onclick="ConfirmDelete" style="flex:1;padding:10px;background:var(--red);color:white;border:none;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Yes, Delete</button>
+                        <button @onclick="@(() => _showDelete = false)" style="flex:1;padding:10px;background:var(--cream);color:var(--navy);border:2px solid #e0ddd8;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Cancel</button>
+                    </div>
+                </div></div>
+            }
+            <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
+                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                <MudNumericField @bind-Value="_credits" @bind-Value:after="Save" Label="Credits" Variant="Variant.Outlined" Min="1" Max="100" />
+                <div class="d-flex gap-3">
+                    <MudNumericField @bind-Value="_price" @bind-Value:after="Save" Label="Price (ZAR)" Variant="Variant.Outlined" Min="0m" Format="N2" />
+                    <MudSelect T="string" @bind-Value="_currency" @bind-Value:after="Save" Label="Currency" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@("ZAR")">ZAR</MudSelectItem>
+                        <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                        <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                        <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+                    </MudSelect>
+                </div>
+                <div class="d-flex gap-4 align-center">
+                    <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" />
+                </div>
+            </div>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
+    private string _name = "", _currency = "ZAR";
+    private int _credits = 5, _sortOrder;
+    private decimal _price;
+    private bool _isActive = true;
+    private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
+        {
+            _loading = true;
+            _initialized = false;
+            _entityId = Id;
+            _isNew = false;
+            var dto = await Api.GetAsync<CreditBundleDto>($"/v1/admin/credit-bundles/{Id}");
+            if (dto is null) { Navigation.NavigateTo("/admin/credit-bundles"); return; }
+            _name = dto.Name; _credits = dto.Credits; _price = dto.Price; _currency = dto.Currency; _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
+            _loading = false;
+            _initialized = true;
+        }
+        else if (!Id.HasValue && _entityId is null)
+        {
+            _isNew = true;
+            var created = await Api.PostAsync<SaveCreditBundleRequest, CreditBundleDto>("/v1/admin/credit-bundles",
+                new SaveCreditBundleRequest { Name = "New Bundle", Credits = 5, Price = 49, Currency = "ZAR", IsActive = true });
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _hasEdits = true;
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/credit-bundles/{created.Id}", replace: true);
+            }
+            else { Navigation.NavigateTo("/admin/credit-bundles"); return; }
+        }
+    }
+
+    private async Task Save()
+    {
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        _hasEdits = true;
+        try
+        {
+            await Api.PatchAsync<SaveCreditBundleRequest, CreditBundleDto>($"/v1/admin/credit-bundles/{_entityId}",
+                new SaveCreditBundleRequest { Name = _name, Credits = _credits, Price = _price, Currency = _currency, IsActive = _isActive, SortOrder = _sortOrder });
+            ShowToast("Saved");
+        } catch (Exception ex) { Logger.LogError(ex, "Save failed for bundle {Id}", _entityId); ShowToast("Save failed", "error"); }
+    }
+
+    private async Task ConfirmDelete() { if (!_entityId.HasValue) return; _showDelete = false; _deleted = true; await Api.DeleteAsync($"/v1/admin/credit-bundles/{_entityId}"); Navigation.NavigateTo("/admin/credit-bundles"); }
+    private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) { if (!_isNew || _deleted || !_entityId.HasValue || _hasEdits) return; var id = _entityId.Value; _ = Task.Run(async () => { try { await Api.DeleteAsync($"/v1/admin/credit-bundles/{id}"); } catch { } }); }
+    private void ShowToast(string msg, string sev = "success") { _toastMessage = msg; _toastSeverity = sev; _toastVisible = true; StateHasChanged(); _toastTimer?.Dispose(); _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite); }
+    public ValueTask DisposeAsync() { _toastTimer?.Dispose(); return ValueTask.CompletedTask; }
+    public void Dispose() { Navigation.LocationChanged -= OnLocationChanged; }
+}

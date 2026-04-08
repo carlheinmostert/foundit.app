@@ -1,0 +1,61 @@
+@page "/admin/credit-bundles"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<CreditBundles> Logger
+
+<PageTitle>Credit Bundles - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Credit Bundles</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Configure the credit packages that users can purchase. Each bundle gives a set number of tag credits at a fixed price. Credits are consumed when a user activates a QR tag for an item.
+    </div>
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else
+    {
+        <MudGrid Spacing="3" Class="mt-4">
+            @foreach (var b in _items)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="1" Style="border-radius:12px;">
+                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/credit-bundles/{b.Id}"))">
+                            <div class="d-flex justify-space-between align-center">
+                                <MudText Typo="Typo.h6">@b.Name</MudText>
+                                <MudIcon Icon="@(b.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)" Color="@(b.IsActive ? Color.Success : Color.Error)" Size="Size.Small" />
+                            </div>
+                            <div style="font-size:13px; color:#555; margin-top:4px;">
+                                @b.Credits credits · R @b.Price.ToString("N2")
+                                <span style="color:#8a8f9a; font-size:11px;">· R @((b.Price / Math.Max(b.Credits, 1)).ToString("N2"))/credit</span>
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6" md="4">
+                <MudCard Elevation="0" Style="border-radius:12px; border:2px dashed #d0cdc8; cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/credit-bundles/new"))">
+                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height:88px;">
+                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Medium" Style="color:var(--lime3);opacity:0.8;" />
+                        <MudText Typo="Typo.body2" Style="color:var(--grey);margin-top:4px;">New Bundle</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+@code {
+    private List<CreditBundleDto> _items = [];
+    private bool _loading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        try { _items = await Api.GetAsync<List<CreditBundleDto>>("/v1/admin/credit-bundles") ?? []; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load"); }
+        _loading = false;
+    }
+}
