@@ -40,12 +40,12 @@
 
 | Feature | Status | Planned Spec | GitHub Issue |
 |---------|--------|-------------|--------------|
-| [[Admin Price Catalogue]] | Planned | [[Planned/Admin Price Catalogue]] | #29 |
+| [[Admin Price Catalogue]] | Built | [[Planned/Admin Price Catalogue]] | #29 |
 | [[Credit System and Cart]] | Planned | [[Planned/Credit System and Cart]] | #30 |
 | [[PayFast Payment Integration]] | Planned | [[Planned/PayFast Payment Integration]] | #31 |
 | [[Print Orders and Fulfillment]] | Planned | [[Planned/Print Orders and Fulfillment]] | #32 |
 
-> Database entities for commerce already exist (Order, OrderItem, PrintOrder, CreditBundle, PrintProduct, ProductTemplate, ProductCategory, Invoice) but no API endpoints, services, or UI are built.
+> Database entities for commerce already exist. Admin catalogue UI and API endpoints are built (PR #50). Print ordering flow, PayFast integration, and fulfillment dashboard remain in progress.
 
 ---
 
@@ -100,7 +100,7 @@
 - **Print Templates** — Configurable label layouts with QuestPDF generation for download or fulfillment
 
 ### Planned Features
-- **Admin Price Catalogue** — CRUD for print products, templates, credit bundles, and pricing combinations
+- **Admin Price Catalogue** — CRUD for print products, templates, credit bundles, pricing matrix, categories, and product-category mappings (built 2026-04-08)
 - **Credit System and Cart** — Purchase credits in bundles, mixed cart with credits and print orders
 - **PayFast Payment Integration** — South African payment gateway with checkout redirect and webhook verification
 - **Print Orders and Fulfillment** — Order lifecycle from payment through printing, shipping, and delivery
@@ -131,7 +131,7 @@ These are the most significant discrepancies between the design documentation, c
 4. **Category icons in code, not database** — DESIGN.md specifies icon_url column. Code uses inline SVG helper.
 5. **Single-select categories** — Data model is many-to-many but API treats as single-select.
 6. **Tag transfer half-built** — Initiate exists but accept endpoint is missing.
-7. **No credit purchase** — Only 5 free credits exist. Commerce (Phase 5) not started.
+7. **No credit purchase** — Only 5 free credits exist. Catalogue admin built, payment integration in progress.
 8. **Finder page uses direct DB** — DESIGN.md implies API-mediated access but finder connects directly.
-9. **Auto-save not implemented** — DESIGN.md specifies 1.5s debounce. Code uses explicit save buttons.
+9. **Auto-save implemented** — Entity Standard Form Pattern with `@bind-Value:after="Save"` and `_initialized` guard. All admin editors follow this pattern.
 10. **Session persistence fragile** — GitHub issue #5. Blazor prerender causes redirect before circuit establishes.

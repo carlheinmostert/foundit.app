@@ -1,32 +1,47 @@
 # Admin Price Catalogue
 
-**GitHub Issue**: #29 — Feature: Admin price catalogue
+**GitHub Issue**: #29 — Feature: Admin price catalogue (closed 2026-04-08)
 **Phase**: 5 — Commerce
-**Status**: Planned
+**Status**: Built (PR #50, merged 2026-04-08)
 
-## What It's Meant to Do
+## What It Does
 
-Provide an administrative interface for managing the product catalogue: print products (sticker, iron-on, sewn-in label), print templates linked to products with pricing, and credit bundles. Administrators set prices, toggle product availability, and manage the combinations of products and templates that customers can purchase.
+Administrative interface for managing the product catalogue at `/admin`. Accessible from the Admin Hub which provides card-based navigation to all catalogue entities.
 
-## Acceptance Criteria (from issue)
+## Entities Managed
 
-- CRUD for print products and templates
-- Product-template pricing combinations (ProductTemplate entity with per-combination pricing)
-- Credit bundle management (name, credit count, price, currency, active flag, sort order)
-- Active/inactive toggle for all catalogue items
+| Entity | UI Page | API Controller |
+|--------|---------|---------------|
+| Categories | `/admin/categories` — tree editor with inline rename | `AdminCategoriesController` |
+| Print Products | `/admin/print-products` → `/admin/print-products/{id}` | `AdminPrintProductsController` |
+| Print Templates | `/admin/print-templates` → `/admin/print-templates/{id}` | `AdminPrintTemplatesController` |
+| Credit Bundles | `/admin/credit-bundles` → `/admin/credit-bundles/{id}` | `AdminCreditBundlesController` |
+| Pricing Matrix | `/admin/pricing` — grid of products × templates with inline price editing | `AdminProductTemplatesController` |
+| Product Categories | `/admin/product-categories` — checkbox grid mapping categories to products | `AdminProductCategoriesController` |
+| Tag Variants | `/admin/tag-variants` → `/admin/tag-variants/{id}` (pre-existing) | `AdminTagVariantsController` |
 
-## How It Relates to Existing Features
+## UI Pattern
 
-- [[Print Templates]] — templates already exist as entities and have a public list endpoint. This feature adds admin management and links templates to purchasable products.
+All entity editors follow the [[Entity Standard Form Pattern]]:
+- Immediate create on `/new` (POST, then NavigateTo `/{id}` with `replace: true`)
+- Auto-save via `@bind-Value:after="Save"` with `_initialized` guard to prevent premature saves
+- Inline toast notifications (success/error)
+- Abandonment cleanup (`OnLocationChanged` deletes entity if `_hasEdits == false`)
+- `OnParametersSetAsync` for route param changes (not `OnInitializedAsync`)
+- Breadcrumb-as-header navigation
+
+## How It Relates to Other Features
+
+- [[Print Templates]] — templates are managed here and used in PDF generation
 - [[Tags and QR Codes]] — credits purchased through bundles are used to create tags
 - [[Credit System and Cart]] — the catalogue defines what's available for purchase
 - [[Print Orders and Fulfillment]] — print products define the physical output formats
+- [[Categories]] — L1/L2 hierarchy managed here with CategoryIcons SVGs
 
-## Open Questions
+## Resolved Open Questions
 
-- Where does the admin UI live? A separate admin panel application, or a section within the existing [[Dashboard]]?
-- Who has admin access? Is there a role system, or is it based on specific account flags?
-- Should prices include VAT or be VAT-exclusive with VAT calculated at checkout?
-- How are price changes handled for existing orders? Are orders locked to the price at time of purchase?
-- The database entities already exist (PrintProduct, ProductTemplate, ProductCategory, CreditBundle) — do they need schema changes?
-- DESIGN.md specifies admin endpoints under /v1/admin/* — should these be a separate controller group with role-based authorization?
+- **Where does the admin UI live?** — Section within the existing Dashboard at `/admin`
+- **Who has admin access?** — `[Authorize]` attribute; role-based restrictions deferred to later
+- **VAT handling?** — Prices entered in ZAR, VAT handling deferred to checkout
+- **Schema changes needed?** — No, all entities already existed. Only admin API endpoints and DTOs were added.
+- **Controller group?** — Yes, all under `/v1/admin/*` with separate controllers per entity
