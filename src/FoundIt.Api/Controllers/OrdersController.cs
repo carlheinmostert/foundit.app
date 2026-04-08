@@ -56,7 +56,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         return Ok(await MapToDto(order));
     }
 
-    /// <summary>Get the draft order for a specific item (if one exists).</summary>
+    /// <summary>Get the draft order for a specific item (if one exists). Prefers non-cart drafts.</summary>
     [HttpGet("drafts/item/{itemId:guid}")]
     public async Task<IActionResult> GetDraftForItem(Guid itemId)
     {
@@ -66,6 +66,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         var order = await db.Orders
             .Where(o => o.AccountId == accountId
                      && o.Status == OrderStatus.Draft
+                     && !o.IsInCart
                      && o.OrderItems.Any(oi => oi.ItemId == itemId))
             .Include(o => o.OrderItems)
             .AsNoTracking()
@@ -91,10 +92,11 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
 
         if (item is null) return NotFound("Item not found");
 
-        // Remove any existing draft order for this item
+        // Remove any existing draft order for this item that hasn't been added to cart yet
         var existingDraft = await db.Orders
             .Where(o => o.AccountId == accountId
                      && o.Status == OrderStatus.Draft
+                     && !o.IsInCart
                      && o.OrderItems.Any(oi => oi.ItemId == request.ItemId))
             .Include(o => o.OrderItems)
             .FirstOrDefaultAsync();

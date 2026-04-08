@@ -790,9 +790,6 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("AllowName")
-                        .HasColumnType("boolean");
-
                     b.Property<int>("BleedMm")
                         .HasColumnType("integer");
 
@@ -816,12 +813,6 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
-
-                    b.Property<bool>("ShowBrandText")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ShowTagline")
-                        .HasColumnType("boolean");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");

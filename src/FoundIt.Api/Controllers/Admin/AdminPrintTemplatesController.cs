@@ -18,7 +18,6 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
             .Select(t => new PrintTemplateAdminDto
             {
                 Id = t.Id, Name = t.Name, WidthMm = t.WidthMm, HeightMm = t.HeightMm, Shape = t.Shape,
-                ShowBrandText = t.ShowBrandText, ShowTagline = t.ShowTagline, AllowName = t.AllowName,
                 BleedMm = t.BleedMm, IsActive = t.IsActive, SortOrder = t.SortOrder, CreatedAt = t.CreatedAt
             })
             .AsNoTracking().ToListAsync();
@@ -33,7 +32,6 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
         return Ok(new PrintTemplateAdminDto
         {
             Id = t.Id, Name = t.Name, WidthMm = t.WidthMm, HeightMm = t.HeightMm, Shape = t.Shape,
-            ShowBrandText = t.ShowBrandText, ShowTagline = t.ShowTagline, AllowName = t.AllowName,
             BleedMm = t.BleedMm, IsActive = t.IsActive, SortOrder = t.SortOrder, CreatedAt = t.CreatedAt
         });
     }
@@ -44,8 +42,7 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
         var entity = new PrintTemplate
         {
             Id = Guid.NewGuid(), Name = req.Name, WidthMm = req.WidthMm, HeightMm = req.HeightMm,
-            Shape = req.Shape, ShowBrandText = req.ShowBrandText, ShowTagline = req.ShowTagline,
-            AllowName = req.AllowName, BleedMm = req.BleedMm, IsActive = req.IsActive,
+            Shape = req.Shape, BleedMm = req.BleedMm, IsActive = req.IsActive,
             SortOrder = req.SortOrder, CreatedAt = DateTime.UtcNow
         };
         db.PrintTemplates.Add(entity);
@@ -53,8 +50,7 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
         return Ok(new PrintTemplateAdminDto
         {
             Id = entity.Id, Name = entity.Name, WidthMm = entity.WidthMm, HeightMm = entity.HeightMm,
-            Shape = entity.Shape, ShowBrandText = entity.ShowBrandText, ShowTagline = entity.ShowTagline,
-            AllowName = entity.AllowName, BleedMm = entity.BleedMm, IsActive = entity.IsActive,
+            Shape = entity.Shape, BleedMm = entity.BleedMm, IsActive = entity.IsActive,
             SortOrder = entity.SortOrder, CreatedAt = entity.CreatedAt
         });
     }
@@ -65,15 +61,13 @@ public sealed class AdminPrintTemplatesController(AppDbContext db) : ControllerB
         var entity = await db.PrintTemplates.FindAsync(id);
         if (entity is null) return NotFound();
         entity.Name = req.Name; entity.WidthMm = req.WidthMm; entity.HeightMm = req.HeightMm;
-        entity.Shape = req.Shape; entity.ShowBrandText = req.ShowBrandText; entity.ShowTagline = req.ShowTagline;
-        entity.AllowName = req.AllowName; entity.BleedMm = req.BleedMm; entity.IsActive = req.IsActive;
+        entity.Shape = req.Shape; entity.BleedMm = req.BleedMm; entity.IsActive = req.IsActive;
         entity.SortOrder = req.SortOrder;
         await db.SaveChangesAsync();
         return Ok(new PrintTemplateAdminDto
         {
             Id = entity.Id, Name = entity.Name, WidthMm = entity.WidthMm, HeightMm = entity.HeightMm,
-            Shape = entity.Shape, ShowBrandText = entity.ShowBrandText, ShowTagline = entity.ShowTagline,
-            AllowName = entity.AllowName, BleedMm = entity.BleedMm, IsActive = entity.IsActive,
+            Shape = entity.Shape, BleedMm = entity.BleedMm, IsActive = entity.IsActive,
             SortOrder = entity.SortOrder, CreatedAt = entity.CreatedAt
         });
     }

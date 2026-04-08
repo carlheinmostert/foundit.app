@@ -316,7 +316,7 @@ h1:focus { outline: none; }
 .print-flow-nav {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     padding: 12px 24px;
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
@@ -377,7 +377,7 @@ h1:focus { outline: none; }
 }
 
 .flow-nav-spacer {
-    width: 100px;
+    width: 0;
     flex-shrink: 0;
 }
 
