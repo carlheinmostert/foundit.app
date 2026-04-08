@@ -226,12 +226,8 @@ else
 
             UpdateFilterCounts();
 
-            // Auto-select "Attention" if any items need attention
-            var attentionCount = _statusFilters["attention"].Count;
-            if (attentionCount > 0)
-            {
-                _selectedStatus = "attention";
-            }
+            // Default to showing all items
+            _selectedStatus = "all";
         }
         catch (Exception ex)
         {

@@ -8,6 +8,7 @@
         @if (SelectedCategoryId.HasValue)
         {
             <span class="category-display-value">@SelectionLabel</span>
+            <span class="category-clear" @onclick="HandleClear" @onclick:stopPropagation="true" title="Clear category">&times;</span>
         }
         else
         {
@@ -19,6 +20,7 @@
     @* Expandable picker (L1 grid + L2 chips) *@
     @if (_isExpanded)
     {
+        <div class="category-overlay" @onclick="CloseSelector" @onkeydown="HandleKeyDown"></div>
         <div class="category-picker">
             <div class="category-grid" role="radiogroup" aria-label="Primary categories">
                 @foreach (var cat in Categories)
@@ -93,6 +95,22 @@
         font-weight: 600;
     }
 
+    .category-clear {
+        color: #8a8f9a;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0 2px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: color 0.15s, background 0.15s;
+    }
+
+    .category-clear:hover {
+        color: #ff5555;
+        background: rgba(255, 85, 85, 0.1);
+    }
+
     .category-display-placeholder {
         color: #999;
         font-weight: 400;
@@ -109,6 +127,15 @@
         stroke: #999;
         stroke-width: 2;
         fill: none;
+    }
+
+    .category-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 49;
     }
 
     .category-picker {
@@ -134,8 +161,8 @@
     }
 
     .category-tile {
-        width: 44px;
-        height: 44px;
+        width: 48px;
+        height: 48px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -161,13 +188,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 36px;
+        height: 36px;
     }
 
     .category-tile-icon svg {
-        width: 22px;
-        height: 22px;
+        width: 36px;
+        height: 36px;
     }
 
     .category-l2-chips {
@@ -272,6 +299,23 @@
     private void ToggleExpanded()
     {
         _isExpanded = !_isExpanded;
+    }
+
+    private void CloseSelector()
+    {
+        _isExpanded = false;
+    }
+
+    private async Task HandleClear()
+    {
+        _isExpanded = false;
+        await ClearSelection();
+    }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _isExpanded = false;
     }
 
     private void SelectL1(SystemCategoryDto cat)

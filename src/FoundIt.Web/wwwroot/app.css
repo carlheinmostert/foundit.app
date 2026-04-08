@@ -455,6 +455,246 @@ h1:focus { outline: none; }
     border-bottom: 1px solid #e8e5e0;
 }
 
+/* ===== SCAN SIMULATOR BUTTON ===== */
+.btn-scan-sim {
+    background: #f0ffe8;
+    border: 1.5px solid #d0efc0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+}
+
+.btn-scan-sim:hover {
+    background: #e0ffd0;
+    border-color: #7fff4f;
+    transform: scale(1.05);
+}
+
+/* ===== QR SCAN SIMULATOR ===== */
+.qr-sim-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 31, 60, 0.7);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+}
+
+.qr-sim-modal {
+    background: white;
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 420px;
+    width: 90%;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.qr-sim-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #8a8f9a;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.qr-sim-close:hover { color: #0d1f3c; }
+
+.qr-sim-step { text-align: center; }
+
+.qr-sim-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0d1f3c;
+    margin-bottom: 8px;
+}
+
+.qr-sim-desc {
+    font-size: 13px;
+    color: #8a8f9a;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.qr-sim-desc strong { color: #0d1f3c; }
+
+.qr-sim-tag-preview {
+    margin: 20px auto;
+    display: flex;
+    justify-content: center;
+}
+
+.qr-sim-btn {
+    margin-top: 12px;
+    padding: 10px 24px;
+    background: #7fff4f;
+    color: #0d1f3c;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.qr-sim-btn:hover { background: #6ee63e; }
+
+/* iPhone frame */
+.iphone-frame {
+    width: 220px;
+    margin: 16px auto;
+    background: #1a1a1a;
+    border-radius: 28px;
+    padding: 8px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+
+.iphone-notch {
+    width: 80px;
+    height: 6px;
+    background: #1a1a1a;
+    border-radius: 0 0 10px 10px;
+    margin: 0 auto 4px;
+    position: relative;
+    z-index: 2;
+}
+
+.iphone-screen {
+    background: #111;
+    border-radius: 20px;
+    padding: 12px;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.camera-label {
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.camera-viewfinder {
+    width: 160px;
+    height: 160px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background: rgba(255,255,255,0.05);
+}
+
+/* Corner brackets on viewfinder */
+.camera-viewfinder::before,
+.camera-viewfinder::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: #7fff4f;
+    border-style: solid;
+}
+
+.camera-viewfinder::before {
+    top: 6px; left: 6px;
+    border-width: 2px 0 0 2px;
+    border-radius: 4px 0 0 0;
+}
+
+.camera-viewfinder::after {
+    bottom: 6px; right: 6px;
+    border-width: 0 2px 2px 0;
+    border-radius: 0 0 4px 0;
+}
+
+/* Scan line animation */
+.scan-line {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #7fff4f, transparent);
+    box-shadow: 0 0 8px #7fff4f, 0 0 20px rgba(127,255,79,0.3);
+    animation: scanSweep 1.5s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+    0% { top: 10px; opacity: 0.5; }
+    50% { opacity: 1; }
+    100% { top: calc(100% - 10px); opacity: 0.5; }
+}
+
+/* Link banner (iOS style) */
+.link-banner {
+    position: absolute;
+    bottom: 12px;
+    left: 8px;
+    right: 8px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    backdrop-filter: blur(8px);
+}
+
+.link-banner-text { flex: 1; text-align: left; }
+
+.link-banner-domain {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0d1f3c;
+}
+
+.link-banner-action {
+    font-size: 10px;
+    color: #007AFF;
+}
+
+.link-banner-chevron {
+    font-size: 20px;
+    color: #c0c0c0;
+    line-height: 1;
+}
+
+@keyframes slideBannerUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.iphone-home-bar {
+    width: 80px;
+    height: 4px;
+    background: #666;
+    border-radius: 2px;
+    margin: 8px auto 4px;
+}
+
+@keyframes qrSimFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 /* ===== TAG PREVIEW SVG SIZING ===== */
 .tag-preview-svg {
     overflow: visible;
@@ -523,7 +763,7 @@ h1:focus { outline: none; }
 
 /* ===== EMBEDDED ITEM FORM ===== */
 .item-form-card {
-    max-width: 900px;
+    max-width: 600px;
     margin: 24px auto;
     padding: 0;
     background: var(--white);

@@ -8,8 +8,21 @@
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
+@inject IWebHostEnvironment Env
+
+@using FoundIt.Shared.Models
 
 @implements IAsyncDisposable
+
+@* QR Scan Simulator *@
+@if (_showScanSimulator)
+{
+    <QrScanSimulator QrImageUrl="@_qrImageUrl"
+                     TagDesignSvg="@_tagDesignSvg"
+                     FinderUrl="@($"{Configuration["FinderBaseUrl"]}/item/{_item?.TagOpaqueId}")"
+                     ItemName="@_item?.Name"
+                     OnClose="HandleSimulatorClosed" />
+}
 
 @* Inline toast *@
 @if (_toastVisible)
@@ -285,6 +298,7 @@
                             </div>
                         }
                         <div style="margin-bottom:10px;">
+                            <label style="display:block; font-size:11px; font-weight:600; color:var(--grey); margin-bottom:4px;">Tag message</label>
                             <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
                                    placeholder="Scan me I am lost!"
                                    style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
@@ -309,9 +323,16 @@
                                             <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/item/@_item.TagOpaqueId</div>
                                             <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
                                         </div>
-                                        <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/item/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;">
-                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                        <button @onclick="OpenScanSimulator" @onclick:preventDefault class="btn-scan-sim" title="Simulate a scan">
+                                            <svg viewBox="0 0 32 48" width="24" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <rect x="2" y="2" width="28" height="44" rx="6" stroke="#0d1f3c" stroke-width="2.5"/>
+                                                <rect x="5" y="8" width="22" height="28" rx="2" fill="#f0ffe8" stroke="#0d1f3c" stroke-width="1.5"/>
+                                                <line x1="12" y1="4" x2="20" y2="4" stroke="#8a8f9a" stroke-width="1.5" stroke-linecap="round"/>
+                                                <circle cx="16" cy="42" r="2" fill="#8a8f9a"/>
+                                                <rect x="10" y="14" width="12" height="12" rx="1.5" fill="none" stroke="#7fff4f" stroke-width="1.5"/>
+                                                <rect x="12" y="16" width="3" height="3" fill="#0d1f3c"/><rect x="17" y="16" width="3" height="3" fill="#0d1f3c"/>
+                                                <rect x="12" y="21" width="3" height="3" fill="#0d1f3c"/><rect x="17" y="21" width="2" height="2" fill="#0d1f3c"/>
+                                                <line x1="8" y1="30" x2="24" y2="30" stroke="#7fff4f" stroke-width="1" stroke-dasharray="2 1.5"/>
                                             </svg>
                                         </button>
                                     </div>
@@ -376,6 +397,8 @@
     private List<ScanEventDto> _scanEvents = [];
     public int ScanEventCount => _scanEvents.Count;
     private int _variantCount;
+    private bool _showScanSimulator;
+    private string? _tagDesignSvg;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showLostPanel;
@@ -514,9 +537,29 @@
             _familyMembers = await fmTask ?? [];
             _systemCategories = await catTask ?? [];
             var allVariants = await variantsTask ?? [];
-            _variantCount = _item is not null
-                ? allVariants.Count(v => v.Config.Zones.Name == _item.ShowNameOnTag)
-                : allVariants.Count;
+            var matchingVariants = _item is not null
+                ? allVariants.Where(v => v.Config.Zones.Name == _item.ShowNameOnTag).ToList()
+                : allVariants;
+            _variantCount = matchingVariants.Count;
+
+            // Render first matching variant for scan simulator
+            if (matchingVariants.Count > 0 && _item is not null)
+            {
+                try
+                {
+                    var overrides = new TagVariantOverrides
+                    {
+                        FirstName = _item.FamilyMemberName ?? _item.FamilyMemberDisplayName,
+                        Surname = _item.FamilyMemberSurname ?? "",
+                        ShowName = _item.ShowNameOnTag,
+                        ShowSurname = _item.ShowSurnameOnTag,
+                        CtaText = _item.CustomCtaText ?? "Scan me I am lost!",
+                    };
+                    _tagDesignSvg = TagVariantPdfExporter.RenderToSvg(
+                        matchingVariants[0].Config, Env.WebRootPath, 60, overrides);
+                }
+                catch { /* preview not critical */ }
+            }
 
             if (_item is not null)
             {
@@ -857,6 +900,17 @@
         {
             Logger.LogError(ex, "Failed to mark item as found");
             ShowToast($"Failed to mark as found: {ex.Message}", "error");
+        }
+    }
+
+    private void OpenScanSimulator() => _showScanSimulator = true;
+
+    private void HandleSimulatorClosed(bool finderOpened)
+    {
+        _showScanSimulator = false;
+        if (finderOpened)
+        {
+            Navigation.NavigateTo($"/items/{ItemId}/activities");
         }
     }
 

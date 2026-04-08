@@ -1211,6 +1211,7 @@
         <button class="story-tab" onclick="selectStory('print')">Buy Print Products</button>
         <button class="story-tab" onclick="selectStory('credit')">Buy Credit Bundle</button>
         <button class="story-tab" onclick="selectStory('design')">Design to Print</button>
+        <button class="story-tab" onclick="selectStory('creditsystem')">Credit System</button>
     </div>
 
     <div class="journey hidden" id="journeyBar"></div>
@@ -2882,6 +2883,32 @@
                     6: {
                         entities: ['printorder', 'orderitem', 'prodtemplate', 'printtemplate', 'tagvariant', 'brandconfig', 'tag', 'item', 'familymember'],
                         narrative: '<strong>Render</strong> \u2014 A <strong>PrintOrder</strong> is created for each print <strong>OrderItem</strong>. The render pipeline combines: <strong>PrintTemplate</strong> (physical size + bleed) + <strong>TagVariant</strong> (design recipe) + <strong>BrandConfig</strong> (global brand) + <strong>Tag</strong> data (QR URL) + <strong>Item</strong>/<strong>FamilyMember</strong> (name, privacy flags) \u2192 print-ready PDF.',
+                    },
+                },
+            },
+            creditsystem: {
+                chevrons: [
+                    { num: '1', label: 'Account Credits' },
+                    { num: '2', label: 'Buy Credits' },
+                    { num: '3', label: 'Activate Item' },
+                    { num: '4', label: 'Tag Created' },
+                ],
+                steps: {
+                    1: {
+                        entities: ['account'],
+                        narrative: '<strong>Account Credits</strong> — Every <strong>Account</strong> has a <code>FreeCreditsRemaining</code> balance (integer). New accounts start with a number of free credits that can be used to activate items.',
+                    },
+                    2: {
+                        entities: ['creditbundle', 'order', 'orderitem'],
+                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> with an <strong>OrderItem</strong> of type "Tag". After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
+                    },
+                    3: {
+                        entities: ['item', 'tag', 'account'],
+                        narrative: '<strong>Activate Item</strong> — Owner activates an <strong>Item</strong> by creating a <strong>Tag</strong> (the QR code). One credit is consumed from the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> balance. The Tag is now linked to the Item.',
+                    },
+                    4: {
+                        entities: ['tag'],
+                        narrative: '<strong>Tag Created</strong> — The <strong>Tag</strong> is now live with a unique <code>OpaqueId</code>. A branded QR code is generated pointing to the finder page. The Tag can be scanned by anyone who finds the item.',
                     },
                 },
             },
