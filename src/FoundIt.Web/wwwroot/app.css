@@ -2650,10 +2650,7 @@ h1:focus { outline: none; }
 }
 .mud-popover-provider {
     z-index: 10000 !important;
-    position: fixed !important;
-    overflow: hidden;
 }
 .mud-snackbar-provider {
     z-index: 10001 !important;
-    position: fixed !important;
 }

@@ -18,13 +18,108 @@
             <MudCard Elevation="1" Style="border-radius: 12px;">
                 <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))">
                     <div class="d-flex align-center gap-3">
-                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);"
-                                   Size="Size.Large">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
                             <MudIcon Icon="@Icons.Material.Filled.QrCode" />
                         </MudAvatar>
                         <div>
                             <MudText Typo="Typo.h6">Tag Variants</MudText>
                             <MudText Typo="Typo.body2" Color="Color.Secondary">QR tag visual designs and layouts</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/print-products"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Inventory2" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Print Products</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Physical products for QR tag printing</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/print-templates"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Straighten" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Print Templates</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Sizes and shapes for printed tags</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/pricing"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.AttachMoney" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Pricing Matrix</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Product x template pricing</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/credit-bundles"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.CardGiftcard" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Credit Bundles</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Credit packages for tag activation</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/categories"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountTree" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Categories</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Item category hierarchy</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/product-categories"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Link" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Product Categories</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Category to product mappings</MudText>
                         </div>
                     </div>
                 </MudCardContent>

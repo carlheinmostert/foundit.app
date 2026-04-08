@@ -1,0 +1,133 @@
+@page "/admin/print-templates/new"
+@page "/admin/print-templates/{Id:guid}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<PrintTemplateEditor> Logger
+@implements IDisposable
+@implements IAsyncDisposable
+
+@if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
+
+<PageTitle>@(_name.Length > 0 ? _name : "Print Template") - Admin - FoundIt</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin/print-templates" class="breadcrumb-link">Print Templates</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Template")</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
+    else if (_entityId.HasValue)
+    {
+        <MudPaper Elevation="1" Style="border-radius:12px;">
+            <div class="item-modal-actions">
+                <button class="btn-action danger" @onclick="@(() => _showDelete = true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Delete</button>
+            </div>
+            @if (_showDelete)
+            {
+                <div style="padding:0 24px 16px;"><div style="background:#fff0f0;border:2px solid var(--red);border-radius:12px;padding:16px;">
+                    <div style="font-weight:600;color:var(--red);margin-bottom:8px;">Delete this template?</div>
+                    <div style="display:flex;gap:8px;">
+                        <button @onclick="ConfirmDelete" style="flex:1;padding:10px;background:var(--red);color:white;border:none;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Yes, Delete</button>
+                        <button @onclick="@(() => _showDelete = false)" style="flex:1;padding:10px;background:var(--cream);color:var(--navy);border:2px solid #e0ddd8;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Cancel</button>
+                    </div>
+                </div></div>
+            }
+            <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
+                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Display name for this size template" />
+                <div class="d-flex gap-3">
+                    <MudNumericField @bind-Value="_widthMm" Label="Width (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                    <MudNumericField @bind-Value="_heightMm" Label="Height (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                </div>
+                <MudSelect T="string" @bind-Value="_shape" @bind-Value:after="Save" Label="Shape" Variant="Variant.Outlined">
+                    <MudSelectItem Value="@("Square")">Square</MudSelectItem>
+                    <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
+                </MudSelect>
+                <div style="display:flex; flex-direction:column; gap:0;">
+                    <MudCheckBox T="bool" @bind-Value="_showBrand" @bind-Value:after="Save" Label="Show Brand Text" Color="Color.Success"
+                                 title="Show 'FOUNDTHAT.APP' brand text on the printed tag" />
+                    <MudCheckBox T="bool" @bind-Value="_showTagline" @bind-Value:after="Save" Label="Show Tagline" Color="Color.Success"
+                                 title="Show 'LOST · FOUND · RETURNED' tagline below the brand" />
+                    <MudCheckBox T="bool" @bind-Value="_allowName" @bind-Value:after="Save" Label="Allow Name" Color="Color.Success"
+                                 title="Allow the owner's name to be printed on the tag" />
+                </div>
+                <div class="d-flex gap-3">
+                    <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" />
+                </div>
+                <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success"
+                             title="Whether this template is available for selection" />
+            </div>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
+    private string _name = "", _shape = "Square";
+    private int _widthMm = 40, _heightMm = 40, _bleedMm = 2, _sortOrder;
+    private bool _showBrand, _showTagline, _allowName, _isActive = true;
+    private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
+        {
+            _loading = true;
+            _initialized = false;
+            _entityId = Id;
+            _isNew = false;
+            var dto = await Api.GetAsync<PrintTemplateAdminDto>($"/v1/admin/print-templates/{Id}");
+            if (dto is null) { Navigation.NavigateTo("/admin/print-templates"); return; }
+            _name = dto.Name; _widthMm = dto.WidthMm; _heightMm = dto.HeightMm; _shape = dto.Shape;
+            _showBrand = dto.ShowBrandText; _showTagline = dto.ShowTagline; _allowName = dto.AllowName;
+            _bleedMm = dto.BleedMm; _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
+            _loading = false;
+            _initialized = true;
+        }
+        else if (!Id.HasValue && _entityId is null)
+        {
+            _isNew = true;
+            var created = await Api.PostAsync<SavePrintTemplateRequest, PrintTemplateAdminDto>("/v1/admin/print-templates",
+                new SavePrintTemplateRequest { Name = "New Template", WidthMm = 40, HeightMm = 40, Shape = "Square", BleedMm = 2, IsActive = true });
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _hasEdits = true; // Prevent abandonment cleanup from deleting on navigate
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/print-templates/{created.Id}", replace: true);
+            }
+            else { Navigation.NavigateTo("/admin/print-templates"); return; }
+        }
+    }
+
+    private async Task Save()
+    {
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        _hasEdits = true;
+        try
+        {
+            await Api.PatchAsync<SavePrintTemplateRequest, PrintTemplateAdminDto>($"/v1/admin/print-templates/{_entityId}",
+                new SavePrintTemplateRequest { Name = _name, WidthMm = _widthMm, HeightMm = _heightMm, Shape = _shape, ShowBrandText = _showBrand, ShowTagline = _showTagline, AllowName = _allowName, BleedMm = _bleedMm, IsActive = _isActive, SortOrder = _sortOrder });
+            ShowToast("Saved");
+        } catch (Exception ex) { Logger.LogError(ex, "Save failed for template {EntityId}, Id param={ParamId}, name={Name}, isNew={IsNew}", _entityId, Id, _name, _isNew); ShowToast("Save failed", "error"); }
+    }
+
+    private async Task ConfirmDelete() { if (!_entityId.HasValue) return; _showDelete = false; _deleted = true; await Api.DeleteAsync($"/v1/admin/print-templates/{_entityId}"); Navigation.NavigateTo("/admin/print-templates"); }
+    private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) { if (!_isNew || _deleted || !_entityId.HasValue || _hasEdits) return; var id = _entityId.Value; _ = Task.Run(async () => { try { await Api.DeleteAsync($"/v1/admin/print-templates/{id}"); } catch { } }); }
+    private void ShowToast(string msg, string sev = "success") { _toastMessage = msg; _toastSeverity = sev; _toastVisible = true; StateHasChanged(); _toastTimer?.Dispose(); _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite); }
+    public ValueTask DisposeAsync() { _toastTimer?.Dispose(); return ValueTask.CompletedTask; }
+    public void Dispose() { Navigation.LocationChanged -= OnLocationChanged; }
+}
