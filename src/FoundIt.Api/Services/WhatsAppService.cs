@@ -37,11 +37,10 @@ public sealed class WhatsAppService : IWhatsAppService
         var itemName = ExtractFromData(notification.Data, "itemName") ?? "your item";
         var location = ExtractFromData(notification.Data, "location") ?? "an unknown location";
 
-        return await SendTemplateAsync(notification, account.WhatsAppNumber!, "scan_alert", new[]
+        return await SendTemplateAsync(notification, account.WhatsAppNumber!, "scan_alert2", new[]
         {
             account.DisplayName,
-            itemName,
-            location
+            itemName
         });
     }
 
@@ -54,31 +53,24 @@ public sealed class WhatsAppService : IWhatsAppService
 
         var finderName = ExtractFromData(notification.Data, "finderName") ?? "Someone";
         var itemName = ExtractFromData(notification.Data, "itemName") ?? "your item";
-        var location = ExtractFromData(notification.Data, "location") ?? "a nearby location";
-        var link = ExtractFromData(notification.Data, "link") ?? "https://foundthat.app";
+        var location = ExtractFromData(notification.Data, "location") ?? "Not provided";
+        var message = ExtractFromData(notification.Data, "message") ?? "No message";
+        var contact = ExtractFromData(notification.Data, "finderContact") ?? "Not provided";
 
-        return await SendTemplateAsync(notification, account.WhatsAppNumber!, "found_report_alert", new[]
+        return await SendTemplateAsync(notification, account.WhatsAppNumber!, "found_report_alert2", new[]
         {
             finderName,
             itemName,
             location,
-            link
+            message,
+            contact
         });
     }
 
-    [AutomaticRetry(Attempts = 5)]
-    public async Task<string?> SendLostModeConfirmationAsync(Guid notificationId)
+    public Task<string?> SendLostModeConfirmationAsync(Guid notificationId)
     {
-        var (notification, account) = await LoadNotificationWithAccountAsync(notificationId);
-        if (notification is null || account is null) return null;
-        if (!ShouldSend(account)) return null;
-
-        var itemName = ExtractFromData(notification.Data, "itemName") ?? "your item";
-
-        return await SendTemplateAsync(notification, account.WhatsAppNumber!, "lost_mode_confirmation", new[]
-        {
-            itemName
-        });
+        // Not sending WhatsApp for lost mode — user just did it themselves, no need to spam
+        return Task.FromResult<string?>(null);
     }
 
     private async Task<(Shared.Models.Entities.Notification? notification, Shared.Models.Entities.Account? account)>

@@ -168,6 +168,8 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
                 itemName,
                 finderName = FinderName?.Trim(),
                 location = LocationText.Trim(),
+                message = Message?.Trim(),
+                finderContact = FinderContact?.Trim(),
                 link = $"{finderBaseUrl}/item/{opaqueId}"
             })),
             IsRead = false,
