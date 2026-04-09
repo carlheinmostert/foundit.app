@@ -1152,8 +1152,9 @@ h1:focus { outline: none; }
 
 .card-reward {
     position: absolute;
-    bottom: 8px;
-    right: 8px;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
     background: var(--reward-gold);
     color: var(--navy);
     font-size: 11px;
