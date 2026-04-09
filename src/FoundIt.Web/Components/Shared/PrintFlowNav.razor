@@ -91,6 +91,8 @@
             "Select the physical products on which the QR Code Designs will be printed."),
         new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null,
             "Review your order and add to cart."),
+        new FlowStep("Delivery", "/delivery",
+            "Confirm your delivery address."),
         new FlowStep("Checkout", "/cart",
             "Finalize your order and checkout."),
     };

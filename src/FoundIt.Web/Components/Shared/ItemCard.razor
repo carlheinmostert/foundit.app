@@ -23,12 +23,6 @@
             </div>
         }
 
-        @* Reward pill *@
-        @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
-        {
-            <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
-        }
-
         @* Scan overlay — top left *@
         @if (!IsDraft)
         {
@@ -47,10 +41,19 @@
             </span>
         }
 
-        @* Status label — top right (lost items only) *@
-        @if (IsLost)
+        @* Status + reward — top right, stacked as a unit *@
+        @if (IsLost || (Item.RewardAmount.HasValue && Item.RewardAmount > 0))
         {
-            <span class="card-status">Missing</span>
+            <div class="card-badges-right">
+                @if (IsLost)
+                {
+                    <span class="card-status">Missing</span>
+                }
+                @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
+                {
+                    <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
+                }
+            </div>
         }
     </div>
 

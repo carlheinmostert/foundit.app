@@ -321,6 +321,25 @@ h1:focus { outline: none; }
 }
 .breadcrumb-link:hover { text-decoration: underline; }
 
+.breadcrumb-close {
+    margin-left: auto;
+    background: none;
+    border: 1px solid #e8e5e0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+    color: var(--grey);
+    display: flex;
+    align-items: center;
+    transition: background 0.2s, color 0.2s;
+    flex-shrink: 0;
+}
+
+.breadcrumb-close:hover {
+    background: #f5f3ef;
+    color: var(--navy);
+}
+
 .breadcrumb-sep {
     color: var(--grey);
     font-size: 24px;
@@ -960,7 +979,7 @@ h1:focus { outline: none; }
     flex-direction: column;
 }
 
-.content::before {
+.content.has-watermark::before {
     content: '';
     position: absolute;
     top: 0;
@@ -1154,10 +1173,17 @@ h1:focus { outline: none; }
     overflow: visible;
 }
 
-.card-status {
+.card-badges-right {
     position: absolute;
     top: 6px;
     right: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.card-status {
     background: var(--red);
     color: var(--white);
     font-size: 10px;
@@ -1171,10 +1197,6 @@ h1:focus { outline: none; }
 }
 
 .card-reward {
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%);
     background: var(--reward-gold);
     color: var(--navy);
     font-size: 10px;
@@ -1286,6 +1308,52 @@ h1:focus { outline: none; }
     0%, 100% { opacity: 1; }
     50% { opacity: 0.7; }
 }
+
+/* ===== ADDRESS FORM + GOOGLE PLACES ===== */
+.address-form .address-field {
+    margin-bottom: 0;
+}
+
+.address-form .address-field > label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--grey);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.pac-container {
+    font-family: 'DM Sans', sans-serif;
+    border-radius: 10px;
+    border: 1px solid #e0ddd8;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    margin-top: 4px;
+    z-index: 10000;
+}
+
+.pac-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-top: 1px solid #f0ede8;
+}
+
+.pac-item:first-child {
+    border-top: none;
+}
+
+.pac-item:hover {
+    background: #f5f3ef;
+}
+
+.pac-item-query {
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.pac-icon { display: none; }
 
 /* ===== EMPTY STATE ===== */
 .empty-state {

@@ -16,7 +16,7 @@
     <span class="breadcrumb-current">Cart</span>
 </div>
 
-<PrintFlowNav CurrentStep="3"
+<PrintFlowNav CurrentStep="4"
               CanAdvance="@(!_loading && _orders.Count > 0 && !_checkingOut)"
               OnAction="InitiateCheckout"
               ActionLabel="@(_checkingOut ? "Processing..." : "Checkout")" />

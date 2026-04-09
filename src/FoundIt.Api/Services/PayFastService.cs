@@ -69,12 +69,17 @@ public sealed class PayFastService(
             };
             db.Payments.Add(payment);
 
+            // Load account shipping address to stamp on orders
+            var ownerAccount = await db.Users.FindAsync(accountId);
+            var shippingAddress = ownerAccount?.ShippingAddress;
+
             // Transition orders to Pending and link to payment
             foreach (var order in orders)
             {
                 order.Status = OrderStatus.Pending;
                 order.IsInCart = false;
                 order.PaymentId = payment.Id;
+                order.ShippingAddress = shippingAddress;
                 order.UpdatedAt = DateTime.UtcNow;
             }
 

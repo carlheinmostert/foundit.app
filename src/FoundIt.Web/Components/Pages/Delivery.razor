@@ -1,0 +1,161 @@
+@page "/delivery"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Web.Components.Layout
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<Delivery> Logger
+
+<PageTitle>Delivery Address - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Delivery</span>
+</div>
+
+<PrintFlowNav CurrentStep="3"
+              CanAdvance="@(!string.IsNullOrWhiteSpace(_street))"
+              OnNext="ConfirmAndContinue"
+              NextLabelOverride="Checkout" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden;">
+            <div style="padding: 14px 24px; background: var(--navy, #0d1f3c); color: white;">
+                <span style="font-weight:600; font-size:14px;">Delivery Address</span>
+            </div>
+
+            <div style="padding: 20px 24px;">
+                @if (!_editing && !string.IsNullOrWhiteSpace(_savedAddress))
+                {
+                    <div style="white-space: pre-line; font-size: 14px; color: var(--navy, #0d1f3c); line-height: 1.6;">
+                        @_savedAddress
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => _editing = true)">
+                            Change Address
+                        </MudButton>
+                    </div>
+                }
+                else
+                {
+                    @if (string.IsNullOrWhiteSpace(_savedAddress))
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4" Style="font-size:13px;">
+                            No delivery address on file. Please enter your shipping address below.
+                        </MudAlert>
+                    }
+
+                    <AddressForm @bind-Street="_street"
+                                 @bind-City="_city"
+                                 @bind-Province="_province"
+                                 @bind-PostalCode="_postalCode" />
+
+                    <div style="margin-top: 16px; display:flex; gap:8px;">
+                        <MudButton Variant="Variant.Filled"
+                                   Style="background-color: #7fff4f; color: #0d1f3c;"
+                                   Disabled="@(string.IsNullOrWhiteSpace(_street) || _saving)"
+                                   OnClick="SaveAddress">
+                            @(_saving ? "Saving..." : "Save Address")
+                        </MudButton>
+                        @if (_editing && !string.IsNullOrWhiteSpace(_savedAddress))
+                        {
+                            <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                        }
+                    </div>
+                }
+            </div>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private bool _loading = true;
+    private bool _editing;
+    private bool _saving;
+
+    private string _savedAddress = "";
+    private string _street = "";
+    private string _city = "";
+    private string _province = "";
+    private string _postalCode = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var account = await Api.GetAsync<AccountDto>("/v1/auth/me");
+            if (account?.ShippingAddress is not null)
+            {
+                _savedAddress = account.ShippingAddress;
+                ParseAddress(_savedAddress);
+            }
+            else
+            {
+                _editing = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load account");
+            _editing = true;
+        }
+        _loading = false;
+    }
+
+    private void ParseAddress(string address)
+    {
+        var lines = address.Split('\n', StringSplitOptions.TrimEntries);
+        if (lines.Length >= 1) _street = lines[0];
+        if (lines.Length >= 2) _city = lines[1];
+        if (lines.Length >= 3) _province = lines[2];
+        if (lines.Length >= 4) _postalCode = lines[3];
+    }
+
+    private string BuildAddress() =>
+        string.Join("\n", new[] { _street.Trim(), _city.Trim(), _province.Trim(), _postalCode.Trim() }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private async Task SaveAddress()
+    {
+        _saving = true;
+        try
+        {
+            var address = BuildAddress();
+            await Api.PatchAsync<object, object>("/v1/auth/me", new { shippingAddress = address });
+            _savedAddress = address;
+            _editing = false;
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to save address"); }
+        finally { _saving = false; }
+    }
+
+    private void CancelEdit()
+    {
+        _editing = false;
+        ParseAddress(_savedAddress);
+    }
+
+    private void ConfirmAndContinue()
+    {
+        Navigation.NavigateTo("/cart");
+    }
+
+    private record AccountDto(
+        Guid Id, string Email, string DisplayName,
+        string? PhoneNumber, string? ShippingAddress,
+        int FreeCreditsRemaining, DateTime CreatedAt);
+}

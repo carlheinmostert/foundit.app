@@ -6,6 +6,8 @@ public sealed class AccountDto
     public string Email { get; init; } = string.Empty;
     public string DisplayName { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
+    public string? PhoneNumber { get; init; }
+    public string? ShippingAddress { get; init; }
     public int FreeCreditsRemaining { get; init; }
     public DateTime CreatedAt { get; init; }
 }
