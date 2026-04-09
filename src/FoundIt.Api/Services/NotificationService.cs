@@ -13,11 +13,16 @@ public sealed class NotificationService : INotificationService
 {
     private readonly AppDbContext _db;
     private readonly IHubContext<NotificationHub> _hubContext;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<NotificationService> _logger;
 
-    public NotificationService(AppDbContext db, IHubContext<NotificationHub> hubContext)
+    public NotificationService(AppDbContext db, IHubContext<NotificationHub> hubContext,
+        IServiceScopeFactory scopeFactory, ILogger<NotificationService> logger)
     {
         _db = db;
         _hubContext = hubContext;
+        _scopeFactory = scopeFactory;
+        _logger = logger;
     }
 
     public async Task<List<NotificationDto>> GetAllAsync(Guid accountId, int limit = 50)
@@ -65,7 +70,8 @@ public sealed class NotificationService : INotificationService
             ? $" in {string.Join(", ", locationParts)}"
             : string.Empty;
 
-        var data = JsonSerializer.SerializeToDocument(new { tagId });
+        var location = locationParts.Count > 0 ? string.Join(", ", locationParts) : null;
+        var data = JsonSerializer.SerializeToDocument(new { tagId, itemName, location });
 
         var notification = new Notification
         {
@@ -84,6 +90,16 @@ public sealed class NotificationService : INotificationService
 
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
+
+        // Fire-and-forget WhatsApp alert in a new scope (scoped DbContext can't outlive the request)
+        var notificationId = notification.Id;
+        _ = Task.Run(async () =>
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
+            try { await whatsApp.SendScanAlertAsync(notificationId); }
+            catch (Exception ex) { _logger.LogError(ex, "WhatsApp scan alert failed for notification {Id}", notificationId); }
+        });
     }
 
     public async Task CreateReportNotificationAsync(
@@ -93,7 +109,7 @@ public sealed class NotificationService : INotificationService
             ? $" {finderName} found"
             : " Someone found";
 
-        var data = JsonSerializer.SerializeToDocument(new { tagId });
+        var data = JsonSerializer.SerializeToDocument(new { tagId, itemName, finderName, location = locationText });
 
         var notification = new Notification
         {
@@ -112,6 +128,16 @@ public sealed class NotificationService : INotificationService
 
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
+
+        // Fire-and-forget WhatsApp alert in a new scope
+        var notificationId = notification.Id;
+        _ = Task.Run(async () =>
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
+            try { await whatsApp.SendReportAlertAsync(notificationId); }
+            catch (Exception ex) { _logger.LogError(ex, "WhatsApp report alert failed for notification {Id}", notificationId); }
+        });
     }
 
     private static NotificationDto MapToDto(Notification notification)
