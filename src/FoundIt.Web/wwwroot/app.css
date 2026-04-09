@@ -1161,6 +1161,9 @@ h1:focus { outline: none; }
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 6px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
 }
 
 /* .card-unread removed — integrated into scan overlay lime state */
