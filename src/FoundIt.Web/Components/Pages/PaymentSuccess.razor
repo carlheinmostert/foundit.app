@@ -1,5 +1,4 @@
 @page "/payment/success"
-@attribute [Authorize]
 @rendermode InteractiveServer
 
 @inject NavigationManager Navigation
@@ -42,5 +41,5 @@
 </MudContainer>
 
 @code {
-    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+    [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
 }

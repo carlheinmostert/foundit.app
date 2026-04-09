@@ -76,6 +76,14 @@
     </AuthorizeView>
 </header>
 
+@if (_globalToastVisible)
+{
+    <div class="modal-toast @_globalToastSeverity">
+        <span class="modal-toast-icon">@(_globalToastSeverity == "success" ? "✓" : "✕")</span>
+        @_globalToastMessage
+    </div>
+}
+
 <CascadingValue Value="this" Name="MainLayout">
     <AuthorizeView>
         <Authorized>
@@ -95,6 +103,12 @@
     private int _cartCount = 0;
     private bool _userMenuOpen;
 
+    // Global toast
+    private bool _globalToastVisible;
+    private string _globalToastMessage = "";
+    private string _globalToastSeverity = "success";
+    private System.Threading.Timer? _globalToastTimer;
+
     private string UserFirstName => AuthService.CurrentAccount?.DisplayName?.Split(' ').FirstOrDefault() ?? "User";
     private string UserInitials
     {
@@ -113,6 +127,7 @@
     protected override void OnInitialized()
     {
         AuthService.OnAuthStateChanged += HandleAuthChanged;
+        Navigation.LocationChanged += HandleLocationChanged;
         UpdateAccountInfo();
     }
 
@@ -143,7 +158,7 @@
     {
         try
         {
-            var result = await Api.GetAsync<CartCountDto>("/v1/orders/drafts/count");
+            var result = await Api.GetAsync<CartCountDto>("/v1/orders/cart/count");
             if (result is not null)
             {
                 _cartCount = result.Count;
@@ -154,6 +169,41 @@
     }
 
     private record CartCountDto(int Count);
+
+    public async Task RefreshCartCountAsync()
+    {
+        await LoadCartCount();
+    }
+
+    public async Task RefreshCreditsAsync()
+    {
+        try
+        {
+            var account = await Api.GetAsync<CreditsDto>("/v1/auth/me");
+            if (account is not null)
+            {
+                _credits = account.FreeCreditsRemaining;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch { }
+    }
+
+    private record CreditsDto(int FreeCreditsRemaining);
+
+    public async Task ShowToastAsync(string message, string severity = "success")
+    {
+        _globalToastMessage = message;
+        _globalToastSeverity = severity;
+        _globalToastVisible = true;
+        await InvokeAsync(StateHasChanged);
+
+        _globalToastTimer?.Dispose();
+        _globalToastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _globalToastVisible = false; StateHasChanged(); });
+        }, null, 2000, System.Threading.Timeout.Infinite);
+    }
 
     private void HandleAuthChanged()
     {
@@ -169,6 +219,11 @@
     private void ToggleUserMenu() => _userMenuOpen = !_userMenuOpen;
     private void CloseUserMenu() => _userMenuOpen = false;
 
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _ = RefreshCartCountAsync();
+    }
+
     private void HandleAddItemClicked()
     {
         OnAddItemRequested?.Invoke();
@@ -183,5 +238,7 @@
     public void Dispose()
     {
         AuthService.OnAuthStateChanged -= HandleAuthChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
+        _globalToastTimer?.Dispose();
     }
 }

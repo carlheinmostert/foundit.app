@@ -36,15 +36,26 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
     public async Task<IActionResult> Notify()
     {
         var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
-        var form = await Request.ReadFormAsync();
 
-        logger.LogInformation("ITN received from {Ip} for payment {PaymentId}",
-            remoteIp, form["m_payment_id"]);
+        // Read raw body to preserve field order for signature validation
+        using var reader = new StreamReader(Request.Body);
+        var rawBody = await reader.ReadToEndAsync();
 
-        await payFastService.ProcessItnAsync(form, remoteIp);
+        logger.LogInformation("ITN received from {Ip}, body length {Length}", remoteIp, rawBody.Length);
+
+        await payFastService.ProcessItnAsync(rawBody, remoteIp);
 
         // PayFast expects 200 OK regardless of processing result
         return Ok();
+    }
+
+    /// <summary>Cancel a pending payment and restore order to cart.</summary>
+    [HttpPost("{paymentId:guid}/cancel")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Cancel(Guid paymentId)
+    {
+        var result = await payFastService.CancelPaymentAsync(paymentId);
+        return result ? Ok() : NotFound();
     }
 
     private Guid? GetAccountId()

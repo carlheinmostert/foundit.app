@@ -1,0 +1,169 @@
+@page "/orders"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject IConfiguration Configuration
+@inject NavigationManager Navigation
+@inject ILogger<Orders> Logger
+
+<PageTitle>Order History - Foundly</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Orders</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    <div class="order-history-header">
+        <h3>Order History</h3>
+        @if (_orders.Count > 0)
+        {
+            <span class="order-history-count">@_orders.Count order@(_orders.Count != 1 ? "s" : "")</span>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_orders.Count == 0)
+    {
+        <div class="empty-activity">
+            <svg viewBox="0 0 24 24" style="width:40px; height:40px; stroke:#c0c0c0; stroke-width:1.5; fill:none;">
+                <rect x="2" y="3" width="20" height="18" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="9" y1="14" x2="15" y2="14"/>
+            </svg>
+            <p style="font-size:14px;">No orders yet</p>
+            <p style="font-size:12px; color:var(--grey);">Your completed orders will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="order-timeline">
+            @foreach (var order in _orders)
+            {
+                var isPaid = order.Status == "Paid";
+                var isFailed = order.Status == "Failed";
+
+                <div class="order-timeline-item">
+                    <div class="order-timeline-track">
+                        <div class="order-timeline-dot @(isPaid ? "paid" : isFailed ? "failed" : "pending")">
+                            @if (isPaid)
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            }
+                            else if (isFailed)
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/></svg>
+                            }
+                        </div>
+                        <div class="order-timeline-line"></div>
+                    </div>
+
+                    <div class="order-timeline-content">
+                        <div class="order-timeline-head">
+                            <div class="order-timeline-meta">
+                                <span class="order-status-badge @(isPaid ? "paid" : isFailed ? "failed" : "pending")">@order.Status</span>
+                                <span class="order-date">@(ToLocal(order.PaidAt ?? order.CreatedAt).ToString("dd MMM yyyy, HH:mm"))</span>
+                            </div>
+                            <div class="order-total">R @order.TotalAmount.ToString("N2")</div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(order.InvoiceNumber))
+                        {
+                            <div class="order-invoice-row">
+                                <span class="order-invoice-number">@order.InvoiceNumber</span>
+                                @if (isPaid && !string.IsNullOrEmpty(order.InvoicePdfUrl))
+                                {
+                                    <a href="@ResolveUrl(order.InvoicePdfUrl)" target="_blank" class="order-invoice-download">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;">
+                                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                        </svg>
+                                        Download PDF
+                                    </a>
+                                }
+                            </div>
+                        }
+
+                        <div class="order-line-items">
+                            @foreach (var item in order.Items)
+                            {
+                                <div class="order-line-item">
+                                    <div class="order-line-icon">
+                                        @if (item.Type == "CreditBundle")
+                                        {
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy, #0d1f3c)" stroke-width="1.5"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                                        }
+                                        else if (!string.IsNullOrEmpty(item.ProductImageUrl))
+                                        {
+                                            <img src="@item.ProductImageUrl" alt="@item.ProductName" style="width:26px; height:26px; object-fit:contain;" />
+                                        }
+                                        else
+                                        {
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
+                                        }
+                                    </div>
+
+                                    <div class="order-line-detail">
+                                        @if (item.Type == "CreditBundle")
+                                        {
+                                            <span class="order-line-name">@(item.CreditBundleName ?? "Credit Bundle")</span>
+                                            <span class="order-line-sub">@(item.CreditBundleCredits) credits</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="order-line-name">@(item.ItemName ?? "Item")</span>
+                                            <span class="order-line-sub">@(item.ProductName ?? "Print") &middot; @(item.TagVariantName ?? "Standard")</span>
+                                            <span class="order-line-sub">@(item.PrintTemplateWidthMm)×@(item.PrintTemplateHeightMm)mm</span>
+                                        }
+                                    </div>
+
+                                    <div class="order-line-price">
+                                        <span class="order-line-total">R @item.LineTotal.ToString("N2")</span>
+                                        <span class="order-line-unit">@item.Quantity × R @item.UnitPrice.ToString("N2")</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</MudContainer>
+
+@code {
+    private List<OrderDto> _orders = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _orders = await Api.GetAsync<List<OrderDto>>("/v1/orders/history") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load order history");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string ResolveUrl(string url) =>
+        url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
+
+    private static DateTime ToLocal(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Johannesburg"));
+}

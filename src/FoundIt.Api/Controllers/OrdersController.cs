@@ -57,15 +57,28 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         if (item is null) return NotFound("Item not found");
 
         var cart = await GetOrCreateCartAsync(accountId.Value);
-        db.OrderItems.RemoveRange(cart.OrderItems.Where(oi => oi.ItemId == request.ItemId));
 
+        // Remove existing items for this ItemId, then save to flush deletes
+        var existing = cart.OrderItems.Where(oi => oi.ItemId == request.ItemId).ToList();
+        if (existing.Count > 0)
+        {
+            db.OrderItems.RemoveRange(existing);
+            cart.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            // Reload cart to get clean change tracker state
+            cart = await db.Orders.Where(o => o.Id == cart.Id).Include(o => o.OrderItems).FirstAsync();
+        }
+
+        // Add new items
         foreach (var line in request.Lines)
-            cart.OrderItems.Add(new OrderItem { Id = Guid.NewGuid(), OrderId = cart.Id, ItemId = request.ItemId,
+            db.OrderItems.Add(new OrderItem { Id = Guid.NewGuid(), OrderId = cart.Id, ItemId = request.ItemId,
                 TagId = item.TagId, TagVariantId = line.TagVariantId, PrintTemplateId = line.PrintTemplateId,
                 Type = OrderItemType.Print, Quantity = line.Quantity, UnitPrice = 0, CreatedAt = DateTime.UtcNow });
 
         cart.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        // Reload with all items for DTO mapping
+        cart = await db.Orders.Where(o => o.Id == cart.Id).Include(o => o.OrderItems).FirstAsync();
         return Ok(await MapToDto(cart));
     }
 
@@ -78,10 +91,11 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         if (bundle is null) return NotFound("Credit bundle not found");
 
         var cart = await GetOrCreateCartAsync(accountId.Value);
-        cart.OrderItems.Add(new OrderItem { Id = Guid.NewGuid(), OrderId = cart.Id, CreditBundleId = bundle.Id,
+        db.OrderItems.Add(new OrderItem { Id = Guid.NewGuid(), OrderId = cart.Id, CreditBundleId = bundle.Id,
             Type = OrderItemType.CreditBundle, Quantity = request.Quantity, UnitPrice = bundle.Price, CreatedAt = DateTime.UtcNow });
         cart.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        cart = await db.Orders.Where(o => o.Id == cart.Id).Include(o => o.OrderItems).FirstAsync();
         return Ok(await MapToDto(cart));
     }
 
@@ -144,19 +158,13 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         var orders = await db.Orders.Where(o => o.AccountId == accountId && o.Status != OrderStatus.Draft && o.Status != OrderStatus.Pending)
             .Include(o => o.OrderItems).Include(o => o.Invoice).OrderByDescending(o => o.UpdatedAt).AsNoTracking().ToListAsync();
 
-        var grouped = orders.GroupBy(o => o.PaymentId ?? o.Id).OrderByDescending(g => g.Max(o => o.UpdatedAt));
         var result = new List<OrderDto>();
-        foreach (var group in grouped)
+        foreach (var order in orders)
         {
-            var allItems = group.SelectMany(o => o.OrderItems).ToList();
-            var first = group.First();
-            var invoice = group.Select(o => o.Invoice).FirstOrDefault(i => i is not null);
-            var merged = new Order { Id = first.Id, AccountId = first.AccountId, Status = first.Status, Currency = first.Currency,
-                CreatedAt = group.Min(o => o.CreatedAt), UpdatedAt = group.Max(o => o.UpdatedAt), OrderItems = allItems };
-            var dto = await MapToDto(merged);
-            dto.InvoiceNumber = invoice?.InvoiceNumber;
-            dto.InvoicePdfUrl = invoice?.PdfUrl;
-            dto.PaidAt = first.Status == OrderStatus.Paid ? group.Max(o => o.UpdatedAt) : null;
+            var dto = await MapToDto(order);
+            dto.InvoiceNumber = order.Invoice?.InvoiceNumber;
+            dto.InvoicePdfUrl = order.Invoice?.PdfUrl;
+            dto.PaidAt = order.Status == OrderStatus.Paid ? order.UpdatedAt : null;
             result.Add(dto);
         }
         return Ok(result);

@@ -440,9 +440,6 @@
                                             <div class="print-card-name">@tmpl.Name</div>
                                             <div class="print-card-dims">@(tmpl.WidthMm)×@(tmpl.HeightMm)mm</div>
                                             <div class="print-card-features">
-                                                @if (tmpl.ShowBrandText) { <span class="print-feat">Brand</span> }
-                                                @if (tmpl.ShowTagline) { <span class="print-feat">Tagline</span> }
-                                                @if (tmpl.AllowName && _editShowNameOnTag) { <span class="print-feat">Name</span> }
                                             </div>
                                         </div>
                                         <button class="print-card-download" @onclick="() => DownloadPrintPdf(tmpl.Id, tmpl.Name)" data-tooltip="Download PDF">
