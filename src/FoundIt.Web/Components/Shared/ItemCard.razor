@@ -74,7 +74,7 @@
                 }
             </div>
         }
-        else if (IsActive)
+        else if (IsActive || IsLost)
         {
             <div class="card-action-btn">
                 <button class="btn-order-prints" @onclick="HandleOrderPrints" @onclick:stopPropagation="true">
