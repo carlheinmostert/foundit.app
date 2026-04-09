@@ -1719,7 +1719,7 @@
         <button onclick="zoomOut()" title="Zoom out">&minus;</button>
         <button class="zoom-reset" onclick="zoomReset()" title="Reset zoom">Reset</button>
         <button class="zoom-reroute" onclick="rerouteAll()" title="Re-route all connectors">Re-route</button>
-        <button class="zoom-save" onclick="saveLayout()" title="Download HTML with current positions">Save</button>
+        <button class="zoom-save" onclick="resetLayout()" title="Reset all entities to original positions">Reset Layout</button>
     </div>
     <div class="canvas" id="canvas">
 
@@ -5201,44 +5201,46 @@
                 draggedEntityIds.add(id);
             });
             drawRelationships();
+            saveLayoutToStorage();
         }
 
-        function saveLayout() {
-            // Ensure every entity's style attribute reflects its current position
-            var entities = document.querySelectorAll('.entity');
-            entities.forEach(function(el) {
-                var left = parseInt(el.style.left) || 0;
-                var top = parseInt(el.style.top) || 0;
-                var width = el.style.width;
-                var styleParts = ['left:' + left + 'px', 'top:' + top + 'px'];
-                if (width) styleParts.push('width:' + width);
-                el.setAttribute('style', styleParts.join('; ') + ';');
+        var LAYOUT_STORAGE_KEY = 'foundly-domain-model-layout';
+
+        function saveLayoutToStorage() {
+            var positions = {};
+            document.querySelectorAll('#diagram-domain .entity').forEach(function(el) {
+                positions[el.id] = {
+                    left: parseInt(el.style.left) || 0,
+                    top: parseInt(el.style.top) || 0
+                };
             });
+            try { localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(positions)); } catch(e) {}
+        }
 
-            // Reset zoom to 100% in the serialized output so it opens cleanly
-            var canvas = document.getElementById('canvas');
-            var origTransform = canvas.style.transform;
-            var origOrigin = canvas.style.transformOrigin;
-            canvas.style.transform = '';
-            canvas.style.transformOrigin = '';
+        function restoreLayoutFromStorage() {
+            try {
+                var data = localStorage.getItem(LAYOUT_STORAGE_KEY);
+                if (!data) return false;
+                var positions = JSON.parse(data);
+                var restored = false;
+                Object.keys(positions).forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) {
+                        el.style.left = positions[id].left + 'px';
+                        el.style.top = positions[id].top + 'px';
+                        draggedEntityIds.add(id);
+                        restored = true;
+                    }
+                });
+                if (restored) drawRelationships();
+                return restored;
+            } catch(e) { return false; }
+        }
 
-            // Serialize the full document
-            var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-
-            // Restore live zoom
-            canvas.style.transform = origTransform;
-            canvas.style.transformOrigin = origOrigin;
-
-            // Trigger download
-            var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = 'design-models.html';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+        function resetLayout() {
+            localStorage.removeItem(LAYOUT_STORAGE_KEY);
+            draggedEntityIds.clear();
+            location.reload();
         }
 
         // Zoom with mouse wheel (Ctrl+scroll or pinch)
@@ -5372,6 +5374,7 @@
                     }, true);
 
                     drawRelationships();
+                    saveLayoutToStorage();
                 }
 
                 dragState = null;
@@ -5394,6 +5397,7 @@
         });
 
         showAll();
+        restoreLayoutFromStorage();
     </script>
 
 </body>
