@@ -4896,6 +4896,84 @@
         });
 
         showAll();
+
+        // ============================================================
+        // DRAG-AND-DROP FOR ENTITY BOXES
+        // ============================================================
+        (function() {
+            var DRAG_THRESHOLD = 5;
+            var dragState = null; // { el, startX, startY, origLeft, origTop, isDragging }
+
+            var canvas = document.querySelector('#diagram-domain .canvas');
+            if (!canvas) return;
+
+            canvas.addEventListener('mousedown', function(e) {
+                var entity = e.target.closest('.entity');
+                if (!entity || !canvas.contains(entity)) return;
+
+                // Only respond to primary button
+                if (e.button !== 0) return;
+
+                var canvasRect = canvas.getBoundingClientRect();
+                dragState = {
+                    el: entity,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origLeft: parseInt(entity.style.left) || 0,
+                    origTop: parseInt(entity.style.top) || 0,
+                    isDragging: false,
+                    canvasLeft: canvasRect.left + canvas.scrollLeft,
+                    canvasTop: canvasRect.top + canvas.scrollTop
+                };
+
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!dragState) return;
+
+                var dx = e.clientX - dragState.startX;
+                var dy = e.clientY - dragState.startY;
+
+                if (!dragState.isDragging) {
+                    if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+                    dragState.isDragging = true;
+                    dragState.el.style.zIndex = '1000';
+                    dragState.el.style.cursor = 'grabbing';
+                }
+
+                var newLeft = dragState.origLeft + dx;
+                var newTop = dragState.origTop + dy;
+
+                dragState.el.style.left = newLeft + 'px';
+                dragState.el.style.top = newTop + 'px';
+
+                drawRelationships();
+            });
+
+            document.addEventListener('mouseup', function(e) {
+                if (!dragState) return;
+
+                var wasDragging = dragState.isDragging;
+                var el = dragState.el;
+
+                el.style.zIndex = '';
+                el.style.cursor = '';
+
+                if (wasDragging) {
+                    // Suppress the click event that follows mouseup after a drag
+                    el.addEventListener('click', function suppress(evt) {
+                        evt.stopPropagation();
+                        evt.preventDefault();
+                        el.removeEventListener('click', suppress, true);
+                    }, true);
+
+                    drawRelationships();
+                }
+
+                dragState = null;
+            });
+        })();
     </script>
 
 </body>
