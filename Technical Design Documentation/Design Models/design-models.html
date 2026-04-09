@@ -5550,50 +5550,63 @@
         }
 
         // Apply stored segment overrides to a points array for a given relationship
+        // Apply manual segment overrides while maintaining strict orthogonality.
+        // When segment i is shifted, only its perpendicular coordinate changes.
+        // Adjacent segments absorb the change by adjusting their shared junction point
+        // so they stretch/shrink but remain strictly H or V. Endpoints are pinned.
         function applySegmentOverrides(points, relId, anchorStart, anchorEnd) {
-            if (points.length < 2) return points;
+            if (points.length < 3) return points;
             var result = [];
             for (var i = 0; i < points.length; i++) result.push({x: points[i].x, y: points[i].y});
 
-            // Apply each override: shift the segment, then propagate to neighbours
             for (var si = 0; si < result.length - 1; si++) {
                 var key = relId + ':' + si;
                 if (!(key in segmentOverrides)) continue;
                 var offset = segmentOverrides[key];
                 var a = result[si], b = result[si + 1];
                 var isH = Math.abs(a.y - b.y) < 1;
+
                 if (isH) {
+                    // Horizontal segment — shift Y on both endpoints
                     a.y += offset;
                     b.y += offset;
+                    // Previous segment (si-1 → si) is vertical — adjust its end Y
+                    if (si > 0) result[si - 1 + 1] = {x: a.x, y: a.y}; // already a
+                    // Next segment (si+1 → si+2) is vertical — adjust its start Y
+                    // (b is already result[si+1], which is shared with next segment start)
                 } else {
+                    // Vertical segment — shift X on both endpoints
                     a.x += offset;
                     b.x += offset;
                 }
             }
 
-            // Re-stitch: each pair of consecutive segments must share their junction point.
-            // Walk forward and adjust junction points so segments stay connected.
-            for (var i = 1; i < result.length - 1; i++) {
-                var prev = result[i - 1];
-                var curr = result[i];
-                var next = result[i + 1];
-                // The segment before this point: prev→curr
-                // The segment after this point: curr→next
-                var prevIsH = Math.abs(prev.y - curr.y) < 1;
-                var nextIsH = Math.abs(curr.y - next.y) < 1;
-                if (prevIsH && !nextIsH) {
-                    // prev is H (fixed Y), next is V (fixed X) — junction X comes from prev end, Y from next start
-                    curr.x = curr.x; // keep X from the vertical segment
-                    // prev segment's Y is authoritative, make curr.y match
-                } else if (!prevIsH && nextIsH) {
-                    // prev is V (fixed X), next is H (fixed Y) — junction
-                    curr.y = curr.y; // keep Y from the horizontal segment
+            // Pin first and last points to entity anchors
+            result[0].x = anchorStart.x;
+            result[0].y = anchorStart.y;
+            result[result.length - 1].x = anchorEnd.x;
+            result[result.length - 1].y = anchorEnd.y;
+
+            // Enforce orthogonality: walk through and fix any diagonal segments
+            // by propagating the shared coordinate from one point to the next.
+            // Segments alternate H-V-H-V. Determine initial direction from first segment.
+            for (var i = 0; i < result.length - 1; i++) {
+                var p = result[i], q = result[i + 1];
+                // Determine what this segment SHOULD be based on alternating pattern
+                // For a 3-segment path (4 points): seg0=H, seg1=V, seg2=H (or V,H,V)
+                var firstIsH = Math.abs(result[0].x - result[1].x) > Math.abs(result[0].y - result[1].y);
+                var shouldBeH = (i % 2 === 0) ? firstIsH : !firstIsH;
+
+                if (shouldBeH) {
+                    // Horizontal: q must have same Y as p
+                    q.y = p.y;
+                } else {
+                    // Vertical: q must have same X as p
+                    q.x = p.x;
                 }
             }
 
-            // Pin endpoints to entity connection points — these must never move
-            result[0].x = anchorStart.x;
-            result[0].y = anchorStart.y;
+            // Re-pin the last point (enforcement may have shifted it)
             result[result.length - 1].x = anchorEnd.x;
             result[result.length - 1].y = anchorEnd.y;
 
