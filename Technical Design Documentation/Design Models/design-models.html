@@ -3187,6 +3187,37 @@
         // TAB 1: DOMAIN MODEL (all existing JS, unchanged)
         // ============================================================
 
+        // ===== Dragged entity tracking =====
+        var draggedEntityIds = new Set();
+
+        // Choose optimal connection sides based on relative position of two entity rects.
+        // Returns { fromSide, toSide }.
+        function chooseBestSides(fromRect, toRect) {
+            var fromCx = fromRect.x + fromRect.w / 2;
+            var fromCy = fromRect.y + fromRect.h / 2;
+            var toCx = toRect.x + toRect.w / 2;
+            var toCy = toRect.y + toRect.h / 2;
+            var dx = toCx - fromCx;
+            var dy = toCy - fromCy;
+
+            // Use the axis with greater separation
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                // Primarily horizontal
+                if (dx >= 0) {
+                    return { fromSide: 'right', toSide: 'left' };
+                } else {
+                    return { fromSide: 'left', toSide: 'right' };
+                }
+            } else {
+                // Primarily vertical
+                if (dy >= 0) {
+                    return { fromSide: 'bottom', toSide: 'top' };
+                } else {
+                    return { fromSide: 'top', toSide: 'bottom' };
+                }
+            }
+        }
+
         // ===== Connection Point System =====
         function getEntityRect(entityId) {
             var el = document.getElementById(entityId);
@@ -3412,13 +3443,11 @@
 
             if (!hitRect) return null;
 
-            // Reroute around the obstacle
+            // Reroute around the obstacle, picking the shorter detour direction
             if (isH) {
                 // Horizontal segment blocked — detour above or below the obstacle
                 var aboveY = hitRect.y - OBSTACLE_PAD;
                 var belowY = hitRect.y + hitRect.h + OBSTACLE_PAD;
-                // Pick whichever is closer to the segment's y
-                var detourY = (Math.abs(a.y - aboveY) <= Math.abs(a.y - belowY)) ? aboveY : belowY;
                 // Before obstacle edge, jog to detourY, cross, jog back
                 var enterX = (a.x < b.x) ? hitRect.x - OBSTACLE_PAD : hitRect.x + hitRect.w + OBSTACLE_PAD;
                 var exitX  = (a.x < b.x) ? hitRect.x + hitRect.w + OBSTACLE_PAD : hitRect.x - OBSTACLE_PAD;
@@ -3430,6 +3459,10 @@
                     enterX = Math.min(enterX, a.x);
                     exitX  = Math.max(exitX, b.x);
                 }
+                // Compare total path length for above vs below detour
+                var aboveLen = Math.abs(a.y - aboveY) * 2 + Math.abs(exitX - enterX);
+                var belowLen = Math.abs(a.y - belowY) * 2 + Math.abs(exitX - enterX);
+                var detourY = (aboveLen <= belowLen) ? aboveY : belowY;
                 return [
                     { x: enterX, y: a.y },
                     { x: enterX, y: detourY },
@@ -3441,8 +3474,6 @@
                 // Vertical segment blocked — detour left or right of the obstacle
                 var leftX  = hitRect.x - OBSTACLE_PAD;
                 var rightX = hitRect.x + hitRect.w + OBSTACLE_PAD;
-                // Pick whichever is closer to the segment's x
-                var detourX = (Math.abs(a.x - leftX) <= Math.abs(a.x - rightX)) ? leftX : rightX;
                 var enterY = (a.y < b.y) ? hitRect.y - OBSTACLE_PAD : hitRect.y + hitRect.h + OBSTACLE_PAD;
                 var exitY  = (a.y < b.y) ? hitRect.y + hitRect.h + OBSTACLE_PAD : hitRect.y - OBSTACLE_PAD;
                 // Clamp
@@ -3453,6 +3484,10 @@
                     enterY = Math.min(enterY, a.y);
                     exitY  = Math.max(exitY, b.y);
                 }
+                // Compare total path length for left vs right detour
+                var leftLen  = Math.abs(a.x - leftX) * 2 + Math.abs(exitY - enterY);
+                var rightLen = Math.abs(a.x - rightX) * 2 + Math.abs(exitY - enterY);
+                var detourX = (leftLen <= rightLen) ? leftX : rightX;
                 return [
                     { x: a.x,     y: enterY },
                     { x: detourX, y: enterY },
@@ -3564,6 +3599,11 @@
                     connChannels.push(undefined);
                     return;
                 }
+                // Skip channel allocation for dragged entities (they get dynamic routing)
+                if (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to)) {
+                    connChannels.push(undefined);
+                    return;
+                }
                 var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
                 var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
 
@@ -3603,25 +3643,44 @@
             // Phase 1: compute all paths and collect segment data (don't render yet)
             var connData = [];
             relDefs.forEach(function(rd, idx) {
-                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
-                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+                // Determine effective sides: if either entity was dragged, recalculate
+                var effFromSide = rd.fromSide;
+                var effToSide = rd.toSide;
+                var effFromIdx = rd.fromIdx;
+                var effToIdx = rd.toIdx;
+
+                if (!rd.selfRef && (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to))) {
+                    var fromRect = getEntityRect(rd.from);
+                    var toRect = getEntityRect(rd.to);
+                    if (fromRect && toRect) {
+                        var best = chooseBestSides(fromRect, toRect);
+                        effFromSide = best.fromSide;
+                        effToSide = best.toSide;
+                        effFromIdx = 5; // middle index
+                        effToIdx = 5;
+                    }
+                }
+
+                var p1 = getConnectionPoint(rd.from, effFromSide, effFromIdx);
+                var p2 = getConnectionPoint(rd.to, effToSide, effToIdx);
 
                 var pathD;
                 if (rd.selfRef) {
                     pathD = buildSelfRefPath(p1, p2, rd.from);
-                } else if (rd.waypoints) {
+                } else if (rd.waypoints && !draggedEntityIds.has(rd.from) && !draggedEntityIds.has(rd.to)) {
                     pathD = getWaypointPath(rd.waypoints, p1, p2);
-                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
+                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, effFromSide, effToSide);
                     pathD = avoidObstacles(pathD, rd.from, rd.to);
                 } else {
-                    var channel = channelPositions[idx];
-                    pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide, channel);
+                    var channel = (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to)) ? undefined : channelPositions[idx];
+                    pathD = buildOrthogonalPath(p1, p2, effFromSide, effToSide, channel);
                     pathD = avoidObstacles(pathD, rd.from, rd.to);
                 }
 
                 var points = parsePathToPoints(pathD);
                 var segments = pointsToSegments(points);
-                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {} });
+                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {},
+                    effFromSide: effFromSide, effToSide: effToSide });
             });
 
             // Phase 2: detect crossings — later connections jump over earlier ones
@@ -3668,7 +3727,7 @@
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
 
-                var mid = getLabelPos(c.p1, c.p2, rd.fromSide, rd.toSide, rd.waypoints);
+                var mid = getLabelPos(c.p1, c.p2, c.effFromSide, c.effToSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 roleText.setAttribute('x', mid.x);
                 roleText.setAttribute('y', mid.y - 6);
@@ -3678,7 +3737,7 @@
                 g.appendChild(roleText);
 
                 var multFrom = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mfOffset = getMultOffset(rd.fromSide, 'from');
+                var mfOffset = getMultOffset(c.effFromSide, 'from');
                 multFrom.setAttribute('x', c.p1.x + mfOffset.dx);
                 multFrom.setAttribute('y', c.p1.y + mfOffset.dy);
                 multFrom.setAttribute('class', 'mult');
@@ -3686,7 +3745,7 @@
                 g.appendChild(multFrom);
 
                 var multTo = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mtOffset = getMultOffset(rd.toSide, 'to');
+                var mtOffset = getMultOffset(c.effToSide, 'to');
                 multTo.setAttribute('x', c.p2.x + mtOffset.dx);
                 multTo.setAttribute('y', c.p2.y + mtOffset.dy);
                 multTo.setAttribute('class', 'mult');
@@ -5133,6 +5192,9 @@
                 el.style.cursor = '';
 
                 if (wasDragging) {
+                    // Track this entity as having been dragged
+                    draggedEntityIds.add(el.id);
+
                     // Suppress the click event that follows mouseup after a drag
                     el.addEventListener('click', function suppress(evt) {
                         evt.stopPropagation();
