@@ -4,6 +4,14 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IApiClient Api
 
+@if (_globalToastVisible)
+{
+    <div class="global-toast @_globalToastSeverity">
+        <span class="global-toast-icon">@(_globalToastSeverity == "success" ? "✓" : "✕")</span>
+        @_globalToastMessage
+    </div>
+}
+
 <header class="header">
     <img src="brand/logo-inline.svg" alt="FoundIt – Lost · Found · Returned" class="header-logo" @onclick="NavigateHome" style="cursor:pointer;" />
 
@@ -95,6 +103,12 @@
     private int _cartCount = 0;
     private bool _userMenuOpen;
 
+    // Global toast
+    private bool _globalToastVisible;
+    private string _globalToastMessage = "";
+    private string _globalToastSeverity = "success";
+    private System.Threading.Timer? _globalToastTimer;
+
     private string UserFirstName => AuthService.CurrentAccount?.DisplayName?.Split(' ').FirstOrDefault() ?? "User";
     private string UserInitials
     {
@@ -113,6 +127,7 @@
     protected override void OnInitialized()
     {
         AuthService.OnAuthStateChanged += HandleAuthChanged;
+        Navigation.LocationChanged += HandleLocationChanged;
         UpdateAccountInfo();
     }
 
@@ -135,11 +150,11 @@
         if (AuthService.CurrentAccount is not null)
         {
             _credits = AuthService.CurrentAccount.FreeCreditsRemaining;
-            _ = LoadCartCount();
+            _ = RefreshCartCountAsync();
         }
     }
 
-    private async Task LoadCartCount()
+    public async Task RefreshCartCountAsync()
     {
         try
         {
@@ -155,6 +170,20 @@
 
     private record CartCountDto(int Count);
 
+    public async Task ShowToastAsync(string message, string severity = "success")
+    {
+        _globalToastMessage = message;
+        _globalToastSeverity = severity;
+        _globalToastVisible = true;
+        await InvokeAsync(StateHasChanged);
+
+        _globalToastTimer?.Dispose();
+        _globalToastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _globalToastVisible = false; StateHasChanged(); });
+        }, null, 2000, System.Threading.Timeout.Infinite);
+    }
+
     private void HandleAuthChanged()
     {
         UpdateAccountInfo();
@@ -168,6 +197,11 @@
 
     private void ToggleUserMenu() => _userMenuOpen = !_userMenuOpen;
     private void CloseUserMenu() => _userMenuOpen = false;
+
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _ = RefreshCartCountAsync();
+    }
 
     private void HandleAddItemClicked()
     {
@@ -183,5 +217,6 @@
     public void Dispose()
     {
         AuthService.OnAuthStateChanged -= HandleAuthChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
     }
 }

@@ -1,0 +1,169 @@
+@page "/credits"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Models.DTOs.Admin
+@using FoundIt.Shared.Models.DTOs.Orders
+@using FoundIt.Web.Components.Layout
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<Credits> Logger
+
+@if (_toastVisible)
+{
+    <div class="modal-toast @_toastSeverity">
+        <span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span>
+        @_toastMessage
+    </div>
+}
+
+<PageTitle>Buy Credits - Foundly</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Buy Credits</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <div style="text-align:center; margin-bottom:24px;">
+        <div style="font-family:'Fraunces',serif; font-size:24px; font-weight:700; color:var(--navy);">QR Tag Credits</div>
+        <div style="font-size:14px; color:#8a8f9a; margin-top:4px;">Each credit activates one item with a unique QR tag. Choose a bundle below.</div>
+        @if (_currentCredits > 0)
+        {
+            <div style="margin-top:12px; display:inline-flex; align-items:center; gap:6px; background:var(--navy); color:var(--lime); padding:6px 16px; border-radius:20px; font-size:13px; font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                @_currentCredits credit@(_currentCredits != 1 ? "s" : "") remaining
+            </div>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_bundles.Count == 0)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.CreditCard" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No bundles available</MudText>
+            <MudText Typo="Typo.body2" Class="mt-1" Style="opacity: 0.5;">
+                Credit bundles will appear here once configured.
+            </MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:20px; max-width:800px; margin:0 auto;">
+            @foreach (var bundle in _bundles)
+            {
+                var b = bundle;
+                var perCredit = b.Credits > 0 ? b.Price / b.Credits : 0;
+                <div style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
+                    @* Header *@
+                    <div style="background:var(--navy); color:white; padding:20px 24px; text-align:center;">
+                        <div style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:var(--lime);">@b.Credits</div>
+                        <div style="font-size:13px; color:#c0c0c0; margin-top:2px;">credit@(b.Credits != 1 ? "s" : "")</div>
+                    </div>
+
+                    @* Body *@
+                    <div style="padding:20px 24px; flex:1; display:flex; flex-direction:column; align-items:center;">
+                        <div style="font-weight:700; font-size:13px; color:var(--navy); margin-bottom:4px;">@b.Name</div>
+                        <div style="font-size:28px; font-weight:700; color:var(--navy);">R @b.Price.ToString("N2")</div>
+                        <div style="font-size:12px; color:#8a8f9a; margin-top:2px;">R @perCredit.ToString("N2") per credit</div>
+
+                        <button style="margin-top:16px; width:100%; padding:12px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:background 0.2s;"
+                                disabled="@(_addingBundleId == b.Id)"
+                                @onclick="@(() => AddToCart(b))">
+                            @if (_addingBundleId == b.Id)
+                            {
+                                <span>Adding...</span>
+                            }
+                            else
+                            {
+                                <span>Add to Cart</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</MudContainer>
+
+@code {
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
+    private List<CreditBundleDto> _bundles = [];
+    private bool _loading = true;
+    private Guid? _addingBundleId;
+    private int _currentCredits;
+
+    private bool _toastVisible;
+    private string _toastMessage = "";
+    private string _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    [Inject] private IAuthService AuthService { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentCredits = AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+
+        try
+        {
+            _bundles = await Api.GetAsync<List<CreditBundleDto>>("/v1/credit-bundles") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load credit bundles");
+        }
+
+        _loading = false;
+    }
+
+    private async Task AddToCart(CreditBundleDto bundle)
+    {
+        _addingBundleId = bundle.Id;
+
+        try
+        {
+            await Api.PostAsync<AddCreditBundleRequest, OrderDto>("/v1/orders/credit-bundle",
+                new AddCreditBundleRequest { CreditBundleId = bundle.Id, Quantity = 1 });
+
+            if (Layout is not null)
+            {
+                await Layout.RefreshCartCountAsync();
+                await Layout.ShowToastAsync($"{bundle.Name} added to cart");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to add credit bundle to cart");
+            ShowToast("Failed to add to cart", "error");
+        }
+        finally
+        {
+            _addingBundleId = null;
+        }
+    }
+
+    private void ShowToast(string message, string severity = "success")
+    {
+        _toastMessage = message;
+        _toastSeverity = severity;
+        _toastVisible = true;
+        StateHasChanged();
+
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _toastVisible = false; StateHasChanged(); });
+        }, null, 3000, System.Threading.Timeout.Infinite);
+    }
+}

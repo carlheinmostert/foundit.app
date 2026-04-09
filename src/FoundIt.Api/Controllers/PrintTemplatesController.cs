@@ -24,9 +24,6 @@ public sealed class PrintTemplatesController(AppDbContext db) : ControllerBase
                 WidthMm = t.WidthMm,
                 HeightMm = t.HeightMm,
                 Shape = t.Shape,
-                ShowBrandText = t.ShowBrandText,
-                ShowTagline = t.ShowTagline,
-                AllowName = t.AllowName,
                 BleedMm = t.BleedMm,
                 SortOrder = t.SortOrder,
             })

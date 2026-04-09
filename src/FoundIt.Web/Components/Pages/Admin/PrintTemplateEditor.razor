@@ -46,14 +46,6 @@
                     <MudSelectItem Value="@("Square")">Square</MudSelectItem>
                     <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
                 </MudSelect>
-                <div style="display:flex; flex-direction:column; gap:0;">
-                    <MudCheckBox T="bool" @bind-Value="_showBrand" @bind-Value:after="Save" Label="Show Brand Text" Color="Color.Success"
-                                 title="Show 'FOUNDTHAT.APP' brand text on the printed tag" />
-                    <MudCheckBox T="bool" @bind-Value="_showTagline" @bind-Value:after="Save" Label="Show Tagline" Color="Color.Success"
-                                 title="Show 'LOST · FOUND · RETURNED' tagline below the brand" />
-                    <MudCheckBox T="bool" @bind-Value="_allowName" @bind-Value:after="Save" Label="Allow Name" Color="Color.Success"
-                                 title="Allow the owner's name to be printed on the tag" />
-                </div>
                 <div class="d-flex gap-3">
                     <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" />
                     <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" />
@@ -70,7 +62,7 @@
     private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
     private string _name = "", _shape = "Square";
     private int _widthMm = 40, _heightMm = 40, _bleedMm = 2, _sortOrder;
-    private bool _showBrand, _showTagline, _allowName, _isActive = true;
+    private bool _isActive = true;
     private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
 
@@ -90,7 +82,6 @@
             var dto = await Api.GetAsync<PrintTemplateAdminDto>($"/v1/admin/print-templates/{Id}");
             if (dto is null) { Navigation.NavigateTo("/admin/print-templates"); return; }
             _name = dto.Name; _widthMm = dto.WidthMm; _heightMm = dto.HeightMm; _shape = dto.Shape;
-            _showBrand = dto.ShowBrandText; _showTagline = dto.ShowTagline; _allowName = dto.AllowName;
             _bleedMm = dto.BleedMm; _isActive = dto.IsActive; _sortOrder = dto.SortOrder;
             _loading = false;
             _initialized = true;
@@ -120,7 +111,7 @@
         try
         {
             await Api.PatchAsync<SavePrintTemplateRequest, PrintTemplateAdminDto>($"/v1/admin/print-templates/{_entityId}",
-                new SavePrintTemplateRequest { Name = _name, WidthMm = _widthMm, HeightMm = _heightMm, Shape = _shape, ShowBrandText = _showBrand, ShowTagline = _showTagline, AllowName = _allowName, BleedMm = _bleedMm, IsActive = _isActive, SortOrder = _sortOrder });
+                new SavePrintTemplateRequest { Name = _name, WidthMm = _widthMm, HeightMm = _heightMm, Shape = _shape, BleedMm = _bleedMm, IsActive = _isActive, SortOrder = _sortOrder });
             ShowToast("Saved");
         } catch (Exception ex) { Logger.LogError(ex, "Save failed for template {EntityId}, Id param={ParamId}, name={Name}, isNew={IsNew}", _entityId, Id, _name, _isNew); ShowToast("Save failed", "error"); }
     }

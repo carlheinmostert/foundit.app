@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Layout
 @using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
@@ -151,6 +152,9 @@
 </MudContainer>
 
 @code {
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
     [Parameter] public string? ItemIdStr { get; set; }
 
     private string? _itemName;
@@ -245,7 +249,11 @@
         try
         {
             await Api.PostAsync($"/v1/orders/{_order.Id}/add-to-cart");
-            ShowToast("Added to cart!");
+            if (Layout is not null)
+            {
+                await Layout.RefreshCartCountAsync();
+                await Layout.ShowToastAsync("Print order added to cart");
+            }
             Navigation.NavigateTo("/cart");
         }
         catch (Exception ex)
