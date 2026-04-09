@@ -3333,27 +3333,21 @@
             });
 
             function segmentHitsRect(a, b, rect) {
-                // Check if a horizontal or vertical segment overlaps with rect
                 var minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
                 var minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
-                // No overlap if segment box doesn't intersect rect
-                if (maxX < rect.x || minX > rect.x + rect.w) return false;
-                if (maxY < rect.y || minY > rect.y + rect.h) return false;
-                // Horizontal segment
+                if (maxX <= rect.x || minX >= rect.x + rect.w) return false;
+                if (maxY <= rect.y || minY >= rect.y + rect.h) return false;
                 if (Math.abs(a.y - b.y) < 1) {
-                    return a.y > rect.y && a.y < rect.y + rect.h &&
-                           maxX > rect.x && minX < rect.x + rect.w;
+                    return a.y > rect.y && a.y < rect.y + rect.h && maxX > rect.x && minX < rect.x + rect.w;
                 }
-                // Vertical segment
                 if (Math.abs(a.x - b.x) < 1) {
-                    return a.x > rect.x && a.x < rect.x + rect.w &&
-                           maxY > rect.y && minY < rect.y + rect.h;
+                    return a.x > rect.x && a.x < rect.x + rect.w && maxY > rect.y && minY < rect.y + rect.h;
                 }
                 return false;
             }
 
             var result = points.slice();
-            var maxIter = 20;
+            var maxIter = 30;
             for (var iter = 0; iter < maxIter; iter++) {
                 var changed = false;
                 for (var i = 0; i < result.length - 1; i++) {
@@ -3362,50 +3356,39 @@
                     for (var ri = 0; ri < rects.length; ri++) {
                         var rect = rects[ri];
                         if (!segmentHitsRect(a, b, rect)) continue;
-                        // Detour around the obstacle
+
                         var isH = Math.abs(a.y - b.y) < 1;
                         if (isH) {
-                            // Horizontal segment blocked: go above or below
-                            var midY = rect.y + rect.h / 2;
-                            var detourY = a.y < midY ? rect.y : rect.y + rect.h;
-                            var entryX = Math.max(Math.min(a.x, b.x), rect.x);
-                            var exitX = Math.min(Math.max(a.x, b.x), rect.x + rect.w);
-                            if (a.x < b.x) {
-                                result.splice(i + 1, 0,
-                                    { x: entryX, y: a.y },
-                                    { x: entryX, y: detourY },
-                                    { x: exitX, y: detourY },
-                                    { x: exitX, y: b.y }
-                                );
-                            } else {
-                                result.splice(i + 1, 0,
-                                    { x: exitX, y: a.y },
-                                    { x: exitX, y: detourY },
-                                    { x: entryX, y: detourY },
-                                    { x: entryX, y: b.y }
-                                );
-                            }
+                            // Horizontal segment blocked — detour above or below (pick shorter)
+                            var aboveY = rect.y;          // top edge of expanded rect (outside)
+                            var belowY = rect.y + rect.h;  // bottom edge of expanded rect (outside)
+                            var distAbove = Math.abs(a.y - aboveY);
+                            var distBelow = Math.abs(a.y - belowY);
+                            var detourY = distAbove <= distBelow ? aboveY : belowY;
+                            // Entry/exit X: where the segment enters and leaves the rect bounds
+                            var leftX = rect.x;
+                            var rightX = rect.x + rect.w;
+                            result.splice(i + 1, 0,
+                                { x: leftX, y: a.y },
+                                { x: leftX, y: detourY },
+                                { x: rightX, y: detourY },
+                                { x: rightX, y: a.y }
+                            );
                         } else {
-                            // Vertical segment blocked: go left or right
-                            var midX = rect.x + rect.w / 2;
-                            var detourX = a.x < midX ? rect.x : rect.x + rect.w;
-                            var entryY = Math.max(Math.min(a.y, b.y), rect.y);
-                            var exitY = Math.min(Math.max(a.y, b.y), rect.y + rect.h);
-                            if (a.y < b.y) {
-                                result.splice(i + 1, 0,
-                                    { x: a.x, y: entryY },
-                                    { x: detourX, y: entryY },
-                                    { x: detourX, y: exitY },
-                                    { x: a.x, y: exitY }
-                                );
-                            } else {
-                                result.splice(i + 1, 0,
-                                    { x: a.x, y: exitY },
-                                    { x: detourX, y: exitY },
-                                    { x: detourX, y: entryY },
-                                    { x: a.x, y: entryY }
-                                );
-                            }
+                            // Vertical segment blocked — detour left or right (pick shorter)
+                            var leftX2 = rect.x;
+                            var rightX2 = rect.x + rect.w;
+                            var distLeft = Math.abs(a.x - leftX2);
+                            var distRight = Math.abs(a.x - rightX2);
+                            var detourX = distLeft <= distRight ? leftX2 : rightX2;
+                            var topY = rect.y;
+                            var bottomY = rect.y + rect.h;
+                            result.splice(i + 1, 0,
+                                { x: a.x, y: topY },
+                                { x: detourX, y: topY },
+                                { x: detourX, y: bottomY },
+                                { x: a.x, y: bottomY }
+                            );
                         }
                         changed = true;
                         break;
