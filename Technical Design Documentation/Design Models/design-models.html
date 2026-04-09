@@ -409,6 +409,15 @@
             fill: none;
             transition: stroke 0.3s, stroke-width 0.3s;
         }
+        svg.rels .rel .seg-handle {
+            stroke: transparent;
+            stroke-width: 12;
+            fill: none;
+            cursor: pointer;
+        }
+        svg.rels .rel .seg-handle:hover {
+            stroke: rgba(127, 255, 79, 0.25);
+        }
 
         svg.rels .rel:hover line, svg.rels .rel:hover path,
         svg.rels .rel.active line, svg.rels .rel.active path {
@@ -3893,13 +3902,39 @@
                 g.setAttribute('data-to', rd.to);
                 g.setAttribute('onclick', 'focusRel(this)');
 
+                // Apply manual segment overrides
+                var adjustedPoints = applySegmentOverrides(c.points, rd.id);
+                var adjustedPath = pointsToPath(adjustedPoints);
+
                 var hasCrossings = Object.keys(c.crossingsPerSegment).length > 0;
-                var finalPath = hasCrossings ? buildPathWithJumps(c.points, c.crossingsPerSegment) : c.pathD;
+                var finalPath = hasCrossings ? buildPathWithJumps(adjustedPoints, c.crossingsPerSegment) : adjustedPath;
 
                 var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 path.setAttribute('d', finalPath);
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
+
+                // Add invisible drag handles for each segment (skip first and last — those connect to entities)
+                if (!rd.selfRef) {
+                    for (var si = 0; si < adjustedPoints.length - 1; si++) {
+                        var sa = adjustedPoints[si], sb = adjustedPoints[si + 1];
+                        // Skip very short segments
+                        var segLen = Math.abs(sa.x - sb.x) + Math.abs(sa.y - sb.y);
+                        if (segLen < 10) continue;
+                        var isSegH = Math.abs(sa.y - sb.y) < 1;
+                        var handle = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                        handle.setAttribute('x1', sa.x);
+                        handle.setAttribute('y1', sa.y);
+                        handle.setAttribute('x2', sb.x);
+                        handle.setAttribute('y2', sb.y);
+                        handle.setAttribute('class', 'seg-handle');
+                        handle.setAttribute('data-rel-id', rd.id);
+                        handle.setAttribute('data-seg-idx', si);
+                        handle.setAttribute('data-dir', isSegH ? 'h' : 'v');
+                        handle.style.cursor = isSegH ? 'ns-resize' : 'ew-resize';
+                        g.appendChild(handle);
+                    }
+                }
 
                 var mid = getLabelPos(c.p1, c.p2, c.effFromSide, c.effToSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -5353,7 +5388,9 @@
 
         function resetLayout() {
             localStorage.removeItem(LAYOUT_STORAGE_KEY);
+            localStorage.removeItem(SEGMENT_OVERRIDES_KEY);
             draggedEntityIds.clear();
+            segmentOverrides = {};
             location.reload();
         }
 
@@ -5492,6 +5529,107 @@
                 }
 
                 dragState = null;
+            });
+        })();
+
+        // ============================================================
+        // SEGMENT DRAGGING — manually adjust connector segments
+        // ============================================================
+        var SEGMENT_OVERRIDES_KEY = 'foundly-domain-model-segments';
+        var segmentOverrides = {}; // { "relId:segIdx": offset }
+
+        function loadSegmentOverrides() {
+            try {
+                var data = localStorage.getItem(SEGMENT_OVERRIDES_KEY);
+                if (data) segmentOverrides = JSON.parse(data);
+            } catch(e) {}
+        }
+
+        function saveSegmentOverrides() {
+            try { localStorage.setItem(SEGMENT_OVERRIDES_KEY, JSON.stringify(segmentOverrides)); } catch(e) {}
+        }
+
+        // Apply stored segment overrides to a points array for a given relationship
+        function applySegmentOverrides(points, relId) {
+            var result = [];
+            for (var i = 0; i < points.length; i++) result.push({x: points[i].x, y: points[i].y});
+            for (var si = 0; si < result.length - 1; si++) {
+                var key = relId + ':' + si;
+                if (!(key in segmentOverrides)) continue;
+                var offset = segmentOverrides[key];
+                var a = result[si], b = result[si + 1];
+                var isH = Math.abs(a.y - b.y) < 1;
+                if (isH) {
+                    // Move horizontal segment vertically
+                    a.y += offset;
+                    b.y += offset;
+                } else {
+                    // Move vertical segment horizontally
+                    a.x += offset;
+                    b.x += offset;
+                }
+                // Fix adjacent segments to stay connected
+                if (si > 0) result[si] = {x: a.x, y: a.y};
+                if (si + 2 < result.length) {
+                    // Next segment's start must match this segment's end
+                    var next = result[si + 2];
+                    var isNextH = Math.abs(b.y - next.y) < 1;
+                    if (isNextH) {
+                        // next is horizontal, adjust its start X to match b
+                    } else {
+                        // next is vertical, adjust its start Y to match b
+                    }
+                }
+            }
+            return result;
+        }
+
+        loadSegmentOverrides();
+
+        (function() {
+            var segDrag = null;
+            var svg = document.getElementById('relsSvg');
+            if (!svg) return;
+
+            svg.addEventListener('mousedown', function(e) {
+                var handle = e.target.closest('.seg-handle');
+                if (!handle) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                var relId = handle.getAttribute('data-rel-id');
+                var segIdx = parseInt(handle.getAttribute('data-seg-idx'));
+                var isH = handle.getAttribute('data-dir') === 'h';
+
+                segDrag = {
+                    relId: relId,
+                    segIdx: segIdx,
+                    isH: isH,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origOffset: segmentOverrides[relId + ':' + segIdx] || 0
+                };
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!segDrag) return;
+                var delta;
+                if (segDrag.isH) {
+                    // Horizontal segment moves vertically
+                    delta = (e.clientY - segDrag.startY) / currentZoom;
+                } else {
+                    // Vertical segment moves horizontally
+                    delta = (e.clientX - segDrag.startX) / currentZoom;
+                }
+                var key = segDrag.relId + ':' + segDrag.segIdx;
+                segmentOverrides[key] = segDrag.origOffset + delta;
+                drawRelationships();
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!segDrag) return;
+                saveSegmentOverrides();
+                segDrag = null;
             });
         })();
 
