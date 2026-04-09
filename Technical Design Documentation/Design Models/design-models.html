@@ -4929,6 +4929,19 @@
                 e.preventDefault();
             });
 
+            // Hide SVG connectors attached to a given entity id
+            function hideConnectorsFor(entityId) {
+                var svg = document.getElementById('relsSvg');
+                if (!svg) return;
+                var groups = svg.querySelectorAll('g.rel');
+                for (var i = 0; i < groups.length; i++) {
+                    var g = groups[i];
+                    if (g.getAttribute('data-from') === entityId || g.getAttribute('data-to') === entityId) {
+                        g.style.opacity = '0';
+                    }
+                }
+            }
+
             document.addEventListener('mousemove', function(e) {
                 if (!dragState) return;
 
@@ -4940,6 +4953,8 @@
                     dragState.isDragging = true;
                     dragState.el.style.zIndex = '1000';
                     dragState.el.style.cursor = 'grabbing';
+                    // Hide connectors attached to this entity at drag start
+                    hideConnectorsFor(dragState.el.id);
                 }
 
                 var newLeft = dragState.origLeft + dx;
@@ -4947,8 +4962,6 @@
 
                 dragState.el.style.left = newLeft + 'px';
                 dragState.el.style.top = newTop + 'px';
-
-                drawRelationships();
             });
 
             document.addEventListener('mouseup', function(e) {
