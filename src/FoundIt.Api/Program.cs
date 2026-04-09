@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
+using FoundIt.Api.Services;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using Serilog;
@@ -222,6 +223,13 @@ try
 
     app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
         .ExcludeFromDescription();
+
+    // Expire stale INITIATED payments on startup
+    using (var scope = app.Services.CreateScope())
+    {
+        var payFast = scope.ServiceProvider.GetRequiredService<IPayFastService>();
+        await payFast.ExpireStalePaymentsAsync(TimeSpan.FromMinutes(30));
+    }
 
     app.Run();
 }

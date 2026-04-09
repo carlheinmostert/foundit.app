@@ -276,6 +276,34 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         return NoContent();
     }
 
+    /// <summary>Get completed orders (paid, failed, refunded) for order history.</summary>
+    [HttpGet("history")]
+    public async Task<IActionResult> GetHistory()
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var orders = await db.Orders
+            .Where(o => o.AccountId == accountId && o.Status != OrderStatus.Draft)
+            .Include(o => o.OrderItems)
+            .Include(o => o.Invoice)
+            .OrderByDescending(o => o.UpdatedAt)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var result = new List<OrderDto>();
+        foreach (var order in orders)
+        {
+            var dto = await MapToDto(order);
+            dto.InvoiceNumber = order.Invoice?.InvoiceNumber;
+            dto.InvoicePdfUrl = order.Invoice?.PdfUrl;
+            dto.PaidAt = order.Status == OrderStatus.Paid ? order.UpdatedAt : null;
+            result.Add(dto);
+        }
+
+        return Ok(result);
+    }
+
     /// <summary>Get count of draft orders (for cart badge).</summary>
     [HttpGet("drafts/count")]
     public async Task<IActionResult> GetDraftCount()

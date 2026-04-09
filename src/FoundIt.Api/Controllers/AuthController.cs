@@ -63,7 +63,7 @@ public sealed class AuthController : ControllerBase
             Status = AccountStatus.Active,
             TermsAcceptedAt = now,
             PrivacyAcceptedAt = now,
-            FreeCreditsRemaining = 5,
+            FreeCreditsRemaining = 1,
             CreatedAt = now,
             UpdatedAt = now,
         };

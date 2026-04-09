@@ -93,6 +93,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
+                    b.Property<string>("ShippingAddress")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -494,6 +497,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<string>("PaymentReference")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
+
+                    b.Property<string>("ShippingAddress")
+                        .HasColumnType("text");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -5,5 +5,6 @@ namespace FoundIt.Api.Services;
 public interface IPayFastService
 {
     Task<PayFastCheckoutResult> InitiateCheckoutAsync(Guid accountId);
-    Task<bool> ProcessItnAsync(IFormCollection formData, string remoteIp);
+    Task<bool> ProcessItnAsync(string rawBody, string remoteIp);
+    Task<int> ExpireStalePaymentsAsync(TimeSpan maxAge);
 }

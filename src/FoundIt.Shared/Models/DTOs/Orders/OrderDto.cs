@@ -8,6 +8,9 @@ public sealed class OrderDto
     public string Currency { get; set; } = string.Empty;
     public List<OrderItemDto> Items { get; set; } = [];
     public DateTime CreatedAt { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public string? InvoicePdfUrl { get; set; }
+    public DateTime? PaidAt { get; set; }
 }
 
 public sealed class OrderItemDto

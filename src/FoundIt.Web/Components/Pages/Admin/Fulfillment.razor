@@ -1,0 +1,222 @@
+@page "/admin/fulfillment"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<Fulfillment> Logger
+
+<PageTitle>Fulfillment - Admin</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Fulfillment</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif; color:#0d1f3c; margin-bottom:8px;">
+        Print Order Fulfillment
+    </MudText>
+
+    @* Status filter tabs *@
+    <div style="display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;">
+        @foreach (var status in new[] { "All", "Queued", "Printing", "Shipped", "Delivered" })
+        {
+            var s = status;
+            var isActive = _filter == s;
+            <button style="padding:6px 16px; border-radius:8px; border:1px solid @(isActive ? "#7fff4f" : "#e0ddd8"); background:@(isActive ? "#7fff4f" : "white"); color:#0d1f3c; font-size:13px; font-weight:@(isActive ? "700" : "400"); cursor:pointer;"
+                    @onclick="@(() => SetFilter(s))">
+                @s
+                @if (_counts.TryGetValue(s, out var c))
+                {
+                    <span style="margin-left:4px; opacity:0.6;">(@c)</span>
+                }
+            </button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_filtered.Count == 0)
+    {
+        <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
+                  Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
+            <MudIcon Icon="@Icons.Material.Filled.Inbox" Size="Size.Large" Style="opacity: 0.4;" />
+            <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">No print orders</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudTable Items="@_filtered" Dense="true" Hover="true" Elevation="1" Style="border-radius:12px;">
+            <HeaderContent>
+                <MudTh>Owner</MudTh>
+                <MudTh>Item</MudTh>
+                <MudTh>Variant / Template</MudTh>
+                <MudTh>Qty</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh>Tracking</MudTh>
+                <MudTh>Created</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <div style="font-weight:600; font-size:12px;">@context.OwnerName</div>
+                    <div style="font-size:10px; color:#8a8f9a;">@context.OwnerEmail</div>
+                </MudTd>
+                <MudTd Style="font-size:12px;">@(context.ItemName ?? "—")</MudTd>
+                <MudTd>
+                    <div style="font-size:11px;">@(context.VariantName ?? "—")</div>
+                    <div style="font-size:10px; color:#8a8f9a;">@(context.TemplateName ?? "—")</div>
+                </MudTd>
+                <MudTd Style="font-weight:600;">@context.Quantity</MudTd>
+                <MudTd>
+                    @{
+                        var color = context.Status switch
+                        {
+                            "Queued" => "#FFC700",
+                            "Printing" => "#7ca3d4",
+                            "Shipped" => "#4fc1c1",
+                            "Delivered" => "#7fff4f",
+                            _ => "#8a8f9a"
+                        };
+                    }
+                    <span style="background:@color; color:#0d1f3c; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600;">
+                        @context.Status
+                    </span>
+                </MudTd>
+                <MudTd Style="font-size:11px;">
+                    @if (_editingId == context.Id)
+                    {
+                        <input type="text" @bind="_editTracking" style="width:120px; padding:2px 6px; border:1px solid #ccc; border-radius:4px; font-size:11px;" placeholder="Tracking #" />
+                    }
+                    else
+                    {
+                        @(context.TrackingNumber ?? "—")
+                    }
+                </MudTd>
+                <MudTd Style="font-size:11px; color:#8a8f9a;">@context.CreatedAt.ToString("dd MMM HH:mm")</MudTd>
+                <MudTd>
+                    @if (_editingId == context.Id)
+                    {
+                        <MudButtonGroup Size="Size.Small">
+                            <MudButton Variant="Variant.Filled" Size="Size.Small"
+                                       Style="background:#7fff4f; color:#0d1f3c; font-size:11px;"
+                                       OnClick="@(() => SaveStatus(context))">Save</MudButton>
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                                       Style="font-size:11px;"
+                                       OnClick="@(() => _editingId = null)">Cancel</MudButton>
+                        </MudButtonGroup>
+                    }
+                    else
+                    {
+                        <MudMenu Dense="true" Size="Size.Small" Icon="@Icons.Material.Filled.MoreVert">
+                            @if (context.Status == "Queued")
+                            {
+                                <MudMenuItem OnClick="@(() => StartEdit(context, "Printing"))">Mark Printing</MudMenuItem>
+                            }
+                            @if (context.Status is "Queued" or "Printing")
+                            {
+                                <MudMenuItem OnClick="@(() => StartEdit(context, "Shipped"))">Mark Shipped</MudMenuItem>
+                            }
+                            @if (context.Status is "Shipped")
+                            {
+                                <MudMenuItem OnClick="@(() => StartEdit(context, "Delivered"))">Mark Delivered</MudMenuItem>
+                            }
+                        </MudMenu>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudContainer>
+
+@code {
+    private List<PrintOrderAdminDto> _orders = [];
+    private List<PrintOrderAdminDto> _filtered = [];
+    private Dictionary<string, int> _counts = new();
+    private bool _loading = true;
+    private string _filter = "All";
+    private Guid? _editingId;
+    private string _editTracking = "";
+    private string _editNewStatus = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrders();
+        _loading = false;
+    }
+
+    private async Task LoadOrders()
+    {
+        try
+        {
+            _orders = await Api.GetAsync<List<PrintOrderAdminDto>>("/v1/admin/print-orders") ?? [];
+            _counts = new Dictionary<string, int>
+            {
+                ["All"] = _orders.Count,
+                ["Queued"] = _orders.Count(o => o.Status == "Queued"),
+                ["Printing"] = _orders.Count(o => o.Status == "Printing"),
+                ["Shipped"] = _orders.Count(o => o.Status == "Shipped"),
+                ["Delivered"] = _orders.Count(o => o.Status == "Delivered"),
+            };
+            ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load print orders");
+        }
+    }
+
+    private void SetFilter(string status)
+    {
+        _filter = status;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        _filtered = _filter == "All"
+            ? _orders
+            : _orders.Where(o => o.Status == _filter).ToList();
+    }
+
+    private void StartEdit(PrintOrderAdminDto order, string newStatus)
+    {
+        _editingId = order.Id;
+        _editTracking = order.TrackingNumber ?? "";
+        _editNewStatus = newStatus;
+    }
+
+    private async Task SaveStatus(PrintOrderAdminDto order)
+    {
+        try
+        {
+            var statusEnum = Enum.Parse<PrintOrderStatus>(_editNewStatus);
+            await Api.PatchAsync<object, object>($"/v1/admin/print-orders/{order.Id}",
+                new { status = (int)statusEnum, trackingNumber = string.IsNullOrWhiteSpace(_editTracking) ? null : _editTracking });
+
+            order.Status = _editNewStatus;
+            if (!string.IsNullOrWhiteSpace(_editTracking))
+                order.TrackingNumber = _editTracking;
+
+            _editingId = null;
+            _counts["All"] = _orders.Count;
+            _counts["Queued"] = _orders.Count(o => o.Status == "Queued");
+            _counts["Printing"] = _orders.Count(o => o.Status == "Printing");
+            _counts["Shipped"] = _orders.Count(o => o.Status == "Shipped");
+            _counts["Delivered"] = _orders.Count(o => o.Status == "Delivered");
+            ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update print order {Id}", order.Id);
+        }
+    }
+}

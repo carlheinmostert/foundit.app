@@ -15,6 +15,22 @@
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <MudGrid Spacing="3" Class="mt-4">
         <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px; border-left: 4px solid #7fff4f;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/fulfillment"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.LocalShipping" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Fulfillment</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Print orders, shipping, delivery tracking</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
             <MudCard Elevation="1" Style="border-radius: 12px;">
                 <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))">
                     <div class="d-flex align-center gap-3">
