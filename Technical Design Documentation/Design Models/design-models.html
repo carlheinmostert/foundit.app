@@ -3328,7 +3328,7 @@
         // through these using Manhattan distance, only allowing orthogonal moves
         // (H then V or V then H via intermediate points) that don't cross obstacles.
         function avoidObstacles(points, fromId, toId) {
-            var MARGIN = 15;
+            var MARGIN = 30;
             var entityEls = document.querySelectorAll('#diagram-domain .entity');
             var rects = [];
             entityEls.forEach(function(el) {
@@ -3338,21 +3338,21 @@
             });
             if (rects.length === 0) return points;
 
-            // Check if an axis-aligned segment from a to b crosses any obstacle
+            // Check if an axis-aligned segment from a to b crosses or runs along any obstacle edge
             function segmentClear(ax, ay, bx, by) {
                 for (var i = 0; i < rects.length; i++) {
                     var r = rects[i];
                     var minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
                     var minY = Math.min(ay, by), maxY = Math.max(ay, by);
-                    // Skip if no overlap at all
-                    if (maxX <= r.x || minX >= r.x + r.w || maxY <= r.y || minY >= r.y + r.h) continue;
-                    // Horizontal segment
+                    // Skip if no overlap at all (strict inequality — touching edges are blocked)
+                    if (maxX < r.x || minX > r.x + r.w || maxY < r.y || minY > r.y + r.h) continue;
+                    // Horizontal segment: blocked if Y is within rect bounds (inclusive — ON edge = blocked)
                     if (Math.abs(ay - by) < 1) {
-                        if (ay > r.y && ay < r.y + r.h && maxX > r.x && minX < r.x + r.w) return false;
+                        if (ay >= r.y && ay <= r.y + r.h && maxX > r.x && minX < r.x + r.w) return false;
                     }
-                    // Vertical segment
+                    // Vertical segment: blocked if X is within rect bounds (inclusive — ON edge = blocked)
                     else if (Math.abs(ax - bx) < 1) {
-                        if (ax > r.x && ax < r.x + r.w && maxY > r.y && minY < r.y + r.h) return false;
+                        if (ax >= r.x && ax <= r.x + r.w && maxY > r.y && minY < r.y + r.h) return false;
                     }
                 }
                 return true;
