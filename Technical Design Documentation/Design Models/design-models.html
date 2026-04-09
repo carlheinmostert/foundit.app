@@ -5617,6 +5617,7 @@
 
         (function() {
             var segDrag = null;
+            var redrawPending = false;
             var svg = document.getElementById('relsSvg');
             if (!svg) return;
 
@@ -5642,23 +5643,61 @@
 
             document.addEventListener('mousemove', function(e) {
                 if (!segDrag) return;
+                e.preventDefault();
                 var delta;
                 if (segDrag.isH) {
-                    // Horizontal segment moves vertically
                     delta = (e.clientY - segDrag.startY) / currentZoom;
                 } else {
-                    // Vertical segment moves horizontally
                     delta = (e.clientX - segDrag.startX) / currentZoom;
                 }
                 var key = segDrag.relId + ':' + segDrag.segIdx;
                 segmentOverrides[key] = segDrag.origOffset + delta;
-                drawRelationships();
+                // Throttle redraws to avoid jank
+                if (!redrawPending) {
+                    redrawPending = true;
+                    requestAnimationFrame(function() {
+                        drawRelationships();
+                        redrawPending = false;
+                    });
+                }
             });
 
             document.addEventListener('mouseup', function() {
                 if (!segDrag) return;
+                drawRelationships();
                 saveSegmentOverrides();
                 segDrag = null;
+            });
+
+            // Double-click a connector to re-route it (clear its segment overrides)
+            svg.addEventListener('dblclick', function(e) {
+                var g = e.target.closest('.rel');
+                if (!g) return;
+                var relId = g.querySelector('[data-rel-id]');
+                if (!relId) {
+                    // Try getting rel ID from the path's parent g element
+                    // The rel group has data-from/data-to but we need the rel definition ID
+                    var from = g.getAttribute('data-from');
+                    var to = g.getAttribute('data-to');
+                    if (from && to) {
+                        // Find matching relDef and clear all its segment overrides
+                        for (var i = 0; i < relDefs.length; i++) {
+                            if (relDefs[i].from === from && relDefs[i].to === to) {
+                                var rid = relDefs[i].id;
+                                Object.keys(segmentOverrides).forEach(function(k) {
+                                    if (k.startsWith(rid + ':')) delete segmentOverrides[k];
+                                });
+                                // Also treat both entities as dragged to trigger dynamic routing
+                                draggedEntityIds.add(from);
+                                draggedEntityIds.add(to);
+                                break;
+                            }
+                        }
+                    }
+                }
+                drawRelationships();
+                saveSegmentOverrides();
+                saveLayoutToStorage();
             });
         })();
 
