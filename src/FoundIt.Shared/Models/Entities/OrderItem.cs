@@ -11,6 +11,7 @@ public class OrderItem
     public Guid? TagVariantId { get; set; }
     public Guid? PrintTemplateId { get; set; }
     public Guid? ProductTemplateId { get; set; }
+    public Guid? CreditBundleId { get; set; }
     public OrderItemType Type { get; set; }
     public string? PrintFormat { get; set; }
     public int Quantity { get; set; }
@@ -20,6 +21,7 @@ public class OrderItem
     public Order Order { get; set; } = null!;
     public Item? Item { get; set; }
     public Tag? Tag { get; set; }
+    public CreditBundle? CreditBundle { get; set; }
     public PrintOrder? PrintOrder { get; set; }
     public TagOrder? TagOrder { get; set; }
 }

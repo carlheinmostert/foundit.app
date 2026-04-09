@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Layout
+
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<Cart> Logger
@@ -47,7 +49,13 @@
                 @* Order header — item name *@
                 <div style="padding: 12px 24px; background: var(--navy, #0d1f3c); color: white; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <span style="font-weight:600; font-size:14px;">@(order.Items.FirstOrDefault()?.ItemName ?? "Item")</span>
+                        @{
+                            var firstItem = order.Items.FirstOrDefault();
+                            var orderLabel = firstItem?.Type == "CreditBundle"
+                                ? "QR Tag Credits"
+                                : firstItem?.ItemName ?? "Item";
+                        }
+                        <span style="font-weight:600; font-size:14px;">@orderLabel</span>
                         <span style="font-size:11px; color:var(--grey); margin-left:8px;">@order.Items.Count line(s)</span>
                     </div>
                     <button style="background:none; border:none; cursor:pointer; color:var(--grey); font-size:12px;"
@@ -62,9 +70,13 @@
                     var cartItem = item;
                     var ordId = order.Id;
                     <div style="padding: 12px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:12px; align-items:center;">
-                        @* Product image *@
+                        @* Icon *@
                         <div style="width:44px; height:44px; flex-shrink:0; background:#f5f3ef; border-radius:8px; display:flex; align-items:center; justify-content:center;">
-                            @if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
+                            @if (cartItem.Type == "CreditBundle")
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.5" style="width:20px; height:20px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                            }
+                            else if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
                             {
                                 <img src="@cartItem.ProductImageUrl" alt="@cartItem.ProductName" style="width:30px; height:30px; object-fit:contain;" />
                             }
@@ -74,11 +86,19 @@
                             }
                         </div>
 
-                        @* Details — product focused *@
+                        @* Details *@
                         <div style="flex:1; min-width:0;">
-                            <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.ProductName ?? "Product")</div>
-                            <div style="font-size:11px; color:#8a8f9a;">@(cartItem.TagVariantName ?? "Variant")</div>
-                            <div style="font-size:10px; color:#8a8f9a;">@(cartItem.PrintTemplateWidthMm)×@(cartItem.PrintTemplateHeightMm)mm</div>
+                            @if (cartItem.Type == "CreditBundle")
+                            {
+                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.CreditBundleName ?? "Credit Bundle")</div>
+                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.CreditBundleCredits) credits</div>
+                            }
+                            else
+                            {
+                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.ProductName ?? "Product")</div>
+                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.TagVariantName ?? "Variant")</div>
+                                <div style="font-size:10px; color:#8a8f9a;">@(cartItem.PrintTemplateWidthMm)×@(cartItem.PrintTemplateHeightMm)mm</div>
+                            }
                         </div>
 
                         @* Quantity spinner *@
@@ -154,6 +174,9 @@
 </MudContainer>
 
 @code {
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
     private List<OrderDto> _orders = [];
     private bool _loading = true;
     private bool _checkingOut;
@@ -187,6 +210,7 @@
         {
             await Api.DeleteAsync($"/v1/orders/{orderId}");
             _orders.RemoveAll(o => o.Id == orderId);
+            if (Layout is not null) await Layout.RefreshCartCountAsync();
         }
         catch (Exception ex)
         {
@@ -248,7 +272,10 @@
             {
                 order.Items.RemoveAll(i => i.Id == orderItemId);
                 if (order.Items.Count == 0)
+                {
                     _orders.Remove(order);
+                    if (Layout is not null) await Layout.RefreshCartCountAsync();
+                }
             }
         }
         catch (Exception ex)

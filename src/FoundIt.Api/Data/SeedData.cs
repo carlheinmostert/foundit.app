@@ -179,13 +179,13 @@ public static class SeedData
         // -----------------------------------------------------------------
         // Print Templates (sizes)
         // -----------------------------------------------------------------
-        var smallSquare = NewTemplate("Small Square", 20, 20, "Square", false, false, false, 1, now);
-        var mediumSquare = NewTemplate("Medium Square", 40, 40, "Square", true, false, false, 2, now);
-        var largeSquare = NewTemplate("Large Square", 60, 60, "Square", true, true, true, 3, now);
-        var xlSquare = NewTemplate("XL Square", 100, 100, "Square", true, true, true, 4, now);
-        var smallRect = NewTemplate("Small Rectangle", 40, 20, "Rectangle", true, false, false, 5, now);
-        var medRect = NewTemplate("Medium Rectangle", 60, 30, "Rectangle", true, true, false, 6, now);
-        var largeRect = NewTemplate("Large Rectangle", 80, 40, "Rectangle", true, true, true, 7, now);
+        var smallSquare = NewTemplate("Small Square", 20, 20, "Square", 1, now);
+        var mediumSquare = NewTemplate("Medium Square", 40, 40, "Square", 2, now);
+        var largeSquare = NewTemplate("Large Square", 60, 60, "Square", 3, now);
+        var xlSquare = NewTemplate("XL Square", 100, 100, "Square", 4, now);
+        var smallRect = NewTemplate("Small Rectangle", 40, 20, "Rectangle", 5, now);
+        var medRect = NewTemplate("Medium Rectangle", 60, 30, "Rectangle", 6, now);
+        var largeRect = NewTemplate("Large Rectangle", 80, 40, "Rectangle", 7, now);
 
         db.PrintTemplates.AddRange(smallSquare, mediumSquare, largeSquare, xlSquare, smallRect, medRect, largeRect);
 
@@ -310,7 +310,6 @@ public static class SeedData
 
     private static PrintTemplate NewTemplate(
         string name, int widthMm, int heightMm, string shape,
-        bool showBrand, bool showTagline, bool allowName,
         int sortOrder, DateTime now) => new()
     {
         Id = Guid.NewGuid(),
@@ -318,9 +317,6 @@ public static class SeedData
         WidthMm = widthMm,
         HeightMm = heightMm,
         Shape = shape,
-        ShowBrandText = showBrand,
-        ShowTagline = showTagline,
-        AllowName = allowName,
         BleedMm = 2,
         IsActive = true,
         SortOrder = sortOrder,

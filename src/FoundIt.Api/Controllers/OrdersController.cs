@@ -188,6 +188,47 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         return Ok();
     }
 
+    /// <summary>Create a draft order for a credit bundle and add it to the cart.</summary>
+    [HttpPost("credit-bundle")]
+    public async Task<IActionResult> AddCreditBundleToCart([FromBody] AddCreditBundleRequest request)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        var bundle = await db.CreditBundles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == request.CreditBundleId && b.IsActive);
+
+        if (bundle is null) return NotFound("Credit bundle not found");
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            AccountId = accountId.Value,
+            Status = OrderStatus.Draft,
+            IsInCart = true,
+            Currency = bundle.Currency,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+
+        order.OrderItems.Add(new OrderItem
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            CreditBundleId = bundle.Id,
+            Type = OrderItemType.CreditBundle,
+            Quantity = request.Quantity,
+            UnitPrice = bundle.Price,
+            CreatedAt = DateTime.UtcNow,
+        });
+
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+
+        return Ok(await MapToDto(order));
+    }
+
     /// <summary>Delete a single line item from a draft order. If it was the last item, deletes the order.</summary>
     [HttpDelete("{orderId:guid}/items/{itemId:guid}")]
     public async Task<IActionResult> DeleteOrderItem(Guid orderId, Guid itemId)
@@ -267,6 +308,13 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
             .Join(db.PrintProducts, pt => pt.PrintProductId, pp => pp.Id, (pt, pp) => new { pt.Id, pp.Name, pp.ImageUrl })
             .ToDictionaryAsync(x => x.Id);
 
+        // Load credit bundle names
+        var bundleIds = order.OrderItems.Where(oi => oi.CreditBundleId.HasValue).Select(oi => oi.CreditBundleId!.Value).Distinct();
+        var bundleInfo = await db.CreditBundles
+            .Where(b => bundleIds.Contains(b.Id))
+            .Select(b => new { b.Id, b.Name, b.Credits })
+            .ToDictionaryAsync(b => b.Id);
+
         return new OrderDto
         {
             Id = order.Id,
@@ -289,6 +337,9 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
                 ProductTemplateId = oi.ProductTemplateId,
                 ProductName = oi.ProductTemplateId.HasValue && productInfo.TryGetValue(oi.ProductTemplateId.Value, out var pi) ? pi.Name : null,
                 ProductImageUrl = oi.ProductTemplateId.HasValue && productInfo.TryGetValue(oi.ProductTemplateId.Value, out var pi2) ? pi2.ImageUrl : null,
+                CreditBundleId = oi.CreditBundleId,
+                CreditBundleName = oi.CreditBundleId.HasValue && bundleInfo.TryGetValue(oi.CreditBundleId.Value, out var cb) ? cb.Name : null,
+                CreditBundleCredits = oi.CreditBundleId.HasValue && bundleInfo.TryGetValue(oi.CreditBundleId.Value, out var cb2) ? cb2.Credits : null,
                 Type = oi.Type.ToString(),
                 Quantity = oi.Quantity,
                 UnitPrice = oi.UnitPrice,

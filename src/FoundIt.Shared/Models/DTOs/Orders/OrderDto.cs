@@ -25,6 +25,9 @@ public sealed class OrderItemDto
     public Guid? ProductTemplateId { get; set; }
     public string? ProductName { get; set; }
     public string? ProductImageUrl { get; set; }
+    public Guid? CreditBundleId { get; set; }
+    public string? CreditBundleName { get; set; }
+    public int? CreditBundleCredits { get; set; }
     public string Type { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }

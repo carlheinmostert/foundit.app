@@ -316,7 +316,7 @@ h1:focus { outline: none; }
 .print-flow-nav {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     padding: 12px 24px;
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
@@ -377,7 +377,7 @@ h1:focus { outline: none; }
 }
 
 .flow-nav-spacer {
-    width: 100px;
+    width: 0;
     flex-shrink: 0;
 }
 
@@ -2426,6 +2426,34 @@ h1:focus { outline: none; }
 .modal-toast.error .modal-toast-icon { color: var(--white); }
 .modal-toast.warning { background: var(--gold); color: var(--navy); }
 .modal-toast.warning .modal-toast-icon { color: var(--navy); }
+
+/* Global toast — slides down from header */
+.global-toast {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--lime);
+    color: var(--navy);
+    padding: 10px 28px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 9999;
+    animation: globalToastSlide 0.3s ease-out;
+}
+.global-toast .global-toast-icon { color: var(--navy); font-size: 15px; }
+.global-toast.error { background: var(--red); color: var(--white); }
+.global-toast.error .global-toast-icon { color: var(--white); }
+@keyframes globalToastSlide {
+    from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
 .modal-toast.info .modal-toast-icon { color: var(--navy); }
 
 .modal-toast-icon { font-size: 16px; }
