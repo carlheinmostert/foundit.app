@@ -5,6 +5,7 @@
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<ItemActivitiesPage> Logger
+@using FoundIt.Web.Components.Guidance
 
 <PageTitle>Activities - @(_itemName ?? "Item") - FoundIt</PageTitle>
 
@@ -52,10 +53,7 @@
 
             @if (_scanEvents.Count == 0)
             {
-                <div class="empty-activity">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <p style="font-size:14px;">No activity yet</p>
-                </div>
+                <SmartEmptyState Context="SmartEmptyState.EmptyStateContext.Activities" />
             }
             else
             {

@@ -11,6 +11,11 @@ public class Tag
     public TagStatus Status { get; set; }
     public string? QrCodeUrl { get; set; }
     public DateTime? ActivatedAt { get; set; }
+    public bool IsTrialTag { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime? GracePeriodEndsAt { get; set; }
+    public int? TrialScanLimit { get; set; }
+    public int? TrialReportLimit { get; set; }
     public DateTime? TransferredAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

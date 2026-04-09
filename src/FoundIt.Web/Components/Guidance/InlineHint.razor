@@ -1,0 +1,56 @@
+@using FoundIt.Web.Services
+@inject IGuidanceService Guidance
+
+@if (_visible)
+{
+    <div class="inline-hint @VariantClass">
+        <div class="hint-icon">@Icon</div>
+        <div class="hint-body">
+            <div class="hint-text">@Text</div>
+            @if (!string.IsNullOrEmpty(ActionText))
+            {
+                <a class="hint-action" href="@ActionHref">@ActionText</a>
+            }
+        </div>
+        @if (Dismissible)
+        {
+            <button class="hint-dismiss" @onclick="Dismiss">&times;</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string HintId { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? Icon { get; set; }
+    [Parameter] public string Text { get; set; } = string.Empty;
+    [Parameter] public string? ActionText { get; set; }
+    [Parameter] public string? ActionHref { get; set; }
+    [Parameter] public HintVariant Variant { get; set; } = HintVariant.Accent;
+    [Parameter] public bool Dismissible { get; set; } = true;
+
+    private bool _visible;
+
+    private string VariantClass => Variant switch
+    {
+        HintVariant.Subtle => "subtle",
+        HintVariant.Urgent => "urgent",
+        _ => "accent"
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _visible = !await Guidance.IsHintDismissedAsync(HintId);
+            StateHasChanged();
+        }
+    }
+
+    private async Task Dismiss()
+    {
+        _visible = false;
+        await Guidance.DismissHintAsync(HintId);
+    }
+
+    public enum HintVariant { Accent, Subtle, Urgent }
+}

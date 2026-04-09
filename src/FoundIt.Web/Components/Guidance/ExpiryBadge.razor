@@ -1,0 +1,21 @@
+@if (DaysRemaining.HasValue || IsGracePeriod || IsExpired)
+{
+    <span class="expiry-badge @BadgeClass">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        @BadgeText
+    </span>
+}
+
+@code {
+    [Parameter] public int? DaysRemaining { get; set; }
+    [Parameter] public bool IsGracePeriod { get; set; }
+    [Parameter] public bool IsExpired { get; set; }
+
+    private string BadgeClass => IsExpired || IsGracePeriod ? "expired"
+        : DaysRemaining is <= 14 ? "warning"
+        : "normal";
+
+    private string BadgeText => IsExpired ? "Trial expired"
+        : IsGracePeriod ? "Trial expired"
+        : $"Trial · {DaysRemaining} days";
+}

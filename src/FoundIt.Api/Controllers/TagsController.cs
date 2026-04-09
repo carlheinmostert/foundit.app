@@ -132,6 +132,37 @@ public sealed class TagsController : ControllerBase
         return File(result.ImageData, result.ContentType, result.FileName);
     }
 
+    [HttpPost("{id:guid}/upgrade")]
+    public async Task<IActionResult> Upgrade(Guid id)
+    {
+        var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
+
+        try
+        {
+            var tag = await _tagService.UpgradeTagAsync(accountId.Value, id);
+
+            if (tag is null)
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Tag not found",
+                    Detail = $"No tag with ID '{id}' was found.",
+                    Status = StatusCodes.Status404NotFound,
+                });
+
+            return Ok(tag);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Cannot upgrade tag",
+                Detail = ex.Message,
+                Status = StatusCodes.Status400BadRequest,
+            });
+        }
+    }
+
     [HttpPost("{id:guid}/transfer")]
     public async Task<IActionResult> InitiateTransfer(Guid id, [FromBody] InitiateTransferRequest request)
     {

@@ -1,0 +1,25 @@
+.expiry-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 8px;
+}
+.expiry-badge.normal {
+    background: rgba(138,143,154,0.12);
+    color: var(--grey);
+}
+.expiry-badge.warning {
+    background: rgba(255,199,0,0.15);
+    color: #b8930a;
+}
+.expiry-badge.expired {
+    background: rgba(255,85,85,0.12);
+    color: var(--red);
+}
+::deep .expiry-badge svg {
+    width: 12px;
+    height: 12px;
+}

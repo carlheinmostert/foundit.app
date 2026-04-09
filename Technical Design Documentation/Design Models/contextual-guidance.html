@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foundly — Contextual Guidance System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@300;400;500;600;700&family=Caveat:wght@400;600&family=Karla:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0d1f3c;
+            --navy2: #162440;
+            --black: #080f1e;
+            --lime: #7fff4f;
+            --lime2: #aaff3e;
+            --lime3: #5dde20;
+            --cream: #f5f0e8;
+            --white: #ffffff;
+            --grey: #8a8f9a;
+            --red: #ff5555;
+            --gold: #FFC700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy);
+            color: var(--white);
+            min-height: 100vh;
+        }
+
+        /* ===== TOP NAV ===== */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 32px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .top-bar h1 {
+            font-family: 'Fraunces', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--lime);
+        }
+        .top-bar .subtitle {
+            font-size: 13px;
+            color: var(--grey);
+            margin-left: 12px;
+        }
+
+        /* ===== STAGE SELECTOR ===== */
+        .stage-selector {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding: 20px 20px 0;
+            flex-wrap: wrap;
+        }
+        .stage-btn {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            background: transparent;
+            color: var(--grey);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .stage-btn:hover {
+            border-color: var(--lime);
+            color: var(--white);
+        }
+        .stage-btn.active {
+            background: var(--lime);
+            color: var(--navy);
+            border-color: var(--lime);
+        }
+        .stage-desc {
+            text-align: center;
+            padding: 12px 20px 0;
+            font-size: 13px;
+            color: var(--grey);
+        }
+
+        /* ===== PAGE SELECTOR ===== */
+        .page-selector {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            padding: 16px 20px 0;
+            flex-wrap: wrap;
+        }
+        .page-btn {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: transparent;
+            color: var(--grey);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .page-btn:hover {
+            border-color: rgba(255,255,255,0.3);
+            color: var(--white);
+        }
+        .page-btn.active {
+            background: var(--navy2);
+            color: var(--white);
+            border-color: var(--lime);
+        }
+        .page-btn .dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--lime);
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 32px 60px;
+        }
+
+        /* ===== COMPONENT CATALOG (shown on "Components" page) ===== */
+        .catalog {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        .catalog-card {
+            background: var(--navy2);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .catalog-card h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            color: var(--lime);
+            margin-bottom: 4px;
+        }
+        .catalog-card .card-desc {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        /* ===== MOCK SCREEN FRAME ===== */
+        .screen-frame {
+            background: var(--cream);
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .screen-header {
+            background: var(--navy);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .screen-logo {
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            color: var(--lime);
+            font-weight: 700;
+        }
+        .screen-header-spacer { flex: 1; }
+        .screen-header-item {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.08);
+        }
+        .screen-header-credits {
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--lime);
+            color: var(--navy);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        /* Mock toolbar */
+        .mock-toolbar {
+            background: var(--white);
+            padding: 12px 20px;
+            border-bottom: 1px solid #e8e5e0;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .mock-chip {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 14px;
+            background: var(--cream);
+            color: var(--navy);
+            border: 1px solid #e0ddd8;
+        }
+        .mock-chip.active {
+            border-color: var(--lime3);
+            background: rgba(127,255,79,0.1);
+            font-weight: 600;
+        }
+
+        /* Mock content area */
+        .mock-content {
+            padding: 20px;
+            min-height: 300px;
+            position: relative;
+        }
+
+        /* ===== GUIDANCE COMPONENT MOCKUPS ===== */
+
+        /* SmartEmptyState */
+        .mock-smart-empty {
+            text-align: center;
+            padding: 48px 24px;
+        }
+        .mock-smart-empty .empty-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: var(--navy);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-smart-empty .empty-icon svg {
+            width: 40px;
+            height: 40px;
+            stroke: var(--lime);
+            fill: none;
+        }
+        .mock-smart-empty h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 22px;
+            color: var(--navy);
+            margin-bottom: 8px;
+        }
+        .mock-smart-empty p {
+            font-size: 14px;
+            color: var(--grey);
+            max-width: 360px;
+            margin: 0 auto 20px;
+            line-height: 1.5;
+        }
+        .mock-smart-empty .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mock-smart-empty .cta-btn:hover {
+            background: var(--lime3);
+        }
+        .mock-smart-empty .cta-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--navy);
+            fill: none;
+        }
+        .mock-smart-empty .credit-note {
+            font-size: 12px;
+            color: var(--grey);
+            margin-top: 12px;
+        }
+
+        /* InlineHint */
+        .mock-inline-hint {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            animation: guidanceFadeSlideIn 0.4s ease;
+            position: relative;
+        }
+        .mock-inline-hint.accent {
+            background: var(--white);
+            border-left: 3px solid var(--lime);
+            border-top: 1px solid #e8e5e0;
+            border-right: 1px solid #e8e5e0;
+            border-bottom: 1px solid #e8e5e0;
+        }
+        .mock-inline-hint.subtle {
+            background: var(--cream);
+            border: 1px solid #e0ddd8;
+        }
+        .mock-inline-hint .hint-icon {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(127,255,79,0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-inline-hint .hint-icon svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--lime3);
+            fill: none;
+        }
+        .mock-inline-hint .hint-body {
+            flex: 1;
+        }
+        .mock-inline-hint .hint-text {
+            font-size: 13px;
+            color: var(--navy);
+            line-height: 1.5;
+        }
+        .mock-inline-hint .hint-action {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--lime3);
+            margin-top: 4px;
+            cursor: pointer;
+        }
+        .mock-inline-hint .hint-action:hover {
+            text-decoration: underline;
+        }
+        .mock-inline-hint .hint-dismiss {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: none;
+            color: var(--grey);
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0.5;
+            line-height: 1;
+        }
+        .mock-inline-hint .hint-dismiss:hover {
+            opacity: 1;
+        }
+
+        /* CelebrationMoment */
+        .mock-celebration {
+            background: var(--navy);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+            animation: guidanceFadeSlideIn 0.4s ease;
+        }
+        .mock-celebration .confetti-dot {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.3;
+        }
+        .mock-celebration .confetti-dot:nth-child(1) {
+            width: 8px; height: 8px; background: var(--lime); top: 8px; right: 40px;
+        }
+        .mock-celebration .confetti-dot:nth-child(2) {
+            width: 5px; height: 5px; background: var(--gold); top: 16px; right: 80px;
+        }
+        .mock-celebration .confetti-dot:nth-child(3) {
+            width: 6px; height: 6px; background: var(--lime2); bottom: 12px; right: 60px;
+        }
+        .mock-celebration .celeb-icon {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(127,255,79,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-celebration .celeb-icon svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--lime);
+            fill: none;
+        }
+        .mock-celebration .celeb-body {
+            flex: 1;
+        }
+        .mock-celebration .celeb-headline {
+            font-family: 'Fraunces', serif;
+            font-size: 17px;
+            color: var(--lime);
+            margin-bottom: 2px;
+        }
+        .mock-celebration .celeb-detail {
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            line-height: 1.4;
+        }
+        .mock-celebration .celeb-next {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--lime);
+            margin-top: 6px;
+            cursor: pointer;
+            opacity: 0.8;
+        }
+        .mock-celebration .celeb-next:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+        .mock-celebration.somber {
+            border: 1px solid rgba(255,85,85,0.3);
+        }
+        .mock-celebration.somber .celeb-icon {
+            background: rgba(255,85,85,0.15);
+        }
+        .mock-celebration.somber .celeb-icon svg {
+            stroke: var(--red);
+        }
+        .mock-celebration.somber .celeb-headline {
+            color: var(--white);
+        }
+
+        /* NextStepNudge */
+        .mock-nudge {
+            max-width: 480px;
+            margin: 24px auto 0;
+            text-align: center;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border: 2px dashed #d0cdc8;
+            background: var(--cream);
+            animation: guidanceFadeSlideIn 0.4s ease;
+            position: relative;
+        }
+        .mock-nudge .nudge-text {
+            font-size: 13px;
+            color: var(--grey);
+            margin-bottom: 6px;
+        }
+        .mock-nudge .nudge-action {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--navy);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .mock-nudge .nudge-action svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--lime3);
+            fill: none;
+        }
+        .mock-nudge .nudge-action:hover {
+            color: var(--lime3);
+        }
+        .mock-nudge .nudge-dismiss {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            width: 18px;
+            height: 18px;
+            border: none;
+            background: none;
+            color: var(--grey);
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0.4;
+        }
+
+        /* ===== MOCK ITEM CARDS ===== */
+        .mock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+        .mock-card {
+            background: var(--white);
+            border: 1px solid #e0ddd8;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .mock-card .card-top {
+            height: 80px;
+            background: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-card .card-top svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--grey);
+            fill: none;
+            opacity: 0.5;
+        }
+        .mock-card .card-bottom {
+            padding: 10px 12px;
+        }
+        .mock-card .card-name {
+            font-family: 'Caveat', cursive;
+            font-size: 16px;
+            color: var(--navy);
+        }
+        .mock-card .card-cat {
+            font-family: 'Karla', sans-serif;
+            font-size: 11px;
+            color: var(--grey);
+        }
+        .mock-card .card-btn {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--lime);
+            background: rgba(127,255,79,0.08);
+            color: var(--navy);
+            margin-top: 6px;
+            display: inline-block;
+        }
+        .mock-card.draft {
+            border-style: dashed;
+            border-color: var(--grey);
+        }
+        .mock-card.lost {
+            border: 2px solid var(--red);
+        }
+        .mock-card .card-status {
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 4px;
+            position: absolute;
+            top: 6px;
+            right: 6px;
+        }
+
+        /* Ghost card */
+        .mock-ghost {
+            border: 2px dashed #d0cdc8;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+            color: var(--grey);
+            cursor: pointer;
+            background: rgba(245,240,232,0.5);
+        }
+        .mock-ghost svg {
+            width: 28px;
+            height: 28px;
+            stroke: var(--grey);
+            fill: none;
+            margin-bottom: 6px;
+        }
+        .mock-ghost span {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* ===== SCREEN SECTIONS ===== */
+        .section-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--grey);
+            margin-bottom: 8px;
+        }
+
+        /* ===== JOURNEY FLOW DIAGRAM ===== */
+        .journey-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            padding: 20px 0 8px;
+            flex-wrap: wrap;
+        }
+        .journey-node {
+            text-align: center;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--grey);
+            border: 1.5px solid rgba(255,255,255,0.1);
+            background: var(--navy2);
+            min-width: 100px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .journey-node.active {
+            color: var(--navy);
+            background: var(--lime);
+            border-color: var(--lime);
+        }
+        .journey-node .node-sub {
+            font-size: 9px;
+            font-weight: 400;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        .journey-arrow {
+            color: rgba(255,255,255,0.2);
+            font-size: 18px;
+            padding: 0 4px;
+        }
+        .journey-arrow.passed {
+            color: var(--lime);
+        }
+
+        /* ===== ANNOTATIONS ===== */
+        .annotation {
+            position: absolute;
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--white);
+            background: var(--navy);
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--lime);
+            pointer-events: none;
+            z-index: 10;
+            white-space: nowrap;
+        }
+        .annotation::before {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--lime);
+        }
+
+        /* ===== GUIDANCE MAP TABLE ===== */
+        .guidance-map {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .guidance-map th {
+            text-align: left;
+            padding: 10px 12px;
+            color: var(--lime);
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .guidance-map td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            vertical-align: top;
+            color: rgba(255,255,255,0.8);
+        }
+        .guidance-map tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+        .badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+        }
+        .badge.empty-state { background: rgba(127,255,79,0.15); color: var(--lime); }
+        .badge.hint { background: rgba(127,255,79,0.08); color: var(--lime3); }
+        .badge.celebration { background: rgba(255,199,0,0.15); color: var(--gold); }
+        .badge.nudge { background: rgba(138,143,154,0.2); color: var(--grey); }
+
+        /* ===== MOCK FORM ELEMENTS ===== */
+        .mock-breadcrumb {
+            background: var(--white);
+            padding: 12px 20px;
+            border-bottom: 1px solid #e8e5e0;
+            font-size: 12px;
+            color: var(--grey);
+        }
+        .mock-breadcrumb .bc-link {
+            color: var(--lime3);
+            font-weight: 500;
+        }
+        .mock-breadcrumb .bc-current {
+            color: var(--navy);
+            font-weight: 600;
+        }
+
+        .mock-form-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .mock-field {
+            margin-bottom: 14px;
+        }
+        .mock-field label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--grey);
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .mock-field .field-box {
+            height: 36px;
+            border: 1.5px solid #e0ddd8;
+            border-radius: 8px;
+            background: var(--white);
+        }
+
+        .mock-hero {
+            background: var(--cream);
+            border-radius: 12px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        .mock-hero svg {
+            width: 64px;
+            height: 64px;
+            stroke: var(--grey);
+            fill: none;
+            opacity: 0.4;
+        }
+
+        /* ===== MOCK FAMILY CARDS ===== */
+        .mock-family-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .mock-family-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #e0ddd8;
+        }
+        .mock-family-card .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--lime);
+            color: var(--navy);
+            font-family: 'Fraunces', serif;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+        }
+        .mock-family-card .name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .mock-family-card .relation {
+            font-size: 11px;
+            color: var(--grey);
+        }
+
+        /* ===== MOCK ACTIVITY FEED ===== */
+        .mock-activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0ede8;
+            align-items: flex-start;
+        }
+        .mock-activity-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mock-activity-icon svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--grey);
+            fill: none;
+        }
+        .mock-activity-content {
+            flex: 1;
+        }
+        .mock-activity-type {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--grey);
+        }
+        .mock-activity-detail {
+            font-size: 13px;
+            color: var(--navy);
+        }
+        .mock-activity-meta {
+            font-size: 11px;
+            color: var(--grey);
+            margin-top: 2px;
+        }
+
+        /* ===== MOCK CREDITS ===== */
+        .mock-credits-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .mock-credits-header h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 20px;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        .mock-credits-header p {
+            font-size: 13px;
+            color: var(--grey);
+        }
+        .mock-credits-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--navy);
+            color: var(--lime);
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        .mock-bundle-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+        .mock-bundle {
+            border: 2px solid #e8e5e0;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .mock-bundle-header {
+            background: var(--navy);
+            padding: 14px 16px;
+            text-align: center;
+        }
+        .mock-bundle-credits {
+            font-family: 'Fraunces', serif;
+            font-size: 24px;
+            color: var(--lime);
+        }
+        .mock-bundle-label {
+            font-size: 11px;
+            color: var(--grey);
+        }
+        .mock-bundle-body {
+            padding: 14px 16px;
+            text-align: center;
+        }
+        .mock-bundle-price {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--navy);
+        }
+
+        /* ===== MOCK PRINT FLOW ===== */
+        .mock-flow-nav {
+            background: var(--white);
+            padding: 12px 20px;
+            border-bottom: 1px solid #e8e5e0;
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+        .flow-step-mock {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+        }
+        .flow-step-mock .step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #d0cdc8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--grey);
+        }
+        .flow-step-mock.active .step-num {
+            background: var(--lime);
+            border-color: var(--lime);
+            color: var(--navy);
+        }
+        .flow-step-mock.completed .step-num {
+            background: var(--lime);
+            border-color: var(--lime);
+            color: var(--navy);
+        }
+        .flow-step-mock.future {
+            opacity: 0.45;
+        }
+        .flow-step-mock .step-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--grey);
+        }
+        .flow-step-mock.active .step-label {
+            color: var(--navy);
+        }
+        .flow-connector-mock {
+            width: 24px;
+            height: 2px;
+            background: #d0cdc8;
+            flex-shrink: 0;
+        }
+        .flow-connector-mock.done {
+            background: var(--lime);
+        }
+        .flow-nav-spacer { flex: 1; }
+        .flow-nav-btn-mock {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid #e0ddd8;
+            background: var(--white);
+            color: var(--grey);
+            margin-left: 6px;
+        }
+        .flow-nav-btn-mock.forward {
+            background: var(--lime);
+            color: var(--navy);
+            border-color: var(--lime);
+        }
+
+        /* Mock QR design cards */
+        .mock-variant-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .mock-variant-card {
+            border: 2px solid #e8e5e0;
+            border-radius: 14px;
+            padding: 16px;
+            background: var(--white);
+        }
+        .mock-variant-card.selected {
+            border-color: var(--lime);
+        }
+        .mock-variant-card .v-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .mock-variant-card .v-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .mock-variant-card .v-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #d0cdc8;
+        }
+        .mock-variant-card.selected .v-check {
+            background: var(--lime);
+            border-color: var(--lime);
+        }
+        .mock-variant-card .v-preview {
+            background: var(--navy);
+            border-radius: 8px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+        .mock-variant-card .v-preview svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--lime);
+            fill: none;
+        }
+        .mock-variant-card .v-sizes {
+            display: flex;
+            gap: 4px;
+        }
+        .mock-variant-card .v-size {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 1px solid #e0ddd8;
+            color: var(--grey);
+        }
+        .mock-variant-card .v-size.selected {
+            background: var(--lime);
+            border-color: var(--lime);
+            color: var(--navy);
+            font-weight: 600;
+        }
+
+        /* Mock product cards */
+        .mock-product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .mock-product-card {
+            border: 1.5px solid #e8e5e0;
+            border-radius: 12px;
+            padding: 14px;
+            background: var(--white);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .mock-product-card.selected {
+            border-color: var(--lime);
+            background: rgba(127,255,79,0.04);
+        }
+        .mock-product-img {
+            width: 52px;
+            height: 52px;
+            border-radius: 8px;
+            background: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mock-product-img svg {
+            width: 28px;
+            height: 28px;
+            stroke: var(--grey);
+            fill: none;
+            opacity: 0.6;
+        }
+        .mock-product-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .mock-product-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .mock-product-desc {
+            font-size: 11px;
+            color: var(--grey);
+            line-height: 1.3;
+            margin-top: 2px;
+        }
+        .mock-product-price {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--navy);
+            margin-top: 6px;
+        }
+
+        /* Mock order summary */
+        .mock-order-line {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0ede8;
+        }
+        .mock-order-line .ol-img {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            background: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mock-order-line .ol-img svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--grey);
+            fill: none;
+            opacity: 0.5;
+        }
+        .mock-order-line .ol-details {
+            flex: 1;
+        }
+        .mock-order-line .ol-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--navy);
+        }
+        .mock-order-line .ol-variant {
+            font-size: 11px;
+            color: var(--grey);
+        }
+        .mock-order-line .ol-qty {
+            font-size: 12px;
+            color: var(--navy);
+            padding: 3px 10px;
+            border: 1px solid #e0ddd8;
+            border-radius: 6px;
+        }
+        .mock-order-line .ol-price {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--navy);
+            min-width: 70px;
+            text-align: right;
+        }
+        .mock-totals {
+            border-top: 1px solid #e0ddd8;
+            padding-top: 12px;
+            margin-top: 4px;
+        }
+        .mock-total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 13px;
+            color: var(--grey);
+        }
+        .mock-total-row.grand {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--navy);
+            padding-top: 8px;
+            border-top: 1px solid #e0ddd8;
+            margin-top: 4px;
+        }
+
+        /* Mock checkout button */
+        .mock-checkout-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 28px;
+            border-radius: 10px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            margin-top: 16px;
+        }
+
+        /* ===== HIDDEN HELPER ===== */
+        .hidden { display: none !important; }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes guidanceFadeSlideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== INFO PANEL ===== */
+        .info-panel {
+            background: var(--navy2);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-top: 20px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .info-panel h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 15px;
+            color: var(--lime);
+            margin-bottom: 12px;
+        }
+
+        /* ===== PRINCIPLES ===== */
+        .principles {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .principle {
+            background: var(--navy2);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .principle .p-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        .principle h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--white);
+            margin-bottom: 4px;
+        }
+        .principle p {
+            font-size: 11px;
+            color: var(--grey);
+            line-height: 1.5;
+        }
+
+        /* ===== EXPIRY BADGE ===== */
+        .mock-expiry-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 8px;
+        }
+        .mock-expiry-badge.normal {
+            background: rgba(138,143,154,0.12);
+            color: var(--grey);
+        }
+        .mock-expiry-badge.warning {
+            background: rgba(255,199,0,0.15);
+            color: #b8930a;
+        }
+        .mock-expiry-badge.expired {
+            background: rgba(255,85,85,0.12);
+            color: var(--red);
+        }
+        .mock-expiry-badge svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+            fill: none;
+        }
+
+        /* ===== PRINT AT HOME ===== */
+        .mock-print-home {
+            text-align: center;
+            padding: 24px;
+            background: var(--white);
+            border-radius: 14px;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .mock-qr-large {
+            width: 180px;
+            height: 180px;
+            background: var(--navy);
+            border-radius: 16px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-qr-large svg {
+            width: 100px;
+            height: 100px;
+            stroke: var(--lime);
+            fill: none;
+        }
+        .mock-print-home h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            color: var(--navy);
+            margin-bottom: 6px;
+        }
+        .mock-print-home p {
+            font-size: 13px;
+            color: var(--grey);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .mock-print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            margin-bottom: 8px;
+        }
+        .mock-print-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--navy);
+            fill: none;
+        }
+        .mock-print-alt {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 16px;
+        }
+        .mock-print-trial {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(127,255,79,0.08);
+            color: var(--lime3);
+            display: inline-block;
+        }
+        .mock-print-upsell {
+            font-size: 12px;
+            color: var(--grey);
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #e8e5e0;
+        }
+        .mock-print-upsell a {
+            color: var(--lime3);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* Inline hint red variant */
+        .mock-inline-hint.urgent {
+            background: #fff5f5;
+            border-left: 3px solid var(--red);
+            border-top: 1px solid #ffe0e0;
+            border-right: 1px solid #ffe0e0;
+            border-bottom: 1px solid #ffe0e0;
+        }
+        .mock-inline-hint.urgent .hint-icon {
+            background: rgba(255,85,85,0.12);
+        }
+        .mock-inline-hint.urgent .hint-icon svg {
+            stroke: var(--red);
+        }
+
+        /* Upgrade pricing card */
+        .mock-upgrade-card {
+            background: var(--white);
+            border: 2px solid var(--lime);
+            border-radius: 14px;
+            padding: 20px;
+            max-width: 400px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .mock-upgrade-card h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        .mock-upgrade-card .price {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--navy);
+            margin: 8px 0;
+        }
+        .mock-upgrade-card .price-note {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+        .mock-upgrade-card ul {
+            text-align: left;
+            list-style: none;
+            padding: 0;
+            margin: 0 0 16px;
+        }
+        .mock-upgrade-card li {
+            font-size: 13px;
+            color: var(--navy);
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mock-upgrade-card li svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--lime3);
+            fill: none;
+            flex-shrink: 0;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 700px) {
+            .catalog { grid-template-columns: 1fr; }
+            .principles { grid-template-columns: 1fr; }
+            .mock-bundle-grid { grid-template-columns: 1fr; }
+            .mock-family-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div style="display:flex;align-items:baseline;">
+        <h1>Contextual Guidance</h1>
+        <span class="subtitle">Trial tag model — free for 90 days, then upgrade to permanent</span>
+    </div>
+</div>
+
+<!-- Journey Stage Selector -->
+<div class="journey-flow" id="journeyFlow">
+    <div class="journey-node active" onclick="setStage('brand-new')">
+        Brand New
+        <div class="node-sub">0 items, just registered</div>
+    </div>
+    <span class="journey-arrow">&rarr;</span>
+    <div class="journey-node" onclick="setStage('first-item')">
+        First Item
+        <div class="node-sub">trial tag issued, print at home</div>
+    </div>
+    <span class="journey-arrow">&rarr;</span>
+    <div class="journey-node" onclick="setStage('protected')">
+        Protected
+        <div class="node-sub">tag working, scans coming in</div>
+    </div>
+    <span class="journey-arrow">&rarr;</span>
+    <div class="journey-node" onclick="setStage('expiry-warning')">
+        Expiry Warning
+        <div class="node-sub">14 days left, upgrade nudge</div>
+    </div>
+    <span class="journey-arrow">&rarr;</span>
+    <div class="journey-node" onclick="setStage('upgraded')">
+        Upgraded
+        <div class="node-sub">permanent tag, order prints</div>
+    </div>
+    <span class="journey-arrow">&rarr;</span>
+    <div class="journey-node" onclick="setStage('power-user')">
+        Power User
+        <div class="node-sub">multiple items, prints ordered</div>
+    </div>
+</div>
+
+<div class="stage-desc" id="stageDesc">The user has just registered. Dashboard is empty. One free trial tag waiting to be claimed.</div>
+
+<!-- Page Selector -->
+<div class="page-selector" id="pageSelector">
+    <button class="page-btn active" onclick="setPage('dashboard')">Dashboard<span class="dot" id="dot-dashboard"></span></button>
+    <button class="page-btn" onclick="setPage('item')">Item Page<span class="dot hidden" id="dot-item"></span></button>
+    <button class="page-btn" onclick="setPage('printathome')">Print at Home<span class="dot hidden" id="dot-printathome"></span></button>
+    <button class="page-btn" onclick="setPage('printflow')">Print Flow<span class="dot hidden" id="dot-printflow"></span></button>
+    <button class="page-btn" onclick="setPage('family')">Family<span class="dot hidden" id="dot-family"></span></button>
+    <button class="page-btn" onclick="setPage('pricing')">Tags &amp; Pricing<span class="dot hidden" id="dot-pricing"></span></button>
+    <button class="page-btn" onclick="setPage('activities')">Activities<span class="dot hidden" id="dot-activities"></span></button>
+    <button class="page-btn" onclick="setPage('components')">Component Catalog</button>
+    <button class="page-btn" onclick="setPage('map')">Guidance Map</button>
+</div>
+
+<div class="main" id="mainContent">
+    <!-- Content rendered by JS -->
+</div>
+
+<script>
+let currentStage = 'brand-new';
+let currentPage = 'dashboard';
+/* === TRIAL TAG MODEL — full rewrite === */
+
+const stages = ['brand-new', 'first-item', 'protected', 'expiry-warning', 'upgraded', 'power-user'];
+
+const stageDescriptions = {
+    'brand-new': 'The user has just registered. Dashboard is empty. One free trial tag waiting to be claimed.',
+    'first-item': 'User created their first item. A trial tag was auto-issued — no "allocate credit" step. Now they need to print the QR code at home and stick it on the item.',
+    'protected': 'Tag is working. Scans are coming in. The user is getting full value from the system. 72 days remaining on trial.',
+    'expiry-warning': 'Trial tag expires in 14 days. Upgrade nudges appear. This is the key conversion moment — the user knows the system works and now needs to commit.',
+    'upgraded': 'User bought a permanent tag. Now we guide them toward ordering professional printed tags (stickers, keyrings, iron-ons). This is the revenue path.',
+    'power-user': 'Multiple items, family set up, prints ordered. No guidance needed — clean workspace.'
+};
+
+const pageGuidance = {
+    'brand-new':       { dashboard: true, item: false, printathome: false, printflow: false, family: true, pricing: false, activities: false },
+    'first-item':      { dashboard: true, item: true, printathome: true, printflow: false, family: false, pricing: false, activities: false },
+    'protected':       { dashboard: true, item: true, printathome: false, printflow: false, family: true, pricing: false, activities: true },
+    'expiry-warning':  { dashboard: true, item: true, printathome: false, printflow: false, family: false, pricing: true, activities: false },
+    'upgraded':        { dashboard: true, item: true, printathome: false, printflow: true, family: true, pricing: false, activities: false },
+    'power-user':      { dashboard: false, item: false, printathome: false, printflow: false, family: false, pricing: false, activities: false }
+};
+
+const SVG = {
+    plus: '<svg viewBox="0 0 24 24" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 2l7 4v5c0 5-3.5 9.5-7 11-3.5-1.5-7-6-7-11V6l7-4z"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M7 7h.01M12 2l7 7-9 9-7-7V5a3 3 0 013-3h6z"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="21" x2="21" y2="21"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    users: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+    check: '<svg viewBox="0 0 24 24" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+    zap: '<svg viewBox="0 0 24 24" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    printer: '<svg viewBox="0 0 24 24" stroke-width="1.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    search: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    star: '<svg viewBox="0 0 24 24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    backpack: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M4 10a4 4 0 014-4h8a4 4 0 014 4v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8z"/><path d="M9 6V4a3 3 0 016 0v2"/><line x1="8" y1="14" x2="16" y2="14"/></svg>',
+    bottle: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M8 2h8v3H8V2z"/><path d="M7 5h10l1 4v11a2 2 0 01-2 2H8a2 2 0 01-2-2V9l1-4z"/></svg>',
+    sticker: '<svg viewBox="0 0 24 24" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v6a3 3 0 003 3h3"/></svg>',
+    iron: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M3 17h12a4 4 0 004-4V9a2 2 0 00-2-2H9"/><path d="M3 17v-4a2 2 0 012-2h4"/><line x1="6" y1="21" x2="18" y2="21"/></svg>',
+    keyring: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2"/><path d="M12 16v5"/><line x1="10" y1="19" x2="14" y2="19"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>',
+    package: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+};
+
+function makeScreenHeader(trialInfo) {
+    const trialBadge = trialInfo ? `<span class="mock-expiry-badge ${trialInfo.cls}">${SVG.clock} ${trialInfo.text}</span>` : '';
+    return `
+        <div class="screen-header">
+            <span class="screen-logo">foundly</span>
+            <div class="screen-header-spacer"></div>
+            ${trialBadge}
+            <div class="screen-header-item" title="Notifications"></div>
+            <div class="screen-header-item" style="background:var(--lime);" title="User"></div>
+        </div>`;
+}
+
+function makeToolbar(status) {
+    const statuses = ['Attention', 'All', 'Active', 'Lost'];
+    return `
+        <div class="mock-toolbar">
+            ${statuses.map(s => `<span class="mock-chip ${s === status ? 'active' : ''}">${s}</span>`).join('')}
+        </div>`;
+}
+
+function getTrialInfo() {
+    return {
+        'brand-new': null,
+        'first-item': { cls: 'normal', text: 'Trial \u00b7 90 days' },
+        'protected': { cls: 'normal', text: 'Trial \u00b7 72 days' },
+        'expiry-warning': { cls: 'warning', text: 'Trial \u00b7 14 days' },
+        'upgraded': null,
+        'power-user': null
+    }[currentStage];
+}
+
+// ===== RENDER FUNCTIONS — TRIAL TAG MODEL =====
+
+function renderDashboard() {
+    const trial = getTrialInfo();
+    let content = '';
+
+    if (currentStage === 'brand-new') {
+        content = `
+            <div class="mock-smart-empty">
+                <div class="empty-icon">${SVG.shield}</div>
+                <h2>Protect your first item</h2>
+                <p>Add a lunchbox, school bag, or any item your child carries. You'll get a free QR tag that works for 90 days — print it at home and stick it on. Done.</p>
+                <button class="cta-btn">${SVG.plus} Add Your First Item</button>
+                <div class="credit-note">Free for 90 days \u00b7 no card required</div>
+            </div>`;
+    } else if (currentStage === 'first-item') {
+        content = `
+            <div class="mock-celebration">
+                <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                <div class="celeb-icon">${SVG.shield}</div>
+                <div class="celeb-body">
+                    <div class="celeb-headline">Your item is protected!</div>
+                    <div class="celeb-detail">Print the QR code and stick it on the item. Anyone who scans it can help return it.</div>
+                    <div class="celeb-next">Print your QR code &rarr;</div>
+                </div>
+            </div>
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card">
+                    <div class="card-top">${SVG.backpack}</div>
+                    <div class="card-bottom">
+                        <div class="card-name">School Bag</div>
+                        <div class="card-cat">School Supplies</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge normal" style="font-size:9px;">${SVG.clock} Trial \u00b7 90 days</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mock-nudge">
+                <div class="nudge-text">Print the QR code from the item page — any printer or screenshot works</div>
+                <span class="nudge-action">${SVG.chevron} Go to item to print</span>
+                <button class="nudge-dismiss">&times;</button>
+            </div>`;
+    } else if (currentStage === 'protected') {
+        content = `
+            <div class="mock-inline-hint subtle">
+                <div class="hint-icon">${SVG.users}</div>
+                <div class="hint-body">
+                    <div class="hint-text">Tip: Add family members to organise items by person.</div>
+                    <div class="hint-action">Set up family &rarr;</div>
+                </div>
+                <button class="hint-dismiss">&times;</button>
+            </div>
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card">
+                    <div class="card-top">${SVG.backpack}</div>
+                    <div class="card-bottom">
+                        <div class="card-name">School Bag</div>
+                        <div class="card-cat">School Supplies</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge normal" style="font-size:9px;">${SVG.clock} Trial \u00b7 72 days</span>
+                            <span style="font-size:9px;color:var(--lime3);">3 scans</span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'expiry-warning') {
+        content = `
+            <div class="mock-inline-hint accent">
+                <div class="hint-icon">${SVG.clock}</div>
+                <div class="hint-body">
+                    <div class="hint-text">Your trial tag expires in <strong>14 days</strong>. Upgrade to a permanent tag to keep your item protected forever.</div>
+                    <div class="hint-action">Upgrade now &rarr;</div>
+                </div>
+            </div>
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card">
+                    <div class="card-top">${SVG.backpack}</div>
+                    <div class="card-bottom">
+                        <div class="card-name">School Bag</div>
+                        <div class="card-cat">School Supplies</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge warning" style="font-size:9px;">${SVG.clock} 14 days left</span>
+                            <span style="font-size:9px;color:var(--lime3);">12 scans</span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'upgraded') {
+        content = `
+            <div class="mock-celebration">
+                <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                <div class="celeb-icon">${SVG.star}</div>
+                <div class="celeb-body">
+                    <div class="celeb-headline">Tag upgraded!</div>
+                    <div class="celeb-detail">Your item is now permanently protected. All scan history has been preserved.</div>
+                    <div class="celeb-next">Order a professional printed tag &rarr;</div>
+                </div>
+            </div>
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card">
+                    <div class="card-top">${SVG.backpack}</div>
+                    <div class="card-bottom">
+                        <div class="card-name">School Bag</div>
+                        <div class="card-cat">School Supplies</div>
+                    </div>
+                </div>
+            </div>
+            <div class="mock-nudge">
+                <div class="nudge-text">Your home-printed QR works great. Want a waterproof, professional tag?</div>
+                <span class="nudge-action">${SVG.chevron} Order printed QR tags</span>
+                <button class="nudge-dismiss">&times;</button>
+            </div>`;
+    } else {
+        content = `
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card"><div class="card-top">${SVG.backpack}</div><div class="card-bottom"><div class="card-name">School Bag</div><div class="card-cat">School Supplies</div></div></div>
+                <div class="mock-card"><div class="card-top">${SVG.bottle}</div><div class="card-bottom"><div class="card-name">Water Bottle</div><div class="card-cat">Drinkware</div></div></div>
+                <div class="mock-card lost"><div class="card-top">${SVG.tag}</div><div class="card-bottom"><div class="card-name">Lunchbox</div><div class="card-cat">Lunchware</div></div></div>
+                <div class="mock-card"><div class="card-top">${SVG.tag}</div><div class="card-bottom"><div class="card-name">Pencil Case</div><div class="card-cat">School Supplies</div></div></div>
+            </div>
+            <div style="text-align:center;margin-top:24px;font-size:12px;color:var(--grey);font-style:italic;">
+                No guidance — power user has a clean workspace
+            </div>`;
+    }
+
+    return `
+        <div class="screen-frame">
+            ${makeScreenHeader(trial)}
+            ${makeToolbar('All')}
+            <div class="mock-content">${content}</div>
+        </div>`;
+}
+
+function renderItem() {
+    const trial = getTrialInfo();
+    let content = '';
+
+    if (currentStage === 'first-item') {
+        content = `
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge normal" style="margin-left:6px;">${SVG.clock} Trial \u00b7 90 days</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-celebration">
+                    <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                    <div class="celeb-icon">${SVG.shield}</div>
+                    <div class="celeb-body">
+                        <div class="celeb-headline">Protected for 90 days!</div>
+                        <div class="celeb-detail">Print the QR code below and stick it on the item. That's it — you're done.</div>
+                    </div>
+                </div>
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Family Member</label><div class="field-box"></div></div>
+                    <div class="mock-field"><label>Category</label><div class="field-box"></div></div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                    <div style="border-top:1px solid #e8e5e0;padding-top:14px;margin-top:14px;">
+                        <div class="section-label" style="color:var(--navy)">QR Tag</div>
+                        <div class="mock-inline-hint accent" style="margin-top:8px;">
+                            <div class="hint-icon">${SVG.printer}</div>
+                            <div class="hint-body">
+                                <div class="hint-text">Print this QR code and stick it on the item. Any printer or screenshot works. When someone scans it, you'll be notified instantly.</div>
+                                <div class="hint-action">Print QR code &rarr;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'protected') {
+        content = `
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge normal" style="margin-left:6px;">${SVG.clock} Trial \u00b7 72 days</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Family Member</label><div class="field-box"></div></div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                    <div style="border-top:1px solid #e8e5e0;padding-top:14px;margin-top:14px;">
+                        <div class="section-label" style="color:var(--navy)">QR Tag</div>
+                        <div class="mock-inline-hint subtle" style="margin-top:8px;">
+                            <div class="hint-icon">${SVG.eye}</div>
+                            <div class="hint-body">
+                                <div class="hint-text">3 scans so far. When someone scans this tag, you'll see their location and any message they leave.</div>
+                                <div class="hint-action">View Activities &rarr;</div>
+                            </div>
+                            <button class="hint-dismiss">&times;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'expiry-warning') {
+        content = `
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge warning" style="margin-left:6px;">${SVG.clock} 14 days left</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-inline-hint accent">
+                    <div class="hint-icon">${SVG.clock}</div>
+                    <div class="hint-body">
+                        <div class="hint-text">This trial tag expires in <strong>14 days</strong>. Upgrade to keep it active forever — your scan history carries over.</div>
+                        <div class="hint-action">Upgrade to permanent &rarr;</div>
+                    </div>
+                </div>
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'upgraded') {
+        content = `
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-celebration">
+                    <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                    <div class="celeb-icon">${SVG.star}</div>
+                    <div class="celeb-body">
+                        <div class="celeb-headline">Tag upgraded!</div>
+                        <div class="celeb-detail">This tag now works permanently. All 12 scans in your history are preserved.</div>
+                        <div class="celeb-next">Order a professional printed tag &rarr;</div>
+                    </div>
+                </div>
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                </div>
+            </div>`;
+    } else {
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">No guidance at this stage.</div>`;
+    }
+
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
+}
+
+function renderPrintAtHome() {
+    const trial = getTrialInfo();
+
+    if (currentStage === 'first-item') {
+        return `
+            <div class="screen-frame">
+                ${makeScreenHeader(trial)}
+                <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Print QR Code</span></div>
+                <div class="mock-content">
+                    <div class="mock-print-home">
+                        <div class="mock-qr-large">${SVG.qr}</div>
+                        <h3>Print this QR code</h3>
+                        <p>Stick it on the item. When someone finds and scans it, you'll be notified with their location and message.</p>
+                        <button class="mock-print-btn">${SVG.printer} Print QR Code</button>
+                        <div class="mock-print-alt">Or screenshot it — any method works</div>
+                        <div class="mock-print-trial">${SVG.clock} Active for 90 days</div>
+                        <div class="mock-print-upsell">For a waterproof, professional tag — <a href="#">order prints</a> anytime</div>
+                    </div>
+                </div>
+            </div>`;
+    } else {
+        return `
+            <div class="screen-frame">
+                ${makeScreenHeader(trial)}
+                <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
+                    Print at Home is shown when a trial tag is first created. The QR code is always available on the Item Page.
+                </div>
+            </div>`;
+    }
+}
+
+function renderFamily() {
+    const trial = getTrialInfo();
+    let content = '';
+
+    if (currentStage === 'brand-new' || currentStage === 'first-item') {
+        content = `
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span></div>
+            <div class="mock-content">
+                <div class="mock-smart-empty">
+                    <div class="empty-icon">${SVG.users}</div>
+                    <h2>Who are you protecting items for?</h2>
+                    <p>Add your kids, partner, or anyone whose stuff you want to keep track of. Items can be assigned to family members for easy organisation.</p>
+                    <button class="cta-btn">${SVG.plus} Add First Family Member</button>
+                </div>
+            </div>`;
+    } else if (currentStage === 'protected' || currentStage === 'upgraded') {
+        content = `
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span></div>
+            <div class="mock-content">
+                <div class="mock-smart-empty">
+                    <div class="empty-icon">${SVG.users}</div>
+                    <h2>Who are you protecting items for?</h2>
+                    <p>Add your kids, partner, or anyone whose stuff you want to keep track of.</p>
+                    <button class="cta-btn">${SVG.plus} Add First Family Member</button>
+                </div>
+            </div>`;
+    } else {
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">No guidance — family page works as normal.</div>`;
+    }
+
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
+}
+
+function renderPricing() {
+    const trial = getTrialInfo();
+    let content = '';
+
+    if (currentStage === 'expiry-warning') {
+        content = `
+            <div class="mock-content">
+                <div class="mock-credits-header">
+                    <h2>Tags &amp; Pricing</h2>
+                    <p>Upgrade your trial tag or buy permanent tags for new items</p>
+                </div>
+                <div class="mock-inline-hint accent" style="max-width:480px;margin:0 auto 20px;">
+                    <div class="hint-icon">${SVG.clock}</div>
+                    <div class="hint-body">
+                        <div class="hint-text"><strong>14 days left</strong> on your trial. Upgrade now — your 12 scans and full history carry over to the permanent tag.</div>
+                        <div class="hint-action">Upgrade now &rarr;</div>
+                    </div>
+                </div>
+                <div class="mock-upgrade-card">
+                    <h3>Permanent Tag</h3>
+                    <div class="price">R29</div>
+                    <div class="price-note">per tag \u00b7 one-time \u00b7 never expires</div>
+                    <ul>
+                        <li>${SVG.check} Works forever — no expiry</li>
+                        <li>${SVG.check} All scan history preserved</li>
+                        <li>${SVG.check} Order professional printed tags</li>
+                        <li>${SVG.check} Lost item alerts with location</li>
+                    </ul>
+                    <button class="mock-print-btn">${SVG.star} Upgrade Tag</button>
+                </div>
+            </div>`;
+    } else {
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
+            ${currentStage === 'brand-new' ? 'Tags & Pricing becomes relevant after the user creates their first item and uses their trial tag.' :
+              currentStage === 'first-item' || currentStage === 'protected' ? 'No pricing guidance yet — trial tag is still active with plenty of time remaining.' :
+              'No guidance — user has already upgraded.'}
+        </div>`;
+    }
+
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
+}
+
+function renderActivities() {
+    const trial = getTrialInfo();
+    let content = '';
+
+    if (currentStage === 'first-item') {
+        content = `
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span></div>
+            <div class="mock-content">
+                <div class="mock-smart-empty">
+                    <div class="empty-icon">${SVG.eye}</div>
+                    <h2>No scans yet</h2>
+                    <p>Print your QR tag and stick it on the item. When someone finds and scans it, the details will appear here — including their location and any message they leave.</p>
+                    <div class="credit-note">Scans are tracked automatically, 24/7</div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'protected' || currentStage === 'expiry-warning' || currentStage === 'upgraded' || currentStage === 'power-user') {
+        content = `
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span></div>
+            <div class="mock-content">
+                <h3 style="color:var(--navy);font-size:16px;margin-bottom:16px;">Activity <span style="font-size:12px;color:var(--grey);font-weight:400;">3 scans</span></h3>
+                <div class="mock-activity-item">
+                    <div class="mock-activity-icon" style="background:var(--lime);">${SVG.heart}</div>
+                    <div class="mock-activity-content">
+                        <div class="mock-activity-type" style="color:var(--lime3);">REPORT</div>
+                        <div class="mock-activity-detail">Found report submitted</div>
+                        <div class="mock-activity-meta">Today, 14:32 &middot; Cape Town, South Africa</div>
+                    </div>
+                </div>
+                <div class="mock-activity-item">
+                    <div class="mock-activity-icon">${SVG.eye}</div>
+                    <div class="mock-activity-content">
+                        <div class="mock-activity-type">SCAN</div>
+                        <div class="mock-activity-detail">Scan — no report submitted</div>
+                        <div class="mock-activity-meta">Yesterday, 09:15 &middot; Stellenbosch</div>
+                    </div>
+                </div>
+            </div>`;
+    } else {
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">Activities not yet relevant — create an item first.</div>`;
+    }
+
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
+}
+
+function renderPrintFlow() {
+    const trial = getTrialInfo();
+
+    function makeFlowNav(activeStep, info) {
+        const steps = ['QR Designs', 'Products', 'Order', 'Checkout'];
+        let html = '<div class="mock-flow-nav">';
+        steps.forEach((s, i) => {
+            const cls = i < activeStep ? 'completed' : i === activeStep ? 'active' : 'future';
+            html += `<div class="flow-step-mock ${cls}"><span class="step-num">${i < activeStep ? '&#10003;' : i+1}</span><span class="step-label">${s}</span></div>`;
+            if (i < steps.length - 1) html += `<span class="flow-connector-mock ${i < activeStep ? 'done' : ''}"></span>`;
+        });
+        html += '<div class="flow-nav-spacer"></div>';
+        if (activeStep > 0) html += `<span class="flow-nav-btn-mock">&larr; Back</span>`;
+        const fwdLabels = ['Next', 'Next', 'Add to Cart', 'Checkout'];
+        html += `<span class="flow-nav-btn-mock forward">${fwdLabels[activeStep]} &rarr;</span>`;
+        html += '</div>';
+        if (info) html += `<div style="text-align:center;font-size:11px;color:var(--grey);padding:6px 0;background:var(--white);border-bottom:1px solid #e8e5e0;">${info}</div>`;
+        return html;
+    }
+
+    if (currentStage === 'upgraded') {
+        return `
+        <div style="margin-bottom:16px;">
+            <div style="display:flex;gap:6px;justify-content:center;margin-bottom:16px;">
+                <button class="stage-btn active" onclick="this.parentElement.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');showPrintStep(0);" style="font-size:11px;padding:6px 12px;">Step 1: QR Designs</button>
+                <button class="stage-btn" onclick="this.parentElement.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');showPrintStep(1);" style="font-size:11px;padding:6px 12px;">Step 2: Products</button>
+                <button class="stage-btn" onclick="this.parentElement.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');showPrintStep(2);" style="font-size:11px;padding:6px 12px;">Step 3: Order</button>
+                <button class="stage-btn" onclick="this.parentElement.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');showPrintStep(3);" style="font-size:11px;padding:6px 12px;">Step 4: Cart</button>
+            </div>
+        </div>
+        <div id="print-step-0" class="screen-frame">
+            ${makeScreenHeader(null)}
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">QR Designs</span></div>
+            ${makeFlowNav(0, 'Pick a design for your professional printed tag.')}
+            <div class="mock-content">
+                <div class="mock-inline-hint accent">
+                    <div class="hint-icon">${SVG.qr}</div>
+                    <div class="hint-body">
+                        <div class="hint-text">Choose a design for your printed tag. Each design can be printed on different products — stickers, keyrings, iron-on labels, and more.</div>
+                    </div>
+                </div>
+                <div class="mock-variant-grid">
+                    <div class="mock-variant-card selected"><div class="v-header"><span class="v-name">Square Tag</span><span class="v-check"></span></div><div class="v-preview">${SVG.qr}</div><div class="v-sizes"><span class="v-size selected">40mm</span><span class="v-size">60mm</span></div></div>
+                    <div class="mock-variant-card"><div class="v-header"><span class="v-name">Landscape Tag</span><span class="v-check"></span></div><div class="v-preview">${SVG.qr}</div><div class="v-sizes"><span class="v-size">60\u00d730mm</span><span class="v-size">80\u00d740mm</span></div></div>
+                </div>
+            </div>
+        </div>
+        <div id="print-step-1" class="screen-frame hidden">
+            ${makeScreenHeader(null)}
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Products</span></div>
+            ${makeFlowNav(1, 'Choose the physical product for your QR tag.')}
+            <div class="mock-content">
+                <div class="mock-inline-hint accent">
+                    <div class="hint-icon">${SVG.package}</div>
+                    <div class="hint-body">
+                        <div class="hint-text">Vinyl stickers are the most popular choice — waterproof, UV-resistant, and they stick to any smooth surface.</div>
+                    </div>
+                </div>
+                <div class="mock-product-grid">
+                    <div class="mock-product-card selected"><div class="mock-product-img">${SVG.sticker}</div><div class="mock-product-info"><div class="mock-product-name">Vinyl Sticker</div><div class="mock-product-desc">Waterproof, UV-resistant.</div><div class="mock-product-price">R29</div></div></div>
+                    <div class="mock-product-card"><div class="mock-product-img">${SVG.iron}</div><div class="mock-product-info"><div class="mock-product-name">Iron-on Transfer</div><div class="mock-product-desc">Heat press onto fabric.</div><div class="mock-product-price">R39</div></div></div>
+                    <div class="mock-product-card"><div class="mock-product-img">${SVG.keyring}</div><div class="mock-product-info"><div class="mock-product-name">Keyring Tag</div><div class="mock-product-desc">Clip-on acrylic tag.</div><div class="mock-product-price">R49</div></div></div>
+                </div>
+            </div>
+        </div>
+        <div id="print-step-2" class="screen-frame hidden">
+            ${makeScreenHeader(null)}
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Order</span></div>
+            ${makeFlowNav(2, 'Review your order and add to cart.')}
+            <div class="mock-content">
+                <div class="mock-inline-hint accent">
+                    <div class="hint-icon">${SVG.cart}</div>
+                    <div class="hint-body"><div class="hint-text">Check quantities. You can order tags for multiple items before checking out.</div></div>
+                </div>
+                <div style="background:var(--white);border-radius:12px;padding:16px;max-width:500px;margin:0 auto;">
+                    <div class="mock-order-line"><div class="ol-img">${SVG.sticker}</div><div class="ol-details"><div class="ol-name">Vinyl Sticker</div><div class="ol-variant">Square Tag \u00b7 40mm</div></div><span class="ol-qty">1</span><span class="ol-price">R29</span></div>
+                    <div class="mock-totals"><div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div><div class="mock-total-row"><span>VAT (15%)</span><span>R4.35</span></div><div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div></div>
+                </div>
+            </div>
+        </div>
+        <div id="print-step-3" class="screen-frame hidden">
+            ${makeScreenHeader(null)}
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Cart</span></div>
+            ${makeFlowNav(3, 'Finalize your order and checkout.')}
+            <div class="mock-content">
+                <div class="mock-celebration"><div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div><div class="celeb-icon">${SVG.cart}</div><div class="celeb-body"><div class="celeb-headline">Almost there!</div><div class="celeb-detail">Your professional printed tags will be on their way soon.</div></div></div>
+                <div style="background:var(--white);border-radius:12px;padding:16px;max-width:500px;margin:0 auto;">
+                    <div style="background:var(--navy);padding:10px 16px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;"><span style="color:white;font-size:12px;font-weight:600;">School Bag</span><span style="color:var(--grey);font-size:10px;">1 item</span></div>
+                    <div class="mock-order-line"><div class="ol-img">${SVG.sticker}</div><div class="ol-details"><div class="ol-name">Vinyl Sticker</div><div class="ol-variant">Square Tag \u00b7 40mm</div></div><span class="ol-qty">1</span><span class="ol-price">R29</span></div>
+                    <div class="mock-totals"><div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div><div class="mock-total-row"><span>VAT</span><span>R4.35</span></div><div class="mock-total-row"><span>Shipping</span><span style="font-style:italic;">At checkout</span></div><div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div></div>
+                    <div style="text-align:center;"><button class="mock-checkout-btn">${SVG.check} Checkout</button></div>
+                </div>
+                <div class="mock-nudge" style="margin-top:20px;"><div class="nudge-text">Add tags for more items? Order everything in one go.</div><span class="nudge-action">${SVG.chevron} Back to Items</span></div>
+            </div>
+        </div>`;
+    } else {
+        const msg = currentStage === 'power-user' ? 'No guidance — user knows the print flow.'
+            : 'Print flow becomes available after upgrading to a permanent tag. During trial, users print at home.';
+        return `<div class="screen-frame">${makeScreenHeader(trial)}<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">${msg}</div></div>`;
+    }
+}
+
+function showPrintStep(step) {
+    for (let i = 0; i < 4; i++) {
+        const el = document.getElementById('print-step-' + i);
+        if (el) el.classList.toggle('hidden', i !== step);
+    }
+}
+
+function renderComponents() {
+    return `
+        <div class="principles">
+            <div class="principle">
+                <div class="p-icon">&#x1f3af;</div>
+                <h4>Contextual</h4>
+                <p>Guidance appears when it's relevant to the user's current state. Never upfront, never as a tour.</p>
+            </div>
+            <div class="principle">
+                <div class="p-icon">&#x1f4a8;</div>
+                <h4>Ambient</h4>
+                <p>Inline with the page flow. No modals, no overlays, no blocking interactions.</p>
+            </div>
+            <div class="principle">
+                <div class="p-icon">&#x1f331;</div>
+                <h4>Progressive</h4>
+                <p>Naturally fades away as the user advances. Power users see a clean workspace.</p>
+            </div>
+        </div>
+
+        <div class="catalog">
+            <div class="catalog-card">
+                <h3>SmartEmptyState</h3>
+                <div class="card-desc">Replaces minimal "no items" messages with journey-aware content, illustration, and a clear call to action. Teaches through absence.</div>
+                <div style="background:var(--cream);border-radius:10px;padding:4px;">
+                    <div class="mock-smart-empty" style="padding:24px 16px;">
+                        <div class="empty-icon" style="width:56px;height:56px;">${SVG.shield}</div>
+                        <h2 style="font-size:17px;">Let's protect something</h2>
+                        <p style="font-size:12px;">Add your first item — a lunchbox, school bag, or favourite toy.</p>
+                        <button class="cta-btn" style="font-size:12px;padding:8px 16px;">${SVG.plus} Add Your First Item</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-card">
+                <h3>InlineHint</h3>
+                <div class="card-desc">Embedded coaching block that sits in normal page flow. Two variants: Accent (lime left-border) for important guidance, Subtle (cream bg) for tips.</div>
+                <div style="background:var(--cream);border-radius:10px;padding:12px;">
+                    <div class="mock-inline-hint accent" style="margin-bottom:10px;">
+                        <div class="hint-icon">${SVG.zap}</div>
+                        <div class="hint-body">
+                            <div class="hint-text">You have 1 draft item waiting for a QR tag.</div>
+                            <div class="hint-action">Activate it &rarr;</div>
+                        </div>
+                        <button class="hint-dismiss">&times;</button>
+                    </div>
+                    <div class="mock-inline-hint subtle">
+                        <div class="hint-icon">${SVG.users}</div>
+                        <div class="hint-body">
+                            <div class="hint-text">Tip: Add family members to organise items by person.</div>
+                        </div>
+                        <button class="hint-dismiss">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-card">
+                <h3>CelebrationMoment</h3>
+                <div class="card-desc">Brief inline banner after key milestones. Navy background with confetti dots. Auto-dismisses after 4 seconds. Shows once per milestone.</div>
+                <div style="padding:12px 0;">
+                    <div class="mock-celebration" style="margin-bottom:10px;">
+                        <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                        <div class="celeb-icon">${SVG.check}</div>
+                        <div class="celeb-body">
+                            <div class="celeb-headline">Tag activated!</div>
+                            <div class="celeb-detail">Anyone who scans this QR code can now help return it.</div>
+                            <div class="celeb-next">Order a printed tag &rarr;</div>
+                        </div>
+                    </div>
+                    <div class="mock-celebration somber">
+                        <div class="celeb-icon">${SVG.search}</div>
+                        <div class="celeb-body">
+                            <div class="celeb-headline">We're on it</div>
+                            <div class="celeb-detail">If anyone scans its QR tag, you'll be notified immediately.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-card">
+                <h3>NextStepNudge</h3>
+                <div class="card-desc">Subtle suggestion below main content. Dashed border matching the ghost card pattern. Points the user to the next logical action.</div>
+                <div style="background:var(--cream);border-radius:10px;padding:16px;">
+                    <div class="mock-nudge" style="margin-top:0;">
+                        <div class="nudge-text">Your home-printed QR works great. Want a waterproof, professional tag?</div>
+                        <span class="nudge-action">${SVG.chevron} Order printed QR tags</span>
+                        <button class="nudge-dismiss">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-card">
+                <h3>ExpiryBadge</h3>
+                <div class="card-desc">Trial countdown indicator on item cards. Three states: normal (grey), warning (amber at ≤14 days), and expired (red during grace period).</div>
+                <div style="background:var(--cream);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge normal">${SVG.clock} Trial \u00b7 72 days</span>
+                        <span style="font-size:11px;color:var(--grey);">Normal (>14 days)</span>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge warning">${SVG.clock} Trial \u00b7 14 days</span>
+                        <span style="font-size:11px;color:var(--grey);">Warning (\u226414 days)</span>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge expired">${SVG.clock} Trial expired</span>
+                        <span style="font-size:11px;color:var(--grey);">Expired (grace period)</span>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+}
+
+function renderMap() {
+    return `
+        <div class="info-panel">
+            <h3>Guidance Moments — Trial Tag Model</h3>
+            <p style="font-size:12px;color:var(--grey);margin-bottom:16px;">Green dots in page tabs show which pages have active guidance. The trial tag model: free for 90 days, then upgrade to permanent.</p>
+            <table class="guidance-map">
+                <thead><tr><th>Page</th><th>Condition</th><th>Component</th><th>Content</th><th>Disappears When</th></tr></thead>
+                <tbody>
+                    <tr><td rowspan="6"><strong>Dashboard</strong></td><td>0 items</td><td><span class="badge empty-state">Empty State</span></td><td>"Protect your first item — free for 90 days"</td><td>First item created</td></tr>
+                    <tr><td>First item created</td><td><span class="badge celebration">Celebration</span></td><td>"Your item is protected! Print the QR code."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Trial active</td><td><span class="badge hint">Expiry Badge</span></td><td>"Trial \u00b7 X days left" on item card</td><td>Tag upgraded or expired</td></tr>
+                    <tr><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"Trial expires in X days — upgrade to permanent"</td><td>Tag upgraded</td></tr>
+                    <tr><td>Just upgraded</td><td><span class="badge celebration">Celebration</span></td><td>"Tag upgraded!" + order prints</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Upgraded, no prints</td><td><span class="badge nudge">Nudge</span></td><td>"Want a waterproof, professional tag?"</td><td>Print flow visited or dismissed</td></tr>
+
+                    <tr><td rowspan="4"><strong>Item Page</strong></td><td>Trial, just created</td><td><span class="badge celebration">Celebration</span></td><td>"Protected for 90 days! Print the QR code."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Trial, 0 scans</td><td><span class="badge hint">Inline Hint</span></td><td>"Print this QR code and stick it on the item"</td><td>First scan or dismissed</td></tr>
+                    <tr><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"Trial expires in X days — upgrade"</td><td>Tag upgraded</td></tr>
+                    <tr><td>Just upgraded</td><td><span class="badge celebration">Celebration</span></td><td>"Tag upgraded! Order professional prints."</td><td>Auto-dismiss 4s</td></tr>
+
+                    <tr><td><strong>Print at Home</strong></td><td>Trial tag created</td><td><span class="badge empty-state">Full Page</span></td><td>Large QR + "Print this" + "Active for 90 days"</td><td>Always accessible on item page</td></tr>
+
+                    <tr><td rowspan="3"><strong>Print Flow</strong></td><td>After upgrade</td><td><span class="badge hint">Inline Hint</span></td><td>Step-by-step hints through each stage</td><td>Each dismissed on action</td></tr>
+                    <tr><td>Cart</td><td><span class="badge celebration">Celebration</span></td><td>"Almost there! Checkout under a minute."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Cart</td><td><span class="badge nudge">Nudge</span></td><td>"Add tags for more items in one go"</td><td>Checkout or dismissed</td></tr>
+
+                    <tr><td><strong>Tags &amp; Pricing</strong></td><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"X days left — scan history carries over"</td><td>Tag upgraded</td></tr>
+
+                    <tr><td><strong>Family</strong></td><td>0 members</td><td><span class="badge empty-state">Empty State</span></td><td>"Who are you protecting items for?"</td><td>First member added</td></tr>
+
+                    <tr><td><strong>Activities</strong></td><td>0 scans</td><td><span class="badge empty-state">Empty State</span></td><td>"Print your tag. Scans appear here."</td><td>First scan</td></tr>
+                </tbody>
+            </table>
+        </div>`;
+}
+
+// ===== MAIN RENDER =====
+function render() {
+    const main = document.getElementById('mainContent');
+    let html = '';
+
+    switch (currentPage) {
+        case 'dashboard': html = renderDashboard(); break;
+        case 'item': html = renderItem(); break;
+        case 'printathome': html = renderPrintAtHome(); break;
+        case 'printflow': html = renderPrintFlow(); break;
+        case 'family': html = renderFamily(); break;
+        case 'pricing': html = renderPricing(); break;
+        case 'activities': html = renderActivities(); break;
+        case 'components': html = renderComponents(); break;
+        case 'map': html = renderMap(); break;
+    }
+
+    main.innerHTML = html;
+
+    // Update dots
+    const guidance = pageGuidance[currentStage] || {};
+    ['dashboard', 'item', 'printathome', 'printflow', 'family', 'pricing', 'activities'].forEach(p => {
+        const dot = document.getElementById('dot-' + p);
+        if (dot) dot.classList.toggle('hidden', !guidance[p]);
+    });
+}
+
+function setStage(stage) {
+    currentStage = stage;
+
+    // Update journey nodes
+    const nodes = document.querySelectorAll('.journey-node');
+    const arrows = document.querySelectorAll('.journey-arrow');
+    const idx = stages.indexOf(stage);
+
+    nodes.forEach((n, i) => {
+        n.classList.toggle('active', i === idx);
+    });
+    arrows.forEach((a, i) => {
+        a.classList.toggle('passed', i < idx);
+    });
+
+    document.getElementById('stageDesc').textContent = stageDescriptions[stage];
+    render();
+}
+
+function setPage(page) {
+    currentPage = page;
+    document.querySelectorAll('.page-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.trim().toLowerCase().replace(/\s+/g, '') === page.replace('-', '') ||
+            b.onclick.toString().includes("'" + page + "'"));
+    });
+    // Re-select properly
+    document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    render();
+}
+
+// Initial render
+render();
+</script>
+
+</body>
+</html>

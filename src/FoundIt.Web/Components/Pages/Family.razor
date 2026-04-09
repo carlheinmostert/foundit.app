@@ -5,6 +5,7 @@
 @inject IApiClient Api
 @inject ILogger<Family> Logger
 @inject NavigationManager Navigation
+@using FoundIt.Web.Components.Guidance
 
 <PageTitle>Family Members - FoundIt</PageTitle>
 
@@ -20,6 +21,10 @@
         <div class="d-flex justify-center pa-8">
             <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
         </div>
+    }
+    else if (_familyMembers.Count == 0)
+    {
+        <SmartEmptyState Context="SmartEmptyState.EmptyStateContext.Family" />
     }
     else
     {

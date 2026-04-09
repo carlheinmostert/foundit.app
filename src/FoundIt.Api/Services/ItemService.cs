@@ -9,6 +9,7 @@ namespace FoundIt.Api.Services;
 public sealed class ItemService : IItemService
 {
     private readonly AppDbContext _db;
+    private readonly ITagService _tagService;
 
     private static ItemDto MapToDto(Item i)
     {
@@ -62,14 +63,17 @@ public sealed class ItemService : IItemService
             UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
             TagId = i.Tag?.Id,
             TagOpaqueId = i.Tag?.OpaqueId,
+            TagIsTrialTag = i.Tag?.IsTrialTag ?? false,
+            TagExpiresAt = i.Tag?.ExpiresAt,
             CreatedAt = i.CreatedAt,
             UpdatedAt = i.UpdatedAt,
         };
     }
 
-    public ItemService(AppDbContext db)
+    public ItemService(AppDbContext db, ITagService tagService)
     {
         _db = db;
+        _tagService = tagService;
     }
 
     public async Task<List<ItemDto>> GetAllAsync(Guid accountId, ItemListRequest filter)
@@ -191,6 +195,13 @@ public sealed class ItemService : IItemService
 
         _db.Items.Add(item);
         await _db.SaveChangesAsync();
+
+        // Auto-create trial tag for first item if account hasn't used one yet
+        var account = await _db.Users.FindAsync(accountId);
+        if (account is not null && !account.HasUsedTrialTag)
+        {
+            await _tagService.CreateTrialTagAsync(accountId, item.Id);
+        }
 
         return await GetByIdAsync(accountId, item.Id) ?? throw new InvalidOperationException("Item was created but could not be retrieved.");
     }

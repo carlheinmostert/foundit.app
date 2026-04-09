@@ -1,0 +1,47 @@
+.nudge {
+    max-width: 480px;
+    margin: 24px auto 0;
+    text-align: center;
+    padding: 16px 20px;
+    border-radius: 12px;
+    border: 2px dashed #d0cdc8;
+    background: var(--cream);
+    animation: guidanceFadeSlideIn 0.4s ease;
+    position: relative;
+}
+.nudge-text {
+    font-size: 13px;
+    color: var(--grey);
+    margin-bottom: 6px;
+}
+.nudge-action {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+::deep .nudge-action svg {
+    stroke: var(--lime3);
+}
+.nudge-action:hover {
+    color: var(--lime3);
+}
+.nudge-dismiss {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: none;
+    color: var(--grey);
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0.4;
+}
+.nudge-dismiss:hover {
+    opacity: 1;
+}

@@ -31,6 +31,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
     public bool IsLost { get; set; }
     public bool IsAccountDeleted { get; set; }
     public bool IsInvalidTag { get; set; }
+    public bool IsTrialGracePeriod { get; set; }
     public Guid TagId { get; set; }
 
     /// <summary>
@@ -67,6 +68,31 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
         {
             IsAccountDeleted = true;
             return Page();
+        }
+
+        // Trial tag expiry checks
+        if (tag.IsTrialTag)
+        {
+            var now = DateTime.UtcNow;
+
+            // Check usage limits
+            var scanCount = await db.ScanEvents.CountAsync(e => e.TagId == tag.Id && e.Type == ScanEventType.Scan);
+            var reportCount = await db.ScanEvents.CountAsync(e => e.TagId == tag.Id && e.Type == ScanEventType.Report);
+            var limitsExceeded = (tag.TrialScanLimit.HasValue && scanCount >= tag.TrialScanLimit.Value)
+                              || (tag.TrialReportLimit.HasValue && reportCount >= tag.TrialReportLimit.Value);
+
+            // Past grace period or limits exceeded past grace → treat as inactive
+            if (tag.GracePeriodEndsAt.HasValue && now > tag.GracePeriodEndsAt.Value)
+            {
+                IsInvalidTag = true;
+                return Page();
+            }
+
+            // In grace period (time expired or limits exceeded) → show page with banner
+            if ((tag.ExpiresAt.HasValue && now > tag.ExpiresAt.Value) || limitsExceeded)
+            {
+                IsTrialGracePeriod = true;
+            }
         }
 
         // Log the scan event

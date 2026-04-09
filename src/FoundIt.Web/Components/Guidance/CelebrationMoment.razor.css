@@ -1,0 +1,73 @@
+.celebration {
+    background: var(--navy);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+    animation: guidanceFadeSlideIn 0.4s ease;
+    cursor: pointer;
+}
+.confetti-dot {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.3;
+}
+.confetti-dot:nth-child(1) { width: 8px; height: 8px; background: var(--lime); top: 8px; right: 40px; }
+.confetti-dot:nth-child(2) { width: 5px; height: 5px; background: var(--reward-gold); top: 16px; right: 80px; }
+.confetti-dot:nth-child(3) { width: 6px; height: 6px; background: var(--lime2); bottom: 12px; right: 60px; }
+.celeb-icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(127,255,79,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+::deep .celeb-icon svg {
+    width: 24px;
+    height: 24px;
+    stroke: var(--lime);
+}
+.celebration.somber {
+    border: 1px solid rgba(255,85,85,0.3);
+}
+.celebration.somber .celeb-icon {
+    background: rgba(255,85,85,0.15);
+}
+.celebration.somber ::deep .celeb-icon svg {
+    stroke: var(--red);
+}
+.celeb-body { flex: 1; }
+.celeb-headline {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    color: var(--lime);
+    margin-bottom: 2px;
+}
+.celebration.somber .celeb-headline {
+    color: var(--white);
+}
+.celeb-detail {
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.4;
+}
+.celeb-next {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lime);
+    margin-top: 6px;
+    display: inline-block;
+    text-decoration: none;
+    opacity: 0.8;
+}
+.celeb-next:hover {
+    opacity: 1;
+    text-decoration: underline;
+}

@@ -60,6 +60,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<int>("FreeCreditsRemaining")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("HasUsedTrialTag")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -928,6 +931,15 @@ namespace FoundIt.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("GracePeriodEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsTrialTag")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid");
 
@@ -946,6 +958,12 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.Property<DateTime?>("TransferredAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("TrialReportLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TrialScanLimit")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

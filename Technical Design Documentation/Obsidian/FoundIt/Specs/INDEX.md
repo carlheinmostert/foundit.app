@@ -21,6 +21,7 @@
 | [[Dashboard]] | Built | [[Features/Dashboard]] | [[Design/Dashboard]] | — |
 | [[Print Templates]] | Built | [[Features/Print Templates]] | [[Design/Print Templates]] | — |
 | [[Tag Variants]] | Built | — | — | — |
+| [[Contextual Guidance]] | Planned | [[Features/Contextual Guidance]] | [[Design/Contextual Guidance]] | — |
 
 ## Cross-Cutting Patterns
 
@@ -54,7 +55,7 @@
 | Feature | Status | Planned Spec | GitHub Issue |
 |---------|--------|-------------|--------------|
 | [[Landing Page]] | Planned | [[Planned/Landing Page]] | #33 |
-| [[Onboarding Flow]] | Planned | [[Planned/Onboarding Flow]] | #34 |
+| [[Onboarding Flow]] | Superseded | [[Planned/Onboarding Flow]] | #34 |
 | [[i18n Framework]] | Planned | [[Planned/i18n Framework]] | #35 |
 | [[Security Hardening]] | Planned | [[Planned/Security Hardening]] | #36 |
 | [[Deployment Pipeline]] | Planned | [[Planned/Deployment Pipeline]] | #37 |
@@ -105,7 +106,8 @@
 - **PayFast Payment Integration** — South African payment gateway with checkout redirect and webhook verification
 - **Print Orders and Fulfillment** — Order lifecycle from payment through printing, shipping, and delivery
 - **Landing Page** — Marketing page with value proposition, how-it-works, pricing, and registration CTA
-- **Onboarding Flow** — Post-registration wizard: family setup → first item → first QR tag
+- **Contextual Guidance** — Trial tag model (90-day free tag, print at home) with non-intrusive contextual hints, celebrations, and expiry nudges — supersedes the original Onboarding Flow
+- ~~**Onboarding Flow**~~ — Superseded by Contextual Guidance
 - **i18n Framework** — IStringLocalizer setup with English .resx files and Accept-Language support
 - **Security Hardening** — Endpoint auth audit, input validation, CORS, CSP headers, rate limiting review
 - **Deployment Pipeline** — GitHub Actions CI/CD, Hetzner VPS, Nginx, Let's Encrypt, database backups

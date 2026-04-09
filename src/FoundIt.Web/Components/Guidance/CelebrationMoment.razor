@@ -1,0 +1,68 @@
+@using FoundIt.Web.Services
+@inject IGuidanceService Guidance
+
+@if (_visible)
+{
+    <div class="celebration @(Variant == CelebVariant.Somber ? "somber" : "")" @onclick="Hide">
+        <div class="confetti-dot"></div>
+        <div class="confetti-dot"></div>
+        <div class="confetti-dot"></div>
+        <div class="celeb-icon">
+            @if (Variant == CelebVariant.Somber)
+            {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            }
+        </div>
+        <div class="celeb-body">
+            <div class="celeb-headline">@Headline</div>
+            <div class="celeb-detail">@Detail</div>
+            @if (!string.IsNullOrEmpty(NextActionText))
+            {
+                <a class="celeb-next" href="@NextActionHref">@NextActionText &rarr;</a>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string MilestoneId { get; set; } = string.Empty;
+    [Parameter] public string Headline { get; set; } = string.Empty;
+    [Parameter] public string Detail { get; set; } = string.Empty;
+    [Parameter] public string? NextActionText { get; set; }
+    [Parameter] public string? NextActionHref { get; set; }
+    [Parameter] public CelebVariant Variant { get; set; } = CelebVariant.Normal;
+
+    private bool _visible;
+    private System.Threading.Timer? _timer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _visible = !await Guidance.IsMilestoneShownAsync(MilestoneId);
+            if (_visible)
+            {
+                await Guidance.MarkMilestoneShownAsync(MilestoneId);
+                _timer = new System.Threading.Timer(_ =>
+                {
+                    InvokeAsync(() => { _visible = false; StateHasChanged(); });
+                }, null, 4000, System.Threading.Timeout.Infinite);
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void Hide()
+    {
+        _visible = false;
+        _timer?.Dispose();
+    }
+
+    public void Dispose() => _timer?.Dispose();
+
+    public enum CelebVariant { Normal, Somber }
+}

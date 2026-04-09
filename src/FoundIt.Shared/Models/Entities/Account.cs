@@ -13,6 +13,7 @@ public class Account : IdentityUser<Guid>
     public JsonDocument? NotificationPrefs { get; set; }
     public string? ShippingAddress { get; set; }
     public int FreeCreditsRemaining { get; set; } = 5;
+    public bool HasUsedTrialTag { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
