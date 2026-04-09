@@ -72,7 +72,7 @@
                         <div class="order-timeline-head">
                             <div class="order-timeline-meta">
                                 <span class="order-status-badge @(isPaid ? "paid" : isFailed ? "failed" : "pending")">@order.Status</span>
-                                <span class="order-date">@(order.PaidAt?.ToString("dd MMM yyyy, HH:mm") ?? order.CreatedAt.ToString("dd MMM yyyy, HH:mm"))</span>
+                                <span class="order-date">@(ToLocal(order.PaidAt ?? order.CreatedAt).ToString("dd MMM yyyy, HH:mm"))</span>
                             </div>
                             <div class="order-total">R @order.TotalAmount.ToString("N2")</div>
                         </div>
@@ -167,4 +167,9 @@
 
     private string ResolveUrl(string url) =>
         url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
+
+    private static DateTime ToLocal(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Johannesburg"));
 }

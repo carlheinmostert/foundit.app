@@ -122,12 +122,15 @@ else
                 </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                 }
             </div>
         }
     </div>
 
+    <div style="text-align:center; padding:20px 0 10px; opacity:0.3; font-size:9px; color:var(--grey);">
+        v@(_buildVersion) &middot; @(_buildDate)
+    </div>
 }
 
 @code {
@@ -137,6 +140,9 @@ else
     private bool _loading = true;
     private List<ItemDto> _items = [];
     private List<SystemCategoryDto> _systemCategories = [];
+
+    private static readonly string _buildVersion = typeof(Dashboard).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    private static readonly string _buildDate = File.GetLastWriteTime(typeof(Dashboard).Assembly.Location).ToString("yyyy-MM-dd HH:mm");
     private List<FamilyMemberDto> _familyMembers = [];
 
     private int _creditsRemaining => AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
@@ -323,6 +329,25 @@ else
     {
         Navigation.NavigateTo($"/items/{item.Id}/preview");
         return Task.CompletedTask;
+    }
+
+    private async Task HandleMarkAsFound(ItemDto item)
+    {
+        try
+        {
+            var updated = await Api.PostAsync<object, ItemDto>($"/v1/items/{item.Id}/found", new { });
+            if (updated is not null)
+            {
+                var idx = _items.FindIndex(i => i.Id == item.Id);
+                if (idx >= 0) _items[idx] = updated;
+                UpdateFilterCounts();
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to mark item {ItemId} as found", item.Id);
+        }
     }
 
     private async Task ReloadItems()

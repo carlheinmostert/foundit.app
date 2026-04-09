@@ -16,7 +16,10 @@
     <span class="breadcrumb-current">Cart</span>
 </div>
 
-<PrintFlowNav CurrentStep="3" />
+<PrintFlowNav CurrentStep="3"
+              CanAdvance="@(!_loading && _orders.Count > 0 && !_checkingOut)"
+              OnAction="InitiateCheckout"
+              ActionLabel="@(_checkingOut ? "Processing..." : "Checkout")" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -156,20 +159,6 @@
             </div>
         </MudPaper>
 
-        <div class="d-flex justify-space-between mt-4">
-            <MudButton Variant="Variant.Text"
-                       StartIcon="@Icons.Material.Filled.ArrowBack"
-                       OnClick="@(() => Navigation.NavigateTo("/"))">
-                Continue Shopping
-            </MudButton>
-            <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
-                       EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="@(_orders.Count == 0 || _checkingOut)"
-                       OnClick="InitiateCheckout">
-                @(_checkingOut ? "Processing..." : "Checkout")
-            </MudButton>
-        </div>
     }
 </MudContainer>
 

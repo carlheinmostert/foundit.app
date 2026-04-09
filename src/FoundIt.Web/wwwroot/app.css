@@ -45,6 +45,25 @@ html, body {
     padding: 0;
     overflow-x: hidden;
     width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.15) transparent;
+}
+
+html::-webkit-scrollbar {
+    width: 6px;
+}
+
+html::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.15);
+    border-radius: 3px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: rgba(0,0,0,0.3);
 }
 
 body {
@@ -1137,8 +1156,8 @@ h1:focus { outline: none; }
 
 .card-status {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 6px;
+    right: 6px;
     background: var(--red);
     color: var(--white);
     font-size: 10px;
@@ -1148,19 +1167,20 @@ h1:focus { outline: none; }
     text-transform: uppercase;
     animation: cardPulse 2s infinite;
     letter-spacing: 0.5px;
+    line-height: 1;
 }
 
 .card-reward {
     position: absolute;
-    top: 8px;
+    top: 6px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--reward-gold);
     color: var(--navy);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     padding: 3px 8px;
-    border-radius: 6px;
+    border-radius: 10px;
     line-height: 1;
     display: flex;
     align-items: center;
@@ -1241,6 +1261,25 @@ h1:focus { outline: none; }
 
 .btn-order-prints:hover {
     background: #f5ffe6;
+}
+
+.btn-mark-found {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    background: var(--lime);
+    color: var(--navy);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.btn-mark-found:hover {
+    opacity: 0.85;
 }
 
 @keyframes cardPulse {
@@ -1897,6 +1936,19 @@ h1:focus { outline: none; }
 
 .order-timeline {
     padding-bottom: 20px;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.15) transparent;
+}
+
+.order-timeline::-webkit-scrollbar {
+    width: 4px;
+}
+
+.order-timeline::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.15);
+    border-radius: 2px;
 }
 
 .order-timeline-item {

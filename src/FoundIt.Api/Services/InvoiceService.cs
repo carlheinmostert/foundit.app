@@ -151,6 +151,21 @@ public sealed class InvoiceService(
         var inv = CultureInfo.InvariantCulture;
         var logoSvg = GetLogoSvg();
 
+        // Batch-load item names, variant names, template info for descriptions
+        var itemIds = order.OrderItems.Where(oi => oi.ItemId.HasValue).Select(oi => oi.ItemId!.Value).Distinct().ToList();
+        var variantIds = order.OrderItems.Where(oi => oi.TagVariantId.HasValue).Select(oi => oi.TagVariantId!.Value).Distinct().ToList();
+        var templateIds = order.OrderItems.Where(oi => oi.PrintTemplateId.HasValue).Select(oi => oi.PrintTemplateId!.Value).Distinct().ToList();
+        var ptIds = order.OrderItems.Where(oi => oi.ProductTemplateId.HasValue).Select(oi => oi.ProductTemplateId!.Value).Distinct().ToList();
+        var bundleIds = order.OrderItems.Where(oi => oi.CreditBundleId.HasValue).Select(oi => oi.CreditBundleId!.Value).Distinct().ToList();
+
+        var items = await db.Items.Where(i => itemIds.Contains(i.Id)).Select(i => new { i.Id, i.Name }).ToDictionaryAsync(i => i.Id);
+        var variants = await db.TagVariants.Where(v => variantIds.Contains(v.Id)).Select(v => new { v.Id, v.Name }).ToDictionaryAsync(v => v.Id);
+        var templates = await db.PrintTemplates.Where(t => templateIds.Contains(t.Id)).Select(t => new { t.Id, t.Name, t.WidthMm, t.HeightMm }).ToDictionaryAsync(t => t.Id);
+        var products = await db.ProductTemplates.Where(pt => ptIds.Contains(pt.Id))
+            .Join(db.PrintProducts, pt => pt.PrintProductId, pp => pp.Id, (pt, pp) => new { pt.Id, pp.Name })
+            .ToDictionaryAsync(x => x.Id);
+        var bundles = await db.CreditBundles.Where(b => bundleIds.Contains(b.Id)).Select(b => new { b.Id, b.Name, b.Credits }).ToDictionaryAsync(b => b.Id);
+
         var doc = Document.Create(container =>
         {
             container.Page(page =>
@@ -161,25 +176,25 @@ public sealed class InvoiceService(
 
                 page.Header().Column(col =>
                 {
-                    // Navy header band with logo + invoice title
-                    col.Item().Background("#0d1f3c").Padding(24).PaddingBottom(20).Row(row =>
+                    // Navy header band — compact, vertically centered
+                    col.Item().Background("#0d1f3c").PaddingHorizontal(24).PaddingVertical(14).Row(row =>
                     {
                         row.RelativeItem().AlignMiddle().Column(left =>
                         {
                             if (!string.IsNullOrEmpty(logoSvg))
                             {
-                                left.Item().Height(36).Svg(logoSvg);
+                                left.Item().Height(28).Svg(logoSvg);
                             }
                             else
                             {
-                                left.Item().Text("FOUNDLY").Bold().FontSize(22).FontColor("#7fff4f");
+                                left.Item().Text("FOUNDLY").Bold().FontSize(18).FontColor("#7fff4f");
                             }
                         });
                         row.ConstantItem(160).AlignRight().AlignMiddle().Column(right =>
                         {
-                            right.Item().Text("TAX INVOICE").Bold().FontSize(14).FontColor("#ffffff");
-                            right.Item().Text(invoiceNumber).FontSize(10).FontColor("#8a8f9a");
-                            right.Item().Text($"{DateTime.UtcNow:dd MMM yyyy}").FontSize(9).FontColor("#8a8f9a");
+                            right.Item().Text("TAX INVOICE").Bold().FontSize(12).FontColor("#ffffff");
+                            right.Item().Text(invoiceNumber).FontSize(9).FontColor("#8a8f9a");
+                            right.Item().Text($"{DateTime.UtcNow:dd MMM yyyy}").FontSize(8).FontColor("#8a8f9a");
                         });
                     });
 
@@ -207,21 +222,38 @@ public sealed class InvoiceService(
                         row.ConstantItem(80).AlignRight().Text("Total").Bold().FontSize(9).FontColor("#ffffff");
                     });
 
-                    // Line items
+                    // Line items with 3-line descriptions matching checkout
                     var odd = false;
-                    foreach (var item in order.OrderItems)
+                    foreach (var oi in order.OrderItems)
                     {
                         odd = !odd;
                         var bg = odd ? "#f9f8f6" : "#ffffff";
                         col.Item().Background(bg).Padding(8).Row(row =>
                         {
-                            var desc = item.Type == Shared.Models.Enums.OrderItemType.CreditBundle
-                                ? "QR Tag Credits"
-                                : "Printed QR Tag";
-                            row.RelativeItem(4).Text(desc).FontSize(9);
-                            row.ConstantItem(50).AlignCenter().Text(item.Quantity.ToString()).FontSize(9);
-                            row.ConstantItem(80).AlignRight().Text($"R {item.UnitPrice.ToString("N2", inv)}").FontSize(9);
-                            row.ConstantItem(80).AlignRight().Text($"R {(item.Quantity * item.UnitPrice).ToString("N2", inv)}").FontSize(9);
+                            row.RelativeItem(4).Column(desc =>
+                            {
+                                if (oi.Type == Shared.Models.Enums.OrderItemType.CreditBundle)
+                                {
+                                    var bName = oi.CreditBundleId.HasValue && bundles.TryGetValue(oi.CreditBundleId.Value, out var b) ? b.Name : "Credit Bundle";
+                                    var bCredits = oi.CreditBundleId.HasValue && bundles.TryGetValue(oi.CreditBundleId.Value, out var b2) ? b2.Credits : 0;
+                                    desc.Item().Text(bName).FontSize(9).Bold();
+                                    desc.Item().Text($"{bCredits} credits").FontSize(8).FontColor("#8a8f9a");
+                                }
+                                else
+                                {
+                                    var itemName = oi.ItemId.HasValue && items.TryGetValue(oi.ItemId.Value, out var it) ? it.Name : "Item";
+                                    var productName = oi.ProductTemplateId.HasValue && products.TryGetValue(oi.ProductTemplateId.Value, out var p) ? p.Name : "Print";
+                                    var variantName = oi.TagVariantId.HasValue && variants.TryGetValue(oi.TagVariantId.Value, out var v) ? v.Name : "Standard";
+                                    var tmpl = oi.PrintTemplateId.HasValue && templates.TryGetValue(oi.PrintTemplateId.Value, out var t) ? t : null;
+                                    desc.Item().Text(itemName).FontSize(9).Bold();
+                                    desc.Item().Text($"{productName} \u00B7 {variantName}").FontSize(8).FontColor("#8a8f9a");
+                                    if (tmpl is not null)
+                                        desc.Item().Text($"{tmpl.WidthMm}\u00D7{tmpl.HeightMm}mm").FontSize(8).FontColor("#8a8f9a");
+                                }
+                            });
+                            row.ConstantItem(50).AlignCenter().AlignMiddle().Text(oi.Quantity.ToString()).FontSize(9);
+                            row.ConstantItem(80).AlignRight().AlignMiddle().Text($"R {oi.UnitPrice.ToString("N2", inv)}").FontSize(9);
+                            row.ConstantItem(80).AlignRight().AlignMiddle().Text($"R {(oi.Quantity * oi.UnitPrice).ToString("N2", inv)}").FontSize(9);
                         });
                     }
 
