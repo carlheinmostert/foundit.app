@@ -31,7 +31,7 @@
               CanAdvance="@(_selectedVariantIds.Count > 0)"
               OnNext="ContinueToPrintOrder" />
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -51,7 +51,7 @@
     }
     else
     {
-        <MudGrid Spacing="4">
+        <MudGrid Spacing="4" Justify="Justify.Center">
             @foreach (var variant in _variants)
             {
                 var isSelected = _selectedVariantIds.Contains(variant.Id);

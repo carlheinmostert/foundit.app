@@ -80,6 +80,8 @@
     [Parameter] public EventCallback OnNext { get; set; }
     [Parameter] public EventCallback OnAction { get; set; }
     [Parameter] public string? ActionLabel { get; set; }
+    [Parameter] public string? PrevRouteOverride { get; set; }
+    [Parameter] public string? PrevLabelOverride { get; set; }
 
     private record FlowStep(string Label, string? Route, string Info);
 
@@ -97,9 +99,9 @@
             "Finalize your order and checkout."),
     };
 
-    private string? PrevRoute => CurrentStep > 0 ? _steps[CurrentStep - 1].Route : null;
+    private string? PrevRoute => PrevRouteOverride ?? (CurrentStep > 0 ? _steps[CurrentStep - 1].Route : null);
     private string? NextRoute => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Route : null;
-    private string PrevLabel => CurrentStep > 0 ? _steps[CurrentStep - 1].Label : "";
+    private string PrevLabel => PrevLabelOverride ?? (CurrentStep > 0 ? _steps[CurrentStep - 1].Label : "");
     private string NextLabel => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Label : "";
 
     private async Task HandleNext()

@@ -41,8 +41,7 @@
 
 <PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="2"
               CanAdvance="@(_order is not null && _order.Items.Count > 0)"
-              NextLabelOverride="Add to Cart"
-              OnNext="AddToCart" />
+              OnNext="AddToCartAndContinue" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -242,7 +241,7 @@
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
     }
 
-    private async Task AddToCart()
+    private async Task AddToCartAndContinue()
     {
         if (_order is null) return;
 
@@ -252,9 +251,8 @@
             if (Layout is not null)
             {
                 await Layout.RefreshCartCountAsync();
-                await Layout.ShowToastAsync("Print order added to cart");
             }
-            Navigation.NavigateTo("/cart");
+            Navigation.NavigateTo("/delivery");
         }
         catch (Exception ex)
         {

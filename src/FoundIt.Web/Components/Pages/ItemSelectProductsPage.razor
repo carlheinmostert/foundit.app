@@ -31,7 +31,7 @@
               CanAdvance="@AnyProductSelected"
               OnNext="ContinueToOrder" />
 
-<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -63,7 +63,7 @@
                     @line.VariantName — @(line.TemplateWidthMm)×@(line.TemplateHeightMm)mm
                 </div>
 
-                <MudGrid Spacing="2">
+                <MudGrid Spacing="2" Justify="Justify.Center">
                     @foreach (var product in line.Products)
                     {
                         var ptId = product.ProductTemplateId;

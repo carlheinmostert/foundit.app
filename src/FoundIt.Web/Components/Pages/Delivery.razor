@@ -17,11 +17,13 @@
 </div>
 
 <PrintFlowNav CurrentStep="3"
-              CanAdvance="@(!string.IsNullOrWhiteSpace(_street))"
+              CanAdvance="@(!string.IsNullOrWhiteSpace(_street) && !_editing)"
               OnNext="ConfirmAndContinue"
-              NextLabelOverride="Checkout" />
+              NextLabelOverride="Checkout"
+              PrevRouteOverride="/"
+              PrevLabelOverride="Home" />
 
-<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6" Style="max-width:680px;">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
