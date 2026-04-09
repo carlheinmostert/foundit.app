@@ -1,7 +1,9 @@
 @page "/payment/cancel"
-@attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Layout
+
+@inject IApiClient Api
 @inject NavigationManager Navigation
 
 <PageTitle>Payment Cancelled - FoundIt</PageTitle>
@@ -41,5 +43,21 @@
 </MudContainer>
 
 @code {
-    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
+    [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Guid.TryParse(PaymentId, out _))
+        {
+            try
+            {
+                await Api.PostAsync($"/v1/payments/{PaymentId}/cancel");
+                if (Layout is not null) await Layout.RefreshCartCountAsync();
+            }
+            catch { }
+        }
+    }
 }

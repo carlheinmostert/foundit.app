@@ -40,7 +40,7 @@
 
 <PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="2"
               CanAdvance="@(_order is not null && _order.Items.Count > 0)"
-              NextLabelOverride="Add to Cart"
+              NextLabelOverride="Delivery"
               OnNext="AddToCart" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
@@ -238,21 +238,10 @@
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
     }
 
-    private async Task AddToCart()
+    private void AddToCart()
     {
         if (_order is null) return;
-
-        try
-        {
-            await Api.PostAsync($"/v1/orders/{_order.Id}/add-to-cart");
-            ShowToast("Added to cart!");
-            Navigation.NavigateTo("/cart");
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to add to cart");
-            ShowToast("Failed to add to cart", "error");
-        }
+        Navigation.NavigateTo($"/delivery/{ItemIdStr}");
     }
 
     private async Task RemoveItem(Guid orderItemId)

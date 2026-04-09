@@ -93,6 +93,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
+                    b.Property<string>("ShippingAddress")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -488,9 +491,6 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
 
-                    b.Property<bool>("IsInCart")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("PaymentReference")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
@@ -523,6 +523,9 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid?>("CreditBundleId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid");
@@ -558,6 +561,8 @@ namespace FoundIt.Api.Data.Migrations
                         .HasColumnType("numeric(10,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreditBundleId");
 
                     b.HasIndex("ItemId");
 
@@ -750,9 +755,6 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("AllowName")
-                        .HasColumnType("boolean");
-
                     b.Property<int>("BleedMm")
                         .HasColumnType("integer");
 
@@ -776,12 +778,6 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
-
-                    b.Property<bool>("ShowBrandText")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ShowTagline")
-                        .HasColumnType("boolean");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -1291,6 +1287,10 @@ namespace FoundIt.Api.Data.Migrations
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.OrderItem", b =>
                 {
+                    b.HasOne("FoundIt.Shared.Models.Entities.CreditBundle", "CreditBundle")
+                        .WithMany()
+                        .HasForeignKey("CreditBundleId");
+
                     b.HasOne("FoundIt.Shared.Models.Entities.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -1306,6 +1306,8 @@ namespace FoundIt.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TagId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreditBundle");
 
                     b.Navigation("Item");
 

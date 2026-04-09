@@ -23,12 +23,6 @@
             </div>
         }
 
-        @* Reward pill *@
-        @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
-        {
-            <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
-        }
-
         @* Scan overlay — top left *@
         @if (!IsDraft)
         {
@@ -47,10 +41,19 @@
             </span>
         }
 
-        @* Status label — top right (lost items only) *@
-        @if (IsLost)
+        @* Status + reward — top right, stacked *@
+        @if (IsLost || (Item.RewardAmount.HasValue && Item.RewardAmount > 0))
         {
-            <span class="card-status">Missing</span>
+            <div class="card-badges-right">
+                @if (IsLost)
+                {
+                    <span class="card-status">Missing</span>
+                }
+                @if (Item.RewardAmount.HasValue && Item.RewardAmount > 0)
+                {
+                    <span class="card-reward">@($"{Item.RewardCurrency} {Item.RewardAmount:N0}")</span>
+                }
+            </div>
         }
     </div>
 
@@ -72,6 +75,15 @@
                         Order Item Tag Credits
                     </button>
                 }
+            </div>
+        }
+        else if (IsLost)
+        {
+            <div class="card-action-btn">
+                <button class="btn-mark-found" @onclick="HandleMarkAsFound" @onclick:stopPropagation="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><polyline points="20 6 9 17 4 12"/></svg>
+                    Mark as Found
+                </button>
             </div>
         }
         else if (IsActive)
@@ -98,6 +110,9 @@
 
     [Parameter]
     public EventCallback<ItemDto> OnOrderPrints { get; set; }
+
+    [Parameter]
+    public EventCallback<ItemDto> OnMarkAsFound { get; set; }
 
     [Parameter]
     public int CreditsRemaining { get; set; }
@@ -162,6 +177,11 @@
     private async Task HandleOrderPrints()
     {
         await OnOrderPrints.InvokeAsync(Item);
+    }
+
+    private async Task HandleMarkAsFound()
+    {
+        await OnMarkAsFound.InvokeAsync(Item);
     }
 
 

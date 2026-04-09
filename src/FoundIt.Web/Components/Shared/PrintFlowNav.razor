@@ -56,6 +56,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
     }
+    else if (OnAction.HasDelegate)
+    {
+        <button class="flow-nav-btn forward" disabled="@(!CanAdvance)" @onclick="OnAction">
+            @(ActionLabel ?? "Submit")
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+    }
     else
     {
         <div class="flow-nav-spacer"></div>
@@ -71,6 +78,8 @@
     [Parameter] public bool CanAdvance { get; set; } = true;
     [Parameter] public string? NextLabelOverride { get; set; }
     [Parameter] public EventCallback OnNext { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+    [Parameter] public string? ActionLabel { get; set; }
 
     private record FlowStep(string Label, string? Route, string Info);
 
@@ -82,6 +91,8 @@
             "Select the physical products on which the QR Code Designs will be printed."),
         new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null,
             "Review your order and add to cart."),
+        new FlowStep("Delivery", !string.IsNullOrEmpty(ItemIdStr) ? $"/delivery/{ItemIdStr}" : "/delivery",
+            "Confirm your delivery address."),
         new FlowStep("Checkout", "/cart",
             "Finalize your order and checkout."),
     };

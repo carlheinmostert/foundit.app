@@ -4,7 +4,7 @@
 
 @inject NavigationManager Navigation
 
-<PageTitle>Admin - FoundIt</PageTitle>
+<PageTitle>Admin - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
@@ -13,7 +13,54 @@
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
-    <MudGrid Spacing="3" Class="mt-4">
+
+    @* ===== FULFILLMENT ===== *@
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+        <MudIcon Icon="@Icons.Material.Filled.LocalShipping" Style="color:var(--lime, #7fff4f); font-size:20px;" />
+        <MudText Typo="Typo.h6" Style="font-family:'Fraunces',serif; color:var(--navy, #0d1f3c);">Fulfillment</MudText>
+    </div>
+
+    <MudGrid Spacing="3" Class="mb-6">
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px; border-left: 4px solid #7fff4f;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/fulfillment"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.LocalShipping" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Print Orders</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Order pipeline, shipping, delivery tracking</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    @* ===== MASTER DATA ===== *@
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+        <MudIcon Icon="@Icons.Material.Filled.Storage" Style="color:var(--grey, #8a8f9a); font-size:20px;" />
+        <MudText Typo="Typo.h6" Style="font-family:'Fraunces',serif; color:var(--navy, #0d1f3c);">Master Data</MudText>
+    </div>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/categories"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountTree" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Categories</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Item category hierarchy</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
         <MudItem xs="12" sm="6">
             <MudCard Elevation="1" Style="border-radius: 12px;">
                 <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/tag-variants"))">
@@ -64,6 +111,22 @@
 
         <MudItem xs="12" sm="6">
             <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/product-categories"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Link" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Product Categories</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Which products available in which categories</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
                 <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/pricing"))">
                     <div class="d-flex align-center gap-3">
                         <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
@@ -71,7 +134,7 @@
                         </MudAvatar>
                         <div>
                             <MudText Typo="Typo.h6">Pricing Matrix</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">Product x template pricing</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Product × template pricing</MudText>
                         </div>
                     </div>
                 </MudCardContent>
@@ -88,38 +151,6 @@
                         <div>
                             <MudText Typo="Typo.h6">Credit Bundles</MudText>
                             <MudText Typo="Typo.body2" Color="Color.Secondary">Credit packages for tag activation</MudText>
-                        </div>
-                    </div>
-                </MudCardContent>
-            </MudCard>
-        </MudItem>
-
-        <MudItem xs="12" sm="6">
-            <MudCard Elevation="1" Style="border-radius: 12px;">
-                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/categories"))">
-                    <div class="d-flex align-center gap-3">
-                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
-                            <MudIcon Icon="@Icons.Material.Filled.AccountTree" />
-                        </MudAvatar>
-                        <div>
-                            <MudText Typo="Typo.h6">Categories</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">Item category hierarchy</MudText>
-                        </div>
-                    </div>
-                </MudCardContent>
-            </MudCard>
-        </MudItem>
-
-        <MudItem xs="12" sm="6">
-            <MudCard Elevation="1" Style="border-radius: 12px;">
-                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/product-categories"))">
-                    <div class="d-flex align-center gap-3">
-                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
-                            <MudIcon Icon="@Icons.Material.Filled.Link" />
-                        </MudAvatar>
-                        <div>
-                            <MudText Typo="Typo.h6">Product Categories</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">Category to product mappings</MudText>
                         </div>
                     </div>
                 </MudCardContent>

@@ -214,9 +214,11 @@ public sealed class AuthController : ControllerBase
         }
 
         if (request.DisplayName is not null)
-        {
             account.DisplayName = request.DisplayName;
-        }
+        if (request.PhoneNumber is not null)
+            account.PhoneNumber = request.PhoneNumber;
+        if (request.ShippingAddress is not null)
+            account.ShippingAddress = request.ShippingAddress;
 
         account.UpdatedAt = DateTime.UtcNow;
 
@@ -274,6 +276,8 @@ public sealed class AuthController : ControllerBase
             Email = account.Email ?? string.Empty,
             DisplayName = account.DisplayName,
             Status = account.Status.ToString(),
+            PhoneNumber = account.PhoneNumber,
+            ShippingAddress = account.ShippingAddress,
             FreeCreditsRemaining = account.FreeCreditsRemaining,
             CreatedAt = account.CreatedAt,
         };
