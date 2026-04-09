@@ -276,7 +276,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         return NoContent();
     }
 
-    /// <summary>Get completed orders (paid, failed, refunded) for order history.</summary>
+    /// <summary>Get completed orders (paid, failed, refunded) for order history, grouped by payment.</summary>
     [HttpGet("history")]
     public async Task<IActionResult> GetHistory()
     {
@@ -284,20 +284,42 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         if (accountId is null) return Unauthorized();
 
         var orders = await db.Orders
-            .Where(o => o.AccountId == accountId && o.Status != OrderStatus.Draft)
+            .Where(o => o.AccountId == accountId && o.Status != OrderStatus.Draft && o.Status != OrderStatus.Pending)
             .Include(o => o.OrderItems)
             .Include(o => o.Invoice)
             .OrderByDescending(o => o.UpdatedAt)
             .AsNoTracking()
             .ToListAsync();
 
+        // Group by PaymentId so one checkout = one history entry
+        var grouped = orders
+            .GroupBy(o => o.PaymentId ?? o.Id) // Fallback to own Id for legacy orders without PaymentId
+            .OrderByDescending(g => g.Max(o => o.UpdatedAt));
+
         var result = new List<OrderDto>();
-        foreach (var order in orders)
+        foreach (var group in grouped)
         {
-            var dto = await MapToDto(order);
-            dto.InvoiceNumber = order.Invoice?.InvoiceNumber;
-            dto.InvoicePdfUrl = order.Invoice?.PdfUrl;
-            dto.PaidAt = order.Status == OrderStatus.Paid ? order.UpdatedAt : null;
+            // Merge all order items from the group
+            var allItems = group.SelectMany(o => o.OrderItems).ToList();
+            var firstOrder = group.First();
+            var invoice = group.Select(o => o.Invoice).FirstOrDefault(i => i is not null);
+
+            // Build a merged DTO using the first order as base
+            var mergedOrder = new Order
+            {
+                Id = firstOrder.Id,
+                AccountId = firstOrder.AccountId,
+                Status = firstOrder.Status,
+                Currency = firstOrder.Currency,
+                CreatedAt = group.Min(o => o.CreatedAt),
+                UpdatedAt = group.Max(o => o.UpdatedAt),
+                OrderItems = allItems,
+            };
+
+            var dto = await MapToDto(mergedOrder);
+            dto.InvoiceNumber = invoice?.InvoiceNumber;
+            dto.InvoicePdfUrl = invoice?.PdfUrl;
+            dto.PaidAt = firstOrder.Status == OrderStatus.Paid ? group.Max(o => o.UpdatedAt) : null;
             result.Add(dto);
         }
 

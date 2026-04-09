@@ -50,6 +50,15 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
         return Ok();
     }
 
+    /// <summary>Cancel a pending payment and restore orders to cart.</summary>
+    [HttpPost("{paymentId:guid}/cancel")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Cancel(Guid paymentId)
+    {
+        var cancelled = await payFastService.CancelPaymentAsync(paymentId);
+        return cancelled ? Ok() : NotFound();
+    }
+
     private Guid? GetAccountId()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)

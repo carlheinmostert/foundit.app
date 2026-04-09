@@ -168,7 +168,22 @@
         catch { /* not logged in or API unavailable */ }
     }
 
+    public async Task RefreshCreditsAsync()
+    {
+        try
+        {
+            var account = await Api.GetAsync<AccountDto>("/v1/auth/me");
+            if (account is not null)
+            {
+                _credits = account.FreeCreditsRemaining;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch { /* not logged in or API unavailable */ }
+    }
+
     private record CartCountDto(int Count);
+    private record AccountDto(int FreeCreditsRemaining);
 
     public async Task ShowToastAsync(string message, string severity = "success")
     {

@@ -494,6 +494,9 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<bool>("IsInCart")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("PaymentId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("PaymentReference")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");

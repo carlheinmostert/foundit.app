@@ -51,4 +51,8 @@
     <InternalsVisibleTo Include="FoundIt.Api.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Resources\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -66,56 +66,137 @@ public sealed class InvoiceService(
             invoiceNumber, orderId, total, pdfUrl is not null);
     }
 
+    public async Task CreateInvoiceForPaymentAsync(List<Guid> orderIds)
+    {
+        if (orderIds.Count == 0) return;
+
+        // Check if any of these orders already have an invoice
+        var existingAny = await db.Invoices.AnyAsync(i => orderIds.Contains(i.OrderId));
+        if (existingAny) return;
+
+        var orders = await db.Orders
+            .Where(o => orderIds.Contains(o.Id))
+            .Include(o => o.OrderItems)
+            .Include(o => o.Account)
+            .ToListAsync();
+
+        if (orders.Count == 0) return;
+
+        // Merge all items from all orders for the invoice
+        var allItems = orders.SelectMany(o => o.OrderItems).ToList();
+        var subtotal = allItems.Sum(oi => oi.Quantity * oi.UnitPrice);
+        var vat = Math.Round(subtotal * VatRate, 2);
+        var total = subtotal + vat;
+
+        var today = DateTime.UtcNow.ToString("yyyyMMdd");
+        var count = await db.Invoices.CountAsync(i => i.InvoiceNumber.StartsWith($"FI-{today}"));
+        var invoiceNumber = $"FI-{today}-{(count + 1):D3}";
+
+        // Build a virtual order with all items for PDF generation
+        var primaryOrder = orders[0];
+        var mergedOrder = new Order
+        {
+            Id = primaryOrder.Id,
+            AccountId = primaryOrder.AccountId,
+            Account = primaryOrder.Account,
+            ShippingAddress = primaryOrder.ShippingAddress,
+            OrderItems = allItems,
+        };
+
+        string? pdfUrl = null;
+        try
+        {
+            pdfUrl = await GeneratePdfAsync(invoiceNumber, mergedOrder, subtotal, vat, total);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to generate PDF for invoice {InvoiceNumber}", invoiceNumber);
+        }
+
+        // Attach invoice to the primary order
+        var invoice = new Invoice
+        {
+            Id = Guid.NewGuid(),
+            OrderId = primaryOrder.Id,
+            InvoiceNumber = invoiceNumber,
+            SubTotal = subtotal,
+            VatAmount = vat,
+            Total = total,
+            PdfUrl = pdfUrl,
+            IssuedAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+
+        logger.LogInformation("Invoice {InvoiceNumber} created for payment ({OrderCount} orders), total R{Total:N2}, PDF: {HasPdf}",
+            invoiceNumber, orders.Count, total, pdfUrl is not null);
+    }
+
+    private static string? _logoSvg;
+
+    private static string GetLogoSvg()
+    {
+        if (_logoSvg is not null) return _logoSvg;
+        var logoPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Resources", "logo-inline.svg");
+        if (!File.Exists(logoPath))
+            logoPath = Path.Combine(AppContext.BaseDirectory, "Resources", "logo-inline.svg");
+        _logoSvg = File.Exists(logoPath) ? File.ReadAllText(logoPath) : "";
+        return _logoSvg;
+    }
+
     private async Task<string> GeneratePdfAsync(string invoiceNumber, Order order, decimal subtotal, decimal vat, decimal total)
     {
         var inv = CultureInfo.InvariantCulture;
+        var logoSvg = GetLogoSvg();
+
         var doc = Document.Create(container =>
         {
             container.Page(page =>
             {
                 page.Size(PageSizes.A4);
-                page.Margin(40);
+                page.Margin(0);
                 page.DefaultTextStyle(x => x.FontSize(10).FontColor("#333333"));
 
                 page.Header().Column(col =>
                 {
-                    col.Item().Row(row =>
+                    // Navy header band with logo + invoice title
+                    col.Item().Background("#0d1f3c").Padding(24).PaddingBottom(20).Row(row =>
                     {
-                        row.RelativeItem().Text("FOUNDLY").Bold().FontSize(22).FontColor("#0d1f3c");
-                        row.ConstantItem(150).AlignRight().Column(right =>
+                        row.RelativeItem().AlignMiddle().Column(left =>
                         {
-                            right.Item().Text("TAX INVOICE").Bold().FontSize(14).FontColor("#0d1f3c");
+                            if (!string.IsNullOrEmpty(logoSvg))
+                            {
+                                left.Item().Height(36).Svg(logoSvg);
+                            }
+                            else
+                            {
+                                left.Item().Text("FOUNDLY").Bold().FontSize(22).FontColor("#7fff4f");
+                            }
+                        });
+                        row.ConstantItem(160).AlignRight().AlignMiddle().Column(right =>
+                        {
+                            right.Item().Text("TAX INVOICE").Bold().FontSize(14).FontColor("#ffffff");
                             right.Item().Text(invoiceNumber).FontSize(10).FontColor("#8a8f9a");
+                            right.Item().Text($"{DateTime.UtcNow:dd MMM yyyy}").FontSize(9).FontColor("#8a8f9a");
                         });
                     });
 
-                    col.Item().PaddingTop(10).Row(row =>
-                    {
-                        row.RelativeItem().Column(left =>
-                        {
-                            left.Item().Text("foundly.app").FontSize(9).FontColor("#8a8f9a");
-                        });
-                        row.ConstantItem(150).AlignRight().Column(right =>
-                        {
-                            right.Item().Text($"Date: {DateTime.UtcNow:dd MMM yyyy}").FontSize(9).FontColor("#8a8f9a");
-                        });
-                    });
-
-                    col.Item().PaddingTop(16).LineHorizontal(1).LineColor("#e0ddd8");
-
-                    col.Item().PaddingTop(12).Column(bill =>
+                    // Bill To section
+                    col.Item().PaddingHorizontal(40).PaddingTop(20).Column(bill =>
                     {
                         bill.Item().Text("Bill To:").Bold().FontSize(9).FontColor("#8a8f9a");
-                        bill.Item().Text(order.Account?.DisplayName ?? "Customer").Bold();
+                        bill.Item().Text(order.Account?.DisplayName ?? "Customer").Bold().FontColor("#0d1f3c");
                         bill.Item().Text(order.Account?.Email ?? "").FontSize(9).FontColor("#8a8f9a");
                         if (!string.IsNullOrEmpty(order.ShippingAddress ?? order.Account?.ShippingAddress))
                             bill.Item().Text(order.ShippingAddress ?? order.Account!.ShippingAddress!).FontSize(9).FontColor("#8a8f9a");
                     });
 
-                    col.Item().PaddingTop(12).PaddingBottom(8);
+                    col.Item().PaddingHorizontal(40).PaddingTop(12).PaddingBottom(8).LineHorizontal(1).LineColor("#e0ddd8");
                 });
 
-                page.Content().Column(col =>
+                page.Content().PaddingHorizontal(40).Column(col =>
                 {
                     // Table header
                     col.Item().Background("#0d1f3c").Padding(8).Row(row =>
@@ -168,7 +249,7 @@ public sealed class InvoiceService(
                     });
                 });
 
-                page.Footer().AlignCenter().Text(text =>
+                page.Footer().PaddingHorizontal(40).PaddingBottom(20).AlignCenter().Text(text =>
                 {
                     text.Span("foundly.app").FontSize(8).FontColor("#8a8f9a");
                     text.Span(" — Thank you for your order").FontSize(8).FontColor("#8a8f9a");

@@ -1,8 +1,9 @@
 @page "/payment/cancel"
-@attribute [Authorize]
 @rendermode InteractiveServer
 
+@inject IApiClient Api
 @inject NavigationManager Navigation
+@inject ILogger<PaymentCancel> Logger
 
 <PageTitle>Payment Cancelled - FoundIt</PageTitle>
 
@@ -24,7 +25,7 @@
     </MudText>
 
     <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
-        Your payment was not completed. Your items are still in your cart — you can try again whenever you're ready.
+        Your payment was not completed. Your items have been restored to your cart — you can try again whenever you're ready.
     </MudText>
 
     <div class="d-flex justify-center gap-3 mt-6">
@@ -41,5 +42,29 @@
 </MudContainer>
 
 @code {
-    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+    [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
+
+    [CascadingParameter(Name = "MainLayout")]
+    private FoundIt.Web.Components.Layout.MainLayout? Layout { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        if (Guid.TryParse(PaymentId, out var pid))
+        {
+            try
+            {
+                await Api.PostAsync($"/v1/payments/{pid}/cancel");
+                Logger.LogInformation("Payment {PaymentId} cancelled via cancel page", pid);
+
+                // Refresh the cart badge since orders were restored
+                if (Layout is not null) await Layout.RefreshCartCountAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Failed to cancel payment {PaymentId} — may already be processed", pid);
+            }
+        }
+    }
 }

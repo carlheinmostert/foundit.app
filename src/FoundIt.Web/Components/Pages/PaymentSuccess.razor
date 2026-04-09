@@ -1,6 +1,7 @@
 @page "/payment/success"
-@attribute [Authorize]
 @rendermode InteractiveServer
+
+@using FoundIt.Web.Components.Layout
 
 @inject NavigationManager Navigation
 
@@ -42,5 +43,20 @@
 </MudContainer>
 
 @code {
-    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+    [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
+
+    [CascadingParameter(Name = "MainLayout")]
+    private MainLayout? Layout { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // Refresh credits and cart count after successful payment
+        if (Layout is not null)
+        {
+            await Layout.RefreshCreditsAsync();
+            await Layout.RefreshCartCountAsync();
+        }
+    }
 }

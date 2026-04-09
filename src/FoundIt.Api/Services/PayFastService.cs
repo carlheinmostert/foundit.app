@@ -57,14 +57,6 @@ public sealed class PayFastService(
             if (total <= 0)
                 throw new InvalidOperationException("Order total must be greater than zero");
 
-            // Transition orders to Pending
-            foreach (var order in orders)
-            {
-                order.Status = OrderStatus.Pending;
-                order.IsInCart = false;
-                order.UpdatedAt = DateTime.UtcNow;
-            }
-
             // Create payment record
             payment = new Payment
             {
@@ -76,6 +68,16 @@ public sealed class PayFastService(
                 UpdatedAt = DateTime.UtcNow,
             };
             db.Payments.Add(payment);
+
+            // Transition orders to Pending and link to payment
+            foreach (var order in orders)
+            {
+                order.Status = OrderStatus.Pending;
+                order.IsInCart = false;
+                order.PaymentId = payment.Id;
+                order.UpdatedAt = DateTime.UtcNow;
+            }
+
             await db.SaveChangesAsync();
         }
 
@@ -271,11 +273,8 @@ public sealed class PayFastService(
 
                 await db.SaveChangesAsync();
 
-                // Create invoices
-                foreach (var order in pendingOrders)
-                {
-                    await invoiceService.CreateInvoiceAsync(order.Id);
-                }
+                // Create one invoice covering all orders in this payment
+                await invoiceService.CreateInvoiceForPaymentAsync(pendingOrders.Select(o => o.Id).ToList());
 
                 logger.LogInformation("Payment {PaymentId} completed. {OrderCount} orders marked as Paid.",
                     paymentId, pendingOrders.Count);
@@ -335,6 +334,35 @@ public sealed class PayFastService(
     {
         var hash = MD5.HashData(Encoding.UTF8.GetBytes(input));
         return Convert.ToHexStringLower(hash);
+    }
+
+    public async Task<bool> CancelPaymentAsync(Guid paymentId)
+    {
+        var payment = await db.Payments
+            .Include(p => p.Order)
+            .FirstOrDefaultAsync(p => p.Id == paymentId && p.Status == "INITIATED");
+
+        if (payment is null) return false;
+
+        payment.Status = "CANCELLED";
+        payment.UpdatedAt = DateTime.UtcNow;
+
+        // Reset all Pending orders for this account back to cart
+        var pendingOrders = await db.Orders
+            .Where(o => o.AccountId == payment.Order.AccountId && o.Status == OrderStatus.Pending)
+            .ToListAsync();
+
+        foreach (var order in pendingOrders)
+        {
+            order.Status = OrderStatus.Draft;
+            order.IsInCart = true;
+            order.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await db.SaveChangesAsync();
+        logger.LogInformation("Payment {PaymentId} cancelled. {OrderCount} orders restored to cart.",
+            paymentId, pendingOrders.Count);
+        return true;
     }
 
     public async Task<int> ExpireStalePaymentsAsync(TimeSpan maxAge)
