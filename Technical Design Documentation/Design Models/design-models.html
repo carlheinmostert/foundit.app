@@ -224,7 +224,8 @@
         }
 
         .zoom-toolbar .zoom-reset,
-        .zoom-toolbar .zoom-reroute {
+        .zoom-toolbar .zoom-reroute,
+        .zoom-toolbar .zoom-save {
             font-size: 10px;
             width: auto;
             padding: 0 10px;
@@ -1718,6 +1719,7 @@
         <button onclick="zoomOut()" title="Zoom out">&minus;</button>
         <button class="zoom-reset" onclick="zoomReset()" title="Reset zoom">Reset</button>
         <button class="zoom-reroute" onclick="rerouteAll()" title="Re-route all connectors">Re-route</button>
+        <button class="zoom-save" onclick="saveLayout()" title="Download HTML with current positions">Save</button>
     </div>
     <div class="canvas" id="canvas">
 
@@ -5199,6 +5201,44 @@
                 draggedEntityIds.add(id);
             });
             drawRelationships();
+        }
+
+        function saveLayout() {
+            // Ensure every entity's style attribute reflects its current position
+            var entities = document.querySelectorAll('.entity');
+            entities.forEach(function(el) {
+                var left = parseInt(el.style.left) || 0;
+                var top = parseInt(el.style.top) || 0;
+                var width = el.style.width;
+                var styleParts = ['left:' + left + 'px', 'top:' + top + 'px'];
+                if (width) styleParts.push('width:' + width);
+                el.setAttribute('style', styleParts.join('; ') + ';');
+            });
+
+            // Reset zoom to 100% in the serialized output so it opens cleanly
+            var canvas = document.getElementById('canvas');
+            var origTransform = canvas.style.transform;
+            var origOrigin = canvas.style.transformOrigin;
+            canvas.style.transform = '';
+            canvas.style.transformOrigin = '';
+
+            // Serialize the full document
+            var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+            // Restore live zoom
+            canvas.style.transform = origTransform;
+            canvas.style.transformOrigin = origOrigin;
+
+            // Trigger download
+            var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'design-models.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
 
         // Zoom with mouse wheel (Ctrl+scroll or pinch)
