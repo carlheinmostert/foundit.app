@@ -1707,9 +1707,9 @@
         </div>
 
         <!-- ORDER ITEM -->
-        <div class="entity commerce" id="orderitem" style="left:1250px; top:1230px; width:250px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="orderitem" style="left:1250px; top:1230px; width:270px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased. Simplified: Id, OrderId, ItemId?, TagId?, Type, PrintFormat?, Quantity, UnitPrice, CreatedAt.
+                <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased: Tag, Print, or CreditBundle. Optional FKs are set based on type.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F4CB;</div>
@@ -1720,7 +1720,12 @@
                 <div class="entity-field"><span class="field-fk">FK</span> OrderId</div>
                 <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">?</span></div>
                 <div class="entity-field"><span class="field-fk">FK</span> TagId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> TagVariantId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> PrintTemplateId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ProductTemplateId <span class="type">?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> CreditBundleId <span class="type">?</span></div>
                 <div class="entity-field">Type <span class="type">OrderItemType</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Tag | Print | CreditBundle</div>
                 <div class="entity-field">PrintFormat <span class="type">string?</span></div>
                 <div class="entity-field">Quantity <span class="type">int</span></div>
                 <div class="entity-field">UnitPrice <span class="type">decimal</span></div>
@@ -1982,13 +1987,13 @@
             </div>
 
             <!-- PayFast -->
-            <div class="svc-node zone-magenta is-planned" id="d-payfast" style="left:1700px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
+            <div class="svc-node zone-magenta" id="d-payfast" style="left:1700px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
                 <div class="tooltip">
-                    <strong>PayFast</strong> — PLANNED. ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation.
+                    <strong>PayFast</strong> — ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation. PayFastService integrated; initiates checkout and handles ITN webhook.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F4B3;</div>
-                    <div class="svc-name">PayFast <span class="planned-badge">PLANNED</span></div>
+                    <div class="svc-name">PayFast <span class="built-badge">BUILT</span></div>
                 </div>
                 <div class="svc-body">
                     <div class="svc-field"><span class="label">Tech:</span> Payment Gateway</div>
@@ -2803,11 +2808,11 @@
                     },
                     4: {
                         entities: ['item', 'tag', 'prodtemplate', 'orderitem', 'order'],
-                        narrative: '<strong>Cart</strong> — Selection becomes an <strong>OrderItem</strong> (Type: Print) linking the <strong>Tag</strong>, <strong>Item</strong>, and <strong>ProductTemplate</strong> with quantity and price. Added to the <strong>Order</strong>.',
+                        narrative: '<strong>Cart</strong> — Selection becomes an <strong>OrderItem</strong> (Type: Print) linking the <strong>Tag</strong>, <strong>Item</strong>, and <strong>ProductTemplate</strong> with quantity and price. Added to a single <strong>Order</strong> (Status: <code>Draft</code>). <code>Draft</code> status means the order is in the cart.',
                     },
                     5: {
                         entities: ['order'],
-                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves to Paid.',
+                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast (ZAR). <strong>Order</strong> status moves from <code>Draft</code> → <code>Pending</code> → <code>Paid</code> via PayFast ITN webhook.',
                     },
                     6: {
                         entities: ['order', 'orderitem', 'printorder', 'invoice', 'printtemplate', 'tag', 'item'],
@@ -2838,11 +2843,11 @@
                     },
                     3: {
                         entities: ['creditbundle', 'orderitem', 'order'],
-                        narrative: '<strong>Cart</strong> — Owner selects a <strong>CreditBundle</strong>. An <strong>OrderItem</strong> (Type: CreditBundle) is created and added to the <strong>Order</strong>.',
+                        narrative: '<strong>Cart</strong> — Owner selects a <strong>CreditBundle</strong>. A single <strong>Order</strong> (Status: <code>Draft</code>) is created (or reused) and an <strong>OrderItem</strong> (Type: CreditBundle) is added to it. <code>Draft</code> status means the order is in the cart.',
                     },
                     4: {
                         entities: ['order', 'invoice'],
-                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays. <strong>Invoice</strong> is generated. Credits are added to the account balance.',
+                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves from <code>Draft</code> → <code>Pending</code> → <code>Paid</code>. An <strong>Invoice</strong> is generated and credits are added to the account balance.',
                     },
                     5: {
                         entities: ['item', 'tag'],
@@ -2878,7 +2883,7 @@
                     },
                     5: {
                         entities: ['order', 'orderitem', 'invoice'],
-                        narrative: '<strong>Pay</strong> \u2014 Parent reviews the <strong>Order</strong> and pays. An <strong>Invoice</strong> is generated (1:1 with Order) containing subtotal, VAT, and total. Payment triggers fulfilment.',
+                        narrative: '<strong>Pay</strong> \u2014 Parent reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves from <code>Draft</code> \u2192 <code>Pending</code> \u2192 <code>Paid</code> via ITN webhook. An <strong>Invoice</strong> is generated (1:1 with Order) containing subtotal, VAT, and total. Payment triggers fulfilment.',
                     },
                     6: {
                         entities: ['printorder', 'orderitem', 'prodtemplate', 'printtemplate', 'tagvariant', 'brandconfig', 'tag', 'item', 'familymember'],
@@ -2900,7 +2905,7 @@
                     },
                     2: {
                         entities: ['creditbundle', 'order', 'orderitem'],
-                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> with an <strong>OrderItem</strong> of type "Tag". After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
+                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> (Status: Draft) with an <strong>OrderItem</strong> of type <code>CreditBundle</code> referencing the chosen bundle. After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
                     },
                     3: {
                         entities: ['item', 'tag', 'account'],

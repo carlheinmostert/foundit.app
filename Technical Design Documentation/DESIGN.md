@@ -24,6 +24,7 @@
 | 0.13 | 2026-03-29 | Added interactive domain model diagram (DomainModel/catalogue-commerce.html) with multi-story walkthrough support (Buy Print Products, Buy Credit Bundle) |
 | 0.14 | 2026-03-29 | Demo feedback: removed LockedAt from Item, added ShowNameOnTag/ShowNameOnFinder/CategoryId to Item, updated Category to system-managed with hierarchy, deprecated PriceCatalogue/TagOrder, added new catalogue & commerce entities |
 | 0.15 | 2026-03-29 | Added Entity Form Design Standards — documents modal container, form layout, auto-save, toast notifications, delete/activation confirmation, spacing, and icon conventions derived from item modal implementation |
+| 0.16 | 2026-04-09 | Single-order cart refactor + PayFast integration: updated §2.7 (PayFast confirmed, ITN/signature details), §3.1 (Order/OrderItem/OrderStatus/OrderItemType class diagram), §3.2 (orders/order_items/accounts tables), §3.3 (enumerations), §4.6 (actual cart+payment endpoints), §4.7 (print order status) |
 
 ---
 
@@ -376,11 +377,35 @@ Where Radzen is stronger (data grid, charts, file upload) matters more for admin
 ### 2.7 Payments
 [Back to Table of Contents](#table-of-contents)
 
-| Option | Recommendation | Rationale |
-|--------|---------------|-----------|
-| **Primary (SA)** | PayFast or Yoco | South African payment gateways. Support credit card, instant Electronic Funds Transfer (EFT). PayFast is the market leader in SA e-commerce. |
-| **International** | Stripe | When expanding beyond SA. Supports Apple Pay, Google Pay natively. |
-| **Architecture** | Payment provider abstraction layer (via NuGet packages) | C# interface-based design with built-in dependency injection (DI) makes the abstraction layer clean. Providers can be swapped without touching business logic. |
+| Option | Decision | Rationale |
+|--------|----------|-----------|
+| **Primary (SA)** | **PayFast** | South African payment gateway — market leader in SA e-commerce. Supports credit card and instant EFT. Integrated and live on the `feature/payfast-integration` branch. |
+| **International** | Stripe (future) | When expanding beyond SA. Supports Apple Pay, Google Pay natively. Not yet implemented. |
+| **Architecture** | `IPayFastService` + `PaymentsController` | C# interface-based service injected into the controller. `PayFastService` handles checkout initiation, ITN webhook processing, and payment cancellation. |
+
+#### PayFast Integration Details
+
+**Checkout Flow**
+1. Frontend calls `POST /v1/payments/checkout` (authenticated).
+2. `PayFastService.InitiateCheckoutAsync` finds the single `Draft` cart order, calculates subtotal + 15% VAT, creates a `Payment` record, transitions the order to `Pending`, and returns a `PayFastCheckoutResult` containing the redirect URL and all form fields.
+3. Frontend POSTs the form fields to `https://www.payfast.co.za/eng/process` (or the sandbox URL).
+
+**Signature Generation**
+PayFast requires an MD5 signature computed over URL-encoded form fields in a specific order (merchant → URLs → buyer → payment → transaction). The implementation uses PHP-compatible URL encoding (`PhpUrlEncode`) to match PayFast's behaviour — notably, spaces are encoded as `+` and the passphrase (if configured) is appended as `&passphrase=<value>` before hashing.
+
+**ITN (Instant Transaction Notification) Webhook**
+- Endpoint: `POST /v1/payments/notify` (anonymous — called directly by PayFast servers).
+- Validates the source IP against PayFast's published IP ranges (skipped in sandbox mode).
+- Re-validates the signature by rebuilding the parameter string from the **raw body** in original field order (preserving PayFast's ordering), excluding the `signature` field and appending the passphrase.
+- On `COMPLETE`: transitions order to `Paid`, grants credits (for `CreditBundle` items), triggers invoice generation.
+- On `FAILED`/`CANCELLED`: transitions order back to `Draft` so the user can retry.
+
+**Sandbox Mode**
+Controlled by `PayFast:SandboxMode` in `appsettings.json`. When `true`, the checkout redirects to `https://sandbox.payfast.co.za/eng/process` and IP validation is bypassed for ITN callbacks.
+
+**Payment Cancellation**
+- Endpoint: `POST /v1/payments/{paymentId}/cancel` (anonymous — linked from PayFast's cancel return URL).
+- Restores the order to `Draft` status so the user can edit and retry checkout.
 
 ### 2.8 QR Code Generation
 [Back to Table of Contents](#table-of-contents)
@@ -538,12 +563,12 @@ classDiagram
         +OrderStatus Status
         +decimal TotalAmount
         +string Currency
-        +string? PaymentProvider
         +string? PaymentReference
         +DateTime CreatedAt
-        +DateTime? PaidAt
+        +DateTime UpdatedAt
         +Account Account
         +List~OrderItem~ OrderItems
+        +Invoice? Invoice
     }
 
     class OrderItem {
@@ -552,14 +577,18 @@ classDiagram
         +OrderItemType Type
         +Guid? ItemId
         +Guid? TagId
+        +Guid? TagVariantId
+        +Guid? PrintTemplateId
+        +Guid? ProductTemplateId
+        +Guid? CreditBundleId
         +string? PrintFormat
         +int Quantity
         +decimal UnitPrice
-        +bool IsReprint
         +DateTime CreatedAt
         +Order Order
         +Item? Item
         +Tag? Tag
+        +CreditBundle? CreditBundle
         +PrintOrder? PrintOrder
         +TagOrder? TagOrder
     }
@@ -713,6 +742,7 @@ classDiagram
 
     class OrderStatus {
         <<enumeration>>
+        Draft
         Pending
         Paid
         Failed
@@ -723,6 +753,7 @@ classDiagram
         <<enumeration>>
         Tag
         Print
+        CreditBundle
     }
 
     class PrintOrderStatus {
@@ -795,6 +826,7 @@ classDiagram
 | terms_accepted_at | TIMESTAMP | NOT NULL | When T&Cs were accepted |
 | privacy_accepted_at | TIMESTAMP | NOT NULL | When privacy policy was accepted |
 | notification_prefs | JSON Binary (JSONB) | DEFAULT '{}' | Channel preferences |
+| shipping_address | TEXT | NULLABLE | Delivery address for physical print orders |
 | created_at | TIMESTAMP | NOT NULL | |
 | updated_at | TIMESTAMP | NOT NULL | |
 | deleted_at | TIMESTAMP | NULLABLE | Soft delete |
@@ -914,13 +946,14 @@ classDiagram
 |--------|------|-------------|-------|
 | id | UUID | PK | |
 | account_id | UUID | FK → accounts, NOT NULL | |
-| status | ENUM | NOT NULL, DEFAULT 'pending' | pending, paid, failed, refunded |
+| status | ENUM | NOT NULL, DEFAULT 'draft' | draft, pending, paid, failed, refunded |
 | total_amount | DECIMAL(10,2) | NOT NULL | |
 | currency | VARCHAR(3) | NOT NULL | e.g., "ZAR" |
-| payment_provider | VARCHAR(50) | NULLABLE | payfast, stripe, etc. |
-| payment_reference | VARCHAR(255) | NULLABLE | Provider's transaction ID |
+| payment_reference | VARCHAR(255) | NULLABLE | PayFast `pf_payment_id` recorded on ITN |
 | created_at | TIMESTAMP | NOT NULL | |
-| paid_at | TIMESTAMP | NULLABLE | |
+| updated_at | TIMESTAMP | NOT NULL | Set on every status transition |
+
+> **Single-cart model**: each account has at most one `Draft` order at a time — this is the cart. There is no separate `is_in_cart` flag; `status = 'draft'` serves as the cart discriminator.
 
 #### order_items
 [Back to Table of Contents](#table-of-contents)
@@ -929,13 +962,16 @@ classDiagram
 |--------|------|-------------|-------|
 | id | UUID | PK | |
 | order_id | UUID | FK → orders, NOT NULL | |
-| type | ENUM | NOT NULL | tag, print |
-| item_id | UUID | FK → items, NULLABLE | For tag purchases |
-| tag_id | UUID | FK → tags, NULLABLE | For print orders |
+| type | ENUM | NOT NULL | tag, print, credit_bundle |
+| item_id | UUID | FK → items, NULLABLE | Populated for print items |
+| tag_id | UUID | FK → tags, NULLABLE | The specific tag to print |
+| tag_variant_id | UUID | FK → tag_variants, NULLABLE | Selected tag visual variant |
+| print_template_id | UUID | FK → print_templates, NULLABLE | Selected print size/shape |
+| product_template_id | UUID | FK → product_templates, NULLABLE | Selected purchasable SKU |
+| credit_bundle_id | UUID | FK → credit_bundles, NULLABLE | Populated for credit bundle purchases |
 | print_format | VARCHAR(50) | NULLABLE | sticker, iron_on, sewn_in, etc. |
 | quantity | INTEGER | NOT NULL, DEFAULT 1 | |
 | unit_price | DECIMAL(10,2) | NOT NULL | Price at time of purchase |
-| is_reprint | BOOLEAN | DEFAULT false | Reprint = reduced price |
 | created_at | TIMESTAMP | NOT NULL | |
 
 #### print_orders
@@ -1064,7 +1100,8 @@ AccountStatus:    active | deleted
 ItemStatus:       draft | active | lost | found
 TagStatus:        active | deactivated
 ScanEventType:    scan | report
-OrderStatus:      pending | paid | failed | refunded
+OrderStatus:      draft | pending | paid | failed | refunded
+OrderItemType:    tag | print | credit_bundle
 PrintOrderStatus: queued | printing | shipped | delivered
 TagOrderStatus:   completed | failed  (DEPRECATED — see Tag.ActivatedAt)
 PriceCatalogType: tag | print | bundle | reprint  (DEPRECATED — see CreditBundle, ProductTemplate)
@@ -1181,28 +1218,46 @@ POST   /v1/tags/accept-transfer        Accept a pending transfer
 ### 4.6 Cart & Checkout Endpoints
 [Back to Table of Contents](#table-of-contents)
 
+The cart is the single `Draft` order for the authenticated account. There is no separate cart entity — `OrderStatus.Draft` IS the cart.
+
 ```
-GET    /v1/cart                        Get current cart contents
-POST   /v1/cart/items                  Add item to cart (tag purchase or print order)
-PATCH  /v1/cart/items/:id              Update cart item (quantity, format)
-DELETE /v1/cart/items/:id              Remove from cart
-DELETE /v1/cart                        Clear cart
+# Cart — read
+GET    /v1/orders/cart                          Get current cart (returns null if empty)
+GET    /v1/orders/cart/count                    Get total line-item count (for badge)
+GET    /v1/orders/cart/item/:itemId             Get cart filtered to a specific item
 
-POST   /v1/checkout                    Create order from cart, initiate payment
-GET    /v1/checkout/:orderId/status    Check payment status
-POST   /v1/webhooks/payment            Payment provider webhook callback
+# Cart — mutate
+POST   /v1/orders                               Add/replace print items for an item (body: CreateDraftOrderRequest)
+POST   /v1/orders/credit-bundle                 Add a credit bundle line to the cart (body: AddCreditBundleRequest)
+PATCH  /v1/orders/:orderId/items/:itemId        Update a cart line (quantity, productTemplateId, unitPrice)
+DELETE /v1/orders/:orderId/items/:itemId        Remove a line from the cart
+DELETE /v1/orders/:id                           Clear / delete the entire cart order
 
-GET    /v1/price-catalogue             Get active pricing (public)
+# Order history (non-draft)
+GET    /v1/orders/:id                           Get any order by ID
+GET    /v1/orders/history                       List paid/failed/refunded orders
+
+# Checkout — PayFast
+POST   /v1/payments/checkout                    Initiate PayFast checkout; returns redirect URL + form fields
+POST   /v1/payments/notify                      PayFast ITN webhook (anonymous; called by PayFast servers)
+POST   /v1/payments/:paymentId/cancel           Cancel a pending payment, restore order to Draft
 ```
 
 ### 4.7 Print Order Endpoints
 [Back to Table of Contents](#table-of-contents)
 
-```
-GET    /v1/print-orders                List my print orders
-GET    /v1/print-orders/:id            Get print order status
+> **Status**: Print orders are created automatically on `OrderStatus.Paid` (via the ITN handler). A dedicated user-facing `PrintOrdersController` is not yet implemented — fulfillment tracking is currently admin-only.
 
-GET    /v1/print-formats               List available print formats (sticker, iron-on, etc.)
+```
+# Admin — fulfillment (requires admin role)
+GET    /v1/admin/print-orders                  List all print orders (filterable by status)
+PATCH  /v1/admin/print-orders/:id              Update status (printing, shipped, delivered)
+PATCH  /v1/admin/print-orders/:id/tracking     Set tracking number
+POST   /v1/admin/print-orders/:id/dispatch     Mark as dispatched
+
+# Catalogue — public read
+GET    /v1/print-products              List active print products
+GET    /v1/print-templates             List active print templates
 ```
 
 ### 4.8 Finder Endpoints
@@ -1929,10 +1984,9 @@ erDiagram
         enum status
         decimal total_amount
         varchar currency
-        varchar payment_provider
         varchar payment_reference
         timestamp created_at
-        timestamp paid_at
+        timestamp updated_at
     }
 
     order_items {
@@ -1941,10 +1995,13 @@ erDiagram
         enum type
         uuid item_id FK
         uuid tag_id FK
+        uuid tag_variant_id FK
+        uuid print_template_id FK
+        uuid product_template_id FK
+        uuid credit_bundle_id FK
         varchar print_format
         integer quantity
         decimal unit_price
-        boolean is_reprint
         timestamp created_at
     }
 
