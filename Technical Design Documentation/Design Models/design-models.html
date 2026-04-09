@@ -3306,6 +3306,163 @@
             return 'M ' + p1.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p1.y + ' L ' + p2.x + ' ' + p2.y;
         }
 
+        // ===== Obstacle avoidance for orthogonal paths =====
+        var OBSTACLE_PAD = 10; // padding around entities
+
+        // Check if a horizontal segment (y=segY, from x=minX to x=maxX) overlaps a rect
+        function hSegOverlapsRect(segY, minX, maxX, rect) {
+            return segY > rect.y && segY < rect.y + rect.h &&
+                   maxX > rect.x && minX < rect.x + rect.w;
+        }
+
+        // Check if a vertical segment (x=segX, from y=minY to y=maxY) overlaps a rect
+        function vSegOverlapsRect(segX, minY, maxY, rect) {
+            return segX > rect.x && segX < rect.x + rect.w &&
+                   maxY > rect.y && minY < rect.y + rect.h;
+        }
+
+        // Get all entity rects with padding, excluding given entity IDs
+        function getObstacleRects(excludeIds) {
+            var rects = [];
+            for (var i = 0; i < allEntityIds.length; i++) {
+                var eid = allEntityIds[i];
+                if (excludeIds.indexOf(eid) >= 0) continue;
+                var r = getEntityRect(eid);
+                if (!r) continue;
+                rects.push({
+                    id: eid,
+                    x: r.x - OBSTACLE_PAD,
+                    y: r.y - OBSTACLE_PAD,
+                    w: r.w + OBSTACLE_PAD * 2,
+                    h: r.h + OBSTACLE_PAD * 2
+                });
+            }
+            return rects;
+        }
+
+        // Post-process a path to avoid entity obstacles.
+        // Takes a path string and the from/to entity IDs; returns a new path string.
+        function avoidObstacles(pathD, fromEntityId, toEntityId) {
+            var obstacles = getObstacleRects([fromEntityId, toEntityId]);
+            if (obstacles.length === 0) return pathD;
+
+            var points = parsePathToPoints(pathD);
+            if (points.length < 2) return pathD;
+
+            // Iteratively reroute segments that collide, up to a max number of passes
+            var MAX_PASSES = 4;
+            for (var pass = 0; pass < MAX_PASSES; pass++) {
+                var modified = false;
+                var newPoints = [points[0]];
+
+                for (var i = 0; i < points.length - 1; i++) {
+                    var a = points[i];
+                    var b = points[i + 1];
+                    var rerouted = rerouteSegment(a, b, obstacles);
+                    if (rerouted) {
+                        // rerouted is an array of intermediate points (not including a)
+                        for (var k = 0; k < rerouted.length; k++) {
+                            newPoints.push(rerouted[k]);
+                        }
+                        modified = true;
+                    } else {
+                        newPoints.push(b);
+                    }
+                }
+
+                points = newPoints;
+                if (!modified) break;
+            }
+
+            // Rebuild path string
+            var d = 'M ' + points[0].x + ' ' + points[0].y;
+            for (var i = 1; i < points.length; i++) {
+                d += ' L ' + points[i].x + ' ' + points[i].y;
+            }
+            return d;
+        }
+
+        // Try to reroute a single segment (a -> b) around obstacles.
+        // Returns null if no collision, or an array of points (ending with b) if rerouted.
+        function rerouteSegment(a, b, obstacles) {
+            var isH = Math.abs(a.y - b.y) < 0.5;
+            var isV = Math.abs(a.x - b.x) < 0.5;
+            if (!isH && !isV) return null; // diagonal — skip
+
+            // Find the first obstacle this segment hits
+            var hitRect = null;
+            for (var i = 0; i < obstacles.length; i++) {
+                var r = obstacles[i];
+                if (isH) {
+                    var minX = Math.min(a.x, b.x);
+                    var maxX = Math.max(a.x, b.x);
+                    if (hSegOverlapsRect(a.y, minX, maxX, r)) {
+                        hitRect = r;
+                        break;
+                    }
+                } else {
+                    var minY = Math.min(a.y, b.y);
+                    var maxY = Math.max(a.y, b.y);
+                    if (vSegOverlapsRect(a.x, minY, maxY, r)) {
+                        hitRect = r;
+                        break;
+                    }
+                }
+            }
+
+            if (!hitRect) return null;
+
+            // Reroute around the obstacle
+            if (isH) {
+                // Horizontal segment blocked — detour above or below the obstacle
+                var aboveY = hitRect.y - OBSTACLE_PAD;
+                var belowY = hitRect.y + hitRect.h + OBSTACLE_PAD;
+                // Pick whichever is closer to the segment's y
+                var detourY = (Math.abs(a.y - aboveY) <= Math.abs(a.y - belowY)) ? aboveY : belowY;
+                // Before obstacle edge, jog to detourY, cross, jog back
+                var enterX = (a.x < b.x) ? hitRect.x - OBSTACLE_PAD : hitRect.x + hitRect.w + OBSTACLE_PAD;
+                var exitX  = (a.x < b.x) ? hitRect.x + hitRect.w + OBSTACLE_PAD : hitRect.x - OBSTACLE_PAD;
+                // Clamp enter/exit to stay within segment range
+                if (a.x < b.x) {
+                    enterX = Math.max(enterX, a.x);
+                    exitX  = Math.min(exitX, b.x);
+                } else {
+                    enterX = Math.min(enterX, a.x);
+                    exitX  = Math.max(exitX, b.x);
+                }
+                return [
+                    { x: enterX, y: a.y },
+                    { x: enterX, y: detourY },
+                    { x: exitX,  y: detourY },
+                    { x: exitX,  y: a.y },
+                    b
+                ];
+            } else {
+                // Vertical segment blocked — detour left or right of the obstacle
+                var leftX  = hitRect.x - OBSTACLE_PAD;
+                var rightX = hitRect.x + hitRect.w + OBSTACLE_PAD;
+                // Pick whichever is closer to the segment's x
+                var detourX = (Math.abs(a.x - leftX) <= Math.abs(a.x - rightX)) ? leftX : rightX;
+                var enterY = (a.y < b.y) ? hitRect.y - OBSTACLE_PAD : hitRect.y + hitRect.h + OBSTACLE_PAD;
+                var exitY  = (a.y < b.y) ? hitRect.y + hitRect.h + OBSTACLE_PAD : hitRect.y - OBSTACLE_PAD;
+                // Clamp
+                if (a.y < b.y) {
+                    enterY = Math.max(enterY, a.y);
+                    exitY  = Math.min(exitY, b.y);
+                } else {
+                    enterY = Math.min(enterY, a.y);
+                    exitY  = Math.max(exitY, b.y);
+                }
+                return [
+                    { x: a.x,     y: enterY },
+                    { x: detourX, y: enterY },
+                    { x: detourX, y: exitY },
+                    { x: a.x,     y: exitY },
+                    b
+                ];
+            }
+        }
+
         function buildDeployWaypointPath(name, p1, p2) {
             switch (name) {
                 case 'dokploy-ghcr': {
@@ -3455,9 +3612,11 @@
                 } else if (rd.waypoints) {
                     pathD = getWaypointPath(rd.waypoints, p1, p2);
                     if (!pathD) pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
+                    pathD = avoidObstacles(pathD, rd.from, rd.to);
                 } else {
                     var channel = channelPositions[idx];
                     pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide, channel);
+                    pathD = avoidObstacles(pathD, rd.from, rd.to);
                 }
 
                 var points = parsePathToPoints(pathD);
