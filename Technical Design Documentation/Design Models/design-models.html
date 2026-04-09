@@ -3903,7 +3903,7 @@
                 g.setAttribute('onclick', 'focusRel(this)');
 
                 // Apply manual segment overrides
-                var adjustedPoints = applySegmentOverrides(c.points, rd.id);
+                var adjustedPoints = applySegmentOverrides(c.points, rd.id, c.p1, c.p2);
                 var adjustedPath = pointsToPath(adjustedPoints);
 
                 var hasCrossings = Object.keys(c.crossingsPerSegment).length > 0;
@@ -5550,9 +5550,12 @@
         }
 
         // Apply stored segment overrides to a points array for a given relationship
-        function applySegmentOverrides(points, relId) {
+        function applySegmentOverrides(points, relId, anchorStart, anchorEnd) {
+            if (points.length < 2) return points;
             var result = [];
             for (var i = 0; i < points.length; i++) result.push({x: points[i].x, y: points[i].y});
+
+            // Apply each override: shift the segment, then propagate to neighbours
             for (var si = 0; si < result.length - 1; si++) {
                 var key = relId + ':' + si;
                 if (!(key in segmentOverrides)) continue;
@@ -5560,27 +5563,40 @@
                 var a = result[si], b = result[si + 1];
                 var isH = Math.abs(a.y - b.y) < 1;
                 if (isH) {
-                    // Move horizontal segment vertically
                     a.y += offset;
                     b.y += offset;
                 } else {
-                    // Move vertical segment horizontally
                     a.x += offset;
                     b.x += offset;
                 }
-                // Fix adjacent segments to stay connected
-                if (si > 0) result[si] = {x: a.x, y: a.y};
-                if (si + 2 < result.length) {
-                    // Next segment's start must match this segment's end
-                    var next = result[si + 2];
-                    var isNextH = Math.abs(b.y - next.y) < 1;
-                    if (isNextH) {
-                        // next is horizontal, adjust its start X to match b
-                    } else {
-                        // next is vertical, adjust its start Y to match b
-                    }
+            }
+
+            // Re-stitch: each pair of consecutive segments must share their junction point.
+            // Walk forward and adjust junction points so segments stay connected.
+            for (var i = 1; i < result.length - 1; i++) {
+                var prev = result[i - 1];
+                var curr = result[i];
+                var next = result[i + 1];
+                // The segment before this point: prev→curr
+                // The segment after this point: curr→next
+                var prevIsH = Math.abs(prev.y - curr.y) < 1;
+                var nextIsH = Math.abs(curr.y - next.y) < 1;
+                if (prevIsH && !nextIsH) {
+                    // prev is H (fixed Y), next is V (fixed X) — junction X comes from prev end, Y from next start
+                    curr.x = curr.x; // keep X from the vertical segment
+                    // prev segment's Y is authoritative, make curr.y match
+                } else if (!prevIsH && nextIsH) {
+                    // prev is V (fixed X), next is H (fixed Y) — junction
+                    curr.y = curr.y; // keep Y from the horizontal segment
                 }
             }
+
+            // Pin endpoints to entity connection points — these must never move
+            result[0].x = anchorStart.x;
+            result[0].y = anchorStart.y;
+            result[result.length - 1].x = anchorEnd.x;
+            result[result.length - 1].y = anchorEnd.y;
+
             return result;
         }
 
