@@ -160,6 +160,76 @@
             margin: 0 auto;
         }
 
+        /* ===== CANVAS WRAPPER (scroll/pan/zoom container) ===== */
+        .canvas-wrapper {
+            position: relative;
+            overflow: auto;
+            cursor: grab;
+        }
+
+        .canvas-wrapper.panning {
+            cursor: grabbing;
+            user-select: none;
+        }
+
+        .canvas-wrapper .canvas {
+            transform-origin: 0 0;
+        }
+
+        /* ===== ZOOM TOOLBAR ===== */
+        .zoom-toolbar {
+            position: sticky;
+            top: 12px;
+            float: right;
+            margin-right: 16px;
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--navy2);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 6px 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .zoom-toolbar button {
+            background: rgba(255,255,255,0.1);
+            color: var(--white);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+        }
+
+        .zoom-toolbar button:hover {
+            background: rgba(127,255,79,0.2);
+            border-color: var(--lime);
+        }
+
+        .zoom-toolbar .zoom-level {
+            color: var(--white);
+            font-size: 12px;
+            font-weight: 500;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .zoom-toolbar .zoom-reset,
+        .zoom-toolbar .zoom-reroute {
+            font-size: 10px;
+            width: auto;
+            padding: 0 10px;
+        }
+
         /* ===== ENTITY ===== */
         .entity {
             position: absolute;
@@ -1641,6 +1711,14 @@
 
     <div class="hint" id="hint">Click any entity or relationship line to focus on it</div>
 
+    <div class="canvas-wrapper" id="canvasWrapper">
+    <div class="zoom-toolbar" id="zoomToolbar">
+        <button onclick="zoomIn()" title="Zoom in">+</button>
+        <span class="zoom-level" id="zoomLevel">100%</span>
+        <button onclick="zoomOut()" title="Zoom out">&minus;</button>
+        <button class="zoom-reset" onclick="zoomReset()" title="Reset zoom">Reset</button>
+        <button class="zoom-reroute" onclick="rerouteAll()" title="Re-route all connectors">Re-route</button>
+    </div>
     <div class="canvas" id="canvas">
 
         <!-- ===== SVG RELATIONSHIPS (drawn dynamically) ===== -->
@@ -2187,6 +2265,8 @@
 
     </div>
     <!-- end .canvas -->
+    </div>
+    <!-- end .canvas-wrapper -->
 
     </div>
     <!-- end #diagram-domain -->
@@ -3201,8 +3281,13 @@
         function getConnectionPoint(entityId, side, index) {
             var r = getEntityRect(entityId);
             if (!r) return { x: 0, y: 0 };
-            var total = 10;
-            var frac = (index + 1) / (total + 1);
+            var frac;
+            if (index === -1) {
+                frac = 0.5;
+            } else {
+                var total = 10;
+                frac = (index + 1) / (total + 1);
+            }
             switch (side) {
                 case 'top':    return { x: r.x + r.w * frac, y: r.y };
                 case 'bottom': return { x: r.x + r.w * frac, y: r.y + r.h };
@@ -3210,6 +3295,135 @@
                 case 'right':  return { x: r.x + r.w, y: r.y + r.h * frac };
             }
             return { x: 0, y: 0 };
+        }
+
+        // ===== Dragged entity tracking =====
+        var draggedEntityIds = new Set();
+
+        // Choose optimal connection sides based on relative position of two entity rects.
+        function chooseBestSides(fromRect, toRect) {
+            var fromCx = fromRect.x + fromRect.w / 2;
+            var fromCy = fromRect.y + fromRect.h / 2;
+            var toCx = toRect.x + toRect.w / 2;
+            var toCy = toRect.y + toRect.h / 2;
+            var dx = toCx - fromCx;
+            var dy = toCy - fromCy;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                return dx >= 0
+                    ? { fromSide: 'right', toSide: 'left' }
+                    : { fromSide: 'left', toSide: 'right' };
+            } else {
+                return dy >= 0
+                    ? { fromSide: 'bottom', toSide: 'top' }
+                    : { fromSide: 'top', toSide: 'bottom' };
+            }
+        }
+
+        // Avoid obstacles: reroute a path so it does not pass through any entity box.
+        // Takes an array of {x,y} points forming the orthogonal path and returns a
+        // new array with detour segments inserted around any overlapping entities.
+        function avoidObstacles(points, fromId, toId) {
+            var MARGIN = 20;
+            var entityEls = document.querySelectorAll('#diagram-domain .entity');
+            var rects = [];
+            entityEls.forEach(function(el) {
+                if (el.id === fromId || el.id === toId) return;
+                var r = getEntityRect(el.id);
+                if (r) rects.push({ x: r.x - MARGIN, y: r.y - MARGIN, w: r.w + MARGIN * 2, h: r.h + MARGIN * 2, id: el.id });
+            });
+
+            function segmentHitsRect(a, b, rect) {
+                // Check if a horizontal or vertical segment overlaps with rect
+                var minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+                var minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+                // No overlap if segment box doesn't intersect rect
+                if (maxX < rect.x || minX > rect.x + rect.w) return false;
+                if (maxY < rect.y || minY > rect.y + rect.h) return false;
+                // Horizontal segment
+                if (Math.abs(a.y - b.y) < 1) {
+                    return a.y > rect.y && a.y < rect.y + rect.h &&
+                           maxX > rect.x && minX < rect.x + rect.w;
+                }
+                // Vertical segment
+                if (Math.abs(a.x - b.x) < 1) {
+                    return a.x > rect.x && a.x < rect.x + rect.w &&
+                           maxY > rect.y && minY < rect.y + rect.h;
+                }
+                return false;
+            }
+
+            var result = points.slice();
+            var maxIter = 20;
+            for (var iter = 0; iter < maxIter; iter++) {
+                var changed = false;
+                for (var i = 0; i < result.length - 1; i++) {
+                    var a = result[i];
+                    var b = result[i + 1];
+                    for (var ri = 0; ri < rects.length; ri++) {
+                        var rect = rects[ri];
+                        if (!segmentHitsRect(a, b, rect)) continue;
+                        // Detour around the obstacle
+                        var isH = Math.abs(a.y - b.y) < 1;
+                        if (isH) {
+                            // Horizontal segment blocked: go above or below
+                            var midY = rect.y + rect.h / 2;
+                            var detourY = a.y < midY ? rect.y : rect.y + rect.h;
+                            var entryX = Math.max(Math.min(a.x, b.x), rect.x);
+                            var exitX = Math.min(Math.max(a.x, b.x), rect.x + rect.w);
+                            if (a.x < b.x) {
+                                result.splice(i + 1, 0,
+                                    { x: entryX, y: a.y },
+                                    { x: entryX, y: detourY },
+                                    { x: exitX, y: detourY },
+                                    { x: exitX, y: b.y }
+                                );
+                            } else {
+                                result.splice(i + 1, 0,
+                                    { x: exitX, y: a.y },
+                                    { x: exitX, y: detourY },
+                                    { x: entryX, y: detourY },
+                                    { x: entryX, y: b.y }
+                                );
+                            }
+                        } else {
+                            // Vertical segment blocked: go left or right
+                            var midX = rect.x + rect.w / 2;
+                            var detourX = a.x < midX ? rect.x : rect.x + rect.w;
+                            var entryY = Math.max(Math.min(a.y, b.y), rect.y);
+                            var exitY = Math.min(Math.max(a.y, b.y), rect.y + rect.h);
+                            if (a.y < b.y) {
+                                result.splice(i + 1, 0,
+                                    { x: a.x, y: entryY },
+                                    { x: detourX, y: entryY },
+                                    { x: detourX, y: exitY },
+                                    { x: a.x, y: exitY }
+                                );
+                            } else {
+                                result.splice(i + 1, 0,
+                                    { x: a.x, y: exitY },
+                                    { x: detourX, y: exitY },
+                                    { x: detourX, y: entryY },
+                                    { x: a.x, y: entryY }
+                                );
+                            }
+                        }
+                        changed = true;
+                        break;
+                    }
+                    if (changed) break;
+                }
+                if (!changed) break;
+            }
+            return result;
+        }
+
+        function pointsToPath(pts) {
+            if (pts.length === 0) return '';
+            var d = 'M ' + pts[0].x + ' ' + pts[0].y;
+            for (var i = 1; i < pts.length; i++) {
+                d += ' L ' + pts[i].x + ' ' + pts[i].y;
+            }
+            return d;
         }
 
         // ===== Relationship definitions =====
@@ -3397,27 +3611,96 @@
             var svg = document.getElementById('relsSvg');
             svg.innerHTML = '';
 
-            // Pre-compute channel positions so connections sharing a corridor don't overlap.
+            // Step 0: Determine effective sides for all connectors.
+            // For dragged entities, chooseBestSides picks the optimal side dynamically.
+            var effSides = []; // parallel array to relDefs: { fromSide, toSide, fromIdx, toIdx }
+            relDefs.forEach(function(rd) {
+                if (!rd.selfRef && (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to))) {
+                    var fromRect = getEntityRect(rd.from);
+                    var toRect = getEntityRect(rd.to);
+                    if (fromRect && toRect) {
+                        var best = chooseBestSides(fromRect, toRect);
+                        effSides.push({ fromSide: best.fromSide, toSide: best.toSide, fromIdx: -1, toIdx: -1 });
+                    } else {
+                        effSides.push({ fromSide: rd.fromSide, toSide: rd.toSide, fromIdx: rd.fromIdx, toIdx: rd.toIdx });
+                    }
+                } else {
+                    effSides.push({ fromSide: rd.fromSide, toSide: rd.toSide, fromIdx: rd.fromIdx, toIdx: rd.toIdx });
+                }
+            });
+
+            // Step 1: Distribute connection point indices for connectors sharing an entity+side.
+            // Group by "entityId|side" and assign evenly spaced indices (1-10).
+            var sideGroups = {}; // key: "entityId|side" -> [{ relIdx, end:'from'|'to' }]
+            relDefs.forEach(function(rd, idx) {
+                if (rd.selfRef) return;
+                var eff = effSides[idx];
+                var fromKey = rd.from + '|' + eff.fromSide;
+                if (!sideGroups[fromKey]) sideGroups[fromKey] = [];
+                sideGroups[fromKey].push({ relIdx: idx, end: 'from' });
+                var toKey = rd.to + '|' + eff.toSide;
+                if (!sideGroups[toKey]) sideGroups[toKey] = [];
+                sideGroups[toKey].push({ relIdx: idx, end: 'to' });
+            });
+
+            Object.keys(sideGroups).forEach(function(key) {
+                var group = sideGroups[key];
+                // Only redistribute if there are multiple connectors needing assignment on this side
+                // and at least one of them has index -1 (dynamically routed)
+                var needsRedist = group.some(function(g) {
+                    var eff = effSides[g.relIdx];
+                    return g.end === 'from' ? eff.fromIdx === -1 : eff.toIdx === -1;
+                });
+                if (!needsRedist) return;
+
+                // Collect all connectors on this side — if any have index -1, redistribute ALL of them
+                var n = group.length;
+                if (n <= 1) {
+                    // Single connector: use index 5 (center-ish) instead of -1
+                    group.forEach(function(g) {
+                        var eff = effSides[g.relIdx];
+                        if (g.end === 'from' && eff.fromIdx === -1) eff.fromIdx = 5;
+                        if (g.end === 'to' && eff.toIdx === -1) eff.toIdx = 5;
+                    });
+                    return;
+                }
+                // Distribute evenly across 1-10
+                for (var i = 0; i < n; i++) {
+                    var assignedIdx = Math.round(1 + (9 * i) / (n - 1));
+                    var g = group[i];
+                    var eff = effSides[g.relIdx];
+                    if (g.end === 'from') eff.fromIdx = assignedIdx;
+                    else eff.toIdx = assignedIdx;
+                }
+            });
+
+            // Step 2: Pre-compute channel positions so connections sharing a corridor don't overlap.
             var CHANNEL_SPACING = 14;
             var corridors = {};
             var connChannels = []; // parallel array to relDefs
 
             relDefs.forEach(function(rd, idx) {
-                if (rd.selfRef || rd.waypoints) {
+                var eff = effSides[idx];
+                if (rd.selfRef) {
                     connChannels.push(undefined);
                     return;
                 }
-                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
-                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+                // Skip channel allocation for waypoint connections that are NOT dynamically routed
+                if (rd.waypoints && !draggedEntityIds.has(rd.from) && !draggedEntityIds.has(rd.to)) {
+                    connChannels.push(undefined);
+                    return;
+                }
+                var p1 = getConnectionPoint(rd.from, eff.fromSide, eff.fromIdx);
+                var p2 = getConnectionPoint(rd.to, eff.toSide, eff.toIdx);
 
                 var corridorKey;
                 var corridorMid;
-                if ((rd.fromSide === 'right' && rd.toSide === 'left') ||
-                    (rd.fromSide === 'left' && rd.toSide === 'right')) {
+                if ((eff.fromSide === 'right' && eff.toSide === 'left') ||
+                    (eff.fromSide === 'left' && eff.toSide === 'right')) {
                     corridorMid = (p1.x + p2.x) / 2;
                     corridorKey = 'h-' + Math.round(corridorMid / 100);
-                } else if ((rd.fromSide === 'bottom' && rd.toSide === 'top') ||
-                           (rd.fromSide === 'top' && rd.toSide === 'bottom')) {
+                } else if ((eff.fromSide === 'bottom' && eff.toSide === 'top') ||
+                           (eff.fromSide === 'top' && eff.toSide === 'bottom')) {
                     corridorMid = (p1.y + p2.y) / 2;
                     corridorKey = 'v-' + Math.round(corridorMid / 100);
                 } else {
@@ -3446,23 +3729,33 @@
             // Phase 1: compute all paths and collect segment data (don't render yet)
             var connData = [];
             relDefs.forEach(function(rd, idx) {
-                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
-                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+                var eff = effSides[idx];
+                var p1 = getConnectionPoint(rd.from, eff.fromSide, eff.fromIdx);
+                var p2 = getConnectionPoint(rd.to, eff.toSide, eff.toIdx);
 
                 var pathD;
+                var isDynamic = !rd.selfRef && (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to));
+
                 if (rd.selfRef) {
                     pathD = buildSelfRefPath(p1, p2, rd.from);
-                } else if (rd.waypoints) {
+                } else if (rd.waypoints && !isDynamic) {
                     pathD = getWaypointPath(rd.waypoints, p1, p2);
-                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
+                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, eff.fromSide, eff.toSide);
                 } else {
                     var channel = channelPositions[idx];
-                    pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide, channel);
+                    pathD = buildOrthogonalPath(p1, p2, eff.fromSide, eff.toSide, channel);
                 }
 
+                // Run obstacle avoidance on all non-self-ref paths
                 var points = parsePathToPoints(pathD);
+                if (!rd.selfRef) {
+                    points = avoidObstacles(points, rd.from, rd.to);
+                    pathD = pointsToPath(points);
+                }
+
                 var segments = pointsToSegments(points);
-                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {} });
+                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {},
+                    effFromSide: eff.fromSide, effToSide: eff.toSide });
             });
 
             // Phase 2: detect crossings — later connections jump over earlier ones
@@ -3509,7 +3802,7 @@
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
 
-                var mid = getLabelPos(c.p1, c.p2, rd.fromSide, rd.toSide, rd.waypoints);
+                var mid = getLabelPos(c.p1, c.p2, c.effFromSide, c.effToSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 roleText.setAttribute('x', mid.x);
                 roleText.setAttribute('y', mid.y - 6);
@@ -3519,7 +3812,7 @@
                 g.appendChild(roleText);
 
                 var multFrom = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mfOffset = getMultOffset(rd.fromSide, 'from');
+                var mfOffset = getMultOffset(c.effFromSide, 'from');
                 multFrom.setAttribute('x', c.p1.x + mfOffset.dx);
                 multFrom.setAttribute('y', c.p1.y + mfOffset.dy);
                 multFrom.setAttribute('class', 'mult');
@@ -3527,7 +3820,7 @@
                 g.appendChild(multFrom);
 
                 var multTo = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mtOffset = getMultOffset(rd.toSide, 'to');
+                var mtOffset = getMultOffset(c.effToSide, 'to');
                 multTo.setAttribute('x', c.p2.x + mtOffset.dx);
                 multTo.setAttribute('y', c.p2.y + mtOffset.dy);
                 multTo.setAttribute('class', 'mult');
@@ -3691,7 +3984,7 @@
             'item', 'tag', 'itemphoto', 'scanevent', 'notification',
             'category', 'prodcat', 'printproduct', 'brandconfig', 'tagvariant',
             'printtemplate', 'templatevariant', 'prodtemplate', 'printorder',
-            'creditbundle', 'order', 'orderitem', 'invoice'
+            'creditbundle', 'order', 'orderitem', 'invoice', 'payment'
         ];
 
         let currentStory = 'all';
@@ -4883,16 +5176,198 @@
 
 
         // ============================================================
+        // ZOOM CONTROLS
+        // ============================================================
+        var currentZoom = 1.0;
+        var MIN_ZOOM = 0.3;
+        var MAX_ZOOM = 2.0;
+        var ZOOM_STEP = 0.1;
+
+        function applyZoom() {
+            var canvas = document.getElementById('canvas');
+            if (!canvas) return;
+            canvas.style.transform = 'scale(' + currentZoom + ')';
+            var wrapper = document.getElementById('canvasWrapper');
+            if (wrapper) {
+                wrapper.style.maxHeight = (window.innerHeight - wrapper.getBoundingClientRect().top) + 'px';
+            }
+            var label = document.getElementById('zoomLevel');
+            if (label) label.textContent = Math.round(currentZoom * 100) + '%';
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(MAX_ZOOM, Math.round((currentZoom + ZOOM_STEP) * 100) / 100);
+            applyZoom();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(MIN_ZOOM, Math.round((currentZoom - ZOOM_STEP) * 100) / 100);
+            applyZoom();
+        }
+
+        function zoomReset() {
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        // Re-route: treat all entities as dragged, then recalculate all paths
+        function rerouteAll() {
+            allEntityIds.forEach(function(id) {
+                draggedEntityIds.add(id);
+            });
+            drawRelationships();
+        }
+
+        // Zoom with mouse wheel (Ctrl+scroll or pinch)
+        (function() {
+            var wrapper = document.getElementById('canvasWrapper');
+            if (!wrapper) return;
+            wrapper.addEventListener('wheel', function(e) {
+                if (!e.ctrlKey && !e.metaKey) return;
+                e.preventDefault();
+                var delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
+                currentZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round((currentZoom + delta) * 100) / 100));
+                applyZoom();
+            }, { passive: false });
+        })();
+
+        // ============================================================
+        // PAN (click-drag on canvas background)
+        // ============================================================
+        (function() {
+            var wrapper = document.getElementById('canvasWrapper');
+            if (!wrapper) return;
+
+            var panState = null;
+
+            wrapper.addEventListener('mousedown', function(e) {
+                if (e.target.closest('.entity') || e.target.closest('.zoom-toolbar')) return;
+                if (e.button !== 0) return;
+
+                panState = {
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    scrollLeft: wrapper.scrollLeft,
+                    scrollTop: wrapper.scrollTop
+                };
+                wrapper.classList.add('panning');
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!panState) return;
+                var dx = e.clientX - panState.startX;
+                var dy = e.clientY - panState.startY;
+                wrapper.scrollLeft = panState.scrollLeft - dx;
+                wrapper.scrollTop = panState.scrollTop - dy;
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!panState) return;
+                panState = null;
+                wrapper.classList.remove('panning');
+            });
+        })();
+
+        // ============================================================
+        // DRAG-AND-DROP FOR ENTITY BOXES
+        // ============================================================
+        (function() {
+            var DRAG_THRESHOLD = 5;
+            var dragState = null;
+
+            var canvas = document.querySelector('#diagram-domain .canvas');
+            if (!canvas) return;
+
+            canvas.addEventListener('mousedown', function(e) {
+                var entity = e.target.closest('.entity');
+                if (!entity || !canvas.contains(entity)) return;
+                if (e.button !== 0) return;
+
+                dragState = {
+                    el: entity,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origLeft: parseInt(entity.style.left) || 0,
+                    origTop: parseInt(entity.style.top) || 0,
+                    isDragging: false
+                };
+
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            function hideConnectorsFor(entityId) {
+                var svg = document.getElementById('relsSvg');
+                if (!svg) return;
+                var groups = svg.querySelectorAll('g.rel');
+                for (var i = 0; i < groups.length; i++) {
+                    var g = groups[i];
+                    if (g.getAttribute('data-from') === entityId || g.getAttribute('data-to') === entityId) {
+                        g.style.opacity = '0';
+                    }
+                }
+            }
+
+            document.addEventListener('mousemove', function(e) {
+                if (!dragState) return;
+
+                var dx = e.clientX - dragState.startX;
+                var dy = e.clientY - dragState.startY;
+
+                if (!dragState.isDragging) {
+                    if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+                    dragState.isDragging = true;
+                    dragState.el.style.zIndex = '1000';
+                    dragState.el.style.cursor = 'grabbing';
+                    hideConnectorsFor(dragState.el.id);
+                }
+
+                var newLeft = dragState.origLeft + dx / currentZoom;
+                var newTop = dragState.origTop + dy / currentZoom;
+
+                dragState.el.style.left = newLeft + 'px';
+                dragState.el.style.top = newTop + 'px';
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!dragState) return;
+
+                var wasDragging = dragState.isDragging;
+                var el = dragState.el;
+
+                el.style.zIndex = '';
+                el.style.cursor = '';
+
+                if (wasDragging) {
+                    draggedEntityIds.add(el.id);
+
+                    el.addEventListener('click', function suppress(evt) {
+                        evt.stopPropagation();
+                        evt.preventDefault();
+                        el.removeEventListener('click', suppress, true);
+                    }, true);
+
+                    drawRelationships();
+                }
+
+                dragState = null;
+            });
+        })();
+
+        // ============================================================
         // INITIALIZATION
         // ============================================================
         window.addEventListener('load', function() {
             drawRelationships();
+            applyZoom();
             // Deployment, PayFast, and CI/CD connections are drawn when their tabs become visible
             // (offsetHeight is 0 when display:none, so drawing here produces wrong positions)
         });
 
         window.addEventListener('resize', function() {
             drawToolConnections();
+            applyZoom();
         });
 
         showAll();
