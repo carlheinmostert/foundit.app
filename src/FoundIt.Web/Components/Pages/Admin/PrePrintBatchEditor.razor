@@ -11,6 +11,8 @@
 
 @using FoundIt.Shared.Models.DTOs.Admin
 @using FoundIt.Shared.Models.DTOs.TagVariants
+@using FoundIt.Web.Components.Shared
+@inject IConfiguration Config
 
 @if (_toastVisible)
 {
@@ -31,13 +33,15 @@
     }
 </div>
 
-<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
     }
     else if (_entityId.HasValue)
     {
+    <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
+    <div style="flex:1 1 480px; min-width:380px;">
         <MudPaper Elevation="1" Style="border-radius:12px;">
             <div class="item-modal-actions">
                 @if (_status == "Draft")
@@ -105,18 +109,14 @@
                     }
                 </div>
 
-                @if (_shape == "Rectangle")
-                {
-                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker width — @_cellWidthMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellWidthInput" disabled="@(_status != "Draft")" />
-                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker height — @_cellHeightMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider" min="5" max="290" step="1" value="@((int)_cellHeightMm)" @oninput="OnCellHeightInput" disabled="@(_status != "Draft")" />
-                }
-                else
-                {
-                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">@(_shape == "Circle" ? "Diameter" : "Side") — @_cellWidthMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellSideInput" disabled="@(_status != "Draft")" />
-                }
+                @* Width and height are always editable independently. The Shape pill above
+                   is just a hint for the variant rendering (Square / Circle clamps width=height
+                   when toggled, Rectangle leaves them free). *@
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker width — @_cellWidthMm.ToString("F0") mm</div>
+                <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellWidthInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker height — @_cellHeightMm.ToString("F0") mm</div>
+                <input type="range" class="self-print-mode-slider" min="5" max="290" step="1" value="@((int)_cellHeightMm)" @oninput="OnCellHeightInput" disabled="@(_status != "Draft")" />
 
                 <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Columns — @_cols</div>
                 <input type="range" class="self-print-mode-slider" min="1" max="12" step="1" value="@_cols" @oninput="OnColsInput" disabled="@(_status != "Draft")" />
@@ -185,6 +185,40 @@
                 </div>
             }
         </MudPaper>
+    </div>
+
+    @* Preview panel: shows the first sheet of the print run, tiled with the
+       chosen tag variant scaled to the cell dimensions. Same machinery as
+       the SelfPrintPage preview. *@
+    <div style="flex:1 1 380px; min-width:320px;">
+        <div style="font-family:'Fraunces',serif; font-size:14px; font-weight:700; color:var(--navy); margin-bottom:8px;">
+            Sheet preview
+        </div>
+        <div style="font-size:11px; color:#8a8f9a; margin-bottom:12px; line-height:1.4;">
+            First @CellsOnFirstSheet of @_quantity tags · @SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "") total
+            @if (ActiveVariant is null)
+            {
+                <text> · pick a tag variant to render the design</text>
+            }
+        </div>
+        <div class="self-print-preview">
+            <div class="self-print-sheet plain-mode" style="@SheetCssVars">
+                @if (ActiveVariant is not null)
+                {
+                    @for (var i = 0; i < CellsOnFirstSheet; i++)
+                    {
+                        <div class="self-print-cell">
+                            <TagVariantPreview Config="@ActiveVariant.Config"
+                                               BaseSize="@CellPreviewBaseSize"
+                                               ShowShapeLabel="false"
+                                               QrPayloadOverride="@FinderUrl" />
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    </div>
     }
 </MudContainer>
 
@@ -216,6 +250,56 @@
     private decimal _hGapMm;
     private decimal _vGapMm;
     private int SheetsPerRun => Math.Max(1, (int)Math.Ceiling((double)_quantity / Math.Max(1, _cols * _rows)));
+
+    // Preview support
+    private TagVariantDto? ActiveVariant => _tagVariantId.HasValue
+        ? _tagVariants.FirstOrDefault(v => v.Id == _tagVariantId.Value)
+        : null;
+
+    private int CellsOnFirstSheet => Math.Min(_cols * _rows, _quantity);
+
+    private int CellPreviewBaseSize
+    {
+        get
+        {
+            const double mmToPx = 3.7795275591;
+            var w = (double)_cellWidthMm * mmToPx;
+            var h = (double)_cellHeightMm * mmToPx;
+            return Math.Max((int)Math.Round(Math.Sqrt(w * h)), 48);
+        }
+    }
+
+    private string SheetCssVars
+    {
+        get
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var w = _paperWidthMm.ToString(ci);
+            var h = _paperHeightMm.ToString(ci);
+            return $"width:{w}mm !important;height:{h}mm !important;"
+                + $"--sp-sheet-w:{w}mm;"
+                + $"--sp-sheet-h:{h}mm;"
+                + $"--sp-cell-w:{_cellWidthMm.ToString(ci)}mm;"
+                + $"--sp-cell-h:{_cellHeightMm.ToString(ci)}mm;"
+                + $"--sp-cols:{_cols};"
+                + $"--sp-top:{_topMm.ToString(ci)}mm;"
+                + $"--sp-left:{_leftMm.ToString(ci)}mm;"
+                + $"--sp-hgap:{_hGapMm.ToString(ci)}mm;"
+                + $"--sp-vgap:{_vGapMm.ToString(ci)}mm;";
+        }
+    }
+
+    private string FinderUrl
+    {
+        get
+        {
+            var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
+            // For preview purposes, point at a sample finder slug — the actual
+            // OpaqueIds are minted at Mint time, one per Tag row, and the
+            // physical printer reads them from the manifest CSV.
+            return $"{finderBase}/item/PREVIEW";
+        }
+    }
 
     private List<TagVariantDto> _tagVariants = [];
 
@@ -347,23 +431,39 @@
 
     // ── Print recipe input handlers ───────────────────────────────────────
 
-    private void SetShape(string s) { _shape = s; _ = Save(); }
+    private void SetShape(string s)
+    {
+        _shape = s;
+        // Square / Circle keeps the cell as a 1:1 bounding box. Use the
+        // smaller existing dimension as the side so we don't blow past A4.
+        if (s == "Square" || s == "Circle")
+        {
+            var side = Math.Min(_cellWidthMm, _cellHeightMm);
+            _cellWidthMm = side;
+            _cellHeightMm = side;
+        }
+        _ = Save();
+    }
     private void SetOrientation(string o) { _orientation = o; _ = Save(); }
 
     private void OnCellWidthInput(ChangeEventArgs e)
     {
         if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _cellWidthMm = Math.Clamp(v, 5m, 200m); _ = Save(); }
+        {
+            _cellWidthMm = Math.Clamp(v, 5m, 200m);
+            // Square / Circle: keep height locked to width.
+            if (_shape == "Square" || _shape == "Circle") _cellHeightMm = _cellWidthMm;
+            _ = Save();
+        }
     }
     private void OnCellHeightInput(ChangeEventArgs e)
     {
         if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _cellHeightMm = Math.Clamp(v, 5m, 290m); _ = Save(); }
-    }
-    private void OnCellSideInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _cellWidthMm = Math.Clamp(v, 5m, 200m); _cellHeightMm = _cellWidthMm; _ = Save(); }
+        {
+            _cellHeightMm = Math.Clamp(v, 5m, 290m);
+            if (_shape == "Square" || _shape == "Circle") _cellWidthMm = _cellHeightMm;
+            _ = Save();
+        }
     }
     private void OnColsInput(ChangeEventArgs e)
     { if (int.TryParse(e.Value?.ToString(), out var v)) { _cols = Math.Clamp(v, 1, 12); _ = Save(); } }
