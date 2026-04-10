@@ -2,10 +2,12 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Shared.Models
 @using FoundIt.Shared.Models.DTOs.Items
 @using FoundIt.Shared.Models.DTOs.PrintSessions
+@using FoundIt.Shared.Models.DTOs.TagVariants
 @using FoundIt.Web.Components.Layout
-@using QRCoder
+@using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -55,25 +57,61 @@
         }
 
         <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
-            <div style="flex:0 0 280px;">
+            <div style="flex:0 0 320px;">
                 <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
                 <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
-                    Pick a sheet layout for <strong>@_item.Name</strong>.
+                    Pick a sheet for <strong>@_item.Name</strong>.
                 </MudText>
 
-                <div class="self-print-layout-picker mt-3">
+                <div class="self-print-section-label">Sheet</div>
+                <div class="self-print-layout-picker">
                     @foreach (var layout in _layouts)
                     {
                         var l = layout;
                         var active = ReferenceEquals(_activeLayout, l);
                         <button type="button"
                                 class="layout-chip @(active ? "active" : "")"
-                                @onclick="@(() => SelectLayout(l))">
+                                @onclick="@(() => SelectLayoutAsync(l))">
                             @l.Name
-                            <span class="layout-meta">@l.Cols × @l.Rows = @(l.Cols * l.Rows) stickers · A4</span>
+                            <span class="layout-meta">@l.Cols × @l.Rows = @(l.Cols * l.Rows) · @l.Shape · A4</span>
                         </button>
                     }
                 </div>
+
+                <div class="self-print-section-label">Tag design</div>
+                @if (_loadingVariants)
+                {
+                    <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
+                }
+                else if (_compatibleVariants.Count == 0)
+                {
+                    <div class="self-print-no-variants">
+                        No tag designs match this sheet shape (@_activeLayout?.Shape, aspect @($"{_activeLayout?.AspectRatio:F2}")).
+                        Try a different layout, or ask an admin to mark a design as <strong>self-print eligible</strong> in the catalogue.
+                    </div>
+                }
+                else
+                {
+                    <div class="self-print-variant-picker">
+                        @foreach (var variant in _compatibleVariants)
+                        {
+                            var v = variant;
+                            var active = _activeVariant?.Id == v.Id;
+                            <button type="button"
+                                    class="variant-chip @(active ? "active" : "")"
+                                    title="@(v.Description ?? v.Name)"
+                                    @onclick="@(() => SelectVariant(v))">
+                                <div class="variant-thumb">
+                                    <TagVariantPreview Config="@v.Config"
+                                                       BaseSize="64"
+                                                       ShowShapeLabel="false"
+                                                       QrPayloadOverride="@_finderUrl" />
+                                </div>
+                                <span class="variant-name">@v.Name</span>
+                            </button>
+                        }
+                    </div>
+                }
 
                 <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
                     <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
@@ -103,11 +141,15 @@
                                FullWidth="true"
                                Class="mt-4"
                                Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
-                               Disabled="@_printing"
+                               Disabled="@(_printing || _activeVariant is null)"
                                OnClick="PrintAsync">
                         @if (_printing)
                         {
                             <text>Reserving...</text>
+                        }
+                        else if (_activeVariant is null)
+                        {
+                            <text>Pick a tag design first</text>
                         }
                         else
                         {
@@ -115,18 +157,22 @@
                         }
                     </MudButton>
                 }
-
             </div>
 
             <div class="self-print-printable" style="flex:1; min-width:320px;">
                 <div class="self-print-preview">
                     <div class="self-print-sheet" style="@SheetCssVars">
-                        @for (var i = 0; i < StickersPerSheet; i++)
+                        @if (_activeVariant is not null)
                         {
-                            <div class="self-print-cell">
-                                @((MarkupString)_qrSvgMarkup)
-                                <div class="label">@_item.Name</div>
-                            </div>
+                            @for (var i = 0; i < StickersPerSheet; i++)
+                            {
+                                <div class="self-print-cell">
+                                    <TagVariantPreview Config="@_activeVariant.Config"
+                                                       BaseSize="@CellPreviewBaseSize"
+                                                       ShowShapeLabel="false"
+                                                       QrPayloadOverride="@_finderUrl" />
+                                </div>
+                            }
                         }
                     </div>
                 </div>
@@ -141,24 +187,39 @@
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
 
-    private record SheetLayout(string Name, int Cols, int Rows, decimal CellWidthMm, decimal CellHeightMm, decimal GapMm, decimal PaddingMm);
+    private record SheetLayout(
+        string Name,
+        int Cols,
+        int Rows,
+        decimal CellWidthMm,
+        decimal CellHeightMm,
+        decimal GapMm,
+        decimal PaddingMm,
+        string Shape)
+    {
+        public double AspectRatio => CellHeightMm == 0 ? 1.0 : (double)(CellWidthMm / CellHeightMm);
+    }
 
-    // Three Avery-style layouts on A4 (210 × 297 mm). The total height of
-    // (Padding × 2) + (Rows × CellHeight) + ((Rows - 1) × Gap) must stay
-    // under 297 mm or the sheet spills onto a second page.
-    //
-    // Standard sticker: 8 + 8 + 7×35 + 6×5 = 8+8+245+30 = 291 mm  ✓
-    // Compact label:    8 + 8 + 10×25 + 9×3 = 8+8+250+27 = 293 mm ✓
-    // Single large:     8 + 8 + 1×270 = 286 mm                    ✓
+    // Preset sheet layouts that fit comfortably inside an A4 page (210 × 297 mm).
+    // Total height = (Padding × 2) + (Rows × CellHeight) + ((Rows - 1) × Gap)
+    //   Standard rectangle: 8 + 8 + 7×35 + 6×5 = 291 mm
+    //   Square sticker:    8 + 8 + 6×40 + 5×3 = 281 mm
+    //   Compact label:     8 + 8 + 10×25 + 9×3 = 293 mm
+    //   Single large:      8 + 8 + 1×270 = 286 mm
     private readonly SheetLayout[] _layouts = new[]
     {
-        new SheetLayout("Standard sticker", 3, 7, 60m, 35m, 5m, 8m),
-        new SheetLayout("Compact label", 4, 10, 47m, 25m, 3m, 8m),
-        new SheetLayout("Single large", 1, 1, 180m, 270m, 0m, 8m),
+        new SheetLayout("Standard rectangle", 3, 7, 60m, 35m, 5m, 8m, "Rectangle"),
+        new SheetLayout("Square sticker", 4, 6, 40m, 40m, 3m, 8m, "Square"),
+        new SheetLayout("Compact label", 4, 10, 47m, 25m, 3m, 8m, "Rectangle"),
+        new SheetLayout("Single large", 1, 1, 180m, 270m, 0m, 8m, "Rectangle"),
     };
 
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
+    // Approximate cell size in pixels for the preview render. The actual print
+    // output uses the mm dimensions via CSS variables; this is just sizing for
+    // the on-screen preview before scaling.
+    private int CellPreviewBaseSize => Math.Max((int)Math.Round((double)_activeLayout.CellHeightMm * 4), 60);
     private string SheetCssVars =>
         $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
         + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
@@ -170,13 +231,16 @@
     private ItemDto? _item;
     private bool _loading = true;
     private int _creditsRemaining;
-    private string _qrSvgMarkup = string.Empty;
+    private string _finderUrl = string.Empty;
+
+    private List<TagVariantDto> _compatibleVariants = new();
+    private TagVariantDto? _activeVariant;
+    private bool _loadingVariants;
 
     private bool _printing;
     private bool _refundStripVisible;
     private bool _refundBusy;
     private Guid? _activeSessionId;
-    private string _watermarkDisplay = string.Empty;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
 
     protected override async Task OnInitializedAsync()
@@ -202,9 +266,10 @@
             if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
             {
                 var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
-                var url = $"{finderBase}/item/{_item.TagOpaqueId}";
-                _qrSvgMarkup = BuildQrSvg(url);
+                _finderUrl = $"{finderBase}/item/{_item.TagOpaqueId}";
             }
+
+            await LoadCompatibleVariantsAsync();
         }
         catch (Exception ex)
         {
@@ -216,19 +281,84 @@
         }
     }
 
-    private void SelectLayout(SheetLayout layout)
+    private async Task LoadCompatibleVariantsAsync()
+    {
+        _loadingVariants = true;
+        StateHasChanged();
+
+        try
+        {
+            var url = $"/v1/tag-variants/self-print-compatible"
+                + $"?aspectRatio={_activeLayout.AspectRatio.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
+                + $"&shape={_activeLayout.Shape}";
+
+            _compatibleVariants = await Api.GetAsync<List<TagVariantDto>>(url) ?? new();
+
+            // Apply the item's family member name to each compatible variant
+            // so the on-screen preview reads as the actual item, not the
+            // sample "Emma Johnson" baked into the variant config defaults.
+            foreach (var v in _compatibleVariants)
+            {
+                if (_item?.FamilyMemberName is not null && _item.ShowNameOnTag)
+                {
+                    v.Config.Name.FirstName = _item.FamilyMemberName;
+                    v.Config.Name.Surname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname)
+                        ? _item.FamilyMemberSurname
+                        : string.Empty;
+                    v.Config.Name.ShowSurname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname);
+                }
+                else
+                {
+                    v.Config.Name.FirstName = _item?.Name ?? "";
+                    v.Config.Name.Surname = "";
+                    v.Config.Name.ShowSurname = false;
+                }
+            }
+
+            // Auto-select the first compatible variant when the picker
+            // has options; clear when it doesn't.
+            if (_compatibleVariants.Count > 0)
+            {
+                _activeVariant = _compatibleVariants[0];
+            }
+            else
+            {
+                _activeVariant = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load compatible tag variants");
+            _compatibleVariants = new();
+            _activeVariant = null;
+        }
+        finally
+        {
+            _loadingVariants = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SelectLayoutAsync(SheetLayout layout)
     {
         _activeLayout = layout;
         // Selecting a different layout invalidates any in-flight print session;
         // we don't allow switching mid-print so this is just a defensive reset.
         _refundStripVisible = false;
         _activeSessionId = null;
-        _watermarkDisplay = string.Empty;
+        await LoadCompatibleVariantsAsync();
+    }
+
+    private void SelectVariant(TagVariantDto variant)
+    {
+        _activeVariant = variant;
+        _refundStripVisible = false;
+        _activeSessionId = null;
     }
 
     private async Task PrintAsync()
     {
-        if (_item?.TagId is null || _printing) return;
+        if (_item?.TagId is null || _printing || _activeVariant is null) return;
 
         _printing = true;
         _refundStripVisible = false;
@@ -252,7 +382,6 @@
 
             _activeSessionId = session.Id;
             _creditsRemaining = session.BalanceAfter;
-            _watermarkDisplay = session.WatermarkToken;
             StateHasChanged();
 
             if (Layout is not null)
@@ -260,7 +389,7 @@
                 await Layout.RefreshCreditsAsync();
             }
 
-            await JS.InvokeVoidAsync("foundly.selfPrint.trigger", _dotNetRef, session.Id.ToString(), session.WatermarkToken);
+            await JS.InvokeVoidAsync("foundly.selfPrint.trigger", _dotNetRef, session.Id.ToString(), session.WatermarkToken ?? "");
         }
         catch (Exception ex)
         {
@@ -290,7 +419,6 @@
             await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/confirm");
             _refundStripVisible = false;
             _activeSessionId = null;
-            _watermarkDisplay = string.Empty;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits consumed. Happy labelling!", "success");
         }
@@ -315,7 +443,6 @@
             _creditsRemaining += StickersPerSheet;
             _refundStripVisible = false;
             _activeSessionId = null;
-            _watermarkDisplay = string.Empty;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits refunded.", "success");
         }
@@ -333,13 +460,5 @@
     public void Dispose()
     {
         _dotNetRef?.Dispose();
-    }
-
-    private static string BuildQrSvg(string payloadUrl)
-    {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(payloadUrl, QRCodeGenerator.ECCLevel.H);
-        var svgQr = new SvgQRCode(data);
-        return svgQr.GetGraphic(4, "#0d1f3c", "#ffffff", drawQuietZones: true);
     }
 }

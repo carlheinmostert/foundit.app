@@ -114,7 +114,18 @@
     border: 1px solid rgba(13, 31, 60, 0.2);
 }
 
-/* Sheet layout picker — chip row for choosing between Avery layouts. */
+/* Section labels above the layout/variant picker rows */
+.self-print-section-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #8a8f9a;
+    margin: 16px 0 8px 0;
+}
+
+/* Sheet layout picker — chip row for choosing a preset sheet shape */
 .self-print-layout-picker {
     display: flex;
     flex-wrap: wrap;
@@ -145,6 +156,63 @@
     font-weight: 400;
     opacity: 0.7;
     margin-top: 2px;
+}
+
+/* Tag design (variant) picker — thumbnails of compatible self-print variants. */
+.self-print-variant-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.self-print-variant-picker .variant-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 10px;
+    background: #ffffff;
+    cursor: pointer;
+    line-height: 1;
+    width: 88px;
+}
+.self-print-variant-picker .variant-chip.active {
+    border-color: #0d1f3c;
+    background: #0d1f3c;
+}
+.self-print-variant-picker .variant-chip.active .variant-name {
+    color: #7fff4f;
+}
+.self-print-variant-picker .variant-thumb {
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f0e8;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.self-print-variant-picker .variant-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    color: #0d1f3c;
+    text-align: center;
+    word-break: break-word;
+}
+
+/* "No compatible variants" empty state */
+.self-print-no-variants {
+    margin-top: 4px;
+    padding: 12px 14px;
+    background: #fef6e4;
+    border: 1px solid #e9d8a6;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #725c2f;
+    line-height: 1.5;
 }
 
 .self-print-refund-strip {
