@@ -1,6 +1,5 @@
 @* ItemForm — embedded item form for viewing/editing/adding items *@
 @using FoundIt.Shared.Helpers
-@using FoundIt.Web.Components.Guidance
 @inject IApiClient Api
 @inject ILogger<ItemForm> Logger
 @inject IJSRuntime JS
@@ -47,33 +46,6 @@
                 else if (_item is not null)
                 {
                     @* ════════ VIEW/EDIT MODE ════════ *@
-
-                    @* Guidance: first item celebration *@
-                    @if (_item.TagIsTrialTag && _item.ScanCount == 0)
-                    {
-                        <CelebrationMoment MilestoneId="item-first-protected"
-                            Headline="Protected for 90 days!"
-                            Detail="Print the QR code below and stick it on the item. That's it — you're done." />
-                    }
-
-                    @* Guidance: tag upgraded celebration *@
-                    @if (_item.TagId.HasValue && !_item.TagIsTrialTag && _item.TagExpiresAt is null)
-                    {
-                        <CelebrationMoment MilestoneId="item-tag-upgraded"
-                            Headline="Tag upgraded!"
-                            Detail="This tag now works permanently. All scans in your history are preserved."
-                            NextActionText="Order a professional printed tag"
-                            NextActionHref="@($"/items/{_item.Id}/preview")" />
-                    }
-
-                    @* Guidance: marked as lost *@
-                    @if (_item.Status == "Lost")
-                    {
-                        <CelebrationMoment MilestoneId="@($"item-lost-{_item.Id}")"
-                            Headline="We're on it"
-                            Detail="You'll be notified if someone scans this tag."
-                            Variant="CelebrationMoment.CelebVariant.Somber" />
-                    }
 
                     @* Hero Photo *@
                     <div class="item-modal-hero">
@@ -332,7 +304,7 @@
                                    style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
                         </div>
 
-                        <div class="qr-section" style="padding:0; border:none;">
+                        <div class="qr-section" data-guidance="qr-print-btn" style="padding:0; border:none;">
                             @if (_item.TagId.HasValue)
                             {
                                 <div class="qr-mini">
@@ -378,58 +350,6 @@
                             }
                         </div>
 
-                        @* Trial tag guidance — matches design model exactly *@
-                        @if (_item.TagIsTrialTag && _item.TagExpiresAt.HasValue)
-                        {
-                            var daysLeft = Math.Max(0, (int)(_item.TagExpiresAt.Value - DateTime.UtcNow).TotalDays);
-                            @if (_item.ScanCount == 0)
-                            {
-                                @* First-item stage: InlineHint with print action *@
-                                <InlineHint HintId="item-print-at-home"
-                                    Text="Print this QR code and stick it on the item. Any printer or screenshot works. When someone scans it, you'll be notified instantly."
-                                    ActionText="Print QR code"
-                                    ActionHref="@($"/items/{_item.Id}/print")"
-                                    Variant="InlineHint.HintVariant.Accent"
-                                    Dismissible="false">
-                                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></Icon>
-                                </InlineHint>
-                            }
-                            else if (daysLeft is > 14)
-                            {
-                                @* Protected stage: subtle hint about scan activity *@
-                                <InlineHint HintId="item-scan-activity"
-                                    Text="@($"{_item.ScanCount} scan{(_item.ScanCount != 1 ? "s" : "")} so far. When someone scans this tag, you'll see their location and any message they leave.")"
-                                    ActionText="View Activities"
-                                    ActionHref="@($"/items/{_item.Id}/activities")"
-                                    Variant="InlineHint.HintVariant.Subtle">
-                                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></Icon>
-                                </InlineHint>
-                            }
-                            else if (daysLeft is > 0 and <= 14)
-                            {
-                                @* Expiry warning stage *@
-                                <InlineHint HintId="item-trial-expiry-warning"
-                                    Text="@($"This trial tag expires in {daysLeft} days. Upgrade to keep it active forever — your scan history carries over.")"
-                                    ActionText="Upgrade to permanent"
-                                    ActionHref="/credits"
-                                    Variant="InlineHint.HintVariant.Accent"
-                                    Dismissible="false">
-                                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-                                </InlineHint>
-                            }
-                            else if (daysLeft == 0)
-                            {
-                                @* Grace period — expired but still resolving *@
-                                <InlineHint HintId="item-trial-grace"
-                                    Text="This trial tag has expired. Scans will stop resolving soon. Upgrade to keep it active."
-                                    ActionText="Upgrade now"
-                                    ActionHref="/credits"
-                                    Variant="InlineHint.HintVariant.Urgent"
-                                    Dismissible="false">
-                                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-                                </InlineHint>
-                            }
-                        }
                     </div>
 
                 }
@@ -479,7 +399,6 @@
     public int ScanEventCount => _scanEvents.Count;
     private int _variantCount;
     private bool _showScanSimulator;
-    private bool _showPrintAtHome;
     private string? _tagDesignSvg;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;

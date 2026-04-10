@@ -105,12 +105,7 @@ else
 
     @* Content *@
     <div class="content @(_items.Count > 0 ? "has-watermark" : "")">
-        @if (_items.Count == 0)
-        {
-            @* Smart empty state for brand new users *@
-            <SmartEmptyState Context="SmartEmptyState.EmptyStateContext.Dashboard" Snapshot="_guidanceSnapshot" />
-        }
-        else if (FilteredItems.Count == 0)
+        @if (FilteredItems.Count == 0 && _items.Count > 0)
         {
             <div class="empty-state">
                 <img src="brand/logo.svg" alt="FoundIt" class="empty-state-logo" />
@@ -120,91 +115,21 @@ else
         }
         else
         {
-            @* Guidance: first item celebration *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.TotalItems == 1 && _guidanceSnapshot.HasTrialTag)
-            {
-                <CelebrationMoment MilestoneId="first-item-protected"
-                    Headline="Your item is protected!"
-                    Detail="Print the QR code and stick it on the item. Anyone who scans it can help return it."
-                    NextActionText="Print your QR code"
-                    NextActionHref="@($"/items/{_items.FirstOrDefault()?.Id}/print")" />
-            }
-
-            @* Guidance: tag upgraded celebration *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasUpgradedAnyTag)
-            {
-                <CelebrationMoment MilestoneId="tag-upgraded"
-                    Headline="Tag upgraded!"
-                    Detail="Your item is now permanently protected. All scan history has been preserved."
-                    NextActionText="Order a professional printed tag"
-                    NextActionHref="@($"/items/{_items.FirstOrDefault(i => i.TagId.HasValue && !i.TagIsTrialTag)?.Id}/preview")" />
-            }
-
-            @* Guidance: trial expiry warning *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasTrialTag && _guidanceSnapshot.TrialDaysRemaining is <= 14 and > 0)
-            {
-                <InlineHint HintId="dashboard-trial-expiry"
-                    Text="@($"Your trial tag expires in {_guidanceSnapshot.TrialDaysRemaining} days. Upgrade to a permanent tag to keep your item protected forever.")"
-                    ActionText="Upgrade now"
-                    ActionHref="/credits"
-                    Variant="InlineHint.HintVariant.Accent"
-                    Dismissible="false">
-                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-                </InlineHint>
-            }
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.IsTrialInGracePeriod)
-            {
-                <InlineHint HintId="dashboard-trial-grace"
-                    Text="Your trial tag has expired. Upgrade now to stay protected."
-                    ActionText="Upgrade now"
-                    ActionHref="/credits"
-                    Variant="InlineHint.HintVariant.Urgent"
-                    Dismissible="false">
-                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-                </InlineHint>
-            }
-            @* Guidance: family member suggestion *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.FamilyMemberCount == 0 && _guidanceSnapshot.TotalItems >= 2)
-            {
-                <InlineHint HintId="dashboard-add-family"
-                    Text="Tip: Add family members to organise items by person."
-                    ActionText="Set up family"
-                    ActionHref="/family"
-                    Variant="InlineHint.HintVariant.Subtle">
-                    <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></Icon>
-                </InlineHint>
-            }
-
             <div class="items-grid">
-                <div class="item-card-ghost" @onclick="NavigateToNewItem">
+                <div class="item-card-ghost" data-guidance="add-item-btn" @onclick="NavigateToNewItem">
                     <div class="ghost-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     </div>
                     <div class="ghost-label">Add Item</div>
                 </div>
+                @{ var rendered = 0; }
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
+                    <div data-guidance="@(rendered++ == 0 ? "item-card-first" : null)">
+                        <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
+                    </div>
                 }
             </div>
-
-            @* Guidance: first-item nudge toward printing *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.TotalItems == 1 && _guidanceSnapshot.HasTrialTag)
-            {
-                <NextStepNudge NudgeId="dashboard-print-at-home"
-                    Text="Print the QR code from the item page — any printer or screenshot works"
-                    ActionText="Go to item to print"
-                    ActionHref="@($"/items/{_items.FirstOrDefault()?.Id}/print")" />
-            }
-
-            @* Guidance: nudge toward prints after upgrade *@
-            @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasUpgradedAnyTag && !_guidanceSnapshot.HasEverOrderedPrints)
-            {
-                <NextStepNudge NudgeId="dashboard-order-prints"
-                    Text="Your home-printed QR works great. Want a waterproof, professional tag?"
-                    ActionText="Order printed QR tags"
-                    ActionHref="@(_items.FirstOrDefault(i => i.TagId.HasValue && !i.TagIsTrialTag)?.Id is Guid id ? $"/items/{id}/preview" : "/")"/>
-            }
         }
     </div>
 

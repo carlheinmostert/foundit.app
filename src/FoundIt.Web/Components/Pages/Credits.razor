@@ -9,8 +9,6 @@
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<Credits> Logger
-@inject IGuidanceService Guidance
-@using FoundIt.Web.Components.Guidance
 
 @if (_toastVisible)
 {
@@ -41,26 +39,6 @@
         }
     </div>
 
-    @* Guidance: trial tag messaging *@
-    @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasTrialTag && _guidanceSnapshot.TrialDaysRemaining is > 14)
-    {
-        <InlineHint HintId="credits-trial-active"
-            Text="Your trial tag works for 90 days. Buy permanent tags for lifetime protection."
-            Variant="InlineHint.HintVariant.Accent"
-            Dismissible="true">
-            <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-        </InlineHint>
-    }
-    else if (_guidanceSnapshot is not null && _guidanceSnapshot.HasTrialTag && _guidanceSnapshot.TrialDaysRemaining is > 0 and <= 14)
-    {
-        <InlineHint HintId="credits-trial-expiry"
-            Text="@($"{_guidanceSnapshot.TrialDaysRemaining} days left. Upgrade now — your scan history carries over.")"
-            Variant="InlineHint.HintVariant.Accent"
-            Dismissible="false">
-            <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></Icon>
-        </InlineHint>
-    }
-
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -81,11 +59,12 @@
     else
     {
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:20px; max-width:800px; margin:0 auto;">
+            @{ var bundleIdx = 0; }
             @foreach (var bundle in _bundles)
             {
                 var b = bundle;
                 var perCredit = b.Credits > 0 ? b.Price / b.Credits : 0;
-                <div style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
+                <div data-guidance="@(bundleIdx++ == 0 ? "upgrade-btn" : null)" style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
                     <div style="background:var(--navy); color:white; padding:20px 24px; text-align:center;">
                         <div style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:var(--lime);">@b.Credits</div>
                         <div style="font-size:13px; color:#c0c0c0; margin-top:2px;">credit@(b.Credits != 1 ? "s" : "")</div>
@@ -123,7 +102,6 @@
     private bool _loading = true;
     private Guid? _addingBundleId;
     private int _currentCredits;
-    private GuidanceSnapshot? _guidanceSnapshot;
 
     private bool _toastVisible;
     private string _toastMessage = "";
@@ -138,14 +116,7 @@
 
         try
         {
-            var bundlesTask = Api.GetAsync<List<CreditBundleDto>>("/v1/credit-bundles");
-            var itemsTask = Api.GetAsync<List<ItemDto>>("/v1/items");
-
-            await Task.WhenAll(bundlesTask, itemsTask);
-
-            _bundles = await bundlesTask ?? [];
-            var items = await itemsTask ?? [];
-            _guidanceSnapshot = Guidance.BuildSnapshot(items, []);
+            _bundles = await Api.GetAsync<List<CreditBundleDto>>("/v1/credit-bundles") ?? [];
         }
         catch (Exception ex)
         {

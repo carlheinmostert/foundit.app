@@ -82,7 +82,7 @@
 
             @* Add Member card *@
             <MudItem xs="12" sm="6">
-                <MudCard Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
+                <MudCard data-guidance="add-family-btn" Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
                          @onclick="@(() => Navigation.NavigateTo("/family/new"))">
                     <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 88px;">
                         <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Size="Size.Medium"

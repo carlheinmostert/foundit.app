@@ -4,7 +4,6 @@
 
 @using FoundIt.Shared.Helpers
 @using FoundIt.Web.Components.Shared
-@using FoundIt.Web.Components.Guidance
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -53,25 +52,22 @@
                 </div>
             }
 
-            <h3 style="font-family:'Fraunces',serif; font-size:18px; color:var(--navy, #0d1f3c); margin:0 0 6px;">Print this QR code</h3>
-            <p style="font-size:13px; color:var(--grey, #8a8f9a); line-height:1.5; margin:0 0 12px;">Stick it on the item. When someone finds and scans it, you'll be notified with their location and message.</p>
+            <div style="display:flex; gap:10px; align-items:center; justify-content:center; margin-bottom:14px;">
+                <button data-guidance="qr-print-btn" @onclick="PrintTag" style="display:inline-flex; align-items:center; gap:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px; background:var(--lime, #c8e64a); color:var(--navy, #0d1f3c); border:none; cursor:pointer;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Print
+                </button>
+                @if (_daysRemaining > 0)
+                {
+                    <span style="font-size:11px; font-weight:500; padding:6px 10px; border-radius:20px; background:rgba(127,255,79,0.08); color:var(--lime3, #5dde20); display:inline-flex; align-items:center; gap:4px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px; height:12px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        @_daysRemaining days
+                    </span>
+                }
+            </div>
 
-            <button @onclick="PrintTag" style="display:inline-flex; align-items:center; gap:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px; background:var(--lime, #c8e64a); color:var(--navy, #0d1f3c); border:none; cursor:pointer; margin-bottom:8px;">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                Print QR Code
-            </button>
-            <div style="font-size:12px; color:var(--grey, #8a8f9a); margin-bottom:16px;">Or screenshot it — any method works</div>
-
-            @if (_daysRemaining > 0)
-            {
-                <div style="font-size:11px; font-weight:500; padding:6px 12px; border-radius:8px; background:rgba(127,255,79,0.08); color:var(--lime3, #5dde20); display:inline-block;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px; vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    Active for @_daysRemaining days
-                </div>
-            }
-
-            <div style="font-size:12px; color:var(--grey, #8a8f9a); margin-top:16px; padding-top:12px; border-top:1px solid #e8e5e0;">
-                For a waterproof, professional tag — <a href="/items/@ItemIdStr/preview" style="color:var(--navy, #0d1f3c); font-weight:600; text-decoration:underline;">order prints</a> anytime
+            <div style="font-size:12px; color:var(--grey, #8a8f9a); padding-top:14px; border-top:1px solid #e8e5e0;">
+                For a waterproof, professional tag — <a href="/items/@ItemIdStr/preview" style="color:var(--navy, #0d1f3c); font-weight:600; text-decoration:underline;">order prints</a>
             </div>
         </div>
     }
