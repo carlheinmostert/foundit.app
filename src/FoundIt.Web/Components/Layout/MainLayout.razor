@@ -183,6 +183,14 @@
             if (account is not null)
             {
                 _credits = account.PrintCreditsRemaining;
+                // Also propagate the new balance into the AuthService cache so
+                // pages that bind to AuthService.CurrentAccount.PrintCreditsRemaining
+                // (Dashboard, ItemForm, AddItemPanel, ItemModal, Credits page)
+                // see the fresh value without a hard reload.
+                if (AuthService.CurrentAccount is not null)
+                {
+                    AuthService.CurrentAccount.PrintCreditsRemaining = account.PrintCreditsRemaining;
+                }
                 await InvokeAsync(StateHasChanged);
             }
         }

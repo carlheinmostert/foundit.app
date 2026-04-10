@@ -75,7 +75,11 @@
                     <div style="padding: 12px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:12px; align-items:center;">
                         @* Product image *@
                         <div style="width:44px; height:44px; flex-shrink:0; background:#f5f3ef; border-radius:8px; display:flex; align-items:center; justify-content:center;">
-                            @if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
+                            @if (cartItem.CreditBundleId.HasValue)
+                            {
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#0d1f3c" stroke-width="1.5" style="width:22px; height:22px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            }
+                            else if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
                             {
                                 <img src="@cartItem.ProductImageUrl" alt="@cartItem.ProductName" style="width:30px; height:30px; object-fit:contain;" />
                             }
@@ -89,8 +93,8 @@
                         <div style="flex:1; min-width:0;">
                             @if (cartItem.CreditBundleId.HasValue)
                             {
-                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.CreditBundleName ?? "Credit Bundle")</div>
-                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.CreditBundleCredits) credits</div>
+                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.CreditBundleName ?? "Print Credit Pack")</div>
+                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.CreditBundleCredits) print credits</div>
                             }
                             else
                             {
