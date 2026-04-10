@@ -16,10 +16,16 @@
     <span class="breadcrumb-current">Cart</span>
 </div>
 
-<PrintFlowNav ItemIdStr="@(_order?.Items.FirstOrDefault(i => i.ItemId.HasValue)?.ItemId?.ToString())" CurrentStep="4"
-              CanAdvance="@(!_loading && _order is not null && _order.Items.Count > 0 && !_checkingOut)"
-              OnAction="InitiateCheckout"
-              ActionLabel="@(_checkingOut ? "Processing..." : "Checkout")" />
+@* PrintFlowNav only renders for carts that contain at least one physical
+   print line. Digital-only carts (credit packs) bypass the 5-step flow
+   entirely - delivery + product selection make no sense for credit purchases. *@
+@if (!IsDigitalOnly)
+{
+    <PrintFlowNav ItemIdStr="@(_order?.Items.FirstOrDefault(i => i.ItemId.HasValue)?.ItemId?.ToString())" CurrentStep="4"
+                  CanAdvance="@(!_loading && _order is not null && _order.Items.Count > 0 && !_checkingOut)"
+                  OnAction="InitiateCheckout"
+                  ActionLabel="@(_checkingOut ? "Processing..." : "Checkout")" />
+}
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -139,14 +145,36 @@
                 <span style="font-size:13px; color:#8a8f9a;">VAT (15%)</span>
                 <span style="font-size:13px; color:#0d1f3c;">R @CartVat.ToString("N2")</span>
             </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                <span style="font-size:13px; color:#8a8f9a;">Shipping</span>
-                <span style="font-size:13px; color:#8a8f9a;">Calculated at checkout</span>
-            </div>
+            @if (!IsDigitalOnly)
+            {
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">Shipping</span>
+                    <span style="font-size:13px; color:#8a8f9a;">Calculated at checkout</span>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">Delivery</span>
+                    <span style="font-size:13px; color:#8a8f9a;">Digital — no shipping</span>
+                </div>
+            }
             <div style="border-top:1px solid #e8e5e0; padding-top:10px; margin-top:6px; display:flex; justify-content:space-between;">
                 <span style="font-weight:700; font-size:16px; color:#0d1f3c;">Total</span>
                 <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @CartTotal.ToString("N2")</span>
             </div>
+
+            @if (IsDigitalOnly)
+            {
+                <button style="margin-top:16px; width:100%; padding:14px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer;"
+                        disabled="@_checkingOut"
+                        @onclick="InitiateCheckout">
+                    @(_checkingOut ? "Processing..." : "Checkout")
+                </button>
+                <div style="text-align:center; font-size:11px; color:#8a8f9a; margin-top:8px;">
+                    Print credits land in your wallet immediately after payment.
+                </div>
+            }
         </MudPaper>
 
     }
@@ -164,6 +192,13 @@
     private decimal CartSubtotal => _order?.Items.Sum(i => i.LineTotal) ?? 0;
     private decimal CartVat => CartSubtotal * VatRate;
     private decimal CartTotal => CartSubtotal + CartVat;
+
+    // Digital-only carts (credit pack purchases) bypass the 5-step custom-print
+    // flow entirely. Mixed carts and custom-only carts keep the full flow.
+    private bool IsDigitalOnly =>
+        _order is not null
+        && _order.Items.Count > 0
+        && _order.Items.All(i => string.Equals(i.Type, "CreditBundle", StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
