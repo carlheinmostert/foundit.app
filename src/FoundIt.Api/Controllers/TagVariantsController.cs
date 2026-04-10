@@ -32,52 +32,21 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// Returns the active, self-print-eligible tag variants whose
-    /// configured aspect ratio is within the requested tolerance of the
-    /// caller's cell shape. Used by SelfPrintPage to populate its variant
-    /// picker once the user has chosen a sheet layout.
+    /// Returns the active, self-print-eligible tag variants. SelfPrintPage
+    /// caches this once on load and filters client-side per active sheet
+    /// layout, which avoids a round trip on every layout switch and lets
+    /// the page auto-select the first layout that has matches.
     /// </summary>
     [HttpGet("self-print-compatible")]
-    public async Task<IActionResult> GetSelfPrintCompatible(
-        [FromQuery] double aspectRatio = 1.0,
-        [FromQuery] double tolerance = 0.10,
-        [FromQuery] string? shape = null)
+    public async Task<IActionResult> GetSelfPrintCompatible()
     {
-        if (aspectRatio <= 0) aspectRatio = 1.0;
-        if (tolerance < 0 || tolerance > 1) tolerance = 0.10;
-
-        // We need to filter on a value inside ConfigJson, so pull all eligible
-        // rows first and filter in memory. The set is small (a handful of
-        // variants), so this is fine.
         var eligible = await db.TagVariants
             .Where(v => v.IsActive && v.IsSelfPrintEligible)
             .OrderBy(v => v.SortOrder)
             .AsNoTracking()
             .ToListAsync();
 
-        var dtos = eligible.Select(ToDto).ToList();
-
-        var matches = dtos
-            .Where(v =>
-            {
-                var variantRatio = v.Config.AspectRatio > 0 ? v.Config.AspectRatio : 1.0;
-
-                // Square cell (1.0) accepts circular variants too — a circle
-                // sits naturally inside a 1:1 bounding box.
-                if (string.Equals(shape, "Circle", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                if (string.Equals(shape, "Square", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                var diff = Math.Abs(variantRatio - aspectRatio);
-                return diff / aspectRatio <= tolerance;
-            })
-            .ToList();
-
-        return Ok(matches);
+        return Ok(eligible.Select(ToDto));
     }
 
     [HttpGet("{id:guid}")]

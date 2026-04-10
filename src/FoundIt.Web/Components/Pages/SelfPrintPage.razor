@@ -202,17 +202,24 @@
 
     // Preset sheet layouts that fit comfortably inside an A4 page (210 × 297 mm).
     // Total height = (Padding × 2) + (Rows × CellHeight) + ((Rows - 1) × Gap)
-    //   Standard rectangle: 8 + 8 + 7×35 + 6×5 = 291 mm
-    //   Square sticker:    8 + 8 + 6×40 + 5×3 = 281 mm
-    //   Compact label:     8 + 8 + 10×25 + 9×3 = 293 mm
-    //   Single large:      8 + 8 + 1×270 = 286 mm
+    //   Standard rectangle: 8 + 8 + 7×35 + 6×5  = 291 mm   aspect 1.71
+    //   Photo card:         8 + 8 + 5×45 + 4×4  = 249 mm   aspect 1.33
+    //   Square sticker:     8 + 8 + 6×40 + 5×3  = 281 mm   aspect 1.00
+    //   Compact label:      8 + 8 + 10×25 + 9×3 = 293 mm   aspect 1.88
+    //   Single large:       8 + 8 + 1×270       = 286 mm   aspect 0.67
     private readonly SheetLayout[] _layouts = new[]
     {
         new SheetLayout("Standard rectangle", 3, 7, 60m, 35m, 5m, 8m, "Rectangle"),
+        new SheetLayout("Photo card", 3, 5, 60m, 45m, 4m, 8m, "Rectangle"),
         new SheetLayout("Square sticker", 4, 6, 40m, 40m, 3m, 8m, "Square"),
         new SheetLayout("Compact label", 4, 10, 47m, 25m, 3m, 8m, "Rectangle"),
         new SheetLayout("Single large", 1, 1, 180m, 270m, 0m, 8m, "Rectangle"),
     };
+
+    // Aspect-ratio tolerance used by the client-side variant filter. Variants
+    // are vector and letterbox cleanly, so a wider tolerance (~30%) gives
+    // users more flexibility without bad-looking output.
+    private const double AspectTolerance = 0.30;
 
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
@@ -233,6 +240,10 @@
     private int _creditsRemaining;
     private string _finderUrl = string.Empty;
 
+    // Full set of self-print-eligible variants for this user, fetched once.
+    // Per-layout filtering happens client-side from this list.
+    private List<TagVariantDto> _allEligibleVariants = new();
+    // Variants compatible with the active sheet layout.
     private List<TagVariantDto> _compatibleVariants = new();
     private TagVariantDto? _activeVariant;
     private bool _loadingVariants;
@@ -269,7 +280,9 @@
                 _finderUrl = $"{finderBase}/item/{_item.TagOpaqueId}";
             }
 
-            await LoadCompatibleVariantsAsync();
+            await LoadAllEligibleVariantsAsync();
+            AutoSelectFirstUsableLayout();
+            RefilterForActiveLayout();
         }
         catch (Exception ex)
         {
@@ -281,72 +294,97 @@
         }
     }
 
-    private async Task LoadCompatibleVariantsAsync()
+    private async Task LoadAllEligibleVariantsAsync()
     {
         _loadingVariants = true;
-        StateHasChanged();
-
         try
         {
-            var url = $"/v1/tag-variants/self-print-compatible"
-                + $"?aspectRatio={_activeLayout.AspectRatio.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
-                + $"&shape={_activeLayout.Shape}";
+            _allEligibleVariants = await Api.GetAsync<List<TagVariantDto>>("/v1/tag-variants/self-print-compatible") ?? new();
 
-            _compatibleVariants = await Api.GetAsync<List<TagVariantDto>>(url) ?? new();
-
-            // Apply the item's family member name to each compatible variant
-            // so the on-screen preview reads as the actual item, not the
-            // sample "Emma Johnson" baked into the variant config defaults.
-            foreach (var v in _compatibleVariants)
+            // Apply the item's family member name to each variant so the on-
+            // screen preview reads as the actual item, not the sample
+            // "Emma Johnson" baked into the variant config defaults.
+            foreach (var v in _allEligibleVariants)
             {
-                if (_item?.FamilyMemberName is not null && _item.ShowNameOnTag)
-                {
-                    v.Config.Name.FirstName = _item.FamilyMemberName;
-                    v.Config.Name.Surname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname)
-                        ? _item.FamilyMemberSurname
-                        : string.Empty;
-                    v.Config.Name.ShowSurname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname);
-                }
-                else
-                {
-                    v.Config.Name.FirstName = _item?.Name ?? "";
-                    v.Config.Name.Surname = "";
-                    v.Config.Name.ShowSurname = false;
-                }
-            }
-
-            // Auto-select the first compatible variant when the picker
-            // has options; clear when it doesn't.
-            if (_compatibleVariants.Count > 0)
-            {
-                _activeVariant = _compatibleVariants[0];
-            }
-            else
-            {
-                _activeVariant = null;
+                ApplyItemNameToVariantConfig(v);
             }
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to load compatible tag variants");
-            _compatibleVariants = new();
-            _activeVariant = null;
+            Logger.LogError(ex, "Failed to load eligible tag variants");
+            _allEligibleVariants = new();
         }
         finally
         {
             _loadingVariants = false;
-            StateHasChanged();
         }
     }
 
-    private async Task SelectLayoutAsync(SheetLayout layout)
+    private void ApplyItemNameToVariantConfig(TagVariantDto v)
+    {
+        if (_item?.FamilyMemberName is not null && _item.ShowNameOnTag)
+        {
+            v.Config.Name.FirstName = _item.FamilyMemberName;
+            v.Config.Name.Surname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname)
+                ? _item.FamilyMemberSurname
+                : string.Empty;
+            v.Config.Name.ShowSurname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname);
+        }
+        else
+        {
+            v.Config.Name.FirstName = _item?.Name ?? "";
+            v.Config.Name.Surname = "";
+            v.Config.Name.ShowSurname = false;
+        }
+    }
+
+    // Returns true if the variant's aspect ratio matches the layout's cell
+    // shape within tolerance. Square cells additionally accept circular
+    // variants because a circle nests inside a 1:1 bounding box.
+    private static bool IsVariantCompatibleWithLayout(TagVariantDto v, SheetLayout layout)
+    {
+        var variantRatio = v.Config.AspectRatio > 0 ? v.Config.AspectRatio : 1.0;
+        var layoutRatio = layout.AspectRatio;
+
+        if (string.Equals(layout.Shape, "Square", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(layout.Shape, "Circle", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var diff = Math.Abs(variantRatio - layoutRatio);
+        return diff / layoutRatio <= AspectTolerance;
+    }
+
+    private void AutoSelectFirstUsableLayout()
+    {
+        // Pick the first preset layout that actually has at least one
+        // compatible variant in the user's eligible set, so the page lands
+        // on a usable state instead of the empty banner.
+        var firstUsable = _layouts.FirstOrDefault(l =>
+            _allEligibleVariants.Any(v => IsVariantCompatibleWithLayout(v, l)));
+        _activeLayout = firstUsable ?? _layouts[0];
+    }
+
+    private void RefilterForActiveLayout()
+    {
+        _compatibleVariants = _allEligibleVariants
+            .Where(v => IsVariantCompatibleWithLayout(v, _activeLayout))
+            .ToList();
+
+        _activeVariant = _compatibleVariants.FirstOrDefault();
+    }
+
+    private void SelectLayoutAsync(SheetLayout layout)
     {
         _activeLayout = layout;
         // Selecting a different layout invalidates any in-flight print session;
         // we don't allow switching mid-print so this is just a defensive reset.
         _refundStripVisible = false;
         _activeSessionId = null;
-        await LoadCompatibleVariantsAsync();
+        RefilterForActiveLayout();
     }
 
     private void SelectVariant(TagVariantDto variant)
