@@ -350,7 +350,7 @@
 
             <div class="self-print-printable" style="flex:1; min-width:320px;">
                 <div class="self-print-preview">
-                    <div class="self-print-sheet" style="@SheetCssVars">
+                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
                         @if (_activeVariant is not null)
                         {
                             @for (var i = 0; i < StickersPerSheet; i++)
@@ -726,7 +726,10 @@
         if (_activeVariant is null) return null;
 
         const decimal padding = 8m;
-        const decimal gap = 4m;
+        // Plain paper mode uses zero inter-cell gap so adjacent cells share
+        // a single cut line - the user makes one cut to separate two
+        // stickers instead of cutting twice with throwaway space between.
+        const decimal gap = 0m;
 
         // Paper dimensions for this orientation. Landscape = wide A4 page.
         var paperW = orientation == "Landscape" ? A4HeightMm : A4WidthMm;

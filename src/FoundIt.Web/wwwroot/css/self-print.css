@@ -52,6 +52,28 @@
     background: #ffffff;
 }
 
+/* Plain paper mode: every cell gets a hairline cut guide. We use `outline`
+ * (not `border`) so adjacent cells' guides overlap into a single shared
+ * line instead of doubling. The outline lives outside the box and doesn't
+ * eat into the cell's content area. */
+.self-print-sheet.plain-mode .self-print-cell {
+    border: none;
+    outline: 0.4pt solid #888;
+    outline-offset: 0;
+}
+
+/* Plain paper mode: also draw a thin outer border on the whole grid so the
+ * user can trim the grid out of the surrounding paper margin. */
+.self-print-sheet.plain-mode {
+    box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12), inset 0 0 0 0.4pt #888;
+}
+
+/* Sticker sheet mode: no extra guides - the physical die-cut shapes do
+ * the work and our drawn lines would only fight them. */
+.self-print-sheet.sheet-mode .self-print-cell {
+    border: 1px dashed #c0c0c0; /* on-screen reference only - removed in @media print */
+}
+
 .self-print-cell img {
     width: 100%;
     height: auto;
@@ -487,7 +509,22 @@
         page-break-inside: avoid !important;
     }
 
-    html[data-self-print="1"] .self-print-cell {
+    /* Sticker sheet mode: drop the on-screen dashed border on print so
+     * nothing competes with the physical die-cut shapes. */
+    html[data-self-print="1"] .self-print-sheet.sheet-mode .self-print-cell {
         border: none !important;
+        outline: none !important;
+    }
+
+    /* Plain paper mode: keep the hairline cut-guide outline on print so
+     * the user can actually see where to cut. */
+    html[data-self-print="1"] .self-print-sheet.plain-mode .self-print-cell {
+        border: none !important;
+        outline: 0.4pt solid #888 !important;
+        outline-offset: 0 !important;
+    }
+
+    html[data-self-print="1"] .self-print-sheet.plain-mode {
+        box-shadow: inset 0 0 0 0.4pt #888 !important;
     }
 }
