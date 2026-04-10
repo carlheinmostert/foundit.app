@@ -203,6 +203,126 @@
     word-break: break-word;
 }
 
+/* Custom layout designer panel — opens below the sheet picker when the
+ * "Custom layout..." chip is clicked. Lets the user define an arbitrary
+ * grid (cols, rows, shape, aspect) and validates that it fits A4. */
+.self-print-layout-picker .layout-chip-custom {
+    border-style: dashed;
+}
+
+.self-print-custom-panel {
+    margin-top: 8px;
+    padding: 14px 16px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 10px;
+}
+
+.self-print-custom-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.self-print-custom-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #8a8f9a;
+    width: 70px;
+    flex-shrink: 0;
+}
+
+.self-print-custom-input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    border-radius: 6px;
+    background: #ffffff;
+    width: 70px;
+    color: #0d1f3c;
+}
+
+.self-print-custom-shape-toggle,
+.self-print-custom-aspect-toggle {
+    display: flex;
+    gap: 6px;
+}
+
+.self-print-custom-shape-toggle .shape-pill,
+.self-print-custom-aspect-toggle .aspect-pill {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+}
+
+.self-print-custom-shape-toggle .shape-pill.active,
+.self-print-custom-aspect-toggle .aspect-pill.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+
+.self-print-custom-resolved {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(13, 31, 60, 0.18);
+}
+
+.self-print-custom-summary {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: #0d1f3c;
+    line-height: 1.4;
+}
+
+.self-print-custom-error {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b85c00;
+    line-height: 1.4;
+}
+
+.self-print-custom-apply {
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #0d1f3c;
+    color: #7fff4f;
+    cursor: pointer;
+}
+.self-print-custom-apply:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.self-print-custom-cancel {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+}
+
 /* "No compatible variants" empty state */
 .self-print-no-variants {
     margin-top: 4px;

@@ -76,7 +76,96 @@
                             <span class="layout-meta">@l.Cols × @l.Rows = @(l.Cols * l.Rows) · @l.Shape · A4</span>
                         </button>
                     }
+                    <button type="button"
+                            class="layout-chip layout-chip-custom @(_isCustomLayoutActive ? "active" : "")"
+                            @onclick="ToggleCustomLayoutPanel">
+                        @if (_isCustomLayoutActive)
+                        {
+                            <text>Custom: @_customLayout.Cols × @_customLayout.Rows · @_customLayout.Shape</text>
+                            <span class="layout-meta">@_customLayout.CellWidthMm.ToString("F0") × @_customLayout.CellHeightMm.ToString("F0") mm · click to edit</span>
+                        }
+                        else
+                        {
+                            <text>Custom layout…</text>
+                            <span class="layout-meta">Define your own grid</span>
+                        }
+                    </button>
                 </div>
+
+                @if (_customPanelOpen)
+                {
+                    <div class="self-print-custom-panel">
+                        <div class="self-print-custom-row">
+                            <label class="self-print-custom-label">Shape</label>
+                            <div class="self-print-custom-shape-toggle">
+                                @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
+                                {
+                                    var shape = s;
+                                    <button type="button"
+                                            class="shape-pill @(_customShape == shape ? "active" : "")"
+                                            @onclick="@(() => SetCustomShape(shape))">
+                                        @shape
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <div class="self-print-custom-row">
+                            <label class="self-print-custom-label">Columns</label>
+                            <input type="number" min="1" max="12" class="self-print-custom-input"
+                                   @bind="_customCols" @bind:event="oninput" />
+                        </div>
+                        <div class="self-print-custom-row">
+                            <label class="self-print-custom-label">Rows</label>
+                            <input type="number" min="1" max="20" class="self-print-custom-input"
+                                   @bind="_customRows" @bind:event="oninput" />
+                        </div>
+                        @if (_customShape == "Rectangle")
+                        {
+                            <div class="self-print-custom-row">
+                                <label class="self-print-custom-label">Aspect</label>
+                                <div class="self-print-custom-aspect-toggle">
+                                    <button type="button" class="aspect-pill @(_customRectOrientation == "Landscape" ? "active" : "")"
+                                            @onclick="@(() => SetCustomRectOrientation("Landscape"))">Landscape</button>
+                                    <button type="button" class="aspect-pill @(_customRectOrientation == "Portrait" ? "active" : "")"
+                                            @onclick="@(() => SetCustomRectOrientation("Portrait"))">Portrait</button>
+                                </div>
+                            </div>
+                            <div class="self-print-custom-row">
+                                <label class="self-print-custom-label">Ratio</label>
+                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
+                                    <input type="number" min="1.05" max="3" step="0.05" class="self-print-custom-input"
+                                           @bind="_customAspectRatio" @bind:event="oninput" />
+                                    <span style="font-size:11px; color:#8a8f9a;">long edge ÷ short edge</span>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="self-print-custom-resolved">
+                            @if (_customResolveError is not null)
+                            {
+                                <div class="self-print-custom-error">⚠️ @_customResolveError</div>
+                            }
+                            else
+                            {
+                                <div class="self-print-custom-summary">
+                                    Resolves to <strong>@_customLayout.CellWidthMm.ToString("F1") × @_customLayout.CellHeightMm.ToString("F1") mm</strong>
+                                    cells, <strong>@(_customLayout.Cols * _customLayout.Rows) stickers per sheet</strong>, fits A4 ✓
+                                </div>
+                            }
+                        </div>
+
+                        <div style="display:flex; gap:8px; margin-top:12px;">
+                            <button type="button" class="self-print-custom-apply"
+                                    disabled="@(_customResolveError is not null)"
+                                    @onclick="ApplyCustomLayout">
+                                Use this layout
+                            </button>
+                            <button type="button" class="self-print-custom-cancel" @onclick="CancelCustomLayout">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                }
 
                 <div class="self-print-section-label">Tag design</div>
                 @if (_loadingVariants)
@@ -221,6 +310,10 @@
     // users more flexibility without bad-looking output.
     private const double AspectTolerance = 0.30;
 
+    // A4 in millimetres. The custom layout solver budgets these directly.
+    private const decimal A4WidthMm = 210m;
+    private const decimal A4HeightMm = 297m;
+
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
     // Approximate cell size in pixels for the preview render. The actual print
@@ -253,6 +346,17 @@
     private bool _refundBusy;
     private Guid? _activeSessionId;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
+
+    // Custom layout designer state.
+    private bool _customPanelOpen;
+    private bool _isCustomLayoutActive;
+    private SheetLayout _customLayout = new("Custom", 3, 7, 60m, 35m, 5m, 8m, "Rectangle");
+    private string _customShape = "Square";
+    private int _customCols = 4;
+    private int _customRows = 6;
+    private double _customAspectRatio = 1.5;
+    private string _customRectOrientation = "Landscape";
+    private string? _customResolveError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -380,11 +484,151 @@
     private void SelectLayoutAsync(SheetLayout layout)
     {
         _activeLayout = layout;
+        _isCustomLayoutActive = false;
+        _customPanelOpen = false;
         // Selecting a different layout invalidates any in-flight print session;
         // we don't allow switching mid-print so this is just a defensive reset.
         _refundStripVisible = false;
         _activeSessionId = null;
         RefilterForActiveLayout();
+    }
+
+    // ── Custom layout designer ───────────────────────────────────────────
+
+    private void ToggleCustomLayoutPanel()
+    {
+        _customPanelOpen = !_customPanelOpen;
+        if (_customPanelOpen)
+        {
+            ResolveCustomLayout();
+        }
+    }
+
+    private void SetCustomShape(string shape)
+    {
+        _customShape = shape;
+        ResolveCustomLayout();
+    }
+
+    private void SetCustomRectOrientation(string orientation)
+    {
+        _customRectOrientation = orientation;
+        ResolveCustomLayout();
+    }
+
+    // Re-runs whenever any custom input changes (via @bind:event="oninput").
+    // Computes the largest cell that fits the requested cols/rows on A4
+    // with sensible margin/gap defaults, then validates the result.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender && _customPanelOpen)
+        {
+            ResolveCustomLayout();
+        }
+    }
+
+    private void ResolveCustomLayout()
+    {
+        const decimal padding = 8m;
+        const decimal gap = 4m;
+
+        if (_customCols < 1 || _customRows < 1)
+        {
+            _customResolveError = "Columns and rows must be at least 1.";
+            return;
+        }
+        if (_customCols > 12 || _customRows > 20)
+        {
+            _customResolveError = "Try a smaller grid (max 12 columns, 20 rows).";
+            return;
+        }
+        if (_customShape == "Rectangle" && (_customAspectRatio < 1.05 || _customAspectRatio > 3))
+        {
+            _customResolveError = "Aspect ratio must be between 1.05 and 3.0.";
+            return;
+        }
+
+        // Available content area inside A4 once outer padding and inter-cell gaps are reserved.
+        var availW = A4WidthMm - padding * 2 - gap * (_customCols - 1);
+        var availH = A4HeightMm - padding * 2 - gap * (_customRows - 1);
+        if (availW <= 0 || availH <= 0)
+        {
+            _customResolveError = "Doesn't fit A4 — try fewer columns or rows.";
+            return;
+        }
+
+        var cellW = availW / _customCols;
+        var cellH = availH / _customRows;
+
+        // Apply the requested shape constraint.
+        if (_customShape == "Square" || _customShape == "Circle")
+        {
+            // Square (or square bounding box for circle) — use the smaller of the two so it fits.
+            var side = Math.Min(cellW, cellH);
+            cellW = side;
+            cellH = side;
+        }
+        else if (_customShape == "Rectangle")
+        {
+            // Honour the requested aspect ratio. The "long edge / short edge"
+            // input is mapped to W/H based on the orientation toggle.
+            var ratio = (decimal)_customAspectRatio;
+            if (_customRectOrientation == "Portrait")
+            {
+                ratio = 1m / ratio;
+            }
+
+            // Cell area is constrained by both dimensions. Pick the largest
+            // size such that cellW/cellH = ratio AND cellW <= availW/cols AND cellH <= availH/rows.
+            // i.e. minimum of (availW/cols) and (availH/rows * ratio).
+            var widthByCols = availW / _customCols;
+            var heightByRows = availH / _customRows;
+            var widthFromHeight = heightByRows * ratio;
+            cellW = Math.Min(widthByCols, widthFromHeight);
+            cellH = cellW / ratio;
+        }
+
+        if (cellW < 5 || cellH < 5)
+        {
+            _customResolveError = "Cells would be smaller than 5 mm — try fewer rows or columns.";
+            return;
+        }
+
+        // Final fit check.
+        var totalW = padding * 2 + _customCols * cellW + gap * (_customCols - 1);
+        var totalH = padding * 2 + _customRows * cellH + gap * (_customRows - 1);
+        if (totalW > A4WidthMm + 0.5m || totalH > A4HeightMm + 0.5m)
+        {
+            _customResolveError = $"Doesn't fit A4 — needs {totalH:F0} mm of height, A4 is 297 mm.";
+            return;
+        }
+
+        _customResolveError = null;
+        _customLayout = new SheetLayout(
+            "Custom",
+            _customCols,
+            _customRows,
+            Math.Round(cellW, 1),
+            Math.Round(cellH, 1),
+            gap,
+            padding,
+            _customShape);
+    }
+
+    private void ApplyCustomLayout()
+    {
+        if (_customResolveError is not null) return;
+        _activeLayout = _customLayout;
+        _isCustomLayoutActive = true;
+        _customPanelOpen = false;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        RefilterForActiveLayout();
+    }
+
+    private void CancelCustomLayout()
+    {
+        _customPanelOpen = false;
     }
 
     private void SelectVariant(TagVariantDto variant)
