@@ -1,0 +1,332 @@
+@page "/admin/pre-print-batches/new"
+@page "/admin/pre-print-batches/{Id:guid}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ILogger<PrePrintBatchEditor> Logger
+@implements IDisposable
+@implements IAsyncDisposable
+
+@using FoundIt.Shared.Models.DTOs.Admin
+@using FoundIt.Shared.Models.DTOs.TagVariants
+
+@if (_toastVisible)
+{
+    <div class="modal-toast @_toastSeverity">
+        <span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage
+    </div>
+}
+
+<PageTitle>@(_name.Length > 0 ? _name : "Pre-print batch") - Admin - Foundly</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin/pre-print-batches" class="breadcrumb-link">Pre-print batches</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New batch")</span>
+    @if (_status is not null)
+    {
+        <span class="batch-status batch-status-@_status.ToLowerInvariant()" style="margin-left:10px;">@_status</span>
+    }
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
+    }
+    else if (_entityId.HasValue)
+    {
+        <MudPaper Elevation="1" Style="border-radius:12px;">
+            <div class="item-modal-actions">
+                @if (_status == "Draft")
+                {
+                    <button class="btn-action danger" @onclick="@(() => _showDelete = true)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                        Delete
+                    </button>
+                }
+            </div>
+            @if (_showDelete)
+            {
+                <div style="padding:0 24px 16px;">
+                    <div style="background:#fff0f0;border:2px solid var(--red);border-radius:12px;padding:16px;">
+                        <div style="font-weight:600;color:var(--red);margin-bottom:8px;">Delete this draft batch?</div>
+                        <div style="display:flex;gap:8px;">
+                            <button @onclick="ConfirmDelete" style="flex:1;padding:10px;background:var(--red);color:white;border:none;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Yes, Delete</button>
+                            <button @onclick="@(() => _showDelete = false)" style="flex:1;padding:10px;background:var(--cream);color:var(--navy);border:2px solid #e0ddd8;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            }
+            <div style="padding:24px; display:flex; flex-direction:column; gap:14px;">
+                <MudTextField @bind-Value="_name" Label="Batch name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
+                <MudTextField @bind-Value="_notes" Label="Notes (internal)" Variant="Variant.Outlined" Lines="2" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
+                <MudTextField @bind-Value="_retailSku" Label="Retail SKU" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
+                <MudNumericField @bind-Value="_quantity" @bind-Value:after="Save" Label="Quantity" Variant="Variant.Outlined" Min="1" Max="10000" Disabled="@(_status != "Draft")" />
+
+                <MudSelect T="Guid?" @bind-Value="_tagVariantId" @bind-Value:after="Save" Label="Tag variant (optional)" Variant="Variant.Outlined" Disabled="@(_status != "Draft")" Clearable="true">
+                    <MudSelectItem T="Guid?" Value="@((Guid?)null)">— None —</MudSelectItem>
+                    @foreach (var v in _tagVariants)
+                    {
+                        <MudSelectItem T="Guid?" Value="@((Guid?)v.Id)">@v.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+
+            @if (_status == "Draft")
+            {
+                <div style="padding:0 24px 24px;">
+                    <MudButton Variant="Variant.Filled" FullWidth="true"
+                               Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
+                               Disabled="@_minting"
+                               OnClick="MintBatch">
+                        @if (_minting) { <text>Minting…</text> } else { <text>Mint @_quantity tags</text> }
+                    </MudButton>
+                    <div style="font-size:11px; color:#8a8f9a; margin-top:8px; text-align:center;">
+                        Minting bulk-inserts @_quantity unclaimed Tag rows. Once minted the batch can no longer be edited.
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div style="padding:0 24px 24px;">
+                    <div style="background:var(--cream);padding:14px 16px;border-radius:10px;border:1px solid #e0ddd8;">
+                        <div style="font-weight:700;font-size:13px;color:var(--navy);">@_quantity tags minted · @_claimedCount claimed</div>
+                        @if (_mintedAt is not null)
+                        {
+                            <div style="font-size:11px;color:#8a8f9a;margin-top:2px;">Minted @_mintedAt.Value.ToString("dd MMM yyyy HH:mm")</div>
+                        }
+                        @if (_manifestExportedAt is not null)
+                        {
+                            <div style="font-size:11px;color:#8a8f9a;">Manifest exported @_manifestExportedAt.Value.ToString("dd MMM yyyy HH:mm")</div>
+                        }
+                    </div>
+
+                    <MudButton Variant="Variant.Outlined" FullWidth="true" Class="mt-4"
+                               StartIcon="@Icons.Material.Filled.Download"
+                               OnClick="DownloadManifest">
+                        Download manifest CSV
+                    </MudButton>
+                    <div style="font-size:11px; color:#8a8f9a; margin-top:6px; text-align:center;">
+                        CSV columns: index, opaqueId, qrUrl, shortCode, batchName. Send to your physical printer.
+                    </div>
+                </div>
+            }
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private Guid? _entityId;
+    private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete, _minting;
+    private string _name = "";
+    private string? _notes;
+    private string? _retailSku;
+    private int _quantity = 10;
+    private int _claimedCount;
+    private Guid? _tagVariantId;
+    private string? _status;
+    private DateTime? _mintedAt;
+    private DateTime? _manifestExportedAt;
+
+    private List<TagVariantDto> _tagVariants = [];
+
+    private bool _toastVisible;
+    private string _toastMessage = "", _toastSeverity = "success";
+    private System.Threading.Timer? _toastTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        try
+        {
+            _tagVariants = await Api.GetAsync<List<TagVariantDto>>("/v1/tag-variants") ?? [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load tag variants for batch editor");
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id.HasValue && Id != _entityId)
+        {
+            _loading = true;
+            _initialized = false;
+            _entityId = Id;
+            _isNew = false;
+            await LoadBatch();
+            _initialized = true;
+        }
+        else if (!Id.HasValue && _entityId is null)
+        {
+            _isNew = true;
+            var created = await Api.PostAsync<SavePrePrintBatchRequest, PrePrintBatchDto>(
+                "/v1/admin/pre-print-batches",
+                new SavePrePrintBatchRequest { Name = "New batch", Quantity = 10 });
+            if (created is not null)
+            {
+                _entityId = created.Id;
+                _name = created.Name;
+                _quantity = created.Quantity;
+                _status = created.Status;
+                _hasEdits = true;
+                _loading = false;
+                _initialized = true;
+                Navigation.NavigateTo($"/admin/pre-print-batches/{created.Id}", replace: true);
+            }
+            else
+            {
+                Navigation.NavigateTo("/admin/pre-print-batches");
+            }
+        }
+    }
+
+    private async Task LoadBatch()
+    {
+        var dto = await Api.GetAsync<PrePrintBatchDto>($"/v1/admin/pre-print-batches/{_entityId}");
+        if (dto is null)
+        {
+            Navigation.NavigateTo("/admin/pre-print-batches");
+            return;
+        }
+        _name = dto.Name;
+        _notes = dto.Notes;
+        _retailSku = dto.RetailSku;
+        _quantity = dto.Quantity;
+        _claimedCount = dto.ClaimedCount;
+        _tagVariantId = dto.TagVariantId;
+        _status = dto.Status;
+        _mintedAt = dto.MintedAt;
+        _manifestExportedAt = dto.ManifestExportedAt;
+        _loading = false;
+    }
+
+    private async Task Save()
+    {
+        if (!_initialized || !_entityId.HasValue || string.IsNullOrWhiteSpace(_name)) return;
+        if (_status != "Draft") return;
+        _hasEdits = true;
+        try
+        {
+            await Api.PatchAsync<SavePrePrintBatchRequest, PrePrintBatchDto>(
+                $"/v1/admin/pre-print-batches/{_entityId}",
+                new SavePrePrintBatchRequest
+                {
+                    Name = _name,
+                    Notes = _notes,
+                    Quantity = _quantity,
+                    RetailSku = _retailSku,
+                    TagVariantId = _tagVariantId,
+                });
+            ShowToast("Saved");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Save failed for batch {Id}", _entityId);
+            ShowToast("Save failed", "error");
+        }
+    }
+
+    private async Task MintBatch()
+    {
+        if (!_entityId.HasValue || _minting) return;
+        _minting = true;
+        StateHasChanged();
+        try
+        {
+            // Make sure the latest edits are saved before we lock the batch.
+            await Save();
+            var result = await Api.PostAsync<object, MintResponse>($"/v1/admin/pre-print-batches/{_entityId}/mint", new { });
+            if (result is not null)
+            {
+                ShowToast($"Minted {result.MintedCount} tags");
+                await LoadBatch();
+            }
+            else
+            {
+                ShowToast("Mint failed", "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Mint failed for batch {Id}", _entityId);
+            ShowToast("Mint failed", "error");
+        }
+        finally
+        {
+            _minting = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DownloadManifest()
+    {
+        if (!_entityId.HasValue) return;
+        try
+        {
+            var bytes = await Api.GetBytesAsync($"/v1/admin/pre-print-batches/{_entityId}/manifest.csv");
+            if (bytes is null) { ShowToast("Manifest download failed", "error"); return; }
+            var base64 = Convert.ToBase64String(bytes);
+            await JS.InvokeVoidAsync("downloadFileFromBase64", base64, $"pre-print-manifest-{_entityId}.csv", "text/csv");
+            await LoadBatch();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Manifest download failed for batch {Id}", _entityId);
+            ShowToast("Manifest download failed", "error");
+        }
+    }
+
+    private async Task ConfirmDelete()
+    {
+        if (!_entityId.HasValue) return;
+        _showDelete = false;
+        _deleted = true;
+        await Api.DeleteAsync($"/v1/admin/pre-print-batches/{_entityId}");
+        Navigation.NavigateTo("/admin/pre-print-batches");
+    }
+
+    private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Orphan cleanup: a "new" batch that was never edited beyond the auto-save default gets deleted.
+        if (!_isNew || _deleted || !_entityId.HasValue || _hasEdits) return;
+        var id = _entityId.Value;
+        _ = Task.Run(async () => { try { await Api.DeleteAsync($"/v1/admin/pre-print-batches/{id}"); } catch { } });
+    }
+
+    private void ShowToast(string msg, string sev = "success")
+    {
+        _toastMessage = msg;
+        _toastSeverity = sev;
+        _toastVisible = true;
+        StateHasChanged();
+        _toastTimer?.Dispose();
+        _toastTimer = new System.Threading.Timer(_ => InvokeAsync(() => { _toastVisible = false; StateHasChanged(); }), null, 3000, System.Threading.Timeout.Infinite);
+    }
+
+    public ValueTask DisposeAsync() { _toastTimer?.Dispose(); return ValueTask.CompletedTask; }
+    public void Dispose() { Navigation.LocationChanged -= OnLocationChanged; }
+
+    private sealed record MintResponse(int MintedCount, PrePrintBatchDto Batch);
+}
+
+<style>
+    .batch-status {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 3px 9px;
+        border-radius: 10px;
+    }
+    .batch-status-draft   { background: #fef6e4; color: #725c2f; border: 1px solid #e9d8a6; }
+    .batch-status-minted  { background: #e8f0fb; color: #0d1f3c; border: 1px solid rgba(13, 31, 60, 0.18); }
+    .batch-status-shipped { background: #0d1f3c; color: #7fff4f; border: 1px solid #0d1f3c; }
+    .batch-status-retired { background: #f0eee9; color: #8a8f9a; border: 1px solid #d0cdc8; }
+</style>
