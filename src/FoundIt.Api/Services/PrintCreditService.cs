@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using FoundIt.Api.Data;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
@@ -155,11 +153,14 @@ public sealed class PrintCreditService : IPrintCreditService
                 .SetProperty(a => a.UpdatedAt, DateTime.UtcNow), cancellationToken);
     }
 
+    // Watermark token generation is intentionally mothballed. The original
+    // intent was a tamper-proof per-print mark rendered into the printable
+    // sheet so leaked physical copies could be traced back to a PrintSession.
+    // The visible render was removed during Phase 4 testing because users
+    // found it distracting, and the unkeyed SHA-256 it used was not actually
+    // tamper-proof anyway. The PrintSession row itself (account/item/time)
+    // is enough audit data for everything we need today. Restoring proper
+    // HMAC-keyed watermarking is tracked in a GitHub TODO.
     private static string GenerateWatermarkToken(Guid accountId, Guid itemId, DateTime timestamp)
-    {
-        var payload = $"{accountId:N}:{itemId:N}:{timestamp:O}:{Guid.NewGuid():N}";
-        var bytes = Encoding.UTF8.GetBytes(payload);
-        var hash = SHA256.HashData(bytes);
-        return Convert.ToHexString(hash)[..12];
-    }
+        => string.Empty;
 }

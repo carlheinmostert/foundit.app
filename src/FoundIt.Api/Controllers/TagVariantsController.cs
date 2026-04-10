@@ -54,6 +54,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
             Description = request.Description,
             ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions),
             IsActive = request.IsActive,
+            IsSelfPrintEligible = request.IsSelfPrintEligible,
             SortOrder = request.SortOrder,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -76,6 +77,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         variant.Description = request.Description;
         variant.ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions);
         variant.IsActive = request.IsActive;
+        variant.IsSelfPrintEligible = request.IsSelfPrintEligible;
         variant.SortOrder = request.SortOrder;
         variant.UpdatedAt = DateTime.UtcNow;
 
@@ -105,6 +107,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         Description = v.Description,
         Config = JsonSerializer.Deserialize<TagVariantConfig>(v.ConfigJson, JsonOptions) ?? new(),
         IsActive = v.IsActive,
+        IsSelfPrintEligible = v.IsSelfPrintEligible,
         SortOrder = v.SortOrder
     };
 }
