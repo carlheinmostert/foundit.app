@@ -321,10 +321,14 @@ else
 
     private Task HandleOrderPrints(ItemDto item)
     {
-        // Primary "Print" action now routes to self-print hero flow.
-        // Custom tag ordering stays live at /items/{id}/preview and is
-        // reachable from the item detail overflow in Phase 5.
-        Navigation.NavigateTo($"/items/{item.Id}/print");
+        // Routing depends on the item's tag tier:
+        //  - Custom items keep going through the existing 5-step custom flow
+        //    so the user can pick variants, products, delivery, and checkout.
+        //  - Self-print and pre-print items use the new in-browser print page.
+        var route = string.Equals(item.TagMode, "Custom", StringComparison.OrdinalIgnoreCase)
+            ? $"/items/{item.Id}/preview"
+            : $"/items/{item.Id}/print";
+        Navigation.NavigateTo(route);
         return Task.CompletedTask;
     }
 
