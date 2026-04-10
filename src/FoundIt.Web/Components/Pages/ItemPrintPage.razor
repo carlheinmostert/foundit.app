@@ -11,29 +11,91 @@
 @inject IWebHostEnvironment Env
 @inject IJSRuntime JS
 
-<PageTitle>Printing — @(_itemName ?? "Item") - FoundIt</PageTitle>
+<PageTitle>@(_itemName ?? "Item") - FoundIt</PageTitle>
 
-<div class="content" style="display:flex; align-items:center; justify-content:center; min-height:60vh; padding:24px;">
-    @if (_loading)
-    {
-        <div style="text-align:center;">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
-            <div style="margin-top:12px; font-size:13px; color:var(--grey, #8a8f9a);">Preparing your QR code...</div>
-        </div>
+<style>
+    .printable-area {
+        max-width: 720px;
+        margin: 24px auto;
+        padding: 0 16px;
     }
-    else if (_error)
-    {
-        <div style="text-align:center;">
-            <div style="font-size:14px; color:var(--red, #ff5555); margin-bottom:12px;">Could not prepare the QR for printing.</div>
-            <a href="/items/@ItemIdStr" style="color:var(--navy, #0d1f3c); font-weight:600;">Back to item</a>
-        </div>
+    .print-tag-frame {
+        background: #fff;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 4px 18px rgba(13, 31, 60, 0.08);
+        text-align: center;
     }
-    else
-    {
-        <div style="text-align:center;">
-            <div style="font-size:14px; color:var(--grey, #8a8f9a);">Opening print dialog...</div>
-        </div>
+    .print-tag-frame svg, .print-tag-frame img {
+        display: inline-block;
+        width: 100%;
+        max-width: 320px;
+        height: auto;
     }
+    .print-status {
+        text-align: center;
+        font-size: 12px;
+        color: var(--grey, #8a8f9a);
+        margin-top: 14px;
+    }
+
+    /* Print view: hide everything except the tag, centred on the printed page. */
+    @@media print {
+        body * { visibility: hidden !important; }
+        .print-tag-frame, .print-tag-frame * { visibility: visible !important; }
+        .print-tag-frame {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+        .print-tag-frame svg, .print-tag-frame img {
+            max-width: 80mm !important;
+        }
+    }
+</style>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link">@(_itemName ?? "Item")</a>
+    <button class="breadcrumb-close" @onclick="GoBack" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
+</div>
+
+<div class="content">
+    <div class="printable-area">
+        @if (_loading)
+        {
+            <div class="loading-center">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </div>
+        }
+        else if (_error)
+        {
+            <div class="print-status" style="color:var(--red);">Could not prepare the QR for printing.</div>
+        }
+        else
+        {
+            <div class="print-tag-frame">
+                @if (_tagDesignSvg is not null)
+                {
+                    @((MarkupString)_tagDesignSvg)
+                }
+                else if (_qrImageUrl is not null)
+                {
+                    <img src="@_qrImageUrl" alt="QR Code" />
+                }
+            </div>
+            <div class="print-status">Opening your print dialog...</div>
+        }
+    </div>
 </div>
 
 @code {
@@ -113,37 +175,19 @@
         if (_loading || _error || _printed) return;
         _printed = true;
 
-        var content = _tagDesignSvg is not null
-            ? _tagDesignSvg
-            : _qrImageUrl is not null
-                ? $"<img src=\"{_qrImageUrl}\" style=\"max-width:300px;\" />"
-                : "";
-
-        if (string.IsNullOrEmpty(content)) return;
-
-        var safeContent = content.Replace("\"", "\\\"").Replace("\n", "").Replace("\r", "");
-        var script = $@"
-            (function() {{
-                var w = window.open('', '_blank');
-                if (!w) return;
-                w.document.write('<html><head><title>Print QR</title><style>body{{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#fff;}}svg{{max-width:300px;max-height:300px;}}img{{max-width:300px;}}@media print{{body{{height:auto;}}}}</style></head><body>{safeContent}</body></html>');
-                w.document.close();
-                w.onload = function() {{ w.print(); }};
-                setTimeout(function() {{ w.print(); }}, 200);
-            }})();
-        ";
+        // Give the browser a moment to paint the QR before opening the dialog.
+        await Task.Delay(400);
 
         try
         {
-            await JS.InvokeVoidAsync("eval", script);
+            // Native window.print() — same window, no popup, browser-controlled dialog.
+            await JS.InvokeVoidAsync("guidanceCallouts.printCurrent");
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Failed to trigger print dialog");
+            Logger.LogWarning(ex, "Failed to trigger print");
         }
-
-        // After firing the print dialog, navigate back to the item
-        await Task.Delay(1000);
-        Navigation.NavigateTo($"/items/{ItemIdStr}");
     }
+
+    private void GoBack() => Navigation.NavigateTo($"/items/{ItemIdStr}");
 }

@@ -3,6 +3,7 @@ using FoundIt.Shared.Models.DTOs.Assistant;
 namespace FoundIt.Web.Services;
 
 public sealed record CalloutRequest(
+    string Id,
     string TargetId,
     string Title,
     string Text,
@@ -28,7 +29,7 @@ public interface IAssistantService
     /// <summary>Raised whenever the message list changes so the UI can re-render.</summary>
     event Action? OnMessagesChanged;
 
-    /// <summary>Restore conversation + consent + last-stage from session storage. Idempotent.</summary>
+    /// <summary>Restore conversation + consent + dismissed-moments from session storage. Idempotent.</summary>
     Task InitializeAsync();
 
     /// <summary>Current consent state for sharing user context with the assistant.</summary>
@@ -39,8 +40,11 @@ public interface IAssistantService
     /// <summary>Send a user message and stream the assistant reply into Messages.</summary>
     Task SendMessageAsync(string text, GuidanceContextDto? context, CancellationToken cancellationToken = default);
 
-    /// <summary>Compares the current snapshot's stage to the last seen stage. If different, fires a hardcoded proactive callout.</summary>
-    Task CheckStageTransitionAsync(GuidanceSnapshot snapshot);
+    /// <summary>Evaluates all proactive guidance moments against the snapshot and fires every applicable, undismissed callout. Multiple may queue.</summary>
+    Task EvaluateProactiveAsync(GuidanceSnapshot snapshot);
+
+    /// <summary>Mark a moment as dismissed so it won't fire again this session.</summary>
+    Task DismissMomentAsync(string momentId);
 
     /// <summary>Manually emit a callout (used by code paths that want to anchor a tooltip without going through the bot).</summary>
     void EmitCallout(CalloutRequest request);

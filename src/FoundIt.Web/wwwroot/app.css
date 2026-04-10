@@ -1006,6 +1006,18 @@ h1:focus { outline: none; }
     text-decoration: none;
     color: inherit;
     display: block;
+    position: relative;
+    z-index: 1;
+}
+
+.item-card-ghost {
+    position: relative;
+    z-index: 1;
+}
+
+.items-grid {
+    position: relative;
+    z-index: 1;
 }
 
 .item-card:hover {
@@ -1172,10 +1184,18 @@ h1:focus { outline: none; }
 }
 
 /* Scan overlay on photo */
-.card-scan-overlay {
+.card-badges-left {
     position: absolute;
     top: 6px;
     left: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    z-index: 1;
+}
+
+.card-scan-overlay {
     display: flex;
     align-items: center;
     gap: 4px;

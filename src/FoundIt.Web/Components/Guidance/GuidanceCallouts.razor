@@ -1,17 +1,19 @@
 @using FoundIt.Web.Services
 @inject IAssistantService Assistant
 @inject IJSRuntime JS
+@inject ILogger<GuidanceCallouts> Logger
 @implements IDisposable
 
 @if (_active is not null)
 {
     <CalloutTooltip Request="_active"
                     Position="_position"
-                    OnDismiss="DismissAsync"
+                    OnDismiss="DismissActiveAsync"
                     OnAction="HandleActionAsync" />
 }
 
 @code {
+    private readonly Queue<CalloutRequest> _pending = new();
     private CalloutRequest? _active;
     private CalloutPosition _position = new();
     private System.Threading.Timer? _autoDismissTimer;
@@ -27,10 +29,14 @@
         {
             await InvokeAsync(async () =>
             {
-                _active = request;
-                _position = await LocateAsync(request.TargetId);
-                StateHasChanged();
-                StartAutoDismiss();
+                if (_active is null)
+                {
+                    await ShowAsync(request);
+                }
+                else if (_active.Id != request.Id && !_pending.Any(p => p.Id == request.Id))
+                {
+                    _pending.Enqueue(request);
+                }
             });
         }
         catch
@@ -39,21 +45,50 @@
         }
     }
 
+    private async Task ShowAsync(CalloutRequest request)
+    {
+        _active = request;
+        _position = await LocateAsync(request.TargetId);
+
+        if (!_position.Found)
+        {
+            // The target element isn't in the DOM (yet, or at all). Skip this
+            // callout silently rather than rendering it floating in the corner.
+            Logger.LogWarning("Callout target not found: {Target} (callout {Id} skipped)", request.TargetId, request.Id);
+            await Assistant.DismissMomentAsync(request.Id);
+            _active = null;
+            if (_pending.TryDequeue(out var next))
+                await ShowAsync(next);
+            else
+                StateHasChanged();
+            return;
+        }
+
+        StateHasChanged();
+        StartAutoDismiss();
+    }
+
     private async Task<CalloutPosition> LocateAsync(string targetId)
     {
         try
         {
-            var rect = await JS.InvokeAsync<JsRect?>("guidanceCallouts.locate", targetId);
-            if (rect is null)
-                return new CalloutPosition { Top = 100, Left = 100, Found = false };
-
-            // Position callout below the element by default, with arrow pointing up
-            return new CalloutPosition
+            // Retry up to 5 times with a short delay — the DOM may still be
+            // catching up to a Blazor render when the callout fires.
+            for (var attempt = 0; attempt < 5; attempt++)
             {
-                Top = rect.Top + rect.Height + 12,
-                Left = Math.Max(16, rect.Left),
-                Found = true
-            };
+                var rect = await JS.InvokeAsync<JsRect?>("guidanceCallouts.locate", targetId);
+                if (rect is not null)
+                {
+                    return new CalloutPosition
+                    {
+                        Top = rect.Top + rect.Height + 12,
+                        Left = Math.Max(16, rect.Left),
+                        Found = true
+                    };
+                }
+                await Task.Delay(100);
+            }
+            return new CalloutPosition { Top = 100, Left = 100, Found = false };
         }
         catch
         {
@@ -66,29 +101,41 @@
         _autoDismissTimer?.Dispose();
         _autoDismissTimer = new System.Threading.Timer(_ =>
         {
-            _ = InvokeAsync(() =>
+            _ = InvokeAsync(async () =>
             {
-                _active = null;
-                StateHasChanged();
+                await DismissActiveAsync();
             });
         }, null, 15000, System.Threading.Timeout.Infinite);
     }
 
-    private Task DismissAsync()
+    private async Task DismissActiveAsync()
     {
         _autoDismissTimer?.Dispose();
+
+        var dismissed = _active;
         _active = null;
-        StateHasChanged();
-        return Task.CompletedTask;
+
+        if (dismissed is not null)
+        {
+            await Assistant.DismissMomentAsync(dismissed.Id);
+        }
+
+        // Pop the next pending callout, if any
+        if (_pending.TryDequeue(out var next))
+        {
+            await ShowAsync(next);
+        }
+        else
+        {
+            StateHasChanged();
+        }
     }
 
     private async Task HandleActionAsync()
     {
-        if (_active?.ActionHref is not null)
-        {
-            // Navigation handled by anchor href in tooltip; just dismiss
-        }
-        await DismissAsync();
+        // Action navigation is handled by the anchor href in the tooltip;
+        // we just dismiss the current callout (which marks it as seen).
+        await DismissActiveAsync();
     }
 
     public void Dispose()

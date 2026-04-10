@@ -187,6 +187,7 @@
             var items = await itemsTask ?? [];
             var family = await familyTask ?? [];
             var snapshot = Guidance.BuildSnapshot(items, family);
+            var firstItem = items.FirstOrDefault();
             return new GuidanceContextDto
             {
                 Stage = Guidance.GetStage(snapshot).ToString(),
@@ -194,7 +195,10 @@
                 FamilyCount = snapshot.FamilyMemberCount,
                 HasTrialTag = snapshot.HasTrialTag,
                 TrialDaysRemaining = snapshot.TrialDaysRemaining,
-                HasEverOrderedPrints = snapshot.HasEverOrderedPrints
+                HasEverOrderedPrints = snapshot.HasEverOrderedPrints,
+                FirstTrialItemId = snapshot.FirstTrialItemId,
+                FirstPermanentItemId = snapshot.FirstPermanentItemId,
+                FirstItemName = firstItem?.Name
             };
         }
         catch

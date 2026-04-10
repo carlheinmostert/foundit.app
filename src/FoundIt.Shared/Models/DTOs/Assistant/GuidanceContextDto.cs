@@ -8,4 +8,7 @@ public sealed class GuidanceContextDto
     public bool HasTrialTag { get; set; }
     public int? TrialDaysRemaining { get; set; }
     public bool HasEverOrderedPrints { get; set; }
+    public Guid? FirstTrialItemId { get; set; }
+    public Guid? FirstPermanentItemId { get; set; }
+    public string? FirstItemName { get; set; }
 }

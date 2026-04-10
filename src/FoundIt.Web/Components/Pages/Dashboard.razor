@@ -123,10 +123,15 @@ else
                     </div>
                     <div class="ghost-label">Add Item</div>
                 </div>
-                @{ var rendered = 0; }
+                @{
+                    var firstTrialId = FilteredItems.FirstOrDefault(i => i.TagIsTrialTag)?.Id;
+                    var firstDraftId = FilteredItems.FirstOrDefault(i => string.Equals(i.Status, "Draft", StringComparison.OrdinalIgnoreCase))?.Id;
+                    var firstAnyId = FilteredItems.FirstOrDefault()?.Id;
+                }
                 @foreach (var item in FilteredItems)
                 {
-                    <div data-guidance="@(rendered++ == 0 ? "item-card-first" : null)">
+                    var guidance = ResolveGuidance(item.Id, firstAnyId, firstTrialId, firstDraftId);
+                    <div data-guidance="@guidance">
                         <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                     </div>
                 }
@@ -139,6 +144,17 @@ else
 @code {
     [CascadingParameter(Name = "MainLayout")]
     private MainLayout? Layout { get; set; }
+
+    private static string? ResolveGuidance(Guid itemId, Guid? firstAnyId, Guid? firstTrialId, Guid? firstDraftId)
+    {
+        // Stack multiple data-guidance values into a space-separated list
+        // so a single card can be the target for several callouts.
+        var tags = new List<string>();
+        if (itemId == firstAnyId) tags.Add("item-card-first");
+        if (itemId == firstTrialId) tags.Add("trial-item-card");
+        if (itemId == firstDraftId) tags.Add("draft-item-card");
+        return tags.Count == 0 ? null : string.Join(" ", tags);
+    }
 
     private bool _loading = true;
     private List<ItemDto> _items = [];
@@ -212,6 +228,21 @@ else
         }
     }
 
+    private bool _guidanceEvaluated;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Defer proactive guidance evaluation until after the DOM has rendered
+        // the item cards (so the data-guidance anchors actually exist for JS interop).
+        if (!_loading && !_guidanceEvaluated && _guidanceSnapshot is not null)
+        {
+            _guidanceEvaluated = true;
+            // Tiny yield gives Blazor a tick to commit DOM changes before JS locates them
+            await Task.Delay(50);
+            await Assistant.EvaluateProactiveAsync(_guidanceSnapshot);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         if (Layout is not null)
@@ -232,7 +263,9 @@ else
             _familyMembers = (await membersTask) ?? [];
 
             _guidanceSnapshot = Guidance.BuildSnapshot(_items, _familyMembers);
-            _ = Assistant.CheckStageTransitionAsync(_guidanceSnapshot);
+            // EvaluateProactiveAsync is fired in OnAfterRenderAsync, after the
+            // DOM contains the data-guidance targets. Firing it here would
+            // race with the render and the JS locator would return null.
 
             UpdateFilterCounts();
 

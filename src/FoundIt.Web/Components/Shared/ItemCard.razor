@@ -24,22 +24,30 @@
             </div>
         }
 
-        @* Scan overlay — top left *@
+        @* Top-left stack: scan pill + trial pill *@
         @if (!IsDraft)
         {
-            <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                </svg>
-                @if (Item.UnreadScanCount > 0)
+            <div class="card-badges-left">
+                <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    @if (Item.UnreadScanCount > 0)
+                    {
+                        <text>@Item.ScanCount · @Item.UnreadScanCount new</text>
+                    }
+                    else
+                    {
+                        <text>@Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "")</text>
+                    }
+                </span>
+                @if (Item.TagIsTrialTag)
                 {
-                    <text>@Item.ScanCount · @Item.UnreadScanCount new</text>
+                    <ExpiryBadge DaysRemaining="TrialDaysRemaining"
+                                 IsGracePeriod="IsTrialGracePeriod"
+                                 IsExpired="IsTrialExpired" />
                 }
-                else
-                {
-                    <text>@Item.ScanCount scan@(Item.ScanCount != 1 ? "s" : "")</text>
-                }
-            </span>
+            </div>
         }
 
         @* Status + reward — top right, stacked *@
@@ -97,14 +105,6 @@
             </div>
         }
     </div>
-    @if (Item.TagIsTrialTag)
-    {
-        <div style="padding: 4px 8px 0;">
-            <ExpiryBadge DaysRemaining="TrialDaysRemaining"
-                         IsGracePeriod="IsTrialGracePeriod"
-                         IsExpired="IsTrialExpired" />
-        </div>
-    }
 </div>
 
 @code {

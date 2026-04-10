@@ -61,6 +61,9 @@ public sealed class GuidanceService : IGuidanceService
             FirstItemId = items.FirstOrDefault()?.Id,
             FirstTrialItemId = trialItem?.Id,
             FirstPermanentItemId = items.FirstOrDefault(i => i.TagId.HasValue && !i.TagIsTrialTag)?.Id,
+            FirstDraftItemId = items.FirstOrDefault(i => string.Equals(i.Status, "Draft", StringComparison.OrdinalIgnoreCase))?.Id,
+            HasDraftItems = items.Any(i => string.Equals(i.Status, "Draft", StringComparison.OrdinalIgnoreCase)),
+            TrialScanCount = trialItem?.ScanCount ?? 0,
         };
     }
 

@@ -10,7 +10,7 @@ public sealed class AssistantService : IAssistantService
 {
     private const string HistoryKey = "assistant_history";
     private const string ConsentKey = "assistant_consent";
-    private const string LastStageKey = "assistant_last_stage";
+    private const string DismissedKey = "assistant_dismissed_moments";
 
     private static readonly Regex CalloutRegex = new(@"\[callout:([a-z0-9\-]+)\|([^\]]+)\]", RegexOptions.Compiled);
 
@@ -19,7 +19,8 @@ public sealed class AssistantService : IAssistantService
         {
             "add-item-btn",
             "item-card-first",
-            "qr-print-btn",
+            "trial-item-card",
+            "draft-item-card",
             "upgrade-btn",
             "add-family-btn",
             "cart-checkout-btn"
@@ -28,11 +29,12 @@ public sealed class AssistantService : IAssistantService
     private readonly HttpClient _http;
     private readonly IAuthService _auth;
     private readonly ProtectedSessionStorage _session;
+    private readonly IWebHostEnvironment _env;
     private readonly ILogger<AssistantService> _logger;
 
     private readonly List<ChatMessageDto> _messages = [];
+    private readonly HashSet<string> _dismissedMoments = new(StringComparer.OrdinalIgnoreCase);
     private ContextConsent _consent = ContextConsent.Unknown;
-    private string? _lastStage;
     private bool _initialized;
 
     public IReadOnlyList<ChatMessageDto> Messages => _messages;
@@ -41,11 +43,12 @@ public sealed class AssistantService : IAssistantService
     public event Action<CalloutRequest>? OnCalloutRequested;
     public event Action? OnMessagesChanged;
 
-    public AssistantService(HttpClient http, IAuthService auth, ProtectedSessionStorage session, ILogger<AssistantService> logger)
+    public AssistantService(HttpClient http, IAuthService auth, ProtectedSessionStorage session, IWebHostEnvironment env, ILogger<AssistantService> logger)
     {
         _http = http;
         _auth = auth;
         _session = session;
+        _env = env;
         _logger = logger;
     }
 
@@ -53,6 +56,27 @@ public sealed class AssistantService : IAssistantService
     {
         if (_initialized) return;
         _initialized = true;
+
+        // Dev mode: wipe assistant state on every fresh circuit so each
+        // page reload starts a clean conversation, dismissed callouts re-fire,
+        // and the consent banner reappears. Makes iterating painless.
+        if (_env.IsDevelopment())
+        {
+            try
+            {
+                await _session.DeleteAsync(HistoryKey);
+                await _session.DeleteAsync(ConsentKey);
+                await _session.DeleteAsync(DismissedKey);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to wipe assistant state in dev mode");
+            }
+            _messages.Clear();
+            _dismissedMoments.Clear();
+            _consent = ContextConsent.Unknown;
+            return;
+        }
 
         try
         {
@@ -67,9 +91,12 @@ public sealed class AssistantService : IAssistantService
             if (consentResult.Success && Enum.TryParse<ContextConsent>(consentResult.Value, out var c))
                 _consent = c;
 
-            var stageResult = await _session.GetAsync<string>(LastStageKey);
-            if (stageResult.Success)
-                _lastStage = stageResult.Value;
+            var dismissedResult = await _session.GetAsync<List<string>>(DismissedKey);
+            if (dismissedResult.Success && dismissedResult.Value is not null)
+            {
+                _dismissedMoments.Clear();
+                foreach (var id in dismissedResult.Value) _dismissedMoments.Add(id);
+            }
         }
         catch (Exception ex)
         {
@@ -139,13 +166,11 @@ public sealed class AssistantService : IAssistantService
                 var data = line["data: ".Length..];
                 if (data == "[DONE]") break;
 
-                // Restore newline escape from controller
                 var chunk = data.Replace("\\n", "\n");
                 assistantMessage.Content += chunk;
                 OnMessagesChanged?.Invoke();
             }
 
-            // After streaming completes, parse any callout markers from the full response
             ParseAndEmitCallouts(assistantMessage.Content);
         }
         catch (Exception ex)
@@ -161,26 +186,33 @@ public sealed class AssistantService : IAssistantService
         }
     }
 
-    public async Task CheckStageTransitionAsync(GuidanceSnapshot snapshot)
+    public async Task EvaluateProactiveAsync(GuidanceSnapshot snapshot)
     {
         await InitializeAsync();
 
-        var stage = StageName(snapshot);
-        if (stage == _lastStage) return;
+        // Build all applicable moments in priority order. Each moment fires
+        // independently, gated by its own dismissal id, so multiple can queue
+        // up on the same page load and the user dismisses through them.
+        foreach (var moment in BuildMoments(snapshot))
+        {
+            if (_dismissedMoments.Contains(moment.Id)) continue;
+            OnCalloutRequested?.Invoke(moment);
+        }
+    }
 
-        _lastStage = stage;
+    public async Task DismissMomentAsync(string momentId)
+    {
+        if (string.IsNullOrEmpty(momentId)) return;
+        if (!_dismissedMoments.Add(momentId)) return;
+
         try
         {
-            await _session.SetAsync(LastStageKey, stage);
+            await _session.SetAsync(DismissedKey, _dismissedMoments.ToList());
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to persist last stage");
+            _logger.LogWarning(ex, "Failed to persist dismissed moments");
         }
-
-        var callout = BuildProactiveCallout(stage, snapshot);
-        if (callout is not null)
-            OnCalloutRequested?.Invoke(callout);
     }
 
     public void EmitCallout(CalloutRequest request)
@@ -196,13 +228,13 @@ public sealed class AssistantService : IAssistantService
     public async Task ClearAsync()
     {
         _messages.Clear();
+        _dismissedMoments.Clear();
         _consent = ContextConsent.Unknown;
-        _lastStage = null;
         try
         {
             await _session.DeleteAsync(HistoryKey);
             await _session.DeleteAsync(ConsentKey);
-            await _session.DeleteAsync(LastStageKey);
+            await _session.DeleteAsync(DismissedKey);
         }
         catch (Exception ex)
         {
@@ -215,7 +247,6 @@ public sealed class AssistantService : IAssistantService
     {
         try
         {
-            // Trim history to last 30 entries to keep session storage small
             var trimmed = _messages.TakeLast(30).ToList();
             await _session.SetAsync(HistoryKey, trimmed);
         }
@@ -233,7 +264,11 @@ public sealed class AssistantService : IAssistantService
             var text = match.Groups[2].Value.Trim();
             if (KnownTargets.Contains(target))
             {
-                OnCalloutRequested?.Invoke(new CalloutRequest(target, "From the assistant", text));
+                OnCalloutRequested?.Invoke(new CalloutRequest(
+                    Id: $"chat-{Guid.NewGuid():N}",
+                    TargetId: target,
+                    Title: "From the assistant",
+                    Text: text));
             }
             else
             {
@@ -242,59 +277,78 @@ public sealed class AssistantService : IAssistantService
         }
     }
 
-    private static string StageName(GuidanceSnapshot snapshot)
+    private static IEnumerable<CalloutRequest> BuildMoments(GuidanceSnapshot s)
     {
-        if (snapshot.TotalItems == 0) return "BrandNew";
-        if (snapshot.IsTrialInGracePeriod) return "GracePeriod";
-        if (snapshot.HasTrialTag && snapshot.TrialDaysRemaining is not null and <= 14) return "ExpiryWarning";
-        if (snapshot.HasTrialTag && snapshot.TrialDaysRemaining is > 14 && snapshot.TotalItems == 1) return "FirstItem";
-        if (snapshot.HasTrialTag) return "Protected";
-        if (snapshot.HasUpgradedAnyTag && !snapshot.HasEverOrderedPrints) return "Upgraded";
-        return "PowerUser";
-    }
-
-    private static CalloutRequest? BuildProactiveCallout(string stage, GuidanceSnapshot snapshot)
-    {
-        var firstTrialId = snapshot.FirstTrialItemId;
-        var firstPermanentId = snapshot.FirstPermanentItemId;
-
-        return stage switch
+        // Priority 1: Brand new — no items at all
+        if (s.TotalItems == 0)
         {
-            "BrandNew" => new CalloutRequest(
-                "add-item-btn",
-                "Welcome to Foundly!",
-                "Tap here to protect your first item. You get a free QR tag for 90 days."),
+            yield return new CalloutRequest(
+                Id: "moment-brand-new",
+                TargetId: "add-item-btn",
+                Title: "Welcome to Foundly!",
+                Text: "Tap here to protect your first item. You get a free QR tag for 90 days.");
+            yield break;
+        }
 
-            "FirstItem" when firstTrialId.HasValue => new CalloutRequest(
-                "item-card-first",
-                "Your item is protected!",
-                "Want to print the QR code now? It only takes a moment.",
-                ActionLabel: "Print now",
-                ActionHref: $"/items/{firstTrialId}/print"),
-
-            "ExpiryWarning" => new CalloutRequest(
-                "item-card-first",
-                $"{snapshot.TrialDaysRemaining ?? 0} days left on trial",
-                "Upgrade to keep protection forever — your scan history carries over.",
-                ActionLabel: "See options",
-                ActionHref: "/credits"),
-
-            "GracePeriod" => new CalloutRequest(
-                "item-card-first",
-                "Trial expired",
-                "There's still a grace period, but scans will stop soon. Upgrade to stay protected.",
-                CalloutVariant.Urgent,
+        // Priority 2: Trial in grace period (urgent)
+        if (s.IsTrialInGracePeriod)
+        {
+            yield return new CalloutRequest(
+                Id: "moment-trial-grace",
+                TargetId: "trial-item-card",
+                Title: "Trial expired",
+                Text: "There's still a grace period, but scans will stop soon. Upgrade to stay protected.",
+                Variant: CalloutVariant.Urgent,
                 ActionLabel: "Upgrade now",
-                ActionHref: "/credits"),
+                ActionHref: "/credits");
+        }
 
-            "Upgraded" when firstPermanentId.HasValue => new CalloutRequest(
-                "item-card-first",
-                "Tag upgraded!",
-                "All scan history preserved. Ready to order a professional printed tag?",
+        // Priority 3: Trial expiring within 14 days
+        if (s.HasTrialTag && s.TrialDaysRemaining is not null and > 0 and <= 14)
+        {
+            yield return new CalloutRequest(
+                Id: "moment-trial-expiry",
+                TargetId: "trial-item-card",
+                Title: $"{s.TrialDaysRemaining} days left on trial",
+                Text: "Upgrade to keep protection forever — your scan history carries over.",
+                ActionLabel: "See options",
+                ActionHref: "/credits");
+        }
+
+        // Priority 4: Draft item needs a tag credit
+        if (s.HasDraftItems && s.FirstDraftItemId.HasValue)
+        {
+            yield return new CalloutRequest(
+                Id: "moment-draft-needs-credit",
+                TargetId: "draft-item-card",
+                Title: "Activate this item",
+                Text: "This item is waiting for a QR tag. Allocate a credit (or buy one) to make it scannable.",
+                ActionLabel: "Buy credits",
+                ActionHref: "/credits");
+        }
+
+        // Priority 5: Trial item with no scans yet — offer to print
+        if (s.HasTrialTag && s.TrialScanCount == 0 && s.FirstTrialItemId.HasValue)
+        {
+            yield return new CalloutRequest(
+                Id: "moment-trial-print",
+                TargetId: "trial-item-card",
+                Title: "Your item is protected!",
+                Text: "Want me to print your QR? It's a quick way to test it out — for a more durable version, you can always order printed tags later.",
+                ActionLabel: "Print now",
+                ActionHref: $"/items/{s.FirstTrialItemId}/print");
+        }
+
+        // Priority 6: Tag was upgraded — nudge toward ordering professional prints
+        if (s.HasUpgradedAnyTag && !s.HasEverOrderedPrints && s.FirstPermanentItemId.HasValue)
+        {
+            yield return new CalloutRequest(
+                Id: "moment-tag-upgraded",
+                TargetId: "item-card-first",
+                Title: "Tag upgraded!",
+                Text: "All scan history preserved. Ready to order a professional printed tag?",
                 ActionLabel: "Order prints",
-                ActionHref: $"/items/{firstPermanentId}/preview"),
-
-            _ => null
-        };
+                ActionHref: $"/items/{s.FirstPermanentItemId}/preview");
+        }
     }
 }

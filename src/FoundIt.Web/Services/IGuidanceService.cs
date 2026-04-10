@@ -41,4 +41,7 @@ public class GuidanceSnapshot
     public Guid? FirstItemId { get; init; }
     public Guid? FirstTrialItemId { get; init; }
     public Guid? FirstPermanentItemId { get; init; }
+    public Guid? FirstDraftItemId { get; init; }
+    public bool HasDraftItems { get; init; }
+    public int TrialScanCount { get; init; }
 }
