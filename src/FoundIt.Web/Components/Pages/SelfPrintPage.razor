@@ -90,11 +90,10 @@
                         <div class="ooc-title">Out of print credits for this sheet</div>
                         <div class="ooc-body">
                             This sheet needs <strong>@StickersPerSheet print credits</strong> but you have <strong>@_creditsRemaining left</strong>.
-                            Pick a smaller layout, top up, or order durable custom tags instead.
+                            Pick a smaller layout or top up.
                         </div>
                         <div class="ooc-actions">
-                            <a class="ooc-btn ooc-btn-primary" href="/credits">Top up</a>
-                            <a class="ooc-btn ooc-btn-secondary" href="@($"/items/{ItemIdStr}/preview")">Order custom tags</a>
+                            <a class="ooc-btn ooc-btn-primary" href="/credits">Top up print credits</a>
                         </div>
                     </div>
                 }
@@ -117,9 +116,6 @@
                     </MudButton>
                 }
 
-                <div style="margin-top:16px; font-size:11px; color:#8a8f9a; text-align:center;">
-                    Want durable printed tags delivered? <a href="@($"/items/{ItemIdStr}/preview")" style="color:#0d1f3c; font-weight:600;">Try Custom &rarr;</a>
-                </div>
             </div>
 
             <div class="self-print-printable" style="flex:1; min-width:320px;">

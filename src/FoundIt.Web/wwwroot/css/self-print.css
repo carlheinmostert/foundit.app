@@ -202,32 +202,44 @@
     text-decoration: underline;
 }
 
-/* --- print media --- */
+/* --- print media ---
+ * Print isolation uses `visibility` rather than `display` so the printable
+ * subtree can sit anywhere in the DOM tree (it isn't a direct child of
+ * <body>; MudContainer wraps it). visibility:hidden on the body still
+ * preserves layout for the descendants we re-show, which is what we want. */
 @media print {
     @page {
         size: A4;
         margin: 0;
     }
 
-    html, body {
+    html[data-self-print="1"],
+    html[data-self-print="1"] body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
     }
 
-    html[data-self-print="1"] body > *:not(.self-print-printable) {
-        display: none !important;
+    html[data-self-print="1"] body {
+        visibility: hidden !important;
+    }
+
+    html[data-self-print="1"] .self-print-printable,
+    html[data-self-print="1"] .self-print-printable * {
+        visibility: visible !important;
     }
 
     html[data-self-print="1"] .self-print-printable {
-        display: block !important;
-        position: fixed;
-        inset: 0;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
     }
 
     html[data-self-print="1"] .self-print-preview {
         background: #ffffff !important;
         padding: 0 !important;
+        display: block !important;
     }
 
     html[data-self-print="1"] .self-print-sheet {
