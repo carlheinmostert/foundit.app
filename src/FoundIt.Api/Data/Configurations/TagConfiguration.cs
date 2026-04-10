@@ -21,11 +21,6 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
             .IsRequired()
             .HasConversion<string>();
 
-        builder.Property(t => t.Mode)
-            .IsRequired()
-            .HasConversion<string>()
-            .HasDefaultValue(TagMode.SelfPrint);
-
         builder.Property(t => t.QrCodeUrl)
             .HasMaxLength(512);
 
@@ -42,7 +37,7 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
             .IsUnique()
             .HasFilter("\"ItemId\" IS NOT NULL");
 
-        builder.HasIndex(t => new { t.Mode, t.Status });
+        builder.HasIndex(t => t.Status);
         builder.HasIndex(t => t.PrePrintBatchId);
 
         builder.HasOne(t => t.Item)

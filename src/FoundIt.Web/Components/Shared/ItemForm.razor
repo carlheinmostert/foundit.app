@@ -118,8 +118,8 @@
                         </button>
                     </div>
 
-                    @* Relationship Navigator — both Print (self-print) and Order Prints
-                       (custom premium) are always available regardless of TagMode. *@
+                    @* Relationship Navigator — every active item gets both
+                       Print (self-print) and Order Prints (custom premium) tabs. *@
                     <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
                     {
                         new("Details", $"/items/{ItemId}", IsActive: true),

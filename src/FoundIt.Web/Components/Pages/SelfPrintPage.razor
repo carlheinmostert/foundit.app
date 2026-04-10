@@ -22,12 +22,6 @@
     <a href="@($"/items/{ItemIdStr}")" class="breadcrumb-link">@(_item?.Name ?? "Item")</a>
     <span class="breadcrumb-sep">&raquo;</span>
     <span class="breadcrumb-current">Print</span>
-    @if (!string.IsNullOrEmpty(_item?.TagMode))
-    {
-        <span class="card-tag-mode tag-mode-@_item.TagMode.ToLowerInvariant()" style="margin-left:10px;" title="@TagModeTooltip">
-            @TagModeLabel
-        </span>
-    }
 </div>
 
 <div class="content" style="max-width:1100px; margin:0 auto; padding:24px;">
@@ -282,22 +276,6 @@
     {
         _dotNetRef?.Dispose();
     }
-
-    private string TagModeLabel => _item?.TagMode switch
-    {
-        "SelfPrint" => "Self-print",
-        "PrePrint" => "Pre-print",
-        "Custom" => "Custom",
-        _ => string.Empty,
-    };
-
-    private string TagModeTooltip => _item?.TagMode switch
-    {
-        "SelfPrint" => "You print these tags on your own printer",
-        "PrePrint" => "Pre-printed tag claimed from a Foundly retail pack",
-        "Custom" => "Premium fulfilled tag, printed and shipped to you",
-        _ => string.Empty,
-    };
 
     private static string BuildQrSvg(string payloadUrl)
     {

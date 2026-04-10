@@ -49,7 +49,6 @@ public sealed class TagService : ITagService
                 ItemId = item.Id,
                 OpaqueId = opaqueId,
                 Status = TagStatus.Active,
-                Mode = TagMode.SelfPrint,
                 ActivatedAt = now,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -252,7 +251,6 @@ public sealed class TagService : ITagService
                     ItemId = null,
                     OpaqueId = opaqueId,
                     Status = TagStatus.Unclaimed,
-                    Mode = TagMode.PrePrint,
                     PrePrintBatchId = batch.Id,
                     CreatedAt = now,
                     UpdatedAt = now,
@@ -293,9 +291,11 @@ public sealed class TagService : ITagService
             var now = DateTime.UtcNow;
 
             // Atomic claim: only transitions if still Unclaimed. Prevents double-claim races.
+            // Pre-print provenance lives on PrePrintBatchId; an Unclaimed tag without a
+            // batch link should not exist, but the predicate stays narrow for safety.
             var affected = await _db.Tags
                 .Where(t => t.OpaqueId == opaqueId
-                    && t.Mode == TagMode.PrePrint
+                    && t.PrePrintBatchId != null
                     && t.Status == TagStatus.Unclaimed)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(t => t.AccountId, accountId)

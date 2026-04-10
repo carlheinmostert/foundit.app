@@ -1047,12 +1047,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Mode")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("text")
-                        .HasDefaultValue("SelfPrint");
-
                     b.Property<string>("OpaqueId")
                         .IsRequired()
                         .HasMaxLength(21)
@@ -1093,7 +1087,7 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.HasIndex("PrePrintBatchId");
 
-                    b.HasIndex("Mode", "Status");
+                    b.HasIndex("Status");
 
                     b.ToTable("tags", (string)null);
                 });

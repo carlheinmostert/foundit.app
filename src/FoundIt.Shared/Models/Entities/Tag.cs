@@ -9,7 +9,6 @@ public class Tag
     public Guid? ItemId { get; set; }
     public string OpaqueId { get; set; } = string.Empty;
     public TagStatus Status { get; set; }
-    public TagMode Mode { get; set; }
     public Guid? PrePrintBatchId { get; set; }
     public string? QrCodeUrl { get; set; }
     public int PrintCount { get; set; }
