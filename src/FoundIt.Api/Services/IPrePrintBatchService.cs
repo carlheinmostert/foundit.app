@@ -10,7 +10,6 @@ public interface IPrePrintBatchService
         string? notes,
         string? retailSku,
         Guid? tagVariantId,
-        Guid? printTemplateId,
         Guid createdByAccountId,
         CancellationToken cancellationToken = default);
 

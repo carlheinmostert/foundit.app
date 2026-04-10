@@ -64,15 +64,85 @@
                 <MudTextField @bind-Value="_name" Label="Batch name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
                 <MudTextField @bind-Value="_notes" Label="Notes (internal)" Variant="Variant.Outlined" Lines="2" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
                 <MudTextField @bind-Value="_retailSku" Label="Retail SKU" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
-                <MudNumericField @bind-Value="_quantity" @bind-Value:after="Save" Label="Quantity" Variant="Variant.Outlined" Min="1" Max="10000" Disabled="@(_status != "Draft")" />
+                <MudNumericField @bind-Value="_quantity" @bind-Value:after="Save" Label="Total tag quantity" Variant="Variant.Outlined" Min="1" Max="10000" Disabled="@(_status != "Draft")" />
 
-                <MudSelect T="Guid?" @bind-Value="_tagVariantId" @bind-Value:after="Save" Label="Tag variant (optional)" Variant="Variant.Outlined" Disabled="@(_status != "Draft")" Clearable="true">
+                <MudSelect T="Guid?" @bind-Value="_tagVariantId" @bind-Value:after="Save" Label="Tag variant (design)" Variant="Variant.Outlined" Disabled="@(_status != "Draft")" Clearable="true">
                     <MudSelectItem T="Guid?" Value="@((Guid?)null)">— None —</MudSelectItem>
                     @foreach (var v in _tagVariants)
                     {
                         <MudSelectItem T="Guid?" Value="@((Guid?)v.Id)">@v.Name</MudSelectItem>
                     }
                 </MudSelect>
+            </div>
+
+            <div style="padding:0 24px 24px;">
+                <div style="font-family:'Fraunces',serif; font-size:15px; font-weight:700; color:var(--navy); margin-bottom:6px;">Print recipe</div>
+                <div style="font-size:11px; color:#8a8f9a; margin-bottom:14px; line-height:1.4;">
+                    How the batch lays out on physical media for the printer. Same shape as the self-print sheet builder.
+                </div>
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:6px;">Sticker shape</div>
+                <div class="self-print-custom-shape-toggle" style="margin-bottom:14px;">
+                    @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
+                    {
+                        var shape = s;
+                        <button type="button"
+                                class="shape-pill @(_shape == shape ? "active" : "")"
+                                @onclick="@(() => SetShape(shape))"
+                                disabled="@(_status != "Draft")">@shape</button>
+                    }
+                </div>
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:6px;">Paper orientation</div>
+                <div class="self-print-layout-picker" style="margin-bottom:14px;">
+                    @foreach (var o in new[] { "Portrait", "Landscape" })
+                    {
+                        var orientation = o;
+                        <button type="button"
+                                class="layout-chip @(_orientation == orientation ? "active" : "")"
+                                @onclick="@(() => SetOrientation(orientation))"
+                                disabled="@(_status != "Draft")">@orientation</button>
+                    }
+                </div>
+
+                @if (_shape == "Rectangle")
+                {
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker width — @_cellWidthMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellWidthInput" disabled="@(_status != "Draft")" />
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker height — @_cellHeightMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider" min="5" max="290" step="1" value="@((int)_cellHeightMm)" @oninput="OnCellHeightInput" disabled="@(_status != "Draft")" />
+                }
+                else
+                {
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">@(_shape == "Circle" ? "Diameter" : "Side") — @_cellWidthMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellSideInput" disabled="@(_status != "Draft")" />
+                }
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Columns — @_cols</div>
+                <input type="range" class="self-print-mode-slider" min="1" max="12" step="1" value="@_cols" @oninput="OnColsInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Rows — @_rows</div>
+                <input type="range" class="self-print-mode-slider" min="1" max="20" step="1" value="@_rows" @oninput="OnRowsInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin:14px 0 4px;">Top margin — @_topMm.ToString("F1") mm</div>
+                <input type="range" class="self-print-mode-slider" min="0" max="50" step="0.5" value="@_topMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnTopInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Left margin — @_leftMm.ToString("F1") mm</div>
+                <input type="range" class="self-print-mode-slider" min="0" max="50" step="0.5" value="@_leftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnLeftInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Horizontal gap — @_hGapMm.ToString("F1") mm</div>
+                <input type="range" class="self-print-mode-slider" min="0" max="30" step="0.5" value="@_hGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnHGapInput" disabled="@(_status != "Draft")" />
+
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Vertical gap — @_vGapMm.ToString("F1") mm</div>
+                <input type="range" class="self-print-mode-slider" min="0" max="30" step="0.5" value="@_vGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnVGapInput" disabled="@(_status != "Draft")" />
+
+                <div class="self-print-sheet-readout" style="margin-top:14px;">
+                    <div class="self-print-custom-summary">
+                        <strong>@(_cols * _rows) tags per sheet</strong> ·
+                        <strong>@SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "")</strong> for @_quantity tags
+                        · @_orientation A4
+                    </div>
+                </div>
             </div>
 
             @if (_status == "Draft")
@@ -131,6 +201,21 @@
     private string? _status;
     private DateTime? _mintedAt;
     private DateTime? _manifestExportedAt;
+
+    // Print recipe state
+    private string _shape = "Square";
+    private string _orientation = "Portrait";
+    private decimal _paperWidthMm = 210m;
+    private decimal _paperHeightMm = 297m;
+    private int _cols = 4;
+    private int _rows = 6;
+    private decimal _cellWidthMm = 40m;
+    private decimal _cellHeightMm = 40m;
+    private decimal _topMm = 8m;
+    private decimal _leftMm = 8m;
+    private decimal _hGapMm;
+    private decimal _vGapMm;
+    private int SheetsPerRun => Math.Max(1, (int)Math.Ceiling((double)_quantity / Math.Max(1, _cols * _rows)));
 
     private List<TagVariantDto> _tagVariants = [];
 
@@ -203,6 +288,18 @@
         _status = dto.Status;
         _mintedAt = dto.MintedAt;
         _manifestExportedAt = dto.ManifestExportedAt;
+        _shape = dto.Shape;
+        _orientation = dto.Orientation;
+        _paperWidthMm = dto.PaperWidthMm;
+        _paperHeightMm = dto.PaperHeightMm;
+        _cols = dto.Cols;
+        _rows = dto.Rows;
+        _cellWidthMm = dto.CellWidthMm;
+        _cellHeightMm = dto.CellHeightMm;
+        _topMm = dto.TopMarginMm;
+        _leftMm = dto.LeftMarginMm;
+        _hGapMm = dto.HorizontalGapMm;
+        _vGapMm = dto.VerticalGapMm;
         _loading = false;
     }
 
@@ -213,6 +310,10 @@
         _hasEdits = true;
         try
         {
+            // Recalculate paper dims from orientation in case the user just toggled it.
+            _paperWidthMm = _orientation == "Landscape" ? 297m : 210m;
+            _paperHeightMm = _orientation == "Landscape" ? 210m : 297m;
+
             await Api.PatchAsync<SavePrePrintBatchRequest, PrePrintBatchDto>(
                 $"/v1/admin/pre-print-batches/{_entityId}",
                 new SavePrePrintBatchRequest
@@ -222,6 +323,18 @@
                     Quantity = _quantity,
                     RetailSku = _retailSku,
                     TagVariantId = _tagVariantId,
+                    Shape = _shape,
+                    Orientation = _orientation,
+                    PaperWidthMm = _paperWidthMm,
+                    PaperHeightMm = _paperHeightMm,
+                    Cols = _cols,
+                    Rows = _rows,
+                    CellWidthMm = _cellWidthMm,
+                    CellHeightMm = _cellHeightMm,
+                    TopMarginMm = _topMm,
+                    LeftMarginMm = _leftMm,
+                    HorizontalGapMm = _hGapMm,
+                    VerticalGapMm = _vGapMm,
                 });
             ShowToast("Saved");
         }
@@ -230,6 +343,51 @@
             Logger.LogError(ex, "Save failed for batch {Id}", _entityId);
             ShowToast("Save failed", "error");
         }
+    }
+
+    // ── Print recipe input handlers ───────────────────────────────────────
+
+    private void SetShape(string s) { _shape = s; _ = Save(); }
+    private void SetOrientation(string o) { _orientation = o; _ = Save(); }
+
+    private void OnCellWidthInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _cellWidthMm = Math.Clamp(v, 5m, 200m); _ = Save(); }
+    }
+    private void OnCellHeightInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _cellHeightMm = Math.Clamp(v, 5m, 290m); _ = Save(); }
+    }
+    private void OnCellSideInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _cellWidthMm = Math.Clamp(v, 5m, 200m); _cellHeightMm = _cellWidthMm; _ = Save(); }
+    }
+    private void OnColsInput(ChangeEventArgs e)
+    { if (int.TryParse(e.Value?.ToString(), out var v)) { _cols = Math.Clamp(v, 1, 12); _ = Save(); } }
+    private void OnRowsInput(ChangeEventArgs e)
+    { if (int.TryParse(e.Value?.ToString(), out var v)) { _rows = Math.Clamp(v, 1, 20); _ = Save(); } }
+    private void OnTopInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _topMm = Math.Clamp(v, 0m, 50m); _ = Save(); }
+    }
+    private void OnLeftInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _leftMm = Math.Clamp(v, 0m, 50m); _ = Save(); }
+    }
+    private void OnHGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _hGapMm = Math.Clamp(v, 0m, 30m); _ = Save(); }
+    }
+    private void OnVGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        { _vGapMm = Math.Clamp(v, 0m, 30m); _ = Save(); }
     }
 
     private async Task MintBatch()

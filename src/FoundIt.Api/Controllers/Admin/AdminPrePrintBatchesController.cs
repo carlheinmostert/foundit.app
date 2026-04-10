@@ -33,7 +33,6 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
     {
         var items = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .OrderByDescending(b => b.CreatedAt)
             .AsNoTracking()
             .Select(b => ToDto(b))
@@ -46,7 +45,6 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
     {
         var b = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .AsNoTracking()
             .FirstOrDefaultAsync(b => b.Id == id);
         if (b is null) return NotFound();
@@ -65,12 +63,10 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
             req.Notes,
             req.RetailSku,
             req.TagVariantId,
-            req.PrintTemplateId,
             accountId.Value);
 
         var fresh = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .AsNoTracking()
             .FirstAsync(b => b.Id == batch.Id);
         return CreatedAtAction(nameof(Get), new { id = batch.Id }, ToDto(fresh));
@@ -89,13 +85,23 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         batch.Quantity = req.Quantity;
         batch.RetailSku = req.RetailSku;
         batch.TagVariantId = req.TagVariantId;
-        batch.PrintTemplateId = req.PrintTemplateId;
+        batch.Shape = req.Shape;
+        batch.Orientation = req.Orientation;
+        batch.PaperWidthMm = req.PaperWidthMm;
+        batch.PaperHeightMm = req.PaperHeightMm;
+        batch.Cols = req.Cols;
+        batch.Rows = req.Rows;
+        batch.CellWidthMm = req.CellWidthMm;
+        batch.CellHeightMm = req.CellHeightMm;
+        batch.TopMarginMm = req.TopMarginMm;
+        batch.LeftMarginMm = req.LeftMarginMm;
+        batch.HorizontalGapMm = req.HorizontalGapMm;
+        batch.VerticalGapMm = req.VerticalGapMm;
         batch.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
         var fresh = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .AsNoTracking()
             .FirstAsync(b => b.Id == id);
         return Ok(ToDto(fresh));
@@ -109,7 +115,6 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
             var minted = await _service.MintAsync(id, cancellationToken);
             var fresh = await _db.PrePrintBatches
                 .Include(b => b.TagVariant)
-                .Include(b => b.PrintTemplate)
                 .AsNoTracking()
                 .FirstAsync(b => b.Id == id, cancellationToken);
             return Ok(new { mintedCount = minted, batch = ToDto(fresh) });
@@ -185,14 +190,24 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         RetailSku = b.RetailSku,
         TagVariantId = b.TagVariantId,
         TagVariantName = b.TagVariant?.Name,
-        PrintTemplateId = b.PrintTemplateId,
-        PrintTemplateName = b.PrintTemplate?.Name,
         Status = b.Status.ToString(),
         MintedAt = b.MintedAt,
         ManifestExportedAt = b.ManifestExportedAt,
         ClaimedCount = b.ClaimedCount,
         CreatedAt = b.CreatedAt,
         UpdatedAt = b.UpdatedAt,
+        Shape = b.Shape,
+        Orientation = b.Orientation,
+        PaperWidthMm = b.PaperWidthMm,
+        PaperHeightMm = b.PaperHeightMm,
+        Cols = b.Cols,
+        Rows = b.Rows,
+        CellWidthMm = b.CellWidthMm,
+        CellHeightMm = b.CellHeightMm,
+        TopMarginMm = b.TopMarginMm,
+        LeftMarginMm = b.LeftMarginMm,
+        HorizontalGapMm = b.HorizontalGapMm,
+        VerticalGapMm = b.VerticalGapMm,
     };
 
     private static string EscapeCsv(string value)

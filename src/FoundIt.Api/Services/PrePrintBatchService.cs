@@ -22,7 +22,6 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
         string? notes,
         string? retailSku,
         Guid? tagVariantId,
-        Guid? printTemplateId,
         Guid createdByAccountId,
         CancellationToken cancellationToken = default)
     {
@@ -40,9 +39,21 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
             RetailSku = retailSku,
             Quantity = quantity,
             TagVariantId = tagVariantId,
-            PrintTemplateId = printTemplateId,
             CreatedByAccountId = createdByAccountId,
             Status = PrePrintBatchStatus.Draft,
+            // Print recipe defaults — admin will tune via the editor wizard.
+            Shape = "Square",
+            Orientation = "Portrait",
+            PaperWidthMm = 210m,
+            PaperHeightMm = 297m,
+            Cols = 4,
+            Rows = 6,
+            CellWidthMm = 40m,
+            CellHeightMm = 40m,
+            TopMarginMm = 8m,
+            LeftMarginMm = 8m,
+            HorizontalGapMm = 0m,
+            VerticalGapMm = 0m,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -65,7 +76,6 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
         return await _db.PrePrintBatches
             .AsNoTracking()
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .OrderByDescending(b => b.CreatedAt)
             .ToListAsync(cancellationToken);
     }
@@ -75,7 +85,6 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
         return await _db.PrePrintBatches
             .AsNoTracking()
             .Include(b => b.TagVariant)
-            .Include(b => b.PrintTemplate)
             .FirstOrDefaultAsync(b => b.Id == batchId, cancellationToken);
     }
 

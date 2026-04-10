@@ -34,10 +34,18 @@ public class PrePrintBatchConfiguration : IEntityTypeConfiguration<PrePrintBatch
             .HasForeignKey(b => b.TagVariantId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasOne(b => b.PrintTemplate)
-            .WithMany()
-            .HasForeignKey(b => b.PrintTemplateId)
-            .OnDelete(DeleteBehavior.SetNull);
+        builder.Property(b => b.Shape).HasMaxLength(16).HasDefaultValue("Square");
+        builder.Property(b => b.Orientation).HasMaxLength(16).HasDefaultValue("Portrait");
+        builder.Property(b => b.PaperWidthMm).HasDefaultValue(210m);
+        builder.Property(b => b.PaperHeightMm).HasDefaultValue(297m);
+        builder.Property(b => b.Cols).HasDefaultValue(4);
+        builder.Property(b => b.Rows).HasDefaultValue(6);
+        builder.Property(b => b.CellWidthMm).HasDefaultValue(40m);
+        builder.Property(b => b.CellHeightMm).HasDefaultValue(40m);
+        builder.Property(b => b.TopMarginMm).HasDefaultValue(8m);
+        builder.Property(b => b.LeftMarginMm).HasDefaultValue(8m);
+        builder.Property(b => b.HorizontalGapMm).HasDefaultValue(0m);
+        builder.Property(b => b.VerticalGapMm).HasDefaultValue(0m);
 
         builder.HasIndex(b => b.Status);
         builder.HasIndex(b => b.CreatedAt);

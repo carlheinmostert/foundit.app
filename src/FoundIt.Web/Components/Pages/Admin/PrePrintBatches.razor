@@ -47,10 +47,7 @@
                                 {
                                     <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Variant: @batch.TagVariantName</div>
                                 }
-                                @if (batch.PrintTemplateName is not null)
-                                {
-                                    <div style="color:#8a8f9a; font-size:11px;">Template: @batch.PrintTemplateName</div>
-                                }
+                                <div style="color:#8a8f9a; font-size:11px;">@batch.Cols × @batch.Rows · @batch.SheetsPerRun sheet@(batch.SheetsPerRun != 1 ? "s" : "") · @batch.Orientation</div>
                                 @if (batch.MintedAt is not null)
                                 {
                                     <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Minted @batch.MintedAt.Value.ToString("dd MMM yyyy")</div>
