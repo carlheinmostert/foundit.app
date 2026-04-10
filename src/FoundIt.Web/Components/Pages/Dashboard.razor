@@ -122,7 +122,7 @@ else
                 </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                 }
             </div>
         }
@@ -319,16 +319,17 @@ else
         }
     }
 
+    private Task HandlePrint(ItemDto item)
+    {
+        Navigation.NavigateTo($"/items/{item.Id}/print");
+        return Task.CompletedTask;
+    }
+
     private Task HandleOrderPrints(ItemDto item)
     {
-        // Routing depends on the item's tag tier:
-        //  - Custom items keep going through the existing 5-step custom flow
-        //    so the user can pick variants, products, delivery, and checkout.
-        //  - Self-print and pre-print items use the new in-browser print page.
-        var route = string.Equals(item.TagMode, "Custom", StringComparison.OrdinalIgnoreCase)
-            ? $"/items/{item.Id}/preview"
-            : $"/items/{item.Id}/print";
-        Navigation.NavigateTo(route);
+        // "Order Prints" is the custom premium path - 5-step flow culminating in
+        // a paid PayFast checkout and physical fulfilment.
+        Navigation.NavigateTo($"/items/{item.Id}/preview");
         return Task.CompletedTask;
     }
 

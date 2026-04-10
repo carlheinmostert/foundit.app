@@ -2930,6 +2930,12 @@ h1:focus { outline: none; }
     z-index: 0;
 }
 
+/* Card action split — two buttons (Print + Order Prints) side by side */
+.card-action-split { display: flex; gap: 6px; }
+.card-action-split > button { flex: 1; min-width: 0; }
+.card-action-split .btn-self-print { background: var(--lime); color: var(--navy); }
+.card-action-split .btn-order-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.2); }
+
 /* Card badges + Mark as Found */
 .card-badges-right { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 1; }
 .card-badges-right .card-status,
@@ -2940,7 +2946,7 @@ h1:focus { outline: none; }
 .card-tag-mode { display: inline-flex; align-items: center; font-family: 'DM Sans', sans-serif; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 10px; letter-spacing: 0.2px; line-height: 1; }
 .card-tag-mode.tag-mode-selfprint { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.12); }
 .card-tag-mode.tag-mode-preprint { background: #e8f0fb; color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.12); }
-.card-tag-mode.tag-mode-custom { background: var(--navy); color: var(--lime); border: 1px solid var(--navy); }
+.card-tag-mode.tag-mode-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.12); }
 .btn-mark-found { display: block; width: 100%; padding: 8px; background: var(--lime); color: var(--navy); border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
 .btn-mark-found:hover { opacity: 0.85; }
 

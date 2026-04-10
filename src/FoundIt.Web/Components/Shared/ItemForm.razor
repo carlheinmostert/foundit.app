@@ -118,17 +118,14 @@
                         </button>
                     </div>
 
-                    @* Relationship Navigator — below action bar, above form fields.
-                       Custom items keep the legacy "QR Designs" link into the 5-step
-                       custom flow; self-print and pre-print items see "Print" routing
-                       to the new in-browser print page. *@
+                    @* Relationship Navigator — both Print (self-print) and Order Prints
+                       (custom premium) are always available regardless of TagMode. *@
                     <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
                     {
                         new("Details", $"/items/{ItemId}", IsActive: true),
                         new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
-                        IsCustomTagMode
-                            ? new RelationshipNav.RelNavItem("QR Designs", $"/items/{ItemId}/preview", _variantCount)
-                            : new RelationshipNav.RelNavItem("Print", $"/items/{ItemId}/print", _variantCount),
+                        new("Print", $"/items/{ItemId}/print"),
+                        new("Order Prints", $"/items/{ItemId}/preview", _variantCount),
                     })" />
 
                     @* Delete confirmation *@
@@ -437,7 +434,6 @@
 
     private bool IsActive => _item?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) == true;
     private bool IsLost => _item?.Status?.Equals("Lost", StringComparison.OrdinalIgnoreCase) == true;
-    private bool IsCustomTagMode => string.Equals(_item?.TagMode, "Custom", StringComparison.OrdinalIgnoreCase);
 
     private string HeroL1Display
     {
