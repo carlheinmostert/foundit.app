@@ -122,20 +122,30 @@
                         @if (_customShape == "Rectangle")
                         {
                             <div class="self-print-custom-row">
-                                <label class="self-print-custom-label">Aspect</label>
-                                <div class="self-print-custom-aspect-toggle">
-                                    <button type="button" class="aspect-pill @(_customRectOrientation == "Landscape" ? "active" : "")"
-                                            @onclick="@(() => SetCustomRectOrientation("Landscape"))">Landscape</button>
-                                    <button type="button" class="aspect-pill @(_customRectOrientation == "Portrait" ? "active" : "")"
-                                            @onclick="@(() => SetCustomRectOrientation("Portrait"))">Portrait</button>
+                                <label class="self-print-custom-label">Width</label>
+                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
+                                    <input type="number" min="5" max="200" step="0.5" class="self-print-custom-input"
+                                           @bind="_customCellWidthMm" @bind:event="oninput" />
+                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
                                 </div>
                             </div>
                             <div class="self-print-custom-row">
-                                <label class="self-print-custom-label">Ratio</label>
+                                <label class="self-print-custom-label">Height</label>
                                 <div style="display:flex; gap:6px; align-items:center; flex:1;">
-                                    <input type="number" min="1.05" max="3" step="0.05" class="self-print-custom-input"
-                                           @bind="_customAspectRatio" @bind:event="oninput" />
-                                    <span style="font-size:11px; color:#8a8f9a;">long edge ÷ short edge</span>
+                                    <input type="number" min="5" max="290" step="0.5" class="self-print-custom-input"
+                                           @bind="_customCellHeightMm" @bind:event="oninput" />
+                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="self-print-custom-row">
+                                <label class="self-print-custom-label">@(_customShape == "Circle" ? "Diameter" : "Side")</label>
+                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
+                                    <input type="number" min="5" max="200" step="0.5" class="self-print-custom-input"
+                                           @bind="_customCellSideMm" @bind:event="oninput" />
+                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
                                 </div>
                             </div>
                         }
@@ -350,12 +360,16 @@
     // Custom layout designer state.
     private bool _customPanelOpen;
     private bool _isCustomLayoutActive;
-    private SheetLayout _customLayout = new("Custom", 3, 7, 60m, 35m, 5m, 8m, "Rectangle");
+    private SheetLayout _customLayout = new("Custom", 4, 6, 40m, 40m, 4m, 8m, "Square");
     private string _customShape = "Square";
     private int _customCols = 4;
     private int _customRows = 6;
-    private double _customAspectRatio = 1.5;
-    private string _customRectOrientation = "Landscape";
+    // Direct cell dimensions in mm. For Square / Circle the user enters one
+    // value (Side / Diameter) and we copy it to both width and height. For
+    // Rectangle the user enters width and height independently.
+    private decimal _customCellWidthMm = 60m;
+    private decimal _customCellHeightMm = 35m;
+    private decimal _customCellSideMm = 40m;
     private string? _customResolveError;
 
     protected override async Task OnInitializedAsync()
@@ -510,12 +524,6 @@
         ResolveCustomLayout();
     }
 
-    private void SetCustomRectOrientation(string orientation)
-    {
-        _customRectOrientation = orientation;
-        ResolveCustomLayout();
-    }
-
     // Re-runs whenever any custom input changes (via @bind:event="oninput").
     // Computes the largest cell that fits the requested cols/rows on A4
     // with sensible margin/gap defaults, then validates the result.
@@ -542,64 +550,46 @@
             _customResolveError = "Try a smaller grid (max 12 columns, 20 rows).";
             return;
         }
-        if (_customShape == "Rectangle" && (_customAspectRatio < 1.05 || _customAspectRatio > 3))
-        {
-            _customResolveError = "Aspect ratio must be between 1.05 and 3.0.";
-            return;
-        }
 
-        // Available content area inside A4 once outer padding and inter-cell gaps are reserved.
-        var availW = A4WidthMm - padding * 2 - gap * (_customCols - 1);
-        var availH = A4HeightMm - padding * 2 - gap * (_customRows - 1);
-        if (availW <= 0 || availH <= 0)
-        {
-            _customResolveError = "Doesn't fit A4 — try fewer columns or rows.";
-            return;
-        }
-
-        var cellW = availW / _customCols;
-        var cellH = availH / _customRows;
-
-        // Apply the requested shape constraint.
+        // Resolve cell dimensions from the active shape's inputs.
+        decimal cellW;
+        decimal cellH;
         if (_customShape == "Square" || _customShape == "Circle")
         {
-            // Square (or square bounding box for circle) — use the smaller of the two so it fits.
-            var side = Math.Min(cellW, cellH);
-            cellW = side;
-            cellH = side;
+            cellW = _customCellSideMm;
+            cellH = _customCellSideMm;
         }
-        else if (_customShape == "Rectangle")
+        else
         {
-            // Honour the requested aspect ratio. The "long edge / short edge"
-            // input is mapped to W/H based on the orientation toggle.
-            var ratio = (decimal)_customAspectRatio;
-            if (_customRectOrientation == "Portrait")
-            {
-                ratio = 1m / ratio;
-            }
-
-            // Cell area is constrained by both dimensions. Pick the largest
-            // size such that cellW/cellH = ratio AND cellW <= availW/cols AND cellH <= availH/rows.
-            // i.e. minimum of (availW/cols) and (availH/rows * ratio).
-            var widthByCols = availW / _customCols;
-            var heightByRows = availH / _customRows;
-            var widthFromHeight = heightByRows * ratio;
-            cellW = Math.Min(widthByCols, widthFromHeight);
-            cellH = cellW / ratio;
+            cellW = _customCellWidthMm;
+            cellH = _customCellHeightMm;
         }
 
         if (cellW < 5 || cellH < 5)
         {
-            _customResolveError = "Cells would be smaller than 5 mm — try fewer rows or columns.";
+            _customResolveError = "Cell dimensions must be at least 5 mm.";
+            return;
+        }
+        if (cellW > 200 || cellH > 290)
+        {
+            _customResolveError = "Cell dimensions are larger than what fits on A4.";
             return;
         }
 
-        // Final fit check.
+        // Total grid footprint and A4 fit check.
         var totalW = padding * 2 + _customCols * cellW + gap * (_customCols - 1);
         var totalH = padding * 2 + _customRows * cellH + gap * (_customRows - 1);
-        if (totalW > A4WidthMm + 0.5m || totalH > A4HeightMm + 0.5m)
+
+        if (totalW > A4WidthMm + 0.5m)
         {
-            _customResolveError = $"Doesn't fit A4 — needs {totalH:F0} mm of height, A4 is 297 mm.";
+            var maxCols = (int)Math.Floor((A4WidthMm - padding * 2 + gap) / (cellW + gap));
+            _customResolveError = $"Too wide for A4 — needs {totalW:F0} mm but A4 is 210 mm. Try at most {Math.Max(maxCols, 1)} columns at this width.";
+            return;
+        }
+        if (totalH > A4HeightMm + 0.5m)
+        {
+            var maxRows = (int)Math.Floor((A4HeightMm - padding * 2 + gap) / (cellH + gap));
+            _customResolveError = $"Too tall for A4 — needs {totalH:F0} mm but A4 is 297 mm. Try at most {Math.Max(maxRows, 1)} rows at this height.";
             return;
         }
 
