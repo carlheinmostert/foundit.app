@@ -104,7 +104,7 @@ else
     </div>
 
     @* Content *@
-    <div class="content has-watermark">
+    <div class="content @(_items.Count > 0 ? "has-watermark" : "")">
         @if (_items.Count == 0)
         {
             @* Smart empty state for brand new users *@
@@ -120,6 +120,26 @@ else
         }
         else
         {
+            @* Guidance: first item celebration *@
+            @if (_guidanceSnapshot is not null && _guidanceSnapshot.TotalItems == 1 && _guidanceSnapshot.HasTrialTag)
+            {
+                <CelebrationMoment MilestoneId="first-item-protected"
+                    Headline="Your item is protected!"
+                    Detail="Print the QR code and stick it on the item. Anyone who scans it can help return it."
+                    NextActionText="Print your QR code"
+                    NextActionHref="@($"/items/{_items.FirstOrDefault()?.Id}/print")" />
+            }
+
+            @* Guidance: tag upgraded celebration *@
+            @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasUpgradedAnyTag)
+            {
+                <CelebrationMoment MilestoneId="tag-upgraded"
+                    Headline="Tag upgraded!"
+                    Detail="Your item is now permanently protected. All scan history has been preserved."
+                    NextActionText="Order a professional printed tag"
+                    NextActionHref="@($"/items/{_items.FirstOrDefault(i => i.TagId.HasValue && !i.TagIsTrialTag)?.Id}/preview")" />
+            }
+
             @* Guidance: trial expiry warning *@
             @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasTrialTag && _guidanceSnapshot.TrialDaysRemaining is <= 14 and > 0)
             {
@@ -167,6 +187,15 @@ else
                     <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                 }
             </div>
+
+            @* Guidance: first-item nudge toward printing *@
+            @if (_guidanceSnapshot is not null && _guidanceSnapshot.TotalItems == 1 && _guidanceSnapshot.HasTrialTag)
+            {
+                <NextStepNudge NudgeId="dashboard-print-at-home"
+                    Text="Print the QR code from the item page — any printer or screenshot works"
+                    ActionText="Go to item to print"
+                    ActionHref="@($"/items/{_items.FirstOrDefault()?.Id}/print")" />
+            }
 
             @* Guidance: nudge toward prints after upgrade *@
             @if (_guidanceSnapshot is not null && _guidanceSnapshot.HasUpgradedAnyTag && !_guidanceSnapshot.HasEverOrderedPrints)

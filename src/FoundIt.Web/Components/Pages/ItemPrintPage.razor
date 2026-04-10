@@ -1,0 +1,175 @@
+@page "/items/{ItemIdStr}/print"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+@using FoundIt.Web.Components.Guidance
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemPrintPage> Logger
+@inject IWebHostEnvironment Env
+@inject IJSRuntime JS
+
+<PageTitle>Print QR Code - @(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link">@(_itemName ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print QR Code</span>
+    <button class="breadcrumb-close" @onclick="GoBack" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
+</div>
+
+<div class="content" style="padding-top:24px;">
+    @if (_loading)
+    {
+        <div class="loading-center">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else
+    {
+        <div style="text-align:center; padding:24px; background:var(--white, #fff); border-radius:14px; max-width:420px; margin:0 auto;">
+            @* Tag design preview *@
+            @if (_tagDesignSvg is not null)
+            {
+                <div style="background:var(--cream, #faf8f4); border-radius:16px; padding:16px; margin:0 auto 16px; display:inline-block;">
+                    <div style="max-width:240px;">
+                        @((MarkupString)_tagDesignSvg)
+                    </div>
+                </div>
+            }
+            else if (_qrImageUrl is not null)
+            {
+                <div style="width:180px; height:180px; background:var(--navy, #0d1f3c); border-radius:16px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                    <img src="@_qrImageUrl" alt="QR Code" style="width:100%; height:100%; object-fit:contain;" />
+                </div>
+            }
+
+            <h3 style="font-family:'Fraunces',serif; font-size:18px; color:var(--navy, #0d1f3c); margin:0 0 6px;">Print this QR code</h3>
+            <p style="font-size:13px; color:var(--grey, #8a8f9a); line-height:1.5; margin:0 0 12px;">Stick it on the item. When someone finds and scans it, you'll be notified with their location and message.</p>
+
+            <button @onclick="PrintTag" style="display:inline-flex; align-items:center; gap:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px; background:var(--lime, #c8e64a); color:var(--navy, #0d1f3c); border:none; cursor:pointer; margin-bottom:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Print QR Code
+            </button>
+            <div style="font-size:12px; color:var(--grey, #8a8f9a); margin-bottom:16px;">Or screenshot it — any method works</div>
+
+            @if (_daysRemaining > 0)
+            {
+                <div style="font-size:11px; font-weight:500; padding:6px 12px; border-radius:8px; background:rgba(127,255,79,0.08); color:var(--lime3, #5dde20); display:inline-block;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px; vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Active for @_daysRemaining days
+                </div>
+            }
+
+            <div style="font-size:12px; color:var(--grey, #8a8f9a); margin-top:16px; padding-top:12px; border-top:1px solid #e8e5e0;">
+                For a waterproof, professional tag — <a href="/items/@ItemIdStr/preview" style="color:var(--navy, #0d1f3c); font-weight:600; text-decoration:underline;">order prints</a> anytime
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private string? _itemName;
+    private string? _qrImageUrl;
+    private string? _tagDesignSvg;
+    private int _daysRemaining = 90;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var itemId)) { Navigation.NavigateTo("/"); return; }
+
+        try
+        {
+            var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{itemId}");
+            var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
+
+            await Task.WhenAll(itemTask, variantsTask);
+
+            var item = await itemTask;
+            if (item is null) { Navigation.NavigateTo("/"); return; }
+
+            _itemName = item.Name;
+
+            if (item.TagExpiresAt.HasValue)
+                _daysRemaining = Math.Max(0, (int)(item.TagExpiresAt.Value - DateTime.UtcNow).TotalDays);
+
+            // Render tag variant SVG
+            var allVariants = await variantsTask ?? [];
+            var matchingVariants = allVariants
+                .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
+                .ToList();
+
+            if (matchingVariants.Count > 0)
+            {
+                try
+                {
+                    var overrides = new TagVariantOverrides
+                    {
+                        FirstName = item.FamilyMemberName ?? item.FamilyMemberDisplayName,
+                        Surname = item.FamilyMemberSurname ?? "",
+                        ShowName = item.ShowNameOnTag,
+                        ShowSurname = item.ShowSurnameOnTag,
+                        CtaText = item.CustomCtaText ?? "Scan me I am lost!",
+                    };
+                    _tagDesignSvg = TagVariantPdfExporter.RenderToSvg(
+                        matchingVariants[0].Config, Env.WebRootPath, 80, overrides);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(ex, "Failed to render tag variant SVG");
+                }
+            }
+
+            // Fallback: raw QR image
+            if (_tagDesignSvg is null && item.TagId.HasValue)
+            {
+                var qrBytes = await Api.GetBytesAsync($"/v1/tags/{item.TagId.Value}/qr");
+                if (qrBytes is not null)
+                    _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load item for print page");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task PrintTag()
+    {
+        // Print the SVG tag design or QR image
+        var content = _tagDesignSvg is not null
+            ? _tagDesignSvg
+            : _qrImageUrl is not null
+                ? $"<img src=\"{_qrImageUrl}\" style=\"max-width:300px;\" />"
+                : "";
+
+        if (string.IsNullOrEmpty(content)) return;
+
+        await JS.InvokeVoidAsync("eval", $@"
+            (function() {{
+                var w = window.open('', '_blank');
+                w.document.write('<html><head><style>body{{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#fff;}}svg{{max-width:300px;max-height:300px;}}img{{max-width:300px;}}@media print{{body{{height:auto;}}}}</style></head><body>{content.Replace("\"", "\\\"").Replace("\n", "").Replace("\r", "")}</body></html>');
+                w.document.close();
+                w.onload = function() {{ w.print(); }};
+            }})();
+        ");
+    }
+
+    private void GoBack() => Navigation.NavigateTo($"/items/{ItemIdStr}");
+}

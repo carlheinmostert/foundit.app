@@ -1,0 +1,38 @@
+@inject IJSRuntime JS
+
+<div class="print-home">
+    <div class="print-qr-large">
+        @if (!string.IsNullOrEmpty(QrImageUrl))
+        {
+            <img src="@QrImageUrl" alt="QR Code" />
+        }
+    </div>
+    <h3>Print this QR code</h3>
+    <p>Stick it on the item. When someone finds and scans it, you'll be notified with their location and message.</p>
+    <button class="print-btn" @onclick="PrintQr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print QR Code
+    </button>
+    <div class="print-alt">Or screenshot it — any method works</div>
+    <div class="print-trial">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Active for @DaysRemaining days
+    </div>
+    <div class="print-upsell">For a waterproof, professional tag — <a href="/credits">order prints</a> anytime</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string QrImageUrl { get; set; } = string.Empty;
+    [Parameter] public int DaysRemaining { get; set; } = 90;
+
+    private async Task PrintQr()
+    {
+        await JS.InvokeVoidAsync("eval", $@"
+            (function() {{
+                var w = window.open('', '_blank');
+                w.document.write('<html><head><style>body{{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#fff;}}img{{max-width:300px;}}</style></head><body><img src=""{QrImageUrl}"" onload=""window.print();window.close();"" /></body></html>');
+                w.document.close();
+            }})();
+        ");
+    }
+}

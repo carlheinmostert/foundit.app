@@ -4,6 +4,7 @@
 
 @using FoundIt.Shared.Helpers
 @using FoundIt.Web.Components.Shared
+@using FoundIt.Web.Components.Guidance
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -32,6 +33,14 @@
               OnNext="ContinueToPrintOrder" />
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    @if (!_hasOrderedBefore)
+    {
+        <InlineHint HintId="preview-choose-design"
+            Text="Choose a design for your professional printed tag"
+            Variant="InlineHint.HintVariant.Accent">
+            <Icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/></svg></Icon>
+        </InlineHint>
+    }
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8">
@@ -150,6 +159,7 @@
     private TagVariantOverrides _overrides = new();
     private HashSet<Guid> _selectedVariantIds = [];
     private Dictionary<Guid, Guid> _selectedTemplatePerVariant = [];
+    private bool _hasOrderedBefore;
 
     private const double AspectRatioTolerance = 0.15;
 
@@ -173,9 +183,12 @@
 
         var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
         var templatesTask = Api.GetAsync<List<PrintTemplateDto>>("v1/print-templates");
+        var ordersTask = Api.GetAsync<List<OrderDto>>("/v1/orders");
 
         var allVariants = await variantsTask ?? [];
         _templates = await templatesTask ?? [];
+        var orders = await ordersTask ?? [];
+        _hasOrderedBefore = orders.Any(o => o.Status == "Paid" || o.Status == "Completed");
 
         _variants = allVariants
             .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)

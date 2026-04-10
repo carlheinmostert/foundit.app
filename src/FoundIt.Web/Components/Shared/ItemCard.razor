@@ -1,5 +1,6 @@
 @* ItemCard — compact layout: icon + name in photo area *@
 @using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Guidance
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
@@ -96,6 +97,14 @@
             </div>
         }
     </div>
+    @if (Item.TagIsTrialTag)
+    {
+        <div style="padding: 4px 8px 0;">
+            <ExpiryBadge DaysRemaining="TrialDaysRemaining"
+                         IsGracePeriod="IsTrialGracePeriod"
+                         IsExpired="IsTrialExpired" />
+        </div>
+    }
 </div>
 
 @code {
@@ -124,6 +133,12 @@
     private bool IsDraft => Item.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase);
     private bool IsActive => Item.Status.Equals("Active", StringComparison.OrdinalIgnoreCase);
     private bool NeedsAttention => Item.UnreadScanCount > 0 || IsLost;
+
+    private int? TrialDaysRemaining => Item.TagExpiresAt.HasValue
+        ? Math.Max(0, (int)(Item.TagExpiresAt.Value - DateTime.UtcNow).TotalDays)
+        : null;
+    private bool IsTrialGracePeriod => Item.TagIsTrialTag && TrialDaysRemaining is 0 or null && Item.TagExpiresAt.HasValue && Item.TagExpiresAt.Value < DateTime.UtcNow;
+    private bool IsTrialExpired => false; // Grace period end not available on ItemDto
 
     private string CardClasses
     {

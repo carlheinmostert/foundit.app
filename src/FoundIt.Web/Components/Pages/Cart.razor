@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Guidance
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -46,6 +47,10 @@
     }
     else
     {
+        <CelebrationMoment MilestoneId="cart-almost-there"
+            Headline="Almost there!"
+            Detail="Checkout takes under a minute." />
+
         @* Group items by ItemId for display *@
         var groups = _order.Items.GroupBy(i => i.ItemId).ToList();
 
@@ -148,6 +153,11 @@
                 <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @CartTotal.ToString("N2")</span>
             </div>
         </MudPaper>
+
+        <NextStepNudge NudgeId="cart-add-more"
+            Text="Add tags for more items? Order everything in one go."
+            ActionText="Back to items"
+            ActionHref="/" />
 
     }
 </MudContainer>
