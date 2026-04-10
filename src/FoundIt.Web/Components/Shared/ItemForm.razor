@@ -123,7 +123,7 @@
                     {
                         new("Details", $"/items/{ItemId}", IsActive: true),
                         new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
-                        new("QR Designs", $"/items/{ItemId}/preview", _variantCount),
+                        new("Print", $"/items/{ItemId}/print", _variantCount),
                     })" />
 
                     @* Delete confirmation *@
@@ -964,7 +964,7 @@
         if (_item is null) return;
 
         var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Activate this item?\n\nThis will use 1 QR tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
+            "Activate this item?\n\nA QR tag will be generated for this item. You can then print it as a self-print sheet or order custom tags.\n\nContinue?");
 
         if (!confirm) return;
 
@@ -1068,7 +1068,7 @@
         if (_item is null) return;
 
         var confirm = await JS.InvokeAsync<bool>("confirm",
-            $"Allocate a QR tag credit to \"{_item.Name}\"?\n\nThis will use 1 QR tag credit to generate a QR tag for this item.\n\nThe credit cannot be refunded.\n\nContinue?");
+            $"Generate a QR tag for \"{_item.Name}\"?\n\nThis activates the item and creates its QR code. Printing tags consumes print credits later — generating the tag itself is free.\n\nContinue?");
 
         if (!confirm) return;
 
@@ -1097,12 +1097,12 @@
             }
             else
             {
-                ShowToast("Failed to allocate — check you have QR tag credits remaining.", "warning");
+                ShowToast("Failed to activate item — please try again.", "warning");
             }
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to allocate QR tag credit from modal");
+            Logger.LogError(ex, "Failed to activate item from modal");
             ShowToast($"Failed: {ex.Message}", "error");
         }
     }

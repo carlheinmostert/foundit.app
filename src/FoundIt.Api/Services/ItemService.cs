@@ -62,6 +62,7 @@ public sealed class ItemService : IItemService
             UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
             TagId = i.Tag?.Id,
             TagOpaqueId = i.Tag?.OpaqueId,
+            TagMode = i.Tag?.Mode.ToString(),
             CreatedAt = i.CreatedAt,
             UpdatedAt = i.UpdatedAt,
         };
