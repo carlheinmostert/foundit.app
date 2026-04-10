@@ -24,7 +24,7 @@
 
 .self-print-sheet {
     width: var(--sp-sheet-w);
-    min-height: var(--sp-sheet-h);
+    height: var(--sp-sheet-h);
     background: #ffffff;
     box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
     padding: var(--sp-padding);
@@ -35,6 +35,10 @@
     gap: var(--sp-gap);
     justify-content: center;
     align-content: start;
+    /* Cells that exceed the sheet bounds get clipped at the page edge so
+     * overflowing layouts don't visually leak into adjacent UI. The
+     * inline readout warns the user that their layout is too big. */
+    overflow: hidden;
     transform-origin: top center;
     transform: scale(0.55);
     /* Compensate for the scale on screen so the layout doesn't reserve the
