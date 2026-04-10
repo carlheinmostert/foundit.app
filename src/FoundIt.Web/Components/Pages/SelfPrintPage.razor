@@ -55,11 +55,25 @@
         }
 
         <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
-            <div style="flex:0 0 260px;">
+            <div style="flex:0 0 280px;">
                 <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
                 <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
-                    Printing <strong>@_item.Name</strong> on A4 Avery-style sheet (3 &times; 7 = 21 stickers).
+                    Pick a sheet layout for <strong>@_item.Name</strong>.
                 </MudText>
+
+                <div class="self-print-layout-picker mt-3">
+                    @foreach (var layout in _layouts)
+                    {
+                        var l = layout;
+                        var active = ReferenceEquals(_activeLayout, l);
+                        <button type="button"
+                                class="layout-chip @(active ? "active" : "")"
+                                @onclick="@(() => SelectLayout(l))">
+                            @l.Name
+                            <span class="layout-meta">@l.Cols × @l.Rows = @(l.Cols * l.Rows) stickers · A4</span>
+                        </button>
+                    }
+                </div>
 
                 <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
                     <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
@@ -68,30 +82,40 @@
                         <span style="font-size:12px; color:#8a8f9a;">left</span>
                     </div>
                     <div style="font-size:11px; color:#8a8f9a; margin-top:4px;">1 credit prints 1 sticker.</div>
-                    @if (_creditsRemaining < StickersPerSheet)
-                    {
-                        <div style="margin-top:10px; padding:8px 10px; background:#fef6e4; border-radius:6px; font-size:11px; color:#725c2f;">
-                            Not enough credits for a full sheet of @StickersPerSheet.
-                            <a href="/credits" style="color:#0d1f3c; font-weight:700;">Top up</a>
-                        </div>
-                    }
                 </div>
 
-                <MudButton Variant="Variant.Filled"
-                           FullWidth="true"
-                           Class="mt-4"
-                           Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
-                           Disabled="@(_printing || _creditsRemaining < StickersPerSheet)"
-                           OnClick="PrintAsync">
-                    @if (_printing)
-                    {
-                        <text>Reserving...</text>
-                    }
-                    else
-                    {
-                        <text>Print @StickersPerSheet stickers</text>
-                    }
-                </MudButton>
+                @if (_creditsRemaining < StickersPerSheet)
+                {
+                    <div class="self-print-out-of-credits">
+                        <div class="ooc-title">Out of print credits for this sheet</div>
+                        <div class="ooc-body">
+                            This sheet needs <strong>@StickersPerSheet print credits</strong> but you have <strong>@_creditsRemaining left</strong>.
+                            Pick a smaller layout, top up, or order durable custom tags instead.
+                        </div>
+                        <div class="ooc-actions">
+                            <a class="ooc-btn ooc-btn-primary" href="/credits">Top up</a>
+                            <a class="ooc-btn ooc-btn-secondary" href="@($"/items/{ItemIdStr}/preview")">Order custom tags</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled"
+                               FullWidth="true"
+                               Class="mt-4"
+                               Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
+                               Disabled="@_printing"
+                               OnClick="PrintAsync">
+                        @if (_printing)
+                        {
+                            <text>Reserving...</text>
+                        }
+                        else
+                        {
+                            <text>Print @StickersPerSheet sticker@(StickersPerSheet != 1 ? "s" : "")</text>
+                        }
+                    </MudButton>
+                }
 
                 <div style="margin-top:16px; font-size:11px; color:#8a8f9a; text-align:center;">
                     Want durable printed tags delivered? <a href="@($"/items/{ItemIdStr}/preview")" style="color:#0d1f3c; font-weight:600;">Try Custom &rarr;</a>
@@ -100,12 +124,13 @@
 
             <div class="self-print-printable" style="flex:1; min-width:320px;">
                 <div class="self-print-preview">
-                    <div class="self-print-sheet">
+                    <div class="self-print-sheet" style="@SheetCssVars">
                         @for (var i = 0; i < StickersPerSheet; i++)
                         {
                             <div class="self-print-cell">
                                 @((MarkupString)_qrSvgMarkup)
                                 <div class="label">@_item.Name</div>
+                                <div class="self-print-watermark">@_watermarkDisplay</div>
                             </div>
                         }
                     </div>
@@ -116,12 +141,30 @@
 </div>
 
 @code {
-    private const int StickersPerSheet = 21;
-
     [Parameter] public string? ItemIdStr { get; set; }
 
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
+
+    private record SheetLayout(string Name, int Cols, int Rows, decimal CellWidthMm, decimal CellHeightMm, decimal GapMm, decimal PaddingMm);
+
+    // Three Avery-style layouts on A4. CellWidth × Cols + Gap × (Cols-1) + Padding × 2 ≈ 210mm
+    // Heights are conservative so the grid never overflows the printable area.
+    private readonly SheetLayout[] _layouts = new[]
+    {
+        new SheetLayout("Standard sticker", 3, 7, 60m, 36m, 6m, 12m),
+        new SheetLayout("Compact label", 4, 10, 47m, 25m, 4m, 12m),
+        new SheetLayout("Single large", 1, 1, 180m, 270m, 0m, 12m),
+    };
+
+    private SheetLayout _activeLayout = null!;
+    private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
+    private string SheetCssVars =>
+        $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
+        + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
+        + $"--sp-cols:{_activeLayout.Cols};"
+        + $"--sp-gap:{_activeLayout.GapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
+        + $"--sp-padding:{_activeLayout.PaddingMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;";
 
     private Guid _itemId;
     private ItemDto? _item;
@@ -133,6 +176,7 @@
     private bool _refundStripVisible;
     private bool _refundBusy;
     private Guid? _activeSessionId;
+    private string _watermarkDisplay = string.Empty;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
 
     protected override async Task OnInitializedAsync()
@@ -143,6 +187,7 @@
             return;
         }
 
+        _activeLayout = _layouts[0];
         _dotNetRef = DotNetObjectReference.Create(this);
         await LoadAsync();
     }
@@ -171,6 +216,16 @@
         }
     }
 
+    private void SelectLayout(SheetLayout layout)
+    {
+        _activeLayout = layout;
+        // Selecting a different layout invalidates any in-flight print session;
+        // we don't allow switching mid-print so this is just a defensive reset.
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        _watermarkDisplay = string.Empty;
+    }
+
     private async Task PrintAsync()
     {
         if (_item?.TagId is null || _printing) return;
@@ -197,6 +252,7 @@
 
             _activeSessionId = session.Id;
             _creditsRemaining = session.BalanceAfter;
+            _watermarkDisplay = session.WatermarkToken;
             StateHasChanged();
 
             if (Layout is not null)
@@ -234,6 +290,7 @@
             await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/confirm");
             _refundStripVisible = false;
             _activeSessionId = null;
+            _watermarkDisplay = string.Empty;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits consumed. Happy labelling!", "success");
         }
@@ -258,6 +315,7 @@
             _creditsRemaining += StickersPerSheet;
             _refundStripVisible = false;
             _activeSessionId = null;
+            _watermarkDisplay = string.Empty;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits refunded.", "success");
         }

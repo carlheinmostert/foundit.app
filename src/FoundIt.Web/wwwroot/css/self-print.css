@@ -9,6 +9,9 @@
     --sp-sheet-h: 297mm;
     --sp-cell-w: 60mm;
     --sp-cell-h: 36mm;
+    --sp-cols: 3;
+    --sp-gap: 6mm;
+    --sp-padding: 12mm;
 }
 
 .self-print-preview {
@@ -24,12 +27,12 @@
     min-height: var(--sp-sheet-h);
     background: #ffffff;
     box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
-    padding: 12mm;
+    padding: var(--sp-padding);
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: repeat(3, var(--sp-cell-w));
+    grid-template-columns: repeat(var(--sp-cols), var(--sp-cell-w));
     grid-auto-rows: var(--sp-cell-h);
-    gap: 6mm;
+    gap: var(--sp-gap);
     justify-content: center;
     align-content: start;
     transform-origin: top center;
@@ -60,6 +63,103 @@
     color: #0d1f3c;
     margin-top: 2mm;
     text-align: center;
+}
+
+/* Forensic per-print watermark — invisible on screen, faintly visible on
+ * paper. Carries a 12-char HMAC of (sessionId, accountId, itemId, timestamp)
+ * so leaked physical copies can be traced back to a specific PrintSession. */
+.self-print-watermark {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 4pt;
+    letter-spacing: 0.4pt;
+    color: #c8c8c8;
+    margin-top: 1mm;
+    opacity: 0;
+}
+@media print {
+    .self-print-watermark { opacity: 1 !important; }
+}
+
+/* Out-of-credits banner — sticky inline notice when the user has fewer
+ * credits than the active sheet needs. */
+.self-print-out-of-credits {
+    margin-top: 12px;
+    padding: 14px 16px;
+    background: #fef6e4;
+    border: 1px solid #e9d8a6;
+    border-radius: 10px;
+}
+.self-print-out-of-credits .ooc-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #725c2f;
+    margin-bottom: 4px;
+}
+.self-print-out-of-credits .ooc-body {
+    font-size: 12px;
+    color: #725c2f;
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
+.self-print-out-of-credits .ooc-actions {
+    display: flex;
+    gap: 8px;
+}
+.self-print-out-of-credits .ooc-actions .ooc-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.self-print-out-of-credits .ooc-btn-primary {
+    background: #0d1f3c;
+    color: #7fff4f;
+}
+.self-print-out-of-credits .ooc-btn-secondary {
+    background: var(--cream, #f5f0e8);
+    color: #0d1f3c;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+}
+
+/* Sheet layout picker — chip row for choosing between Avery layouts. */
+.self-print-layout-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.self-print-layout-picker .layout-chip {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+    line-height: 1.2;
+    text-align: left;
+}
+.self-print-layout-picker .layout-chip.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+.self-print-layout-picker .layout-chip .layout-meta {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    opacity: 0.7;
+    margin-top: 2px;
 }
 
 .self-print-refund-strip {
