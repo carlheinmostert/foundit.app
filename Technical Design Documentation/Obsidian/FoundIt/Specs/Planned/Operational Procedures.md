@@ -6,7 +6,9 @@
 
 ## What It's Meant to Do
 
-A single reference document for day-to-day and emergency operational procedures for the FoundIt production environment running on Hetzner Cloud (CX22 VPS, Dokploy, Docker, Traefik). This runbook is written for a developer who doesn't do ops every day — every procedure is step-by-step with copy-pasteable commands.
+A single reference document for day-to-day and emergency operational procedures for the Foundly environments running on Hetzner Cloud. The infrastructure is **two independent CX22 VPSes** — one for staging, one for production — each running its own Dokploy, Docker, and Traefik. Every procedure below applies per-box: always confirm which Dokploy UI you're logged into before taking action. See [[Hetzner Setup]] for the bootstrap spec. This runbook is written for a developer who doesn't do ops every day — every procedure is step-by-step with copy-pasteable commands.
+
+**Before running anything destructive, check the browser URL of your Dokploy tab.** Staging uses `http://localhost:3000` via SSH tunnel, prod uses `http://localhost:3001` — a different local port deliberately, so you can't accidentally mistake one for the other.
 
 ## Rollback Procedure
 

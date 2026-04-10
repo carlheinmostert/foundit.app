@@ -97,6 +97,8 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/foundit-finder:${{ steps.tag.outputs.sha }}
 
   # ─── Stage 7a: Deploy to Staging (automatic on main) ───
+  # Fires one webhook per Dokploy service. Secrets live under the "staging"
+  # GitHub Environment so they are only available to this job.
   deploy-staging:
     name: Deploy to Staging
     needs: docker
@@ -105,23 +107,27 @@ jobs:
     environment: staging
 
     steps:
-      - name: Trigger Dokploy staging deployment
-        run: |
-          curl -s -f -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}" \
-            -H "Content-Type: application/json" || echo "::warning::Staging webhook not configured yet"
+      - name: Trigger Dokploy staging — API
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_API_WEBHOOK }}"
+      - name: Trigger Dokploy staging — Web
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_WEB_WEBHOOK }}"
+      - name: Trigger Dokploy staging — Finder
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_FINDER_WEBHOOK }}"
 
-  # ─── Stage 7b: Deploy to Production (manual approval required) ───
+  # ─── Stage 7b: Deploy to Production (manual workflow_dispatch only) ───
+  # Triggered via Actions → "CI/CD" → Run workflow → deploy_prod=true.
+  # The "production" GitHub Environment adds a required-reviewer gate.
   deploy-prod:
     name: Deploy to Production
     needs: docker
-    if: >-
-      (github.ref == 'refs/heads/main' && github.event_name == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_prod == 'true')
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_prod == 'true'
     runs-on: ubuntu-latest
     environment: production
 
     steps:
-      - name: Trigger Dokploy production deployment
-        run: |
-          curl -s -f -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}" \
-            -H "Content-Type: application/json" || echo "::warning::Production webhook not configured yet"
+      - name: Trigger Dokploy production — API
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_API_WEBHOOK }}"
+      - name: Trigger Dokploy production — Web
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_WEB_WEBHOOK }}"
+      - name: Trigger Dokploy production — Finder
+        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_FINDER_WEBHOOK }}"

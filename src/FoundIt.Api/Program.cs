@@ -176,23 +176,25 @@ try
         await db.Database.MigrateAsync();
         await SeedData.SeedCatalogueDataAsync(db);
 
-        // Seed dev test user if not exists
-        var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FoundIt.Shared.Models.Entities.Account>>();
-        if (await userManager.FindByEmailAsync("parent@test.com") is null)
+        if (app.Environment.IsDevelopment())
         {
-            var account = new FoundIt.Shared.Models.Entities.Account
+            var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FoundIt.Shared.Models.Entities.Account>>();
+            if (await userManager.FindByEmailAsync("parent@test.com") is null)
             {
-                UserName = "parent@test.com",
-                Email = "parent@test.com",
-                DisplayName = "Carl Mostert",
-                FreeCreditsRemaining = 10,
-                Status = FoundIt.Shared.Models.Enums.AccountStatus.Active,
-                TermsAcceptedAt = DateTime.UtcNow,
-                PrivacyAcceptedAt = DateTime.UtcNow,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-            };
-            await userManager.CreateAsync(account, "Test1234!");
+                var account = new FoundIt.Shared.Models.Entities.Account
+                {
+                    UserName = "parent@test.com",
+                    Email = "parent@test.com",
+                    DisplayName = "Carl Mostert",
+                    FreeCreditsRemaining = 10,
+                    Status = FoundIt.Shared.Models.Enums.AccountStatus.Active,
+                    TermsAcceptedAt = DateTime.UtcNow,
+                    PrivacyAcceptedAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+                await userManager.CreateAsync(account, "Test1234!");
+            }
         }
     }
 

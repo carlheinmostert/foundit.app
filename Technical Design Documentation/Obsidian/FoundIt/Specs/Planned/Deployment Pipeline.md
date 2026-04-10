@@ -2,48 +2,97 @@
 
 **GitHub Issue**: #37 — Feature: Deployment pipeline
 **Phase**: 6 — Launch Readiness
-**Status**: Planned
+**Status**: In Progress
+
+> One-time infrastructure bootstrap lives in [[Hetzner Setup]]. This spec covers the *pipeline* — what CI does and how code reaches the VPS.
 
 ## What It's Meant to Do
 
-Set up the infrastructure and CI/CD pipeline for deploying FoundIt to production. The target environment is a single Hetzner VPS running Dokploy, which manages Docker containers, Traefik reverse proxy, and SSL certificates through a web UI. GitHub Actions builds and pushes images to GHCR; Dokploy pulls and deploys them automatically.
+CI/CD for Foundly using GitHub Actions → GitHub Container Registry → **two independent Dokploy instances** (one on a staging Hetzner VPS, one on a production VPS). Every push to `main` builds, tests, and auto-deploys to staging. Production is a separate, manually triggered job behind a GitHub Environment approval gate. Each Dokploy install is fully self-contained — there is no shared control plane.
 
-## Acceptance Criteria (from issue)
+## Pipeline Stages
 
-- CI/CD pipeline using GitHub Actions to build, test, and push Docker images to GHCR
-- Hetzner VPS provisioned with Dokploy installed
-- Dokploy manages Traefik as the reverse proxy, routing traffic to each application — no manual Nginx/Caddy configuration required
-- SSL certificates handled automatically by Dokploy via Traefik's Let's Encrypt integration
-- Domain setup for foundit.app with DNS pointing to the VPS
-- Database backup strategy with tested restore procedure
-- Dokploy web UI provides deployment management, rollback controls, and environment variable configuration
+The workflow lives in `.github/workflows/ci-cd.yml`.
 
-## How It Relates to Existing Features
+| Stage | Job | Trigger | Notes |
+|---|---|---|---|
+| 1–3. Build & Test | `build-and-test` | Every PR and push to main | `dotnet restore / build / test` against .NET 10 preview |
+| 4. Gate | — | PRs stop here | PR builds never deploy |
+| 5–6. Docker build & push | `docker` | Push to `main` only | Builds API, Web, Finder images; tags `latest` + `<sha7>`; pushes to GHCR |
+| 7a. Staging deploy | `deploy-staging` | Push to `main` (auto) | Fires three per-service Dokploy webhooks under `staging` GitHub Environment |
+| 7b. Production deploy | `deploy-prod` | `workflow_dispatch` with `deploy_prod=true` | Requires approval from the `production` environment's required reviewer |
 
-- Three applications need deployment, each as a separate Dokploy service: the API (port 5100), the Dashboard/Web app (port 5300), and the Finder Page (port 5200). Dokploy manages Traefik to route requests to the correct container based on domain/path rules — no manual reverse proxy configuration needed.
-- The Finder service communicates through the API, not directly to the database. Only the API container needs database network access.
-- PostgreSQL database needs to be provisioned as a Dokploy database service with production credentials, connection pooling, and automated backups.
-- File storage (the uploads directory containing QR code images and item photos) needs to be persisted via Docker volumes so that redeployments do not delete uploaded files.
-- SignalR (used by the [[Dashboard]] for real-time updates) requires WebSocket support. Traefik handles WebSocket proxying natively — no special header configuration needed.
-- The .app TLD requires HTTPS — no HTTP fallback is possible. Dokploy configures Traefik to provision Let's Encrypt certificates automatically before the first deployment.
-- [[Security Hardening]] — production CORS origins, CSP headers, and rate limiting must be configured as part of deployment, not left at development defaults. Environment variables are managed through Dokploy's UI.
+## Image Layout
 
-## Open Questions
+| Image | Source | Port | Domain |
+|---|---|---|---|
+| `ghcr.io/carlheinmostert/foundit-api` | `src/FoundIt.Api/Dockerfile` | 5100 | `api.foundly.app` |
+| `ghcr.io/carlheinmostert/foundit-web` | `src/FoundIt.Web/Dockerfile` | 5022 | `foundly.app` + `www.foundly.app` |
+| `ghcr.io/carlheinmostert/foundit-finder` | `src/FoundIt.Finder/Dockerfile` | 5269 | `find.foundly.app` |
 
-- Deployment strategy: zero-downtime (blue-green or rolling) or a brief maintenance window? For a new product with few users at launch, a maintenance window may be acceptable. Dokploy supports rolling deployments if needed.
-- Database migrations: should Entity Framework migrations run automatically on application startup, or be triggered manually as a separate deployment step? Automatic is convenient but risky if a migration fails partway through.
-- DNS configuration: is foundit.app registered? GitHub issue #1 discusses the domain choice but does not confirm purchase. DNS records (A record for the VPS IP, plus any subdomains) need to be configured before Dokploy can provision SSL certificates.
-- Staging environment: is there a staging/preview environment, or does the pipeline deploy directly to production? Dokploy can host a staging instance on the same VPS using a separate project.
-- File storage backup: the uploads directory contains QR codes and item photos. This must be backed up alongside the database. Is a simple cron job with rsync to an offsite location sufficient?
+Tags are `latest` plus the short commit SHA, so rollback via Dokploy UI just means selecting an older SHA tag.
+
+## Secrets Required
+
+Secrets live under GitHub Environments so they're only exposed to the matching deploy job.
+
+**`staging` environment**
+- `DOKPLOY_STAGING_API_WEBHOOK`
+- `DOKPLOY_STAGING_WEB_WEBHOOK`
+- `DOKPLOY_STAGING_FINDER_WEBHOOK`
+
+**`production` environment** (required reviewer: Carl)
+- `DOKPLOY_PROD_API_WEBHOOK`
+- `DOKPLOY_PROD_WEB_WEBHOOK`
+- `DOKPLOY_PROD_FINDER_WEBHOOK`
+
+No SSH key is stored in GitHub. Dokploy webhooks are the only thing CI knows about the VPS — if the webhook secret leaks, rotate it in Dokploy and update the GitHub secret.
+
+## Architectural Notes
+
+- **Two boxes, two Dokploys.** Staging and production each run on their own Hetzner CX22 with their own Dokploy install, Traefik, Postgres, and volumes. Nothing is shared. See [[Hetzner Setup]] for the isolation rationale.
+- Three applications, three Dokploy services per box. The Finder talks to the API over HTTPS, not directly to the database — only `foundly-api` has the DB connection string.
+- PostgreSQL is a Dokploy-managed database service on each box with persistent volume and automated backups — see [[Hetzner Setup]] §9.
+- File uploads (QR codes, item photos) live in a Docker named volume mounted at `/app/uploads` on each box so redeploys don't wipe them.
+- SignalR requires WebSocket proxying — Traefik handles this natively with no extra config.
+- `.app` is on the HSTS preload list; HTTPS is mandatory and SSL must be issued before a domain will load. Dokploy handles Let's Encrypt automatically on each box.
+- CI never SSHes into either box. The six webhook URLs (three per environment) are the only thing GitHub knows about the VPSes.
+- [[Security Hardening]] — production CORS origins, CSP headers, JWT keys, and rate limit values are set per-service in the Dokploy Environment tab on the prod box, not committed to source. Staging and prod secrets must be different values.
 
 ## Resolved Decisions
 
 | Question | Decision |
 |---|---|
 | Docker or bare metal? | Docker, managed by Dokploy |
-| Reverse proxy | Traefik, managed by Dokploy (replaces manual Nginx/Caddy) |
-| SSL certificates | Automatic via Dokploy's Traefik + Let's Encrypt integration |
-| Secrets management | Dokploy UI environment variables per service |
-| Monitoring and alerting | Dokploy built-in monitoring + Uptime Kuma for external health checks |
-| Deploy trigger | Merge to main pushes images to GHCR; Dokploy auto-deploys from GHCR |
-| Rollback | Dokploy UI — select a previous image tag and redeploy |
+| Reverse proxy | Traefik, managed by Dokploy (one per box) |
+| SSL certificates | Automatic via Traefik + Let's Encrypt on each box |
+| Secrets management | Dokploy UI environment variables per service; different values per environment |
+| Monitoring and alerting | Dokploy built-in + Uptime Kuma for external health checks |
+| Staging vs production hosting | **Two independent Hetzner CX22 VPSes**, each with its own Dokploy install. No shared control plane — isolation is the whole point of staging. |
+| Staging vs production rollout | Staging first — auto-deploy to staging on merge to main; promote to prod via `workflow_dispatch` with required-reviewer gate |
+| EF Core migrations | Run automatically on API startup via `db.Database.MigrateAsync()` — already wired at `Program.cs:176` |
+| Dev user seeding in prod | Gated to `app.Environment.IsDevelopment()` so `parent@test.com` is never created in staging or prod |
+| DNS configuration | foundly.app is registered; A records for apex, `api.`, `find.`, `staging.`, `api.staging.`, `find.staging.` |
+| Deployment strategy | Rolling deploy via Dokploy (brief per-container restart is acceptable at current traffic) |
+| File storage backup | Docker volume tar'd nightly, synced offsite via rclone — see [[Hetzner Setup]] §9 |
+| Rollback | Dokploy UI — redeploy a previous SHA-tagged image |
+
+## Acceptance Criteria
+
+- [x] CI pipeline builds and tests .NET 10 projects
+- [x] Docker images pushed to GHCR on every main commit
+- [x] Workflow splits staging (auto) vs production (manual) with separate secrets
+- [x] Migrations run automatically on API startup
+- [x] Dev user seeding gated to Development environment
+- [ ] VPS provisioned and Dokploy installed — see [[Hetzner Setup]]
+- [ ] DNS records configured and Let's Encrypt certificates issued
+- [ ] First staging deploy succeeds end-to-end
+- [ ] First production deploy via workflow_dispatch succeeds
+- [ ] Database backup cron running and restore rehearsed
+
+## How It Relates to Existing Features
+
+- [[Hetzner Setup]] — infrastructure bootstrap this pipeline targets
+- [[Operational Procedures]] — day-to-day runbook once this is live
+- [[Branch Strategy]] — PRs stop at the gate; only merges to main deploy
+- [[Security Hardening]] — production env var values must be hardened before first prod deploy
