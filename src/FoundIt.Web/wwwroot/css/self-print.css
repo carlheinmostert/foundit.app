@@ -25,6 +25,12 @@
 .self-print-sheet {
     width: var(--sp-sheet-w);
     height: var(--sp-sheet-h);
+    /* The parent .self-print-preview is `display: flex`, which makes this
+     * element a flex item. Flex items have flex-shrink:1 by default, which
+     * overrides even `width !important` when the parent container is too
+     * narrow. flex-shrink:0 forces the element to keep its declared width
+     * so landscape A4 (297 mm wide) actually renders wide. */
+    flex: 0 0 auto;
     background: #ffffff;
     box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
     padding: var(--sp-padding);
@@ -44,6 +50,13 @@
     /* Compensate for the scale on screen so the layout doesn't reserve the
      * unscaled height. Works for any sheet height (portrait or landscape). */
     margin-bottom: calc(var(--sp-sheet-h) * -0.45);
+}
+
+/* The preview wrapper allows horizontal scroll in case the unscaled sheet
+ * box is wider than the column (landscape A4 unscaled is ~1122 px). Without
+ * this the column gets a scrollbar at the page level. */
+.self-print-preview {
+    overflow-x: auto;
 }
 
 .self-print-cell {
