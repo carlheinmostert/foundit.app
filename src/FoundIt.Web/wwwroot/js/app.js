@@ -231,3 +231,55 @@ window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 };
+
+// Self-print hero flow: activates print CSS, calls window.print(), and
+// reports back to Blazor via onafterprint so the refund strip can render.
+// Browsers do NOT expose whether the user confirmed or cancelled the OS
+// dialog, so the inline confirm/refund strip is the only honest UX.
+window.foundly = window.foundly || {};
+window.foundly.selfPrint = {
+    _dotNetRef: null,
+    _pending: false,
+
+    trigger: function(dotNetRef, sessionId, watermarkToken) {
+        if (this._pending) return;
+        this._pending = true;
+        this._dotNetRef = dotNetRef;
+
+        // Embed the watermark into any cells that opted into it. Phase 4
+        // will render this visibly; for now it's just wired for traceability.
+        try {
+            const marks = document.querySelectorAll('[data-self-print-watermark]');
+            marks.forEach(function(el) { el.textContent = watermarkToken || ''; });
+        } catch (e) { /* ignore */ }
+
+        document.documentElement.setAttribute('data-self-print', '1');
+        document.documentElement.setAttribute('data-self-print-session', sessionId || '');
+
+        const self = this;
+        const cleanup = function() {
+            window.removeEventListener('afterprint', onAfter);
+            document.documentElement.removeAttribute('data-self-print');
+            document.documentElement.removeAttribute('data-self-print-session');
+            self._pending = false;
+            if (self._dotNetRef) {
+                try {
+                    self._dotNetRef.invokeMethodAsync('OnAfterPrintAsync');
+                } catch (e) { /* dotnet ref may be disposed */ }
+            }
+            self._dotNetRef = null;
+        };
+
+        const onAfter = function() { setTimeout(cleanup, 100); };
+        window.addEventListener('afterprint', onAfter);
+
+        // Give the browser a tick to apply the print CSS before opening the dialog.
+        setTimeout(function() {
+            try {
+                window.print();
+            } catch (e) {
+                cleanup();
+            }
+        }, 50);
+    }
+};

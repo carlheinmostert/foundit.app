@@ -1,0 +1,143 @@
+/* Self-print hero flow
+ * Controls how the page renders on screen vs when the browser print dialog
+ * captures it. Intentionally loud: when the print session is active we hide
+ * all chrome so only the sheet grid lands on paper.
+ */
+
+:root {
+    --sp-sheet-w: 210mm;
+    --sp-sheet-h: 297mm;
+    --sp-cell-w: 60mm;
+    --sp-cell-h: 36mm;
+}
+
+.self-print-preview {
+    background: #f5f0e8;
+    padding: 24px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+}
+
+.self-print-sheet {
+    width: var(--sp-sheet-w);
+    min-height: var(--sp-sheet-h);
+    background: #ffffff;
+    box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
+    padding: 12mm;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(3, var(--sp-cell-w));
+    grid-auto-rows: var(--sp-cell-h);
+    gap: 6mm;
+    justify-content: center;
+    align-content: start;
+    transform-origin: top center;
+    transform: scale(0.55);
+    margin-bottom: -240mm; /* compensate for the scale when shown on screen */
+}
+
+.self-print-cell {
+    border: 1px dashed #c0c0c0;
+    padding: 2mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+}
+
+.self-print-cell img {
+    width: 100%;
+    height: auto;
+    max-height: 28mm;
+    object-fit: contain;
+}
+
+.self-print-cell .label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 8pt;
+    color: #0d1f3c;
+    margin-top: 2mm;
+    text-align: center;
+}
+
+.self-print-refund-strip {
+    background: #f5f0e8;
+    border: 1px solid #d0c8b8;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'DM Sans', sans-serif;
+    color: #0d1f3c;
+}
+
+.self-print-refund-strip .msg {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.self-print-refund-strip button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.self-print-refund-strip .btn-confirm {
+    background: #0d1f3c;
+    color: #7fff4f;
+}
+
+.self-print-refund-strip .btn-refund {
+    background: transparent;
+    color: #0d1f3c;
+    text-decoration: underline;
+}
+
+/* --- print media --- */
+@media print {
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    html[data-self-print="1"] body > *:not(.self-print-printable) {
+        display: none !important;
+    }
+
+    html[data-self-print="1"] .self-print-printable {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+    }
+
+    html[data-self-print="1"] .self-print-preview {
+        background: #ffffff !important;
+        padding: 0 !important;
+    }
+
+    html[data-self-print="1"] .self-print-sheet {
+        box-shadow: none !important;
+        transform: none !important;
+        margin: 0 !important;
+        min-height: var(--sp-sheet-h);
+    }
+
+    html[data-self-print="1"] .self-print-cell {
+        border: none !important;
+    }
+}

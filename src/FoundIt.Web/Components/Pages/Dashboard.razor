@@ -321,7 +321,10 @@ else
 
     private Task HandleOrderPrints(ItemDto item)
     {
-        Navigation.NavigateTo($"/items/{item.Id}/preview");
+        // Primary "Print" action now routes to self-print hero flow.
+        // Custom tag ordering stays live at /items/{id}/preview and is
+        // reachable from the item detail overflow in Phase 5.
+        Navigation.NavigateTo($"/items/{item.Id}/print");
         return Task.CompletedTask;
     }
 

@@ -1,0 +1,280 @@
+@page "/items/{ItemIdStr}/print"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Models.DTOs.Items
+@using FoundIt.Shared.Models.DTOs.PrintSessions
+@using FoundIt.Web.Components.Layout
+@using QRCoder
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ILogger<SelfPrintPage> Logger
+@inject IConfiguration Config
+@implements IDisposable
+
+<PageTitle>Print @(_item?.Name ?? "tags") - Foundly</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="@($"/items/{ItemIdStr}")" class="breadcrumb-link">@(_item?.Name ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print</span>
+</div>
+
+<div class="content" style="max-width:1100px; margin:0 auto; padding:24px;">
+    @if (_loading)
+    {
+        <div class="loading-center" style="display:flex; justify-content:center; padding:80px 0;">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else if (_item is null || string.IsNullOrEmpty(_item.TagOpaqueId) || _item.TagId is null)
+    {
+        <MudPaper Class="pa-8" Elevation="0" Style="text-align:center; border:2px dashed #c0c0c0; border-radius:12px;">
+            <MudText Typo="Typo.h6">No tag yet</MudText>
+            <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
+                This item needs to be activated before you can print tags for it.
+            </MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/items/{ItemIdStr}")" Class="mt-4">
+                Back to item
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        @if (_refundStripVisible)
+        {
+            <div class="self-print-refund-strip">
+                <span class="msg">Did that print okay?</span>
+                <button class="btn-refund" @onclick="RefundAsync" disabled="@_refundBusy">No, refund credit</button>
+                <button class="btn-confirm" @onclick="ConfirmAsync" disabled="@_refundBusy">Yes, printed</button>
+            </div>
+        }
+
+        <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
+            <div style="flex:0 0 260px;">
+                <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
+                <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
+                    Printing <strong>@_item.Name</strong> on A4 Avery-style sheet (3 &times; 7 = 21 stickers).
+                </MudText>
+
+                <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
+                    <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
+                    <div style="display:flex; align-items:baseline; gap:6px;">
+                        <span style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:#0d1f3c;">@_creditsRemaining</span>
+                        <span style="font-size:12px; color:#8a8f9a;">left</span>
+                    </div>
+                    <div style="font-size:11px; color:#8a8f9a; margin-top:4px;">1 credit prints 1 sticker.</div>
+                    @if (_creditsRemaining < StickersPerSheet)
+                    {
+                        <div style="margin-top:10px; padding:8px 10px; background:#fef6e4; border-radius:6px; font-size:11px; color:#725c2f;">
+                            Not enough credits for a full sheet of @StickersPerSheet.
+                            <a href="/credits" style="color:#0d1f3c; font-weight:700;">Top up</a>
+                        </div>
+                    }
+                </div>
+
+                <MudButton Variant="Variant.Filled"
+                           FullWidth="true"
+                           Class="mt-4"
+                           Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
+                           Disabled="@(_printing || _creditsRemaining < StickersPerSheet)"
+                           OnClick="PrintAsync">
+                    @if (_printing)
+                    {
+                        <text>Reserving...</text>
+                    }
+                    else
+                    {
+                        <text>Print @StickersPerSheet stickers</text>
+                    }
+                </MudButton>
+
+                <div style="margin-top:16px; font-size:11px; color:#8a8f9a; text-align:center;">
+                    Want durable printed tags delivered? <a href="@($"/items/{ItemIdStr}/preview")" style="color:#0d1f3c; font-weight:600;">Try Custom &rarr;</a>
+                </div>
+            </div>
+
+            <div class="self-print-printable" style="flex:1; min-width:320px;">
+                <div class="self-print-preview">
+                    <div class="self-print-sheet">
+                        @for (var i = 0; i < StickersPerSheet; i++)
+                        {
+                            <div class="self-print-cell">
+                                @((MarkupString)_qrSvgMarkup)
+                                <div class="label">@_item.Name</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const int StickersPerSheet = 21;
+
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    [Inject] private IAuthService AuthService { get; set; } = default!;
+    [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
+
+    private Guid _itemId;
+    private ItemDto? _item;
+    private bool _loading = true;
+    private int _creditsRemaining;
+    private string _qrSvgMarkup = string.Empty;
+
+    private bool _printing;
+    private bool _refundStripVisible;
+    private bool _refundBusy;
+    private Guid? _activeSessionId;
+    private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out _itemId))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        _dotNetRef = DotNetObjectReference.Create(this);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _item = await Api.GetAsync<ItemDto>($"/v1/items/{_itemId}");
+            _creditsRemaining = AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
+
+            if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
+            {
+                var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
+                var url = $"{finderBase}/item/{_item.TagOpaqueId}";
+                _qrSvgMarkup = BuildQrSvg(url);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load item for self-print");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        if (_item?.TagId is null || _printing) return;
+
+        _printing = true;
+        _refundStripVisible = false;
+        StateHasChanged();
+
+        try
+        {
+            var request = new CreatePrintSessionRequest
+            {
+                ItemId = _itemId,
+                StickerCount = StickersPerSheet,
+            };
+
+            var session = await Api.PostAsync<CreatePrintSessionRequest, PrintSessionDto>("/v1/print-sessions", request);
+
+            if (session is null)
+            {
+                Layout?.ShowToastAsync("Could not start print session. Check credits and try again.", "error");
+                return;
+            }
+
+            _activeSessionId = session.Id;
+            _creditsRemaining = session.BalanceAfter;
+            StateHasChanged();
+
+            await JS.InvokeVoidAsync("foundly.selfPrint.trigger", _dotNetRef, session.Id.ToString(), session.WatermarkToken);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Self-print reservation failed");
+            Layout?.ShowToastAsync("Something went wrong starting the print.", "error");
+        }
+        finally
+        {
+            _printing = false;
+        }
+    }
+
+    [JSInvokable]
+    public Task OnAfterPrintAsync()
+    {
+        if (_activeSessionId is null) return Task.CompletedTask;
+        _refundStripVisible = true;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_activeSessionId is null) return;
+        _refundBusy = true;
+        try
+        {
+            await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/confirm");
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            Layout?.ShowToastAsync("Credits consumed. Happy labelling!", "success");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Confirm failed");
+        }
+        finally
+        {
+            _refundBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefundAsync()
+    {
+        if (_activeSessionId is null) return;
+        _refundBusy = true;
+        try
+        {
+            await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/refund");
+            _creditsRemaining += StickersPerSheet;
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            Layout?.ShowToastAsync("Credits refunded.", "success");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Refund failed");
+        }
+        finally
+        {
+            _refundBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _dotNetRef?.Dispose();
+    }
+
+    private static string BuildQrSvg(string payloadUrl)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(payloadUrl, QRCodeGenerator.ECCLevel.H);
+        var svgQr = new SvgQRCode(data);
+        return svgQr.GetGraphic(4, "#0d1f3c", "#ffffff", drawQuietZones: true);
+    }
+}
