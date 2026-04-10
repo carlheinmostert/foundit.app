@@ -301,3 +301,21 @@ window.foundly.selfPrint = {
         }, 50);
     }
 };
+
+// Admin batch print: same print-isolation CSS as self-print, but no credit
+// flow, no session id, no refund strip. Used by the pre-print batch print
+// page to produce in-house promotional runs.
+window.foundly.adminPrint = {
+    trigger: function() {
+        document.documentElement.setAttribute('data-self-print', '1');
+        const cleanup = function() {
+            window.removeEventListener('afterprint', onAfter);
+            document.documentElement.removeAttribute('data-self-print');
+        };
+        const onAfter = function() { setTimeout(cleanup, 100); };
+        window.addEventListener('afterprint', onAfter);
+        setTimeout(function() {
+            try { window.print(); } catch (e) { cleanup(); }
+        }, 50);
+    }
+};

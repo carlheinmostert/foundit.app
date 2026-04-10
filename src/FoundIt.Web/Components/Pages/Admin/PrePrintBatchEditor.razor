@@ -174,13 +174,23 @@
                         }
                     </div>
 
-                    <MudButton Variant="Variant.Outlined" FullWidth="true" Class="mt-4"
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4"
+                               Style="background:var(--navy);color:var(--lime3);"
+                               StartIcon="@Icons.Material.Filled.Print"
+                               OnClick="@(() => Navigation.NavigateTo($"/admin/pre-print-batches/{_entityId}/print"))">
+                        Print sheets in-browser
+                    </MudButton>
+                    <div style="font-size:11px; color:#8a8f9a; margin-top:6px; text-align:center;">
+                        Opens the print view: one sheet per tag, tiled with @CopiesPerSheet copies each. Use this for in-house promotional runs.
+                    </div>
+
+                    <MudButton Variant="Variant.Outlined" FullWidth="true" Class="mt-3"
                                StartIcon="@Icons.Material.Filled.Download"
                                OnClick="DownloadManifest">
                         Download manifest CSV
                     </MudButton>
                     <div style="font-size:11px; color:#8a8f9a; margin-top:6px; text-align:center;">
-                        CSV columns: index, opaqueId, qrUrl, shortCode, batchName. Send to your physical printer.
+                        CSV for handing off to an external physical printer. Columns: index, opaqueId, qrUrl, shortCode, batchName.
                     </div>
                 </div>
             }
