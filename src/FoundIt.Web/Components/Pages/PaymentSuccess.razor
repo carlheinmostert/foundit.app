@@ -1,5 +1,4 @@
 @page "/payment/success"
-@attribute [Authorize]
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Models.DTOs.Orders
@@ -28,13 +27,7 @@
         Payment Received!
     </MudText>
 
-    @if (_loading)
-    {
-        <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
-            Confirming your purchase...
-        </MudText>
-    }
-    else if (_isDigitalOnly)
+    @if (_isDigitalOnly)
     {
         <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
             @if (_creditsAdded > 0)
@@ -63,7 +56,7 @@
                    OnClick="@(() => Navigation.NavigateTo("/"))">
             Back to Items
         </MudButton>
-        @if (!_loading && _isDigitalOnly)
+        @if (_isDigitalOnly)
         {
             <MudButton Variant="Variant.Filled"
                        Style="background-color: #7fff4f; color: #0d1f3c;"
@@ -86,12 +79,18 @@
     [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
     [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
 
-    private bool _loading = true;
     private bool _isDigitalOnly;
     private int _creditsAdded;
 
-    protected override async Task OnInitializedAsync()
+    // Run order detection on the first interactive render so the success page
+    // always paints immediately. PayFast bounces the user back via a POST,
+    // and any synchronous API call in OnInitializedAsync that fails (e.g. the
+    // auth cookie isn't yet attached on the redirect hop) would otherwise
+    // block the entire success page from rendering.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender) return;
+
         try
         {
             var history = await Api.GetAsync<List<OrderDto>>("/v1/orders/history");
@@ -111,6 +110,8 @@
                         .Where(i => i.CreditBundleCredits.HasValue)
                         .Sum(i => (i.CreditBundleCredits ?? 0) * i.Quantity);
                 }
+
+                StateHasChanged();
             }
 
             // Pull the freshest balance into the header badge regardless of order type.
@@ -119,10 +120,6 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load order history on payment success");
-        }
-        finally
-        {
-            _loading = false;
         }
     }
 }
