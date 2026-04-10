@@ -396,8 +396,15 @@
         get
         {
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            return $"--sp-sheet-w:{_activeLayout.PaperWidthMm.ToString(ci)}mm;"
-                + $"--sp-sheet-h:{_activeLayout.PaperHeightMm.ToString(ci)}mm;"
+            var w = _activeLayout.PaperWidthMm.ToString(ci);
+            var h = _activeLayout.PaperHeightMm.ToString(ci);
+            // Set width/height directly AND via CSS variables so the element
+            // dimensions don't depend on CSS variable resolution. The
+            // negative margin compensation (used to undo the on-screen
+            // scale) reads --sp-sheet-h, hence both forms.
+            return $"width:{w}mm !important;height:{h}mm !important;"
+                + $"--sp-sheet-w:{w}mm;"
+                + $"--sp-sheet-h:{h}mm;"
                 + $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(ci)}mm;"
                 + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(ci)}mm;"
                 + $"--sp-cols:{_activeLayout.Cols};"
