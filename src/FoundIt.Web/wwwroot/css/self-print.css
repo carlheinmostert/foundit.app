@@ -44,15 +44,16 @@
 
 .self-print-cell {
     border: 1px dashed #c0c0c0;
-    padding: 2mm;
+    padding: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     background: #ffffff;
     /* Clip any rendered variant content that exceeds the cell box so it
-     * cannot bleed into adjacent cells. The variant preview is sized
-     * conservatively in C# but small overflows are still possible. */
+     * cannot bleed into adjacent cells. The variant preview is sized to
+     * fill the cell exactly via geometric mean of width and height; this
+     * is a defensive belt-and-braces clip for sub-pixel rounding. */
     overflow: hidden;
 }
 

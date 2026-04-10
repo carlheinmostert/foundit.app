@@ -418,17 +418,21 @@
 
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
-    // Approximate cell size in pixels for the variant preview render. We use
-    // the smaller of width / height so the variant always fits inside the
-    // cell's bounding box, and we apply a 0.85 safety factor so the variant
-    // never collides with the cut line at the cell edge.
+    // Pixel size to feed to TagVariantPreview so the rendered variant fills
+    // its cell exactly. TagVariantPreview computes TagWidth = BaseSize *
+    // sqrt(aspect) and TagHeight = BaseSize / sqrt(aspect), so for the
+    // product to equal cellW * cellH we set BaseSize = sqrt(cellW * cellH)
+    // (the geometric mean). This works whether the variant aspect matches
+    // the cell aspect or not — close-fitting variants fill the cell, others
+    // letterbox slightly.
     private int CellPreviewBaseSize
     {
         get
         {
-            var smallestEdge = Math.Min(_activeLayout.CellWidthMm, _activeLayout.CellHeightMm);
-            // 1 mm ≈ 3.78 px at 96 dpi, with a 0.85 safety factor.
-            return Math.Max((int)Math.Round((double)smallestEdge * 3.78 * 0.85), 48);
+            const double mmToPx = 3.7795275591; // 96 dpi: 1 mm = 1/25.4 in × 96 px
+            var widthPx = (double)_activeLayout.CellWidthMm * mmToPx;
+            var heightPx = (double)_activeLayout.CellHeightMm * mmToPx;
+            return Math.Max((int)Math.Round(Math.Sqrt(widthPx * heightPx)), 48);
         }
     }
     private string SheetCssVars
