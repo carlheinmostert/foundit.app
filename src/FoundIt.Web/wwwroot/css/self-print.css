@@ -65,21 +65,6 @@
     text-align: center;
 }
 
-/* Forensic per-print watermark — invisible on screen, faintly visible on
- * paper. Carries a 12-char HMAC of (sessionId, accountId, itemId, timestamp)
- * so leaked physical copies can be traced back to a specific PrintSession. */
-.self-print-watermark {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 4pt;
-    letter-spacing: 0.4pt;
-    color: #c8c8c8;
-    margin-top: 1mm;
-    opacity: 0;
-}
-@media print {
-    .self-print-watermark { opacity: 1 !important; }
-}
-
 /* Out-of-credits banner — sticky inline notice when the user has fewer
  * credits than the active sheet needs. */
 .self-print-out-of-credits {
@@ -234,6 +219,8 @@
         left: 0 !important;
         top: 0 !important;
         width: 210mm !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
     }
 
     html[data-self-print="1"] .self-print-preview {
@@ -246,7 +233,12 @@
         box-shadow: none !important;
         transform: none !important;
         margin: 0 !important;
-        min-height: var(--sp-sheet-h);
+        min-height: 0 !important;
+        height: auto !important;
+        max-height: 297mm !important;
+        overflow: hidden !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
     }
 
     html[data-self-print="1"] .self-print-cell {
