@@ -152,6 +152,19 @@
                 else
                 {
                 @* ── Sticker sheet mode (slider-driven sheet builder) ── *@
+                <div class="self-print-section-label">Paper orientation</div>
+                <div class="self-print-layout-picker">
+                    @foreach (var o in new[] { "Portrait", "Landscape" })
+                    {
+                        var orientation = o;
+                        <button type="button"
+                                class="layout-chip @(_sheetOrientation == orientation ? "active" : "")"
+                                @onclick="@(() => SetSheetOrientation(orientation))">
+                            @orientation
+                        </button>
+                    }
+                </div>
+
                 <div class="self-print-section-label">Sticker shape</div>
                 <div class="self-print-custom-shape-toggle">
                     @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
@@ -417,6 +430,7 @@
     // Lives directly on _activeLayout via ResolveSheetLayout; no separate
     // "apply" step.
     private string _sheetShape = "Square";
+    private string _sheetOrientation = "Portrait";
     private int _sheetCols = 4;
     private int _sheetRows = 6;
     private decimal _sheetCellWidthMm = 60m;
@@ -732,6 +746,12 @@
         ResolveSheetLayout();
     }
 
+    private void SetSheetOrientation(string orientation)
+    {
+        _sheetOrientation = orientation;
+        ResolveSheetLayout();
+    }
+
     private void OnSheetWidthInput(ChangeEventArgs e)
     {
         if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
@@ -778,11 +798,16 @@
     }
 
     // Resolves the sheet builder state into a SheetLayout and applies it
-    // to _activeLayout immediately. Called on every slider / shape change.
+    // to _activeLayout immediately. Called on every slider / shape /
+    // orientation change.
     private void ResolveSheetLayout()
     {
         const decimal padding = 8m;
         const decimal gap = 4m;
+
+        // Paper dimensions for the chosen orientation. Landscape A4 is 297 wide.
+        var paperW = _sheetOrientation == "Landscape" ? A4HeightMm : A4WidthMm;
+        var paperH = _sheetOrientation == "Landscape" ? A4WidthMm : A4HeightMm;
 
         decimal cellW;
         decimal cellH;
@@ -806,16 +831,16 @@
         var totalW = padding * 2 + _sheetCols * cellW + gap * (_sheetCols - 1);
         var totalH = padding * 2 + _sheetRows * cellH + gap * (_sheetRows - 1);
 
-        if (totalW > A4WidthMm + 0.5m)
+        if (totalW > paperW + 0.5m)
         {
-            var maxCols = (int)Math.Floor((A4WidthMm - padding * 2 + gap) / (cellW + gap));
-            _customResolveError = $"Too wide for A4 — needs {totalW:F0} mm but A4 is 210 mm. Try at most {Math.Max(maxCols, 1)} columns at this width.";
+            var maxCols = (int)Math.Floor((paperW - padding * 2 + gap) / (cellW + gap));
+            _customResolveError = $"Too wide for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalW:F0} mm but {paperW:F0} mm available. Try at most {Math.Max(maxCols, 1)} columns at this width.";
             return;
         }
-        if (totalH > A4HeightMm + 0.5m)
+        if (totalH > paperH + 0.5m)
         {
-            var maxRows = (int)Math.Floor((A4HeightMm - padding * 2 + gap) / (cellH + gap));
-            _customResolveError = $"Too tall for A4 — needs {totalH:F0} mm but A4 is 297 mm. Try at most {Math.Max(maxRows, 1)} rows at this height.";
+            var maxRows = (int)Math.Floor((paperH - padding * 2 + gap) / (cellH + gap));
+            _customResolveError = $"Too tall for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalH:F0} mm but {paperH:F0} mm available. Try at most {Math.Max(maxRows, 1)} rows at this height.";
             return;
         }
 
@@ -828,10 +853,20 @@
             Math.Round(cellH, 1),
             gap,
             padding,
-            _sheetShape);
+            _sheetShape,
+            paperW,
+            paperH);
         _refundStripVisible = false;
         _activeSessionId = null;
-        RefilterForActiveLayout();
+        // Sheet mode shows ALL eligible variants - the user is defining the
+        // sheet, so they can pick any design and we trust them. If the
+        // variant aspect doesn't match the cell aspect, TagVariantPreview
+        // will letterbox or clip via overflow:hidden, but we don't gate.
+        _compatibleVariants = _allEligibleVariants.ToList();
+        if (_activeVariant is null && _compatibleVariants.Count > 0)
+        {
+            _activeVariant = _compatibleVariants[0];
+        }
     }
 
     private void SelectVariant(TagVariantDto variant)
