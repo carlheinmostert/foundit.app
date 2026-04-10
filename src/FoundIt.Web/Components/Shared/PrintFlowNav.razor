@@ -85,8 +85,8 @@
 
     private FlowStep[] _steps => new[]
     {
-        new FlowStep("QR Designs", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null,
-            "Select the QR code design and size."),
+        new FlowStep("Designs", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null,
+            "Select the tag design and size."),
         new FlowStep("Products", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/select-products" : null,
             "Select the physical products on which the QR Code Designs will be printed."),
         new FlowStep("Order", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/print-order" : null,
