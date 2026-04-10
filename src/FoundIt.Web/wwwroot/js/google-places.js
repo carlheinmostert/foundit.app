@@ -1,4 +1,5 @@
-// Google Places Autocomplete interop for Blazor
+// Google Places Autocomplete interop for Blazor — uses NEW Places API
+// (PlaceAutocompleteElement) to avoid the legacy "do you own this website?" prompt
 window.googlePlaces = {
     _instances: {},
 
@@ -11,77 +12,100 @@ window.googlePlaces = {
 
         // Prevent duplicate init
         if (this._instances[inputId]) {
-            google.maps.event.clearInstanceListeners(this._instances[inputId]);
+            this.dispose(inputId);
         }
 
-        // Use importLibrary for the async-loaded API
         try {
-            var { Autocomplete } = await google.maps.importLibrary('places');
+            // Load the NEW places library
+            var { PlaceAutocompleteElement } = await google.maps.importLibrary('places');
 
-            var autocomplete = new Autocomplete(input, {
-                types: ['address'],
-                componentRestrictions: { country: 'za' },
-                fields: ['address_components', 'formatted_address']
+            // Create the new PlaceAutocompleteElement
+            var pac = new PlaceAutocompleteElement({
+                includedRegionCodes: ['za'],
             });
+            pac.id = inputId + '-pac';
 
-            autocomplete.addListener('place_changed', function () {
-                var place = autocomplete.getPlace();
-                console.log('[GooglePlaces] place_changed fired', place);
+            // Copy the existing input's placeholder
+            pac.setAttribute('placeholder', input.placeholder || 'Start typing your address');
 
-                if (!place) {
-                    console.warn('[GooglePlaces] No place returned');
-                    return;
-                }
+            // Hide the old input and insert the new element next to it
+            input.style.display = 'none';
+            input.parentNode.insertBefore(pac, input.nextSibling);
 
-                var street = '';
-                var city = '';
-                var province = '';
-                var postalCode = '';
+            // Apply the same visual class as the input
+            pac.className = input.className;
 
-                if (place.address_components) {
-                    var components = {};
-                    place.address_components.forEach(function (c) {
-                        c.types.forEach(function (t) { components[t] = c.long_name; });
+            // Listen for place selection
+            pac.addEventListener('gmp-select', async function (event) {
+                try {
+                    console.log('[GooglePlaces] gmp-select fired', event);
+                    var place = event.placePrediction.toPlace();
+                    var result = await place.fetchFields({
+                        fields: ['addressComponents', 'formattedAddress']
                     });
+                    // fetchFields mutates place AND returns { place }. Use whichever has data.
+                    if (result && result.place) place = result.place;
 
-                    street = [
-                        components['street_number'] || '',
-                        components['route'] || ''
-                    ].filter(Boolean).join(' ');
+                    console.log('[GooglePlaces] place selected', place, 'components:', place.addressComponents);
 
-                    var sublocality = components['sublocality_level_1'] || components['sublocality'] || '';
-                    if (sublocality && street) street += ', ' + sublocality;
-                    else if (sublocality) street = sublocality;
+                    var street = '';
+                    var city = '';
+                    var province = '';
+                    var postalCode = '';
 
-                    city = components['locality'] || components['administrative_area_level_2'] || '';
-                    province = components['administrative_area_level_1'] || '';
-                    postalCode = components['postal_code'] || '';
+                    var components = {};
+                    if (place.addressComponents) {
+                        place.addressComponents.forEach(function (c) {
+                            c.types.forEach(function (t) { components[t] = c.longText; });
+                        });
+
+                        street = [
+                            components['street_number'] || '',
+                            components['route'] || ''
+                        ].filter(Boolean).join(' ');
+
+                        var sublocality = components['sublocality_level_1'] || components['sublocality'] || '';
+                        if (sublocality && street) street += ', ' + sublocality;
+                        else if (sublocality) street = sublocality;
+
+                        city = components['locality'] || components['administrative_area_level_2'] || '';
+                        province = components['administrative_area_level_1'] || '';
+                        postalCode = components['postal_code'] || '';
+                    }
+
+                    if (!street && place.formattedAddress) {
+                        street = place.formattedAddress;
+                    }
+
+                    console.log('[GooglePlaces] Invoking OnPlaceSelected:', { street, city, province, postalCode });
+
+                    dotNetRef.invokeMethodAsync('OnPlaceSelected', {
+                        street: street,
+                        city: city,
+                        province: province,
+                        postalCode: postalCode
+                    });
+                } catch (err) {
+                    console.error('[GooglePlaces] Failed to fetch place details:', err);
                 }
-
-                if (!street && place.formatted_address) {
-                    street = place.formatted_address;
-                }
-
-                console.log('[GooglePlaces] Invoking OnPlaceSelected:', { street: street, city: city, province: province, postalCode: postalCode });
-
-                dotNetRef.invokeMethodAsync('OnPlaceSelected', {
-                    street: street,
-                    city: city,
-                    province: province,
-                    postalCode: postalCode
-                });
             });
 
-            this._instances[inputId] = autocomplete;
-            console.log('[GooglePlaces] Initialized on', inputId);
+            this._instances[inputId] = { pac: pac, input: input };
+            console.log('[GooglePlaces] Initialized (new API) on', inputId);
         } catch (err) {
             console.error('[GooglePlaces] Failed to init:', err);
         }
     },
 
     dispose: function (inputId) {
-        if (this._instances[inputId]) {
-            google.maps.event.clearInstanceListeners(this._instances[inputId]);
+        var inst = this._instances[inputId];
+        if (inst) {
+            if (inst.pac && inst.pac.parentNode) {
+                inst.pac.parentNode.removeChild(inst.pac);
+            }
+            if (inst.input) {
+                inst.input.style.display = '';
+            }
             delete this._instances[inputId];
         }
     }
