@@ -8,6 +8,7 @@
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
 @inject IGuidanceService Guidance
+@inject IAssistantService Assistant
 @using FoundIt.Web.Components.Guidance
 
 <PageTitle>Dashboard - FoundIt</PageTitle>
@@ -231,6 +232,7 @@ else
             _familyMembers = (await membersTask) ?? [];
 
             _guidanceSnapshot = Guidance.BuildSnapshot(_items, _familyMembers);
+            _ = Assistant.CheckStageTransitionAsync(_guidanceSnapshot);
 
             UpdateFilterCounts();
 

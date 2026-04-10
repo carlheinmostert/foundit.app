@@ -39,6 +39,7 @@ builder.Services.AddScoped(sp =>
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IGuidanceService, GuidanceService>();
+builder.Services.AddScoped<IAssistantService, AssistantService>();
 builder.Services.AddScoped<AuthenticationStateProvider, ApiAuthStateProvider>();
 var devAutoLogin = builder.Configuration.GetValue<bool>("DevAutoLogin:Enabled");
 builder.Services.AddAuthentication("Cookies")

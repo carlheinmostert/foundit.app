@@ -1,0 +1,205 @@
+@using FoundIt.Shared.Models.DTOs.Assistant
+@using FoundIt.Shared.Models.DTOs.Items
+@using FoundIt.Shared.Models.DTOs.FamilyMembers
+@using FoundIt.Web.Services
+@inject IAssistantService Assistant
+@inject IGuidanceService Guidance
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<button class="bot-fab @(_hasUnread ? "has-unread" : "")"
+        @onclick="TogglePanel"
+        title="Foundly Assistant">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+    </svg>
+</button>
+
+@if (_panelOpen)
+{
+    <div class="bot-panel">
+        <div class="bot-panel-header">
+            <div class="bot-avatar">F</div>
+            <div class="bot-panel-title">
+                Foundly Assistant
+                <span class="bot-panel-sub">Here to help</span>
+            </div>
+            <button class="bot-panel-close" @onclick="ClosePanel">&times;</button>
+        </div>
+        <div class="bot-messages" @ref="_messagesScroll">
+            @if (_consent == ContextConsent.Unknown)
+            {
+                <div class="consent-banner">
+                    <p class="consent-text">To give you personal suggestions I can see your items and tags. Share this info for the session?</p>
+                    <div class="consent-actions">
+                        <button class="consent-btn primary" @onclick="() => SetConsentAsync(ContextConsent.Granted)">Yes, share</button>
+                        <button class="consent-btn ghost" @onclick="() => SetConsentAsync(ContextConsent.Denied)">General help only</button>
+                    </div>
+                </div>
+            }
+
+            @if (Assistant.Messages.Count == 0)
+            {
+                <div class="msg assistant">
+                    <div class="msg-bubble">Hi! I'm the Foundly assistant. I can help you protect your items and answer any questions. 👋</div>
+                </div>
+            }
+
+            @foreach (var msg in Assistant.Messages)
+            {
+                <div class="msg @msg.Role">
+                    <div class="msg-bubble">@RenderContent(msg.Content)</div>
+                    @{
+                        var actions = ParseActions(msg.Content);
+                        if (actions.Count > 0)
+                        {
+                            <div class="msg-actions">
+                                @foreach (var (label, href) in actions)
+                                {
+                                    <a class="msg-action-btn" href="@href" @onclick:stopPropagation>@label</a>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            @if (Assistant.IsStreaming && Assistant.Messages.LastOrDefault()?.Content == "")
+            {
+                <div class="msg assistant">
+                    <div class="msg-bubble">
+                        <div class="typing-dots"><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="bot-input">
+            <textarea @bind="_input" @bind:event="oninput" @onkeydown="HandleKeyDown" placeholder="Ask me anything..."></textarea>
+            <button class="bot-send" @onclick="SendAsync" disabled="@(string.IsNullOrWhiteSpace(_input) || Assistant.IsStreaming)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _panelOpen;
+    private bool _hasUnread;
+    private string _input = string.Empty;
+    private ContextConsent _consent = ContextConsent.Unknown;
+    private ElementReference _messagesScroll;
+
+    private static readonly System.Text.RegularExpressions.Regex CalloutPattern =
+        new(@"\[callout:[a-z0-9\-]+\|[^\]]+\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex ActionPattern =
+        new(@"\[action:([^\|]+)\|([^\]]+)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Assistant.OnMessagesChanged += HandleMessagesChanged;
+        Assistant.OnCalloutRequested += HandleCalloutRequested;
+        await Assistant.InitializeAsync();
+        _consent = await Assistant.GetConsentAsync();
+    }
+
+    private void HandleMessagesChanged() => InvokeAsync(StateHasChanged);
+
+    private void HandleCalloutRequested(CalloutRequest _)
+    {
+        if (!_panelOpen)
+        {
+            _hasUnread = true;
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void TogglePanel()
+    {
+        _panelOpen = !_panelOpen;
+        if (_panelOpen) _hasUnread = false;
+    }
+
+    private void ClosePanel() => _panelOpen = false;
+
+    private async Task SetConsentAsync(ContextConsent consent)
+    {
+        _consent = consent;
+        await Assistant.SetConsentAsync(consent);
+    }
+
+    private async Task SendAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_input)) return;
+        var text = _input.Trim();
+        _input = string.Empty;
+
+        var context = await BuildContextAsync();
+        await Assistant.SendMessageAsync(text, context);
+    }
+
+    private async Task HandleKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey)
+        {
+            await SendAsync();
+        }
+    }
+
+    private async Task<GuidanceContextDto?> BuildContextAsync()
+    {
+        if (_consent != ContextConsent.Granted) return null;
+        try
+        {
+            var itemsTask = Api.GetAsync<List<ItemDto>>("/v1/items");
+            var familyTask = Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members");
+            await Task.WhenAll(itemsTask, familyTask);
+            var items = await itemsTask ?? [];
+            var family = await familyTask ?? [];
+            var snapshot = Guidance.BuildSnapshot(items, family);
+            return new GuidanceContextDto
+            {
+                Stage = Guidance.GetStage(snapshot).ToString(),
+                TotalItems = snapshot.TotalItems,
+                FamilyCount = snapshot.FamilyMemberCount,
+                HasTrialTag = snapshot.HasTrialTag,
+                TrialDaysRemaining = snapshot.TrialDaysRemaining,
+                HasEverOrderedPrints = snapshot.HasEverOrderedPrints
+            };
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private MarkupString RenderContent(string content)
+    {
+        // Strip callout markers (they fire as overlays, not as visible text)
+        // Strip action markers (they're rendered as buttons below)
+        var stripped = CalloutPattern.Replace(content, "");
+        stripped = ActionPattern.Replace(stripped, "");
+        return new MarkupString(System.Net.WebUtility.HtmlEncode(stripped.Trim()).Replace("\n", "<br>"));
+    }
+
+    private List<(string Label, string Href)> ParseActions(string content)
+    {
+        var list = new List<(string, string)>();
+        foreach (System.Text.RegularExpressions.Match m in ActionPattern.Matches(content))
+        {
+            var href = m.Groups[1].Value;
+            var label = m.Groups[2].Value;
+            list.Add((label, href));
+        }
+        return list;
+    }
+
+    public void Dispose()
+    {
+        Assistant.OnMessagesChanged -= HandleMessagesChanged;
+        Assistant.OnCalloutRequested -= HandleCalloutRequested;
+    }
+}

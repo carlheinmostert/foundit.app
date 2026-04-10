@@ -1,0 +1,46 @@
+@using FoundIt.Web.Services
+
+<div class="callout-tooltip variant-@(Request.Variant.ToString().ToLowerInvariant())"
+     style="top:@(Position.Top.ToString(System.Globalization.CultureInfo.InvariantCulture))px; left:@(Position.Left.ToString(System.Globalization.CultureInfo.InvariantCulture))px;">
+    <div class="callout-arrow"></div>
+    <button class="callout-close" @onclick="OnDismiss">&times;</button>
+    <div class="callout-head">
+        <div class="callout-icon">
+            @if (Request.Variant == CalloutVariant.Urgent)
+            {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>
+            }
+        </div>
+        <div class="callout-body">
+            @if (!string.IsNullOrEmpty(Request.Title))
+            {
+                <h4 class="callout-title">@Request.Title</h4>
+            }
+            <p class="callout-text">@Request.Text</p>
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(Request.ActionLabel))
+    {
+        <div class="callout-actions">
+            @if (!string.IsNullOrEmpty(Request.ActionHref))
+            {
+                <a class="callout-btn" href="@Request.ActionHref" @onclick="OnAction">@Request.ActionLabel</a>
+            }
+            else
+            {
+                <button class="callout-btn" @onclick="OnAction">@Request.ActionLabel</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CalloutRequest Request { get; set; } = default!;
+    [Parameter] public GuidanceCallouts.CalloutPosition Position { get; set; } = new();
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+}

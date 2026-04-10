@@ -1,0 +1,115 @@
+@using FoundIt.Web.Services
+@inject IAssistantService Assistant
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (_active is not null)
+{
+    <CalloutTooltip Request="_active"
+                    Position="_position"
+                    OnDismiss="DismissAsync"
+                    OnAction="HandleActionAsync" />
+}
+
+@code {
+    private CalloutRequest? _active;
+    private CalloutPosition _position = new();
+    private System.Threading.Timer? _autoDismissTimer;
+
+    protected override void OnInitialized()
+    {
+        Assistant.OnCalloutRequested += HandleRequested;
+    }
+
+    private async void HandleRequested(CalloutRequest request)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                _active = request;
+                _position = await LocateAsync(request.TargetId);
+                StateHasChanged();
+                StartAutoDismiss();
+            });
+        }
+        catch
+        {
+            // ignore — circuit may be torn down
+        }
+    }
+
+    private async Task<CalloutPosition> LocateAsync(string targetId)
+    {
+        try
+        {
+            var rect = await JS.InvokeAsync<JsRect?>("guidanceCallouts.locate", targetId);
+            if (rect is null)
+                return new CalloutPosition { Top = 100, Left = 100, Found = false };
+
+            // Position callout below the element by default, with arrow pointing up
+            return new CalloutPosition
+            {
+                Top = rect.Top + rect.Height + 12,
+                Left = Math.Max(16, rect.Left),
+                Found = true
+            };
+        }
+        catch
+        {
+            return new CalloutPosition { Top = 100, Left = 100, Found = false };
+        }
+    }
+
+    private void StartAutoDismiss()
+    {
+        _autoDismissTimer?.Dispose();
+        _autoDismissTimer = new System.Threading.Timer(_ =>
+        {
+            _ = InvokeAsync(() =>
+            {
+                _active = null;
+                StateHasChanged();
+            });
+        }, null, 15000, System.Threading.Timeout.Infinite);
+    }
+
+    private Task DismissAsync()
+    {
+        _autoDismissTimer?.Dispose();
+        _active = null;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleActionAsync()
+    {
+        if (_active?.ActionHref is not null)
+        {
+            // Navigation handled by anchor href in tooltip; just dismiss
+        }
+        await DismissAsync();
+    }
+
+    public void Dispose()
+    {
+        _autoDismissTimer?.Dispose();
+        Assistant.OnCalloutRequested -= HandleRequested;
+    }
+
+    public sealed class CalloutPosition
+    {
+        public double Top { get; set; }
+        public double Left { get; set; }
+        public bool Found { get; set; }
+    }
+
+    private sealed class JsRect
+    {
+        public double Top { get; set; }
+        public double Left { get; set; }
+        public double Width { get; set; }
+        public double Height { get; set; }
+        public bool InViewport { get; set; }
+    }
+}
