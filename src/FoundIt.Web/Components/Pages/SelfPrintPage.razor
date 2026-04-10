@@ -418,10 +418,19 @@
 
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
-    // Approximate cell size in pixels for the preview render. The actual print
-    // output uses the mm dimensions via CSS variables; this is just sizing for
-    // the on-screen preview before scaling.
-    private int CellPreviewBaseSize => Math.Max((int)Math.Round((double)_activeLayout.CellHeightMm * 4), 60);
+    // Approximate cell size in pixels for the variant preview render. We use
+    // the smaller of width / height so the variant always fits inside the
+    // cell's bounding box, and we apply a 0.85 safety factor so the variant
+    // never collides with the cut line at the cell edge.
+    private int CellPreviewBaseSize
+    {
+        get
+        {
+            var smallestEdge = Math.Min(_activeLayout.CellWidthMm, _activeLayout.CellHeightMm);
+            // 1 mm ≈ 3.78 px at 96 dpi, with a 0.85 safety factor.
+            return Math.Max((int)Math.Round((double)smallestEdge * 3.78 * 0.85), 48);
+        }
+    }
     private string SheetCssVars
     {
         get

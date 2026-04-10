@@ -50,26 +50,24 @@
     align-items: center;
     justify-content: center;
     background: #ffffff;
+    /* Clip any rendered variant content that exceeds the cell box so it
+     * cannot bleed into adjacent cells. The variant preview is sized
+     * conservatively in C# but small overflows are still possible. */
+    overflow: hidden;
 }
 
-/* Plain paper mode: every cell gets a hairline cut guide. We use `outline`
- * (not `border`) so adjacent cells' guides overlap into a single shared
- * line instead of doubling. The outline lives outside the box and doesn't
- * eat into the cell's content area. */
+/* Plain paper mode: visible cut guides on every cell. Each cell carries a
+ * 0.75pt grey border on every edge. With zero inter-cell gap the borders
+ * of adjacent cells touch, doubling visually to ~1.5pt which is what you
+ * actually want for a cut line - clearly visible to the eye and
+ * scissors. The outermost cells contribute the perimeter cut. */
 .self-print-sheet.plain-mode .self-print-cell {
-    border: none;
-    outline: 0.4pt solid #888;
-    outline-offset: 0;
-}
-
-/* Plain paper mode: also draw a thin outer border on the whole grid so the
- * user can trim the grid out of the surrounding paper margin. */
-.self-print-sheet.plain-mode {
-    box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12), inset 0 0 0 0.4pt #888;
+    border: 0.75pt solid #888;
 }
 
 /* Sticker sheet mode: no extra guides - the physical die-cut shapes do
- * the work and our drawn lines would only fight them. */
+ * the work and our drawn lines would only fight them. The on-screen
+ * dashed reference border stays for layout visualisation. */
 .self-print-sheet.sheet-mode .self-print-cell {
     border: 1px dashed #c0c0c0; /* on-screen reference only - removed in @media print */
 }
@@ -513,18 +511,11 @@
      * nothing competes with the physical die-cut shapes. */
     html[data-self-print="1"] .self-print-sheet.sheet-mode .self-print-cell {
         border: none !important;
-        outline: none !important;
     }
 
-    /* Plain paper mode: keep the hairline cut-guide outline on print so
-     * the user can actually see where to cut. */
+    /* Plain paper mode: keep the cut-guide border on print so the user
+     * can actually see where to cut. */
     html[data-self-print="1"] .self-print-sheet.plain-mode .self-print-cell {
-        border: none !important;
-        outline: 0.4pt solid #888 !important;
-        outline-offset: 0 !important;
-    }
-
-    html[data-self-print="1"] .self-print-sheet.plain-mode {
-        box-shadow: inset 0 0 0 0.4pt #888 !important;
+        border: 0.75pt solid #888 !important;
     }
 }
