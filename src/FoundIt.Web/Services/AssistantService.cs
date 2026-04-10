@@ -253,42 +253,48 @@ public sealed class AssistantService : IAssistantService
         return "PowerUser";
     }
 
-    private static CalloutRequest? BuildProactiveCallout(string stage, GuidanceSnapshot snapshot) => stage switch
+    private static CalloutRequest? BuildProactiveCallout(string stage, GuidanceSnapshot snapshot)
     {
-        "BrandNew" => new CalloutRequest(
-            "add-item-btn",
-            "Welcome to Foundly!",
-            "Tap here to protect your first item. You get a free QR tag for 90 days."),
+        var firstTrialId = snapshot.FirstTrialItemId;
+        var firstPermanentId = snapshot.FirstPermanentItemId;
 
-        "FirstItem" => new CalloutRequest(
-            "item-card-first",
-            "Your item is protected!",
-            "Tap the card to see the QR code, or print it directly.",
-            ActionLabel: "Print the QR",
-            ActionHref: null /* set by caller if known */),
+        return stage switch
+        {
+            "BrandNew" => new CalloutRequest(
+                "add-item-btn",
+                "Welcome to Foundly!",
+                "Tap here to protect your first item. You get a free QR tag for 90 days."),
 
-        "ExpiryWarning" => new CalloutRequest(
-            "item-card-first",
-            $"{snapshot.TrialDaysRemaining ?? 0} days left on trial",
-            "Upgrade to keep protection forever — your scan history carries over.",
-            ActionLabel: "See options",
-            ActionHref: "/credits"),
+            "FirstItem" when firstTrialId.HasValue => new CalloutRequest(
+                "item-card-first",
+                "Your item is protected!",
+                "Want to print the QR code now? It only takes a moment.",
+                ActionLabel: "Print now",
+                ActionHref: $"/items/{firstTrialId}/print"),
 
-        "GracePeriod" => new CalloutRequest(
-            "item-card-first",
-            "Trial expired",
-            "There's still a grace period, but scans will stop soon. Upgrade to stay protected.",
-            CalloutVariant.Urgent,
-            ActionLabel: "Upgrade now",
-            ActionHref: "/credits"),
+            "ExpiryWarning" => new CalloutRequest(
+                "item-card-first",
+                $"{snapshot.TrialDaysRemaining ?? 0} days left on trial",
+                "Upgrade to keep protection forever — your scan history carries over.",
+                ActionLabel: "See options",
+                ActionHref: "/credits"),
 
-        "Upgraded" => new CalloutRequest(
-            "item-card-first",
-            "Tag upgraded!",
-            "All scan history preserved. Ready to order a professional printed tag?",
-            ActionLabel: "Order prints",
-            ActionHref: null),
+            "GracePeriod" => new CalloutRequest(
+                "item-card-first",
+                "Trial expired",
+                "There's still a grace period, but scans will stop soon. Upgrade to stay protected.",
+                CalloutVariant.Urgent,
+                ActionLabel: "Upgrade now",
+                ActionHref: "/credits"),
 
-        _ => null
-    };
+            "Upgraded" when firstPermanentId.HasValue => new CalloutRequest(
+                "item-card-first",
+                "Tag upgraded!",
+                "All scan history preserved. Ready to order a professional printed tag?",
+                ActionLabel: "Order prints",
+                ActionHref: $"/items/{firstPermanentId}/preview"),
+
+            _ => null
+        };
+    }
 }

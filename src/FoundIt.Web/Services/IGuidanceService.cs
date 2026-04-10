@@ -38,4 +38,7 @@ public class GuidanceSnapshot
     public bool IsTrialExpired { get; init; }
     public bool HasUpgradedAnyTag { get; init; }
     public bool HasEverOrderedPrints { get; init; }
+    public Guid? FirstItemId { get; init; }
+    public Guid? FirstTrialItemId { get; init; }
+    public Guid? FirstPermanentItemId { get; init; }
 }

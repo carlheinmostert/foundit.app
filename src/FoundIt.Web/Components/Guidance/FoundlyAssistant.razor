@@ -98,6 +98,33 @@
     private static readonly System.Text.RegularExpressions.Regex ActionPattern =
         new(@"\[action:([^\|]+)\|([^\]]+)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
 
+    // Allowlist of routes the bot may emit. Anything else is dropped silently.
+    // /items/{guid}/print is allowed via prefix match.
+    private static readonly HashSet<string> AllowedExactRoutes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/", "/items/new", "/credits", "/family", "/cart"
+    };
+
+    private static bool IsAllowedRoute(string route)
+    {
+        if (string.IsNullOrWhiteSpace(route)) return false;
+        if (AllowedExactRoutes.Contains(route)) return true;
+        // Allow /items/{guid}/print and /items/{guid}/preview
+        if (route.StartsWith("/items/", StringComparison.OrdinalIgnoreCase))
+        {
+            var rest = route["/items/".Length..];
+            var slash = rest.IndexOf('/');
+            if (slash > 0)
+            {
+                var idPart = rest[..slash];
+                var suffix = rest[(slash + 1)..];
+                if (Guid.TryParse(idPart, out _) && (suffix == "print" || suffix == "preview" || suffix == "activities"))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     protected override async Task OnInitializedAsync()
     {
         Assistant.OnMessagesChanged += HandleMessagesChanged;
@@ -190,9 +217,10 @@
         var list = new List<(string, string)>();
         foreach (System.Text.RegularExpressions.Match m in ActionPattern.Matches(content))
         {
-            var href = m.Groups[1].Value;
-            var label = m.Groups[2].Value;
-            list.Add((label, href));
+            var href = m.Groups[1].Value.Trim();
+            var label = m.Groups[2].Value.Trim();
+            if (IsAllowedRoute(href))
+                list.Add((label, href));
         }
         return list;
     }

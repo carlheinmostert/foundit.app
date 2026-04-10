@@ -11,64 +11,27 @@
 @inject IWebHostEnvironment Env
 @inject IJSRuntime JS
 
-<PageTitle>Print QR Code - @(_itemName ?? "Item") - FoundIt</PageTitle>
+<PageTitle>Printing — @(_itemName ?? "Item") - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/items/@ItemIdStr" class="breadcrumb-link">@(_itemName ?? "Item")</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Print QR Code</span>
-    <button class="breadcrumb-close" @onclick="GoBack" title="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-    </button>
-</div>
-
-<div class="content" style="padding-top:24px;">
+<div class="content" style="display:flex; align-items:center; justify-content:center; min-height:60vh; padding:24px;">
     @if (_loading)
     {
-        <div class="loading-center">
+        <div style="text-align:center;">
             <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            <div style="margin-top:12px; font-size:13px; color:var(--grey, #8a8f9a);">Preparing your QR code...</div>
+        </div>
+    }
+    else if (_error)
+    {
+        <div style="text-align:center;">
+            <div style="font-size:14px; color:var(--red, #ff5555); margin-bottom:12px;">Could not prepare the QR for printing.</div>
+            <a href="/items/@ItemIdStr" style="color:var(--navy, #0d1f3c); font-weight:600;">Back to item</a>
         </div>
     }
     else
     {
-        <div style="text-align:center; padding:24px; background:var(--white, #fff); border-radius:14px; max-width:420px; margin:0 auto;">
-            @* Tag design preview *@
-            @if (_tagDesignSvg is not null)
-            {
-                <div style="background:var(--cream, #faf8f4); border-radius:16px; padding:16px; margin:0 auto 16px; display:inline-block;">
-                    <div style="max-width:240px;">
-                        @((MarkupString)_tagDesignSvg)
-                    </div>
-                </div>
-            }
-            else if (_qrImageUrl is not null)
-            {
-                <div style="width:180px; height:180px; background:var(--navy, #0d1f3c); border-radius:16px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                    <img src="@_qrImageUrl" alt="QR Code" style="width:100%; height:100%; object-fit:contain;" />
-                </div>
-            }
-
-            <div style="display:flex; gap:10px; align-items:center; justify-content:center; margin-bottom:14px;">
-                <button data-guidance="qr-print-btn" @onclick="PrintTag" style="display:inline-flex; align-items:center; gap:8px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px; background:var(--lime, #c8e64a); color:var(--navy, #0d1f3c); border:none; cursor:pointer;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Print
-                </button>
-                @if (_daysRemaining > 0)
-                {
-                    <span style="font-size:11px; font-weight:500; padding:6px 10px; border-radius:20px; background:rgba(127,255,79,0.08); color:var(--lime3, #5dde20); display:inline-flex; align-items:center; gap:4px;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px; height:12px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        @_daysRemaining days
-                    </span>
-                }
-            </div>
-
-            <div style="font-size:12px; color:var(--grey, #8a8f9a); padding-top:14px; border-top:1px solid #e8e5e0;">
-                For a waterproof, professional tag — <a href="/items/@ItemIdStr/preview" style="color:var(--navy, #0d1f3c); font-weight:600; text-decoration:underline;">order prints</a>
-            </div>
+        <div style="text-align:center;">
+            <div style="font-size:14px; color:var(--grey, #8a8f9a);">Opening print dialog...</div>
         </div>
     }
 </div>
@@ -79,8 +42,9 @@
     private string? _itemName;
     private string? _qrImageUrl;
     private string? _tagDesignSvg;
-    private int _daysRemaining = 90;
     private bool _loading = true;
+    private bool _error;
+    private bool _printed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -98,10 +62,6 @@
 
             _itemName = item.Name;
 
-            if (item.TagExpiresAt.HasValue)
-                _daysRemaining = Math.Max(0, (int)(item.TagExpiresAt.Value - DateTime.UtcNow).TotalDays);
-
-            // Render tag variant SVG
             var allVariants = await variantsTask ?? [];
             var matchingVariants = allVariants
                 .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
@@ -128,17 +88,19 @@
                 }
             }
 
-            // Fallback: raw QR image
             if (_tagDesignSvg is null && item.TagId.HasValue)
             {
                 var qrBytes = await Api.GetBytesAsync($"/v1/tags/{item.TagId.Value}/qr");
                 if (qrBytes is not null)
                     _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
             }
+
+            if (_tagDesignSvg is null && _qrImageUrl is null) _error = true;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load item for print page");
+            _error = true;
         }
         finally
         {
@@ -146,9 +108,11 @@
         }
     }
 
-    private async Task PrintTag()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Print the SVG tag design or QR image
+        if (_loading || _error || _printed) return;
+        _printed = true;
+
         var content = _tagDesignSvg is not null
             ? _tagDesignSvg
             : _qrImageUrl is not null
@@ -157,15 +121,29 @@
 
         if (string.IsNullOrEmpty(content)) return;
 
-        await JS.InvokeVoidAsync("eval", $@"
+        var safeContent = content.Replace("\"", "\\\"").Replace("\n", "").Replace("\r", "");
+        var script = $@"
             (function() {{
                 var w = window.open('', '_blank');
-                w.document.write('<html><head><style>body{{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#fff;}}svg{{max-width:300px;max-height:300px;}}img{{max-width:300px;}}@media print{{body{{height:auto;}}}}</style></head><body>{content.Replace("\"", "\\\"").Replace("\n", "").Replace("\r", "")}</body></html>');
+                if (!w) return;
+                w.document.write('<html><head><title>Print QR</title><style>body{{display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#fff;}}svg{{max-width:300px;max-height:300px;}}img{{max-width:300px;}}@media print{{body{{height:auto;}}}}</style></head><body>{safeContent}</body></html>');
                 w.document.close();
                 w.onload = function() {{ w.print(); }};
+                setTimeout(function() {{ w.print(); }}, 200);
             }})();
-        ");
-    }
+        ";
 
-    private void GoBack() => Navigation.NavigateTo($"/items/{ItemIdStr}");
+        try
+        {
+            await JS.InvokeVoidAsync("eval", script);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to trigger print dialog");
+        }
+
+        // After firing the print dialog, navigate back to the item
+        await Task.Delay(1000);
+        Navigation.NavigateTo($"/items/{ItemIdStr}");
+    }
 }

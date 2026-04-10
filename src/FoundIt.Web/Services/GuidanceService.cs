@@ -58,6 +58,9 @@ public sealed class GuidanceService : IGuidanceService
             IsTrialExpired = isExpired,
             HasUpgradedAnyTag = items.Any(i => i.TagId.HasValue && !i.TagIsTrialTag),
             HasEverOrderedPrints = false, // TODO: wire up when order history is available on dashboard
+            FirstItemId = items.FirstOrDefault()?.Id,
+            FirstTrialItemId = trialItem?.Id,
+            FirstPermanentItemId = items.FirstOrDefault(i => i.TagId.HasValue && !i.TagIsTrialTag)?.Id,
         };
     }
 
