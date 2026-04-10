@@ -179,6 +179,11 @@
     private string? _error;
     private bool _autoLoginAttempted;
 
+    [SupplyParameterFromQuery(Name = "return")]
+    public string? ReturnUrl { get; set; }
+
+    private string PostLoginTarget => string.IsNullOrWhiteSpace(ReturnUrl) || !ReturnUrl.StartsWith('/') ? "/" : ReturnUrl;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && !_autoLoginAttempted && !ManualLogout)
@@ -195,7 +200,7 @@
                     var result = await AuthService.LoginAsync(email, password);
                     if (result.Success)
                     {
-                        Navigation.NavigateTo("/");
+                        Navigation.NavigateTo(PostLoginTarget);
                         return;
                     }
                 }
@@ -225,7 +230,7 @@
             var result = await AuthService.LoginAsync(_email, _password);
             if (result.Success)
             {
-                Navigation.NavigateTo("/");
+                Navigation.NavigateTo(PostLoginTarget);
             }
             else
             {

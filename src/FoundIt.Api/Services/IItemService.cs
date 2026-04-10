@@ -6,7 +6,7 @@ public interface IItemService
 {
     Task<List<ItemDto>> GetAllAsync(Guid accountId, ItemListRequest filter);
     Task<ItemDto?> GetByIdAsync(Guid accountId, Guid itemId);
-    Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request);
+    Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request, bool skipAutoTag = false);
     Task<List<ItemDto>> BulkCreateAsync(Guid accountId, BulkCreateItemRequest request);
     Task<ItemDto?> UpdateAsync(Guid accountId, Guid itemId, UpdateItemRequest request);
     Task<bool> DeleteAsync(Guid accountId, Guid itemId);

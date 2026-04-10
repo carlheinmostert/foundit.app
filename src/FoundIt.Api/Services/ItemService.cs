@@ -149,7 +149,7 @@ public sealed class ItemService : IItemService
         return item is null ? null : MapToDto(item);
     }
 
-    public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request)
+    public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request, bool skipAutoTag = false)
     {
         var now = DateTime.UtcNow;
 
@@ -198,14 +198,21 @@ public sealed class ItemService : IItemService
         // costs a credit; the credit is spent later on print events. This means
         // newly created items skip the legacy Draft -> Active "allocate credit"
         // step entirely and are immediately printable.
-        try
+        //
+        // Pre-print claim flow sets skipAutoTag=true because a pre-print tag
+        // is about to be grafted onto the item instead; the 1:1 filtered
+        // unique index on Tag.ItemId would otherwise reject the claim.
+        if (!skipAutoTag)
         {
-            await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
-        }
-        catch (Exception)
-        {
-            // Item exists; user can re-trigger tag creation manually if needed.
-            // Better to return a usable item than to fail the whole creation.
+            try
+            {
+                await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
+            }
+            catch (Exception)
+            {
+                // Item exists; user can re-trigger tag creation manually if needed.
+                // Better to return a usable item than to fail the whole creation.
+            }
         }
 
         return await GetByIdAsync(accountId, item.Id) ?? throw new InvalidOperationException("Item was created but could not be retrieved.");
