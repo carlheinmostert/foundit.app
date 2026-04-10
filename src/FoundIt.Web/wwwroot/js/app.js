@@ -232,6 +232,24 @@ window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     URL.revokeObjectURL(url);
 };
 
+// Self-print preference persistence. The page calls savePrefs after every
+// state change with a JSON blob; loadPrefs returns whatever's stored or
+// "" if nothing's saved yet. Per-browser, not per-account - "same household
+// prints the same layout repeatedly" was the use case.
+window.foundly = window.foundly || {};
+window.foundly.selfPrintPrefs = {
+    KEY: 'foundly.selfPrint.prefs.v1',
+    save: function(json) {
+        try { localStorage.setItem(this.KEY, json); } catch (e) { /* quota or private mode */ }
+    },
+    load: function() {
+        try { return localStorage.getItem(this.KEY) || ''; } catch (e) { return ''; }
+    },
+    clear: function() {
+        try { localStorage.removeItem(this.KEY); } catch (e) { }
+    }
+};
+
 // Self-print hero flow: activates print CSS, calls window.print(), and
 // reports back to Blazor via onafterprint so the refund strip can render.
 // Browsers do NOT expose whether the user confirmed or cancelled the OS

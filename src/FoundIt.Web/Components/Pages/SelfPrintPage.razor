@@ -464,6 +464,9 @@
     private Guid? _activeSessionId;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
 
+    // Suppress prefs saves while we're applying loaded state on first render.
+    private bool _suspendPrefsSave;
+
     // Sticker sheet mode (Mode B) state — slider-driven sheet builder.
     // Lives directly on _activeLayout via ResolveSheetLayout; no separate
     // "apply" step.
@@ -507,6 +510,35 @@
         _activeLayout = _layouts[0];
         _dotNetRef = DotNetObjectReference.Create(this);
         await LoadAsync();
+    }
+
+    // localStorage isn't available until the JS runtime is ready, which
+    // happens AFTER the first render. We load prefs here, override the
+    // defaults already populated by LoadAsync, and re-resolve whichever
+    // mode is active.
+    private bool _prefsLoaded;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _prefsLoaded) return;
+        _prefsLoaded = true;
+
+        try
+        {
+            var json = await JS.InvokeAsync<string>("foundly.selfPrintPrefs.load");
+            if (string.IsNullOrEmpty(json)) return;
+
+            var prefs = System.Text.Json.JsonSerializer.Deserialize<SelfPrintPrefs>(json);
+            if (prefs is null) return;
+
+            _suspendPrefsSave = true;
+            ApplyPrefs(prefs);
+            _suspendPrefsSave = false;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to load self-print preferences");
+        }
     }
 
     private async Task LoadAsync()
@@ -665,6 +697,7 @@
             // currently active and refilters its variant picker.
             ResolveSheetLayout();
         }
+        SavePrefs();
     }
 
     // ── Plain paper mode ──────────────────────────────────────────────────
@@ -675,6 +708,7 @@
         _refundStripVisible = false;
         _activeSessionId = null;
         ApplyPlainLayout();
+        SavePrefs();
     }
 
     private void OnSizeSliderInput(ChangeEventArgs e)
@@ -687,6 +721,7 @@
             // Honour the user's chosen orientation while dragging - we don't
             // want the slider to flip portrait/landscape under their finger.
             ApplyPlainLayout(autoOrientation: false);
+            SavePrefs();
         }
     }
 
@@ -696,6 +731,7 @@
         _refundStripVisible = false;
         _activeSessionId = null;
         ApplyPlainLayout(autoOrientation: false);
+        SavePrefs();
     }
 
     // Computes a SheetLayout for the active variant + size + orientation. By
@@ -721,6 +757,7 @@
         {
             _activeLayout = grid;
         }
+        SavePrefs();
     }
 
     // Returns a SheetLayout for the active variant + size + given orientation,
@@ -791,12 +828,14 @@
     {
         _sheetShape = shape;
         ResolveSheetLayout();
+        SavePrefs();
     }
 
     private void SetSheetOrientation(string orientation)
     {
         _sheetOrientation = orientation;
         ResolveSheetLayout();
+        SavePrefs();
     }
 
     private void OnSheetWidthInput(ChangeEventArgs e)
@@ -805,6 +844,7 @@
         {
             _sheetCellWidthMm = Math.Clamp(v, 5m, 200m);
             ResolveSheetLayout();
+            SavePrefs();
         }
     }
 
@@ -880,7 +920,11 @@
         }
     }
 
-    private void ToggleSheetAdvanced() => _sheetAdvancedOpen = !_sheetAdvancedOpen;
+    private void ToggleSheetAdvanced()
+    {
+        _sheetAdvancedOpen = !_sheetAdvancedOpen;
+        SavePrefs();
+    }
 
     // Resolves the sheet builder state into a SheetLayout and applies it
     // to _activeLayout immediately. Always commits the layout (even when
@@ -953,6 +997,7 @@
         {
             _activeVariant = _compatibleVariants[0];
         }
+        SavePrefs();
     }
 
     private void SelectVariant(TagVariantDto variant)
@@ -1066,5 +1111,122 @@
     public void Dispose()
     {
         _dotNetRef?.Dispose();
+    }
+
+    // ── Preference persistence ────────────────────────────────────────────
+
+    private sealed class SelfPrintPrefs
+    {
+        public string Mode { get; set; } = "Plain";
+        public PlainPrefs Plain { get; set; } = new();
+        public SheetPrefs Sheet { get; set; } = new();
+    }
+
+    private sealed class PlainPrefs
+    {
+        public Guid? VariantId { get; set; }
+        public int SizeMm { get; set; } = 40;
+        public string Orientation { get; set; } = "Portrait";
+    }
+
+    private sealed class SheetPrefs
+    {
+        public Guid? VariantId { get; set; }
+        public string Shape { get; set; } = "Square";
+        public string Orientation { get; set; } = "Portrait";
+        public int Cols { get; set; } = 4;
+        public int Rows { get; set; } = 6;
+        public decimal CellWidthMm { get; set; } = 60m;
+        public decimal CellHeightMm { get; set; } = 35m;
+        public decimal CellSideMm { get; set; } = 40m;
+        public decimal TopMm { get; set; } = 8m;
+        public decimal LeftMm { get; set; } = 8m;
+        public decimal HGapMm { get; set; } = 4m;
+        public decimal VGapMm { get; set; } = 4m;
+        public bool AdvancedOpen { get; set; }
+    }
+
+    private void ApplyPrefs(SelfPrintPrefs prefs)
+    {
+        // Plain mode prefs
+        _plainSizeMm = Math.Clamp(prefs.Plain.SizeMm, PlainSizeMinMm, PlainSizeMaxMm);
+        _plainOrientation = prefs.Plain.Orientation == "Landscape" ? "Landscape" : "Portrait";
+        if (prefs.Plain.VariantId is not null)
+        {
+            var match = _allEligibleVariants.FirstOrDefault(v => v.Id == prefs.Plain.VariantId);
+            if (match is not null) _activeVariant = match;
+        }
+
+        // Sheet mode prefs
+        _sheetShape = prefs.Sheet.Shape switch { "Rectangle" => "Rectangle", "Circle" => "Circle", _ => "Square" };
+        _sheetOrientation = prefs.Sheet.Orientation == "Landscape" ? "Landscape" : "Portrait";
+        _sheetCols = Math.Clamp(prefs.Sheet.Cols, 1, 12);
+        _sheetRows = Math.Clamp(prefs.Sheet.Rows, 1, 20);
+        _sheetCellWidthMm = Math.Clamp(prefs.Sheet.CellWidthMm, 5m, 200m);
+        _sheetCellHeightMm = Math.Clamp(prefs.Sheet.CellHeightMm, 5m, 290m);
+        _sheetCellSideMm = Math.Clamp(prefs.Sheet.CellSideMm, 5m, 200m);
+        _sheetTopMm = Math.Clamp(prefs.Sheet.TopMm, 0m, 50m);
+        _sheetLeftMm = Math.Clamp(prefs.Sheet.LeftMm, 0m, 50m);
+        _sheetHGapMm = Math.Clamp(prefs.Sheet.HGapMm, 0m, 30m);
+        _sheetVGapMm = Math.Clamp(prefs.Sheet.VGapMm, 0m, 30m);
+        _sheetAdvancedOpen = prefs.Sheet.AdvancedOpen;
+
+        _mode = prefs.Mode == "Sheet" ? "Sheet" : "Plain";
+        if (_mode == "Plain")
+        {
+            ApplyPlainLayout(autoOrientation: false);
+        }
+        else
+        {
+            ResolveSheetLayout();
+            // ResolveSheetLayout may overwrite _activeVariant from the Sheet prefs;
+            // restore the prefs choice if it exists in the eligible set.
+            if (prefs.Sheet.VariantId is not null)
+            {
+                var match = _allEligibleVariants.FirstOrDefault(v => v.Id == prefs.Sheet.VariantId);
+                if (match is not null) _activeVariant = match;
+            }
+        }
+    }
+
+    private void SavePrefs()
+    {
+        if (_suspendPrefsSave) return;
+        try
+        {
+            var prefs = new SelfPrintPrefs
+            {
+                Mode = _mode,
+                Plain = new PlainPrefs
+                {
+                    VariantId = _mode == "Plain" ? _activeVariant?.Id : null,
+                    SizeMm = _plainSizeMm,
+                    Orientation = _plainOrientation,
+                },
+                Sheet = new SheetPrefs
+                {
+                    VariantId = _mode == "Sheet" ? _activeVariant?.Id : null,
+                    Shape = _sheetShape,
+                    Orientation = _sheetOrientation,
+                    Cols = _sheetCols,
+                    Rows = _sheetRows,
+                    CellWidthMm = _sheetCellWidthMm,
+                    CellHeightMm = _sheetCellHeightMm,
+                    CellSideMm = _sheetCellSideMm,
+                    TopMm = _sheetTopMm,
+                    LeftMm = _sheetLeftMm,
+                    HGapMm = _sheetHGapMm,
+                    VGapMm = _sheetVGapMm,
+                    AdvancedOpen = _sheetAdvancedOpen,
+                },
+            };
+            var json = System.Text.Json.JsonSerializer.Serialize(prefs);
+            // Fire and forget - prefs save failures are non-critical.
+            _ = JS.InvokeVoidAsync("foundly.selfPrintPrefs.save", json);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to save self-print preferences");
+        }
     }
 }
