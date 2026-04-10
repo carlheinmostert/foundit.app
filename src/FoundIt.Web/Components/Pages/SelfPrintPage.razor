@@ -60,9 +60,96 @@
             <div style="flex:0 0 320px;">
                 <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
                 <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
-                    Pick a sheet for <strong>@_item.Name</strong>.
+                    Tags for <strong>@_item.Name</strong>.
                 </MudText>
 
+                @* Top-level mode toggle: plain paper (auto-tile) vs commercial sticker sheet *@
+                <div class="self-print-mode-toggle">
+                    <button type="button"
+                            class="mode-pill @(_mode == "Plain" ? "active" : "")"
+                            @onclick="@(() => SelectMode("Plain"))">
+                        <div class="mode-pill-title">Plain A4 paper</div>
+                        <div class="mode-pill-sub">We tile a design onto a normal sheet</div>
+                    </button>
+                    <button type="button"
+                            class="mode-pill @(_mode == "Sheet" ? "active" : "")"
+                            @onclick="@(() => SelectMode("Sheet"))">
+                        <div class="mode-pill-title">Pre-cut sticker sheet</div>
+                        <div class="mode-pill-sub">Match a design to your shop-bought sheet</div>
+                    </button>
+                </div>
+
+                @if (_mode == "Plain")
+                {
+                    @* ── Plain paper mode wizard ── *@
+                    <div class="self-print-section-label">Tag design</div>
+                    @if (_loadingVariants)
+                    {
+                        <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
+                    }
+                    else if (_allEligibleVariants.Count == 0)
+                    {
+                        <div class="self-print-no-variants">
+                            No tag designs are marked as <strong>self-print eligible</strong> in the catalogue. Ask an admin to enable at least one variant.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="self-print-variant-picker">
+                            @foreach (var variant in _allEligibleVariants)
+                            {
+                                var v = variant;
+                                var active = _activeVariant?.Id == v.Id;
+                                <button type="button"
+                                        class="variant-chip @(active ? "active" : "")"
+                                        title="@(v.Description ?? v.Name)"
+                                        @onclick="@(() => SelectPlainVariant(v))">
+                                    <div class="variant-thumb">
+                                        <TagVariantPreview Config="@v.Config"
+                                                           BaseSize="64"
+                                                           ShowShapeLabel="false"
+                                                           QrPayloadOverride="@_finderUrl" />
+                                    </div>
+                                    <span class="variant-name">@v.Name</span>
+                                </button>
+                            }
+                        </div>
+
+                        <div class="self-print-section-label">Size</div>
+                        <div class="self-print-layout-picker">
+                            @foreach (var size in _plainSizes)
+                            {
+                                var s = size;
+                                var active = _plainSize == s.Key;
+                                <button type="button"
+                                        class="layout-chip @(active ? "active" : "")"
+                                        @onclick="@(() => SelectPlainSize(s.Key))">
+                                    @s.Label
+                                    <span class="layout-meta">~@s.LongEdgeMm mm cells</span>
+                                </button>
+                            }
+                        </div>
+
+                        <div class="self-print-section-label">Orientation</div>
+                        <div class="self-print-layout-picker">
+                            @foreach (var o in new[] { "Portrait", "Landscape" })
+                            {
+                                var orientation = o;
+                                var active = _plainOrientation == orientation;
+                                var grid = ComputePlainGridFor(orientation);
+                                <button type="button"
+                                        class="layout-chip @(active ? "active" : "")"
+                                        @onclick="@(() => SelectPlainOrientation(orientation))">
+                                    @orientation
+                                    <span class="layout-meta">@(grid?.Cols * grid?.Rows ?? 0) stickers</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                @* ── Sticker sheet mode (preset + custom designer) ── *@
                 <div class="self-print-section-label">Sheet</div>
                 <div class="self-print-layout-picker">
                     @foreach (var layout in _layouts)
@@ -211,6 +298,7 @@
                         }
                     </div>
                 }
+                }  @* end Sheet mode *@
 
                 <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
                     <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
@@ -372,6 +460,21 @@
     private decimal _customCellSideMm = 40m;
     private string? _customResolveError;
 
+    // Top-level mode toggle: "Plain" auto-tiles a chosen variant onto plain
+    // A4 paper, "Sheet" picks a pre-cut commercial sheet (preset or custom).
+    private string _mode = "Plain";
+
+    // Plain paper mode state.
+    private record PlainSizePreset(string Key, string Label, decimal LongEdgeMm);
+    private readonly PlainSizePreset[] _plainSizes = new[]
+    {
+        new PlainSizePreset("Small", "Small", 25m),
+        new PlainSizePreset("Medium", "Medium", 40m),
+        new PlainSizePreset("Large", "Large", 70m),
+    };
+    private string _plainSize = "Medium";
+    private string _plainOrientation = "Portrait";
+
     protected override async Task OnInitializedAsync()
     {
         if (!Guid.TryParse(ItemIdStr, out _itemId))
@@ -399,8 +502,21 @@
             }
 
             await LoadAllEligibleVariantsAsync();
-            AutoSelectFirstUsableLayout();
-            RefilterForActiveLayout();
+            // Plain paper mode is the default landing experience. Pick the
+            // first eligible variant and auto-tile it onto A4.
+            if (_allEligibleVariants.Count > 0)
+            {
+                _activeVariant = _allEligibleVariants[0];
+                ApplyPlainLayout();
+            }
+            else
+            {
+                // No eligible variants - fall back to the sheet mode UI which
+                // at least has its own preset chips and an empty-state hint.
+                _mode = "Sheet";
+                AutoSelectFirstUsableLayout();
+                RefilterForActiveLayout();
+            }
         }
         catch (Exception ex)
         {
@@ -505,6 +621,142 @@
         _refundStripVisible = false;
         _activeSessionId = null;
         RefilterForActiveLayout();
+    }
+
+    // ── Top-level mode toggle ─────────────────────────────────────────────
+
+    private void SelectMode(string mode)
+    {
+        if (_mode == mode) return;
+        _mode = mode;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+
+        if (_mode == "Plain")
+        {
+            if (_activeVariant is null && _allEligibleVariants.Count > 0)
+            {
+                _activeVariant = _allEligibleVariants[0];
+            }
+            ApplyPlainLayout();
+        }
+        else
+        {
+            // Sheet mode resumes with the previously chosen preset (or the
+            // first usable one) and refilters its variant picker.
+            if (_activeLayout is null || _isCustomLayoutActive == false && !_layouts.Contains(_activeLayout))
+            {
+                AutoSelectFirstUsableLayout();
+            }
+            RefilterForActiveLayout();
+        }
+    }
+
+    // ── Plain paper mode ──────────────────────────────────────────────────
+
+    private void SelectPlainVariant(TagVariantDto variant)
+    {
+        _activeVariant = variant;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        ApplyPlainLayout();
+    }
+
+    private void SelectPlainSize(string sizeKey)
+    {
+        _plainSize = sizeKey;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        ApplyPlainLayout();
+    }
+
+    private void SelectPlainOrientation(string orientation)
+    {
+        _plainOrientation = orientation;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        ApplyPlainLayout(autoOrientation: false);
+    }
+
+    // Computes a SheetLayout for the active variant + size + orientation. By
+    // default, picks the orientation that yields more stickers per sheet
+    // and updates _plainOrientation to match. Pass autoOrientation:false
+    // when the user has explicitly chosen an orientation and we should
+    // honour their pick.
+    private void ApplyPlainLayout(bool autoOrientation = true)
+    {
+        if (_activeVariant is null) return;
+
+        if (autoOrientation)
+        {
+            var portrait = ComputePlainGridFor("Portrait");
+            var landscape = ComputePlainGridFor("Landscape");
+            var portraitCount = portrait?.Cols * portrait?.Rows ?? 0;
+            var landscapeCount = landscape?.Cols * landscape?.Rows ?? 0;
+            _plainOrientation = landscapeCount > portraitCount ? "Landscape" : "Portrait";
+        }
+
+        var grid = ComputePlainGridFor(_plainOrientation);
+        if (grid is not null)
+        {
+            _activeLayout = grid;
+        }
+    }
+
+    // Returns a SheetLayout for the active variant + size + given orientation,
+    // or null if no valid grid can be computed (e.g. cells smaller than the
+    // 5 mm minimum). Used by both ApplyPlainLayout and the orientation chip
+    // labels (which preview each orientation's sticker count).
+    private SheetLayout? ComputePlainGridFor(string orientation)
+    {
+        if (_activeVariant is null) return null;
+
+        const decimal padding = 8m;
+        const decimal gap = 4m;
+
+        var paperW = orientation == "Landscape" ? A4HeightMm : A4WidthMm;
+        var paperH = orientation == "Landscape" ? A4WidthMm : A4HeightMm;
+
+        var size = _plainSizes.FirstOrDefault(s => s.Key == _plainSize) ?? _plainSizes[1];
+        var longEdge = size.LongEdgeMm;
+
+        // Variant aspect ratio is W/H. Cell width and height are derived so
+        // the variant renders without distortion.
+        var aspect = _activeVariant.Config.AspectRatio > 0 ? (decimal)_activeVariant.Config.AspectRatio : 1m;
+        decimal cellW;
+        decimal cellH;
+        if (aspect >= 1m)
+        {
+            // Landscape or square variant: width is the long edge.
+            cellW = longEdge;
+            cellH = longEdge / aspect;
+        }
+        else
+        {
+            // Portrait variant: height is the long edge.
+            cellH = longEdge;
+            cellW = longEdge * aspect;
+        }
+
+        if (cellW < 5m || cellH < 5m) return null;
+
+        // How many cols and rows fit on this paper at this cell size?
+        var availW = paperW - padding * 2;
+        var availH = paperH - padding * 2;
+        var cols = (int)Math.Floor((availW + gap) / (cellW + gap));
+        var rows = (int)Math.Floor((availH + gap) / (cellH + gap));
+        if (cols < 1 || rows < 1) return null;
+
+        var shape = aspect == 1m ? "Square" : "Rectangle";
+        return new SheetLayout(
+            $"Plain {orientation.ToLowerInvariant()} {size.Label.ToLowerInvariant()}",
+            cols,
+            rows,
+            Math.Round(cellW, 1),
+            Math.Round(cellH, 1),
+            gap,
+            padding,
+            shape);
     }
 
     // ── Custom layout designer ───────────────────────────────────────────

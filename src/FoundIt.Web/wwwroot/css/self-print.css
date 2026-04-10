@@ -114,6 +114,40 @@
     border: 1px solid rgba(13, 31, 60, 0.2);
 }
 
+/* Top-level mode toggle: plain paper vs commercial sticker sheet */
+.self-print-mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 4px 0;
+}
+.self-print-mode-toggle .mode-pill {
+    flex: 1;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    color: #0d1f3c;
+}
+.self-print-mode-toggle .mode-pill.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+.self-print-mode-toggle .mode-pill .mode-pill-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.self-print-mode-toggle .mode-pill .mode-pill-sub {
+    font-size: 10px;
+    font-weight: 400;
+    margin-top: 3px;
+    opacity: 0.7;
+}
+
 /* Section labels above the layout/variant picker rows */
 .self-print-section-label {
     font-family: 'DM Sans', sans-serif;
