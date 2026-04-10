@@ -26,6 +26,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPayFastService, PayFastService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
 
+        // Anthropic Claude assistant
+        services.AddHttpClient<IClaudeClient, ClaudeClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+
         return services;
     }
 }
