@@ -37,7 +37,9 @@
     align-content: start;
     transform-origin: top center;
     transform: scale(0.55);
-    margin-bottom: -240mm; /* compensate for the scale when shown on screen */
+    /* Compensate for the scale on screen so the layout doesn't reserve the
+     * unscaled height. Works for any sheet height (portrait or landscape). */
+    margin-bottom: calc(var(--sp-sheet-h) * -0.45);
 }
 
 .self-print-cell {
@@ -190,6 +192,28 @@
     font-weight: 400;
     opacity: 0.7;
     margin-top: 2px;
+}
+
+/* Tag size slider — Plain paper mode */
+.self-print-size-slider {
+    padding: 4px 0 8px 0;
+}
+.self-print-size-slider input[type="range"] {
+    width: 100%;
+    accent-color: #0d1f3c;
+    cursor: pointer;
+}
+.self-print-size-slider .self-print-size-readout {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    color: #8a8f9a;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+.self-print-size-slider .self-print-size-readout strong {
+    color: #0d1f3c;
+    font-size: 13px;
+    font-weight: 700;
 }
 
 /* Tag design (variant) picker — thumbnails of compatible self-print variants. */

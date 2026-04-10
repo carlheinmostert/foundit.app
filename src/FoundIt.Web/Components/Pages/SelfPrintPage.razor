@@ -115,19 +115,21 @@
                             }
                         </div>
 
-                        <div class="self-print-section-label">Size</div>
-                        <div class="self-print-layout-picker">
-                            @foreach (var size in _plainSizes)
-                            {
-                                var s = size;
-                                var active = _plainSize == s.Key;
-                                <button type="button"
-                                        class="layout-chip @(active ? "active" : "")"
-                                        @onclick="@(() => SelectPlainSize(s.Key))">
-                                    @s.Label
-                                    <span class="layout-meta">~@s.LongEdgeMm mm cells</span>
-                                </button>
-                            }
+                        <div class="self-print-section-label">Tag size</div>
+                        <div class="self-print-size-slider">
+                            <input type="range"
+                                   min="@PlainSizeMinMm"
+                                   max="@PlainSizeMaxMm"
+                                   step="1"
+                                   value="@_plainSizeMm"
+                                   @oninput="OnSizeSliderInput" />
+                            <div class="self-print-size-readout">
+                                <strong>@_plainSizeMm mm</strong>
+                                @if (_activeLayout is not null && _activeVariant is not null)
+                                {
+                                    <text> · @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cell · @(_activeLayout.Cols * _activeLayout.Rows) stickers per sheet</text>
+                                }
+                            </div>
                         </div>
 
                         <div class="self-print-section-label">Orientation</div>
@@ -382,7 +384,9 @@
         decimal CellHeightMm,
         decimal GapMm,
         decimal PaddingMm,
-        string Shape)
+        string Shape,
+        decimal PaperWidthMm = 210m,
+        decimal PaperHeightMm = 297m)
     {
         public double AspectRatio => CellHeightMm == 0 ? 1.0 : (double)(CellWidthMm / CellHeightMm);
     }
@@ -418,12 +422,20 @@
     // output uses the mm dimensions via CSS variables; this is just sizing for
     // the on-screen preview before scaling.
     private int CellPreviewBaseSize => Math.Max((int)Math.Round((double)_activeLayout.CellHeightMm * 4), 60);
-    private string SheetCssVars =>
-        $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
-        + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
-        + $"--sp-cols:{_activeLayout.Cols};"
-        + $"--sp-gap:{_activeLayout.GapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;"
-        + $"--sp-padding:{_activeLayout.PaddingMm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm;";
+    private string SheetCssVars
+    {
+        get
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            return $"--sp-sheet-w:{_activeLayout.PaperWidthMm.ToString(ci)}mm;"
+                + $"--sp-sheet-h:{_activeLayout.PaperHeightMm.ToString(ci)}mm;"
+                + $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(ci)}mm;"
+                + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(ci)}mm;"
+                + $"--sp-cols:{_activeLayout.Cols};"
+                + $"--sp-gap:{_activeLayout.GapMm.ToString(ci)}mm;"
+                + $"--sp-padding:{_activeLayout.PaddingMm.ToString(ci)}mm;";
+        }
+    }
 
     private Guid _itemId;
     private ItemDto? _item;
@@ -464,15 +476,12 @@
     // A4 paper, "Sheet" picks a pre-cut commercial sheet (preset or custom).
     private string _mode = "Plain";
 
-    // Plain paper mode state.
-    private record PlainSizePreset(string Key, string Label, decimal LongEdgeMm);
-    private readonly PlainSizePreset[] _plainSizes = new[]
-    {
-        new PlainSizePreset("Small", "Small", 25m),
-        new PlainSizePreset("Medium", "Medium", 40m),
-        new PlainSizePreset("Large", "Large", 70m),
-    };
-    private string _plainSize = "Medium";
+    // Plain paper mode state. The "size" is now a continuous slider value
+    // in millimetres - the long edge of the printed cell. Defaults to 40 mm
+    // which is the previous "Medium" preset.
+    private const int PlainSizeMinMm = 15;
+    private const int PlainSizeMaxMm = 100;
+    private int _plainSizeMm = 40;
     private string _plainOrientation = "Portrait";
 
     protected override async Task OnInitializedAsync()
@@ -662,12 +671,17 @@
         ApplyPlainLayout();
     }
 
-    private void SelectPlainSize(string sizeKey)
+    private void OnSizeSliderInput(ChangeEventArgs e)
     {
-        _plainSize = sizeKey;
-        _refundStripVisible = false;
-        _activeSessionId = null;
-        ApplyPlainLayout();
+        if (int.TryParse(e.Value?.ToString(), out var mm))
+        {
+            _plainSizeMm = Math.Clamp(mm, PlainSizeMinMm, PlainSizeMaxMm);
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            // Honour the user's chosen orientation while dragging - we don't
+            // want the slider to flip portrait/landscape under their finger.
+            ApplyPlainLayout(autoOrientation: false);
+        }
     }
 
     private void SelectPlainOrientation(string orientation)
@@ -704,9 +718,9 @@
     }
 
     // Returns a SheetLayout for the active variant + size + given orientation,
-    // or null if no valid grid can be computed (e.g. cells smaller than the
-    // 5 mm minimum). Used by both ApplyPlainLayout and the orientation chip
-    // labels (which preview each orientation's sticker count).
+    // or null if no valid grid can be computed. Used by both ApplyPlainLayout
+    // and the orientation chip labels (which preview each orientation's
+    // sticker count).
     private SheetLayout? ComputePlainGridFor(string orientation)
     {
         if (_activeVariant is null) return null;
@@ -714,11 +728,11 @@
         const decimal padding = 8m;
         const decimal gap = 4m;
 
+        // Paper dimensions for this orientation. Landscape = wide A4 page.
         var paperW = orientation == "Landscape" ? A4HeightMm : A4WidthMm;
         var paperH = orientation == "Landscape" ? A4WidthMm : A4HeightMm;
 
-        var size = _plainSizes.FirstOrDefault(s => s.Key == _plainSize) ?? _plainSizes[1];
-        var longEdge = size.LongEdgeMm;
+        var longEdge = (decimal)_plainSizeMm;
 
         // Variant aspect ratio is W/H. Cell width and height are derived so
         // the variant renders without distortion.
@@ -749,14 +763,16 @@
 
         var shape = aspect == 1m ? "Square" : "Rectangle";
         return new SheetLayout(
-            $"Plain {orientation.ToLowerInvariant()} {size.Label.ToLowerInvariant()}",
+            $"Plain {orientation.ToLowerInvariant()}",
             cols,
             rows,
             Math.Round(cellW, 1),
             Math.Round(cellH, 1),
             gap,
             padding,
-            shape);
+            shape,
+            paperW,
+            paperH);
     }
 
     // ── Custom layout designer ───────────────────────────────────────────
