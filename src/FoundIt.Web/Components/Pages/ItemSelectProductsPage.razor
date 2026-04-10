@@ -10,7 +10,7 @@
 @inject ILogger<ItemSelectProductsPage> Logger
 @inject IWebHostEnvironment Env
 
-<PageTitle>Select Products - @(_itemName ?? "Item") - FoundIt</PageTitle>
+<PageTitle>Order Prints - Select Products - @(_itemName ?? "Item") - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
@@ -18,13 +18,19 @@
     <a href="/items/@ItemIdStr" class="breadcrumb-link"
        @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
     <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr/preview" class="breadcrumb-link"
+       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))" @onclick:preventDefault>Order Prints</a>
+    <span class="breadcrumb-sep">&raquo;</span>
     <span class="breadcrumb-current">Select Products</span>
+    <span class="premium-chip">Premium</span>
 </div>
 
 <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
 {
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities"),
+    new("Print", $"/items/{ItemIdStr}/print"),
+    new("Order Prints", $"/items/{ItemIdStr}/preview", IsActive: true),
 })" />
 
 <PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="1"

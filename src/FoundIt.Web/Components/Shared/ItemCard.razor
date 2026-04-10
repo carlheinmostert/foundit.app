@@ -65,14 +65,14 @@
                 {
                     <button class="btn-get-tag" @onclick="HandleAllocateCredit" @onclick:stopPropagation="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
-                        Allocate QR tag credit
+                        Allocate print credit
                     </button>
                 }
                 else
                 {
                     <button class="btn-get-tag" @onclick="NavigateToCredits" @onclick:stopPropagation="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
-                        Order Item Tag Credits
+                        Buy print credits
                     </button>
                 }
             </div>
@@ -88,9 +88,13 @@
         }
         else if (IsActive)
         {
-            <div class="card-action-btn">
-                <button class="btn-order-prints" @onclick="HandleOrderPrints" @onclick:stopPropagation="true">
+            <div class="card-action-btn card-action-split">
+                <button class="btn-order-prints btn-self-print" @onclick="HandlePrint" @onclick:stopPropagation="true" title="Print this item's tags on your home printer">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Print
+                </button>
+                <button class="btn-order-prints btn-order-custom" @onclick="HandleOrderPrints" @onclick:stopPropagation="true" title="Order premium printed tags delivered to you">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
                     Order Prints
                 </button>
             </div>
@@ -107,6 +111,9 @@
 
     [Parameter]
     public EventCallback<ItemDto> OnAllocateCredit { get; set; }
+
+    [Parameter]
+    public EventCallback<ItemDto> OnPrint { get; set; }
 
     [Parameter]
     public EventCallback<ItemDto> OnOrderPrints { get; set; }
@@ -172,6 +179,11 @@
     private async Task HandleAllocateCredit()
     {
         await OnAllocateCredit.InvokeAsync(Item);
+    }
+
+    private async Task HandlePrint()
+    {
+        await OnPrint.InvokeAsync(Item);
     }
 
     private async Task HandleOrderPrints()

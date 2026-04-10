@@ -94,6 +94,11 @@
     private InputType _passwordInputType = InputType.Password;
     private string _passwordIcon = Icons.Material.Filled.VisibilityOff;
 
+    [SupplyParameterFromQuery(Name = "return")]
+    public string? ReturnUrl { get; set; }
+
+    private string PostRegisterTarget => string.IsNullOrWhiteSpace(ReturnUrl) || !ReturnUrl.StartsWith('/') ? "/" : ReturnUrl;
+
     private void TogglePasswordVisibility()
     {
         _showPassword = !_showPassword;
@@ -126,7 +131,7 @@
             if (result.Success)
             {
                 Snackbar.Add("Account created successfully!", Severity.Success);
-                Navigation.NavigateTo("/");
+                Navigation.NavigateTo(PostRegisterTarget);
             }
             else
             {

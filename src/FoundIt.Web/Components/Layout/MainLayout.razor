@@ -18,8 +18,8 @@
                     }
                 </button>
 
-                <a href="/credits" class="credits-badge" title="QR tag credits remaining">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="credits-qr-icon"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                <a href="/credits" class="credits-badge" title="Print credits remaining">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="credits-qr-icon"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     @_credits
                 </a>
 
@@ -149,7 +149,7 @@
     {
         if (AuthService.CurrentAccount is not null)
         {
-            _credits = AuthService.CurrentAccount.FreeCreditsRemaining;
+            _credits = AuthService.CurrentAccount.PrintCreditsRemaining;
             _ = LoadCartCount();
         }
     }
@@ -182,14 +182,22 @@
             var account = await Api.GetAsync<CreditsDto>("/v1/auth/me");
             if (account is not null)
             {
-                _credits = account.FreeCreditsRemaining;
+                _credits = account.PrintCreditsRemaining;
+                // Also propagate the new balance into the AuthService cache so
+                // pages that bind to AuthService.CurrentAccount.PrintCreditsRemaining
+                // (Dashboard, ItemForm, AddItemPanel, ItemModal, Credits page)
+                // see the fresh value without a hard reload.
+                if (AuthService.CurrentAccount is not null)
+                {
+                    AuthService.CurrentAccount.PrintCreditsRemaining = account.PrintCreditsRemaining;
+                }
                 await InvokeAsync(StateHasChanged);
             }
         }
         catch { }
     }
 
-    private record CreditsDto(int FreeCreditsRemaining);
+    private record CreditsDto(int PrintCreditsRemaining);
 
     public async Task ShowToastAsync(string message, string severity = "success")
     {

@@ -21,7 +21,8 @@
 {
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities", _scanEvents.Count, IsActive: true),
-    new("QR Designs", $"/items/{ItemIdStr}/preview"),
+    new("Print", $"/items/{ItemIdStr}/print"),
+    new("Order Prints", $"/items/{ItemIdStr}/preview"),
 })" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">

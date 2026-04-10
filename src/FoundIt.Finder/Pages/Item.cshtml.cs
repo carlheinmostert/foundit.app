@@ -55,7 +55,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
                     .ThenInclude(c => c.Parent)
             .Include(t => t.Account)
             .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId && t.Status == TagStatus.Active);
+            .FirstOrDefaultAsync(t => t.OpaqueId == opaqueId);
 
         if (tag is null)
         {
@@ -63,7 +63,34 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
             return Page();
         }
 
-        if (tag.Account.Status == AccountStatus.Deleted)
+        // Unclaimed pre-print tag: log an UnclaimedScan (no owner notification
+        // since there's no owner yet) and bounce the user to the Web app's
+        // claim page. First scan is the conversion moment.
+        if (tag.Status == TagStatus.Unclaimed)
+        {
+            db.ScanEvents.Add(new ScanEvent
+            {
+                Id = Guid.NewGuid(),
+                TagId = tag.Id,
+                Type = ScanEventType.UnclaimedScan,
+                IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            });
+            try { await db.SaveChangesAsync(); }
+            catch (Exception ex) { logger.LogError(ex, "Failed to log unclaimed scan for tag {TagId}", tag.Id); }
+
+            var webBase = (configuration["WebBaseUrl"] ?? "https://foundly.app").TrimEnd('/');
+            return Redirect($"{webBase}/claim/{opaqueId}");
+        }
+
+        if (tag.Status != TagStatus.Active)
+        {
+            IsInvalidTag = true;
+            return Page();
+        }
+
+        if (tag.Account is null || tag.Account.Status == AccountStatus.Deleted)
         {
             IsAccountDeleted = true;
             return Page();
@@ -86,7 +113,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
         var scanNotification = new Notification
         {
             Id = Guid.NewGuid(),
-            AccountId = tag.AccountId,
+            AccountId = tag.AccountId!.Value,
             Type = NotificationType.Scan,
             Title = $"Item scanned: {tag.Item?.Name ?? "Unknown"}",
             Body = "Your item's QR code was just scanned.",

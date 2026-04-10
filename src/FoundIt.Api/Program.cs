@@ -185,7 +185,7 @@ try
                 UserName = "parent@test.com",
                 Email = "parent@test.com",
                 DisplayName = "Carl Mostert",
-                FreeCreditsRemaining = 10,
+                PrintCreditsRemaining = 10,
                 Status = FoundIt.Shared.Models.Enums.AccountStatus.Active,
                 TermsAcceptedAt = DateTime.UtcNow,
                 PrivacyAcceptedAt = DateTime.UtcNow,

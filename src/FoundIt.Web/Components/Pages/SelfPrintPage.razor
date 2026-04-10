@@ -1,0 +1,1232 @@
+@page "/items/{ItemIdStr}/print"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Models
+@using FoundIt.Shared.Models.DTOs.Items
+@using FoundIt.Shared.Models.DTOs.PrintSessions
+@using FoundIt.Shared.Models.DTOs.TagVariants
+@using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Shared
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject ILogger<SelfPrintPage> Logger
+@inject IConfiguration Config
+@implements IDisposable
+
+<PageTitle>Print @(_item?.Name ?? "tags") - Foundly</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="@($"/items/{ItemIdStr}")" class="breadcrumb-link">@(_item?.Name ?? "Item")</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print</span>
+</div>
+
+<div class="content" style="max-width:1100px; margin:0 auto; padding:24px;">
+    @if (_loading)
+    {
+        <div class="loading-center" style="display:flex; justify-content:center; padding:80px 0;">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        </div>
+    }
+    else if (_item is null || string.IsNullOrEmpty(_item.TagOpaqueId) || _item.TagId is null)
+    {
+        <MudPaper Class="pa-8" Elevation="0" Style="text-align:center; border:2px dashed #c0c0c0; border-radius:12px;">
+            <MudText Typo="Typo.h6">No tag yet</MudText>
+            <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
+                This item needs to be activated before you can print tags for it.
+            </MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/items/{ItemIdStr}")" Class="mt-4">
+                Back to item
+            </MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        @if (_refundStripVisible)
+        {
+            <div class="self-print-refund-strip">
+                <span class="msg">Did that print okay?</span>
+                <button class="btn-refund" @onclick="RefundAsync" disabled="@_refundBusy">No, refund credit</button>
+                <button class="btn-confirm" @onclick="ConfirmAsync" disabled="@_refundBusy">Yes, printed</button>
+            </div>
+        }
+
+        <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
+            <div style="flex:0 0 320px;">
+                <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
+                <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
+                    Tags for <strong>@_item.Name</strong>.
+                </MudText>
+
+                @* Top-level mode toggle: plain paper (auto-tile) vs commercial sticker sheet *@
+                <div class="self-print-mode-toggle">
+                    <button type="button"
+                            class="mode-pill @(_mode == "Plain" ? "active" : "")"
+                            @onclick="@(() => SelectMode("Plain"))">
+                        <div class="mode-pill-title">Plain A4 paper</div>
+                        <div class="mode-pill-sub">We tile a design onto a normal sheet</div>
+                    </button>
+                    <button type="button"
+                            class="mode-pill @(_mode == "Sheet" ? "active" : "")"
+                            @onclick="@(() => SelectMode("Sheet"))">
+                        <div class="mode-pill-title">Pre-cut sticker sheet</div>
+                        <div class="mode-pill-sub">Match a design to your shop-bought sheet</div>
+                    </button>
+                </div>
+
+                @if (_mode == "Plain")
+                {
+                    @* ── Plain paper mode wizard ── *@
+                    <div class="self-print-section-label">Tag design</div>
+                    @if (_loadingVariants)
+                    {
+                        <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
+                    }
+                    else if (_allEligibleVariants.Count == 0)
+                    {
+                        <div class="self-print-no-variants">
+                            No tag designs are marked as <strong>self-print eligible</strong> in the catalogue. Ask an admin to enable at least one variant.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="self-print-variant-picker">
+                            @foreach (var variant in _allEligibleVariants)
+                            {
+                                var v = variant;
+                                var active = _activeVariant?.Id == v.Id;
+                                <button type="button"
+                                        class="variant-chip @(active ? "active" : "")"
+                                        title="@(v.Description ?? v.Name)"
+                                        @onclick="@(() => SelectPlainVariant(v))">
+                                    <div class="variant-thumb">
+                                        <TagVariantPreview Config="@v.Config"
+                                                           BaseSize="64"
+                                                           ShowShapeLabel="false"
+                                                           QrPayloadOverride="@_finderUrl" />
+                                    </div>
+                                    <span class="variant-name">@v.Name</span>
+                                </button>
+                            }
+                        </div>
+
+                        <div class="self-print-section-label">Tag size</div>
+                        <div class="self-print-size-slider">
+                            <input type="range"
+                                   min="@PlainSizeMinMm"
+                                   max="@PlainSizeMaxMm"
+                                   step="1"
+                                   value="@_plainSizeMm"
+                                   @oninput="OnSizeSliderInput" />
+                            <div class="self-print-size-readout">
+                                <strong>@_plainSizeMm mm</strong>
+                                @if (_activeLayout is not null && _activeVariant is not null)
+                                {
+                                    <text> · @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cell · @(_activeLayout.Cols * _activeLayout.Rows) stickers per sheet</text>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="self-print-section-label">Orientation</div>
+                        <div class="self-print-layout-picker">
+                            @foreach (var o in new[] { "Portrait", "Landscape" })
+                            {
+                                var orientation = o;
+                                var active = _plainOrientation == orientation;
+                                var grid = ComputePlainGridFor(orientation);
+                                <button type="button"
+                                        class="layout-chip @(active ? "active" : "")"
+                                        @onclick="@(() => SelectPlainOrientation(orientation))">
+                                    @orientation
+                                    <span class="layout-meta">@(grid?.Cols * grid?.Rows ?? 0) stickers</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                @* ── Sticker sheet mode (slider-driven sheet builder) ── *@
+                <div class="self-print-section-label">Paper orientation</div>
+                <div class="self-print-layout-picker">
+                    @foreach (var o in new[] { "Portrait", "Landscape" })
+                    {
+                        var orientation = o;
+                        <button type="button"
+                                class="layout-chip @(_sheetOrientation == orientation ? "active" : "")"
+                                @onclick="@(() => SetSheetOrientation(orientation))">
+                            @orientation
+                        </button>
+                    }
+                </div>
+
+                <div class="self-print-section-label">Sticker shape</div>
+                <div class="self-print-custom-shape-toggle">
+                    @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
+                    {
+                        var shape = s;
+                        <button type="button"
+                                class="shape-pill @(_sheetShape == shape ? "active" : "")"
+                                @onclick="@(() => SetSheetShape(shape))">
+                            @shape
+                        </button>
+                    }
+                </div>
+
+                @if (_sheetShape == "Rectangle")
+                {
+                    <div class="self-print-section-label">Sticker width — @_sheetCellWidthMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="200" step="1" value="@((int)_sheetCellWidthMm)"
+                           @oninput="OnSheetWidthInput" />
+
+                    <div class="self-print-section-label">Sticker height — @_sheetCellHeightMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="290" step="1" value="@((int)_sheetCellHeightMm)"
+                           @oninput="OnSheetHeightInput" />
+                }
+                else
+                {
+                    <div class="self-print-section-label">@(_sheetShape == "Circle" ? "Diameter" : "Side") — @_sheetCellSideMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="200" step="1" value="@((int)_sheetCellSideMm)"
+                           @oninput="OnSheetSideInput" />
+                }
+
+                <div class="self-print-section-label">Columns — @_sheetCols</div>
+                <input type="range" class="self-print-mode-slider"
+                       min="1" max="12" step="1" value="@_sheetCols"
+                       @oninput="OnSheetColsInput" />
+
+                <div class="self-print-section-label">Rows — @_sheetRows</div>
+                <input type="range" class="self-print-mode-slider"
+                       min="1" max="20" step="1" value="@_sheetRows"
+                       @oninput="OnSheetRowsInput" />
+
+                <div class="self-print-sheet-readout">
+                    @if (_customResolveError is not null)
+                    {
+                        <div class="self-print-custom-error">⚠️ @_customResolveError</div>
+                    }
+                    else
+                    {
+                        <div class="self-print-custom-summary">
+                            <strong>@(_sheetCols * _sheetRows) stickers</strong> on A4 ·
+                            @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cells ✓
+                        </div>
+                    }
+                </div>
+
+                <button type="button" class="self-print-advanced-toggle" @onclick="ToggleSheetAdvanced">
+                    @(_sheetAdvancedOpen ? "▾" : "▸") Margins &amp; gaps
+                    <span class="self-print-advanced-hint">Match your sheet's exact alignment</span>
+                </button>
+                @if (_sheetAdvancedOpen)
+                {
+                    <div class="self-print-advanced-panel">
+                        <div class="self-print-section-label">Top margin — @_sheetTopMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="50" step="0.5" value="@_sheetTopMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetTopInput" />
+
+                        <div class="self-print-section-label">Left margin — @_sheetLeftMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="50" step="0.5" value="@_sheetLeftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetLeftInput" />
+
+                        <div class="self-print-section-label">Horizontal gap (between columns) — @_sheetHGapMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="30" step="0.5" value="@_sheetHGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetHGapInput" />
+
+                        <div class="self-print-section-label">Vertical gap (between rows) — @_sheetVGapMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="30" step="0.5" value="@_sheetVGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetVGapInput" />
+                    </div>
+                }
+
+                <div class="self-print-section-label" style="margin-top:16px;">Tag design</div>
+                @if (_loadingVariants)
+                {
+                    <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
+                }
+                else if (_compatibleVariants.Count == 0)
+                {
+                    <div class="self-print-no-variants">
+                        No tag designs match this sheet shape (@_activeLayout?.Shape, aspect @($"{_activeLayout?.AspectRatio:F2}")).
+                        Try a different layout, or ask an admin to mark a design as <strong>self-print eligible</strong> in the catalogue.
+                    </div>
+                }
+                else
+                {
+                    <div class="self-print-variant-picker">
+                        @foreach (var variant in _compatibleVariants)
+                        {
+                            var v = variant;
+                            var active = _activeVariant?.Id == v.Id;
+                            <button type="button"
+                                    class="variant-chip @(active ? "active" : "")"
+                                    title="@(v.Description ?? v.Name)"
+                                    @onclick="@(() => SelectVariant(v))">
+                                <div class="variant-thumb">
+                                    <TagVariantPreview Config="@v.Config"
+                                                       BaseSize="64"
+                                                       ShowShapeLabel="false"
+                                                       QrPayloadOverride="@_finderUrl" />
+                                </div>
+                                <span class="variant-name">@v.Name</span>
+                            </button>
+                        }
+                    </div>
+                }
+                }  @* end Sheet mode *@
+
+                <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
+                    <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
+                    <div style="display:flex; align-items:baseline; gap:6px;">
+                        <span style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:#0d1f3c;">@_creditsRemaining</span>
+                        <span style="font-size:12px; color:#8a8f9a;">left</span>
+                    </div>
+                    <div style="font-size:11px; color:#8a8f9a; margin-top:4px;">1 credit prints 1 sticker.</div>
+                </div>
+
+                @if (_creditsRemaining < StickersPerSheet)
+                {
+                    <div class="self-print-out-of-credits">
+                        <div class="ooc-title">Out of print credits for this sheet</div>
+                        <div class="ooc-body">
+                            This sheet needs <strong>@StickersPerSheet print credits</strong> but you have <strong>@_creditsRemaining left</strong>.
+                            Pick a smaller layout or top up.
+                        </div>
+                        <div class="ooc-actions">
+                            <a class="ooc-btn ooc-btn-primary" href="/credits">Top up print credits</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled"
+                               FullWidth="true"
+                               Class="mt-4"
+                               Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
+                               Disabled="@(_printing || _activeVariant is null)"
+                               OnClick="PrintAsync">
+                        @if (_printing)
+                        {
+                            <text>Reserving...</text>
+                        }
+                        else if (_activeVariant is null)
+                        {
+                            <text>Pick a tag design first</text>
+                        }
+                        else
+                        {
+                            <text>Print @StickersPerSheet sticker@(StickersPerSheet != 1 ? "s" : "")</text>
+                        }
+                    </MudButton>
+                }
+            </div>
+
+            <div class="self-print-printable" style="flex:1; min-width:320px;">
+                <div class="self-print-preview">
+                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
+                        @if (_activeVariant is not null)
+                        {
+                            @for (var i = 0; i < StickersPerSheet; i++)
+                            {
+                                <div class="self-print-cell">
+                                    <TagVariantPreview Config="@_activeVariant.Config"
+                                                       BaseSize="@CellPreviewBaseSize"
+                                                       ShowShapeLabel="false"
+                                                       QrPayloadOverride="@_finderUrl" />
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    [Inject] private IAuthService AuthService { get; set; } = default!;
+    [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
+
+    private record SheetLayout(
+        string Name,
+        int Cols,
+        int Rows,
+        decimal CellWidthMm,
+        decimal CellHeightMm,
+        string Shape,
+        decimal TopMarginMm = 8m,
+        decimal LeftMarginMm = 8m,
+        decimal HorizontalGapMm = 0m,
+        decimal VerticalGapMm = 0m,
+        decimal PaperWidthMm = 210m,
+        decimal PaperHeightMm = 297m)
+    {
+        public double AspectRatio => CellHeightMm == 0 ? 1.0 : (double)(CellWidthMm / CellHeightMm);
+    }
+
+    // Preset sheet layouts that fit comfortably inside an A4 page (210 × 297 mm).
+    // Total height = (Padding × 2) + (Rows × CellHeight) + ((Rows - 1) × Gap)
+    //   Standard rectangle: 8 + 8 + 7×35 + 6×5  = 291 mm   aspect 1.71
+    //   Photo card:         8 + 8 + 5×45 + 4×4  = 249 mm   aspect 1.33
+    //   Square sticker:     8 + 8 + 6×40 + 5×3  = 281 mm   aspect 1.00
+    //   Compact label:      8 + 8 + 10×25 + 9×3 = 293 mm   aspect 1.88
+    //   Single large:       8 + 8 + 1×270       = 286 mm   aspect 0.67
+    private readonly SheetLayout[] _layouts = new[]
+    {
+        new SheetLayout("Standard rectangle", 3, 7, 60m, 35m, "Rectangle", HorizontalGapMm: 5m, VerticalGapMm: 5m),
+        new SheetLayout("Photo card", 3, 5, 60m, 45m, "Rectangle", HorizontalGapMm: 4m, VerticalGapMm: 4m),
+        new SheetLayout("Square sticker", 4, 6, 40m, 40m, "Square", HorizontalGapMm: 3m, VerticalGapMm: 3m),
+        new SheetLayout("Compact label", 4, 10, 47m, 25m, "Rectangle", HorizontalGapMm: 3m, VerticalGapMm: 3m),
+        new SheetLayout("Single large", 1, 1, 180m, 270m, "Rectangle"),
+    };
+
+    // Aspect-ratio tolerance used by the client-side variant filter. Variants
+    // are vector and letterbox cleanly, so a wider tolerance (~30%) gives
+    // users more flexibility without bad-looking output.
+    private const double AspectTolerance = 0.30;
+
+    // A4 in millimetres. The custom layout solver budgets these directly.
+    private const decimal A4WidthMm = 210m;
+    private const decimal A4HeightMm = 297m;
+
+    private SheetLayout _activeLayout = null!;
+    private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
+    // Pixel size to feed to TagVariantPreview so the rendered variant fills
+    // its cell exactly. TagVariantPreview computes TagWidth = BaseSize *
+    // sqrt(aspect) and TagHeight = BaseSize / sqrt(aspect), so for the
+    // product to equal cellW * cellH we set BaseSize = sqrt(cellW * cellH)
+    // (the geometric mean). This works whether the variant aspect matches
+    // the cell aspect or not — close-fitting variants fill the cell, others
+    // letterbox slightly.
+    private int CellPreviewBaseSize
+    {
+        get
+        {
+            const double mmToPx = 3.7795275591; // 96 dpi: 1 mm = 1/25.4 in × 96 px
+            var widthPx = (double)_activeLayout.CellWidthMm * mmToPx;
+            var heightPx = (double)_activeLayout.CellHeightMm * mmToPx;
+            return Math.Max((int)Math.Round(Math.Sqrt(widthPx * heightPx)), 48);
+        }
+    }
+    private string SheetCssVars
+    {
+        get
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var w = _activeLayout.PaperWidthMm.ToString(ci);
+            var h = _activeLayout.PaperHeightMm.ToString(ci);
+            // Set width/height directly AND via CSS variables so the element
+            // dimensions don't depend on CSS variable resolution.
+            return $"width:{w}mm !important;height:{h}mm !important;"
+                + $"--sp-sheet-w:{w}mm;"
+                + $"--sp-sheet-h:{h}mm;"
+                + $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(ci)}mm;"
+                + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(ci)}mm;"
+                + $"--sp-cols:{_activeLayout.Cols};"
+                + $"--sp-top:{_activeLayout.TopMarginMm.ToString(ci)}mm;"
+                + $"--sp-left:{_activeLayout.LeftMarginMm.ToString(ci)}mm;"
+                + $"--sp-hgap:{_activeLayout.HorizontalGapMm.ToString(ci)}mm;"
+                + $"--sp-vgap:{_activeLayout.VerticalGapMm.ToString(ci)}mm;";
+        }
+    }
+
+    private Guid _itemId;
+    private ItemDto? _item;
+    private bool _loading = true;
+    private int _creditsRemaining;
+    private string _finderUrl = string.Empty;
+
+    // Full set of self-print-eligible variants for this user, fetched once.
+    // Per-layout filtering happens client-side from this list.
+    private List<TagVariantDto> _allEligibleVariants = new();
+    // Variants compatible with the active sheet layout.
+    private List<TagVariantDto> _compatibleVariants = new();
+    private TagVariantDto? _activeVariant;
+    private bool _loadingVariants;
+
+    private bool _printing;
+    private bool _refundStripVisible;
+    private bool _refundBusy;
+    private Guid? _activeSessionId;
+    private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
+
+    // Suppress prefs saves while we're applying loaded state on first render.
+    private bool _suspendPrefsSave;
+
+    // Sticker sheet mode (Mode B) state — slider-driven sheet builder.
+    // Lives directly on _activeLayout via ResolveSheetLayout; no separate
+    // "apply" step.
+    private string _sheetShape = "Square";
+    private string _sheetOrientation = "Portrait";
+    private int _sheetCols = 4;
+    private int _sheetRows = 6;
+    private decimal _sheetCellWidthMm = 60m;
+    private decimal _sheetCellHeightMm = 35m;
+    private decimal _sheetCellSideMm = 40m;
+    // Page margins and inter-cell gaps. These match the values printed on
+    // commercial label sheet packaging (e.g. Avery L7160 has top 15.1mm,
+    // left 7.2mm, horizontal gap 2.5mm, vertical gap 0mm).
+    private decimal _sheetTopMm = 8m;
+    private decimal _sheetLeftMm = 8m;
+    private decimal _sheetHGapMm = 4m;
+    private decimal _sheetVGapMm = 4m;
+    private bool _sheetAdvancedOpen;
+    private string? _customResolveError;
+
+    // Top-level mode toggle: "Plain" auto-tiles a chosen variant onto plain
+    // A4 paper, "Sheet" picks a pre-cut commercial sheet (preset or custom).
+    private string _mode = "Plain";
+
+    // Plain paper mode state. The "size" is now a continuous slider value
+    // in millimetres - the long edge of the printed cell. Defaults to 40 mm
+    // which is the previous "Medium" preset.
+    private const int PlainSizeMinMm = 15;
+    private const int PlainSizeMaxMm = 100;
+    private int _plainSizeMm = 40;
+    private string _plainOrientation = "Portrait";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out _itemId))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        _activeLayout = _layouts[0];
+        _dotNetRef = DotNetObjectReference.Create(this);
+        await LoadAsync();
+    }
+
+    // localStorage isn't available until the JS runtime is ready, which
+    // happens AFTER the first render. We load prefs here, override the
+    // defaults already populated by LoadAsync, and re-resolve whichever
+    // mode is active.
+    private bool _prefsLoaded;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _prefsLoaded) return;
+        _prefsLoaded = true;
+
+        try
+        {
+            var json = await JS.InvokeAsync<string>("foundly.selfPrintPrefs.load");
+            if (string.IsNullOrEmpty(json)) return;
+
+            var prefs = System.Text.Json.JsonSerializer.Deserialize<SelfPrintPrefs>(json);
+            if (prefs is null) return;
+
+            _suspendPrefsSave = true;
+            ApplyPrefs(prefs);
+            _suspendPrefsSave = false;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to load self-print preferences");
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _item = await Api.GetAsync<ItemDto>($"/v1/items/{_itemId}");
+            _creditsRemaining = AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
+
+            if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
+            {
+                var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
+                _finderUrl = $"{finderBase}/item/{_item.TagOpaqueId}";
+            }
+
+            await LoadAllEligibleVariantsAsync();
+            // Plain paper mode is the default landing experience. Pick the
+            // first eligible variant and auto-tile it onto A4.
+            if (_allEligibleVariants.Count > 0)
+            {
+                _activeVariant = _allEligibleVariants[0];
+                ApplyPlainLayout();
+            }
+            else
+            {
+                // No eligible variants - fall back to the sheet mode UI which
+                // at least has its own preset chips and an empty-state hint.
+                _mode = "Sheet";
+                AutoSelectFirstUsableLayout();
+                RefilterForActiveLayout();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load item for self-print");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadAllEligibleVariantsAsync()
+    {
+        _loadingVariants = true;
+        try
+        {
+            _allEligibleVariants = await Api.GetAsync<List<TagVariantDto>>("/v1/tag-variants/self-print-compatible") ?? new();
+
+            // Apply the item's family member name to each variant so the on-
+            // screen preview reads as the actual item, not the sample
+            // "Emma Johnson" baked into the variant config defaults.
+            foreach (var v in _allEligibleVariants)
+            {
+                ApplyItemNameToVariantConfig(v);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load eligible tag variants");
+            _allEligibleVariants = new();
+        }
+        finally
+        {
+            _loadingVariants = false;
+        }
+    }
+
+    private void ApplyItemNameToVariantConfig(TagVariantDto v)
+    {
+        if (_item?.FamilyMemberName is not null && _item.ShowNameOnTag)
+        {
+            v.Config.Name.FirstName = _item.FamilyMemberName;
+            v.Config.Name.Surname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname)
+                ? _item.FamilyMemberSurname
+                : string.Empty;
+            v.Config.Name.ShowSurname = _item.ShowSurnameOnTag && !string.IsNullOrEmpty(_item.FamilyMemberSurname);
+        }
+        else
+        {
+            v.Config.Name.FirstName = _item?.Name ?? "";
+            v.Config.Name.Surname = "";
+            v.Config.Name.ShowSurname = false;
+        }
+    }
+
+    // Returns true if the variant's aspect ratio matches the layout's cell
+    // shape within tolerance. Square cells additionally accept circular
+    // variants because a circle nests inside a 1:1 bounding box.
+    private static bool IsVariantCompatibleWithLayout(TagVariantDto v, SheetLayout layout)
+    {
+        var variantRatio = v.Config.AspectRatio > 0 ? v.Config.AspectRatio : 1.0;
+        var layoutRatio = layout.AspectRatio;
+
+        if (string.Equals(layout.Shape, "Square", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(layout.Shape, "Circle", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(v.Config.Layout, "circular", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var diff = Math.Abs(variantRatio - layoutRatio);
+        return diff / layoutRatio <= AspectTolerance;
+    }
+
+    private void AutoSelectFirstUsableLayout()
+    {
+        // Pick the first preset layout that actually has at least one
+        // compatible variant in the user's eligible set, so the page lands
+        // on a usable state instead of the empty banner.
+        var firstUsable = _layouts.FirstOrDefault(l =>
+            _allEligibleVariants.Any(v => IsVariantCompatibleWithLayout(v, l)));
+        _activeLayout = firstUsable ?? _layouts[0];
+    }
+
+    private void RefilterForActiveLayout()
+    {
+        _compatibleVariants = _allEligibleVariants
+            .Where(v => IsVariantCompatibleWithLayout(v, _activeLayout))
+            .ToList();
+
+        _activeVariant = _compatibleVariants.FirstOrDefault();
+    }
+
+    // Kept as a no-op shim because Mode A's auto-select-layout helper still
+    // calls it on startup; Mode B no longer uses preset chips.
+    private void SelectLayoutAsync(SheetLayout layout)
+    {
+        _activeLayout = layout;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        RefilterForActiveLayout();
+    }
+
+    // ── Top-level mode toggle ─────────────────────────────────────────────
+
+    private void SelectMode(string mode)
+    {
+        if (_mode == mode) return;
+        _mode = mode;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+
+        if (_mode == "Plain")
+        {
+            if (_activeVariant is null && _allEligibleVariants.Count > 0)
+            {
+                _activeVariant = _allEligibleVariants[0];
+            }
+            ApplyPlainLayout();
+        }
+        else
+        {
+            // Sticker sheet mode applies whatever sheet builder state is
+            // currently active and refilters its variant picker.
+            ResolveSheetLayout();
+        }
+        SavePrefs();
+    }
+
+    // ── Plain paper mode ──────────────────────────────────────────────────
+
+    private void SelectPlainVariant(TagVariantDto variant)
+    {
+        _activeVariant = variant;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        ApplyPlainLayout();
+        SavePrefs();
+    }
+
+    private void OnSizeSliderInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var mm))
+        {
+            _plainSizeMm = Math.Clamp(mm, PlainSizeMinMm, PlainSizeMaxMm);
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            // Honour the user's chosen orientation while dragging - we don't
+            // want the slider to flip portrait/landscape under their finger.
+            ApplyPlainLayout(autoOrientation: false);
+            SavePrefs();
+        }
+    }
+
+    private void SelectPlainOrientation(string orientation)
+    {
+        _plainOrientation = orientation;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        ApplyPlainLayout(autoOrientation: false);
+        SavePrefs();
+    }
+
+    // Computes a SheetLayout for the active variant + size + orientation. By
+    // default, picks the orientation that yields more stickers per sheet
+    // and updates _plainOrientation to match. Pass autoOrientation:false
+    // when the user has explicitly chosen an orientation and we should
+    // honour their pick.
+    private void ApplyPlainLayout(bool autoOrientation = true)
+    {
+        if (_activeVariant is null) return;
+
+        if (autoOrientation)
+        {
+            var portrait = ComputePlainGridFor("Portrait");
+            var landscape = ComputePlainGridFor("Landscape");
+            var portraitCount = portrait?.Cols * portrait?.Rows ?? 0;
+            var landscapeCount = landscape?.Cols * landscape?.Rows ?? 0;
+            _plainOrientation = landscapeCount > portraitCount ? "Landscape" : "Portrait";
+        }
+
+        var grid = ComputePlainGridFor(_plainOrientation);
+        if (grid is not null)
+        {
+            _activeLayout = grid;
+        }
+        SavePrefs();
+    }
+
+    // Returns a SheetLayout for the active variant + size + given orientation,
+    // or null if no valid grid can be computed. Used by both ApplyPlainLayout
+    // and the orientation chip labels (which preview each orientation's
+    // sticker count).
+    private SheetLayout? ComputePlainGridFor(string orientation)
+    {
+        if (_activeVariant is null) return null;
+
+        // Plain paper mode uses uniform 8 mm margins on all sides and zero
+        // inter-cell gap so adjacent cells share a single cut line - the
+        // user makes one cut to separate two stickers instead of cutting
+        // twice with throwaway space between.
+        const decimal margin = 8m;
+        const decimal gap = 0m;
+
+        // Paper dimensions for this orientation. Landscape = wide A4 page.
+        var paperW = orientation == "Landscape" ? A4HeightMm : A4WidthMm;
+        var paperH = orientation == "Landscape" ? A4WidthMm : A4HeightMm;
+
+        var longEdge = (decimal)_plainSizeMm;
+
+        // Variant aspect ratio is W/H. Cell width and height are derived so
+        // the variant renders without distortion.
+        var aspect = _activeVariant.Config.AspectRatio > 0 ? (decimal)_activeVariant.Config.AspectRatio : 1m;
+        decimal cellW;
+        decimal cellH;
+        if (aspect >= 1m)
+        {
+            cellW = longEdge;
+            cellH = longEdge / aspect;
+        }
+        else
+        {
+            cellH = longEdge;
+            cellW = longEdge * aspect;
+        }
+
+        if (cellW < 5m || cellH < 5m) return null;
+
+        // How many cols and rows fit on this paper at this cell size?
+        var availW = paperW - margin * 2;
+        var availH = paperH - margin * 2;
+        var cols = (int)Math.Floor((availW + gap) / (cellW + gap));
+        var rows = (int)Math.Floor((availH + gap) / (cellH + gap));
+        if (cols < 1 || rows < 1) return null;
+
+        var shape = aspect == 1m ? "Square" : "Rectangle";
+        return new SheetLayout(
+            $"Plain {orientation.ToLowerInvariant()}",
+            cols,
+            rows,
+            Math.Round(cellW, 1),
+            Math.Round(cellH, 1),
+            shape,
+            TopMarginMm: margin,
+            LeftMarginMm: margin,
+            HorizontalGapMm: gap,
+            VerticalGapMm: gap,
+            PaperWidthMm: paperW,
+            PaperHeightMm: paperH);
+    }
+
+    // ── Sticker sheet mode (slider-driven sheet builder) ──────────────────
+
+    private void SetSheetShape(string shape)
+    {
+        _sheetShape = shape;
+        ResolveSheetLayout();
+        SavePrefs();
+    }
+
+    private void SetSheetOrientation(string orientation)
+    {
+        _sheetOrientation = orientation;
+        ResolveSheetLayout();
+        SavePrefs();
+    }
+
+    private void OnSheetWidthInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetCellWidthMm = Math.Clamp(v, 5m, 200m);
+            ResolveSheetLayout();
+            SavePrefs();
+        }
+    }
+
+    private void OnSheetHeightInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetCellHeightMm = Math.Clamp(v, 5m, 290m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetSideInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetCellSideMm = Math.Clamp(v, 5m, 200m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetColsInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v))
+        {
+            _sheetCols = Math.Clamp(v, 1, 12);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetRowsInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v))
+        {
+            _sheetRows = Math.Clamp(v, 1, 20);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetTopInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetTopMm = Math.Clamp(v, 0m, 50m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetLeftInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetLeftMm = Math.Clamp(v, 0m, 50m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetHGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetHGapMm = Math.Clamp(v, 0m, 30m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetVGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetVGapMm = Math.Clamp(v, 0m, 30m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void ToggleSheetAdvanced()
+    {
+        _sheetAdvancedOpen = !_sheetAdvancedOpen;
+        SavePrefs();
+    }
+
+    // Resolves the sheet builder state into a SheetLayout and applies it
+    // to _activeLayout immediately. Always commits the layout (even when
+    // values overflow A4) so the preview always reflects the user's
+    // choices and the orientation toggle always actually rotates the page.
+    // Validation errors surface in the readout but don't block the update.
+    private void ResolveSheetLayout()
+    {
+        // Paper dimensions for the chosen orientation. Landscape A4 is 297 wide.
+        var paperW = _sheetOrientation == "Landscape" ? A4HeightMm : A4WidthMm;
+        var paperH = _sheetOrientation == "Landscape" ? A4WidthMm : A4HeightMm;
+
+        decimal cellW;
+        decimal cellH;
+        if (_sheetShape == "Square" || _sheetShape == "Circle")
+        {
+            cellW = Math.Max(_sheetCellSideMm, 5m);
+            cellH = cellW;
+        }
+        else
+        {
+            cellW = Math.Max(_sheetCellWidthMm, 5m);
+            cellH = Math.Max(_sheetCellHeightMm, 5m);
+        }
+
+        var topMargin = Math.Max(_sheetTopMm, 0m);
+        var leftMargin = Math.Max(_sheetLeftMm, 0m);
+        var hGap = Math.Max(_sheetHGapMm, 0m);
+        var vGap = Math.Max(_sheetVGapMm, 0m);
+
+        var totalW = leftMargin + _sheetCols * cellW + hGap * (_sheetCols - 1);
+        var totalH = topMargin + _sheetRows * cellH + vGap * (_sheetRows - 1);
+
+        // Compute the validation message but do not gate the layout update.
+        _customResolveError = null;
+        if (totalW > paperW + 0.5m)
+        {
+            var available = paperW - leftMargin;
+            var maxCols = (int)Math.Floor((available + hGap) / (cellW + hGap));
+            _customResolveError = $"Too wide for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalW:F0} mm but {paperW:F0} mm available. Try at most {Math.Max(maxCols, 1)} columns at this width.";
+        }
+        else if (totalH > paperH + 0.5m)
+        {
+            var available = paperH - topMargin;
+            var maxRows = (int)Math.Floor((available + vGap) / (cellH + vGap));
+            _customResolveError = $"Too tall for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalH:F0} mm but {paperH:F0} mm available. Try at most {Math.Max(maxRows, 1)} rows at this height.";
+        }
+
+        _activeLayout = new SheetLayout(
+            "Sticker sheet",
+            _sheetCols,
+            _sheetRows,
+            Math.Round(cellW, 1),
+            Math.Round(cellH, 1),
+            _sheetShape,
+            TopMarginMm: Math.Round(topMargin, 1),
+            LeftMarginMm: Math.Round(leftMargin, 1),
+            HorizontalGapMm: Math.Round(hGap, 1),
+            VerticalGapMm: Math.Round(vGap, 1),
+            PaperWidthMm: paperW,
+            PaperHeightMm: paperH);
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        // Sheet mode shows ALL eligible variants - the user is defining the
+        // sheet, so they can pick any design and we trust them. If the
+        // variant aspect doesn't match the cell aspect, TagVariantPreview
+        // will letterbox or clip via overflow:hidden, but we don't gate.
+        _compatibleVariants = _allEligibleVariants.ToList();
+        if (_activeVariant is null && _compatibleVariants.Count > 0)
+        {
+            _activeVariant = _compatibleVariants[0];
+        }
+        SavePrefs();
+    }
+
+    private void SelectVariant(TagVariantDto variant)
+    {
+        _activeVariant = variant;
+        _refundStripVisible = false;
+        _activeSessionId = null;
+    }
+
+    private async Task PrintAsync()
+    {
+        if (_item?.TagId is null || _printing || _activeVariant is null) return;
+
+        _printing = true;
+        _refundStripVisible = false;
+        StateHasChanged();
+
+        try
+        {
+            var request = new CreatePrintSessionRequest
+            {
+                ItemId = _itemId,
+                StickerCount = StickersPerSheet,
+            };
+
+            var session = await Api.PostAsync<CreatePrintSessionRequest, PrintSessionDto>("/v1/print-sessions", request);
+
+            if (session is null)
+            {
+                Layout?.ShowToastAsync("Could not start print session. Check credits and try again.", "error");
+                return;
+            }
+
+            _activeSessionId = session.Id;
+            _creditsRemaining = session.BalanceAfter;
+            StateHasChanged();
+
+            if (Layout is not null)
+            {
+                await Layout.RefreshCreditsAsync();
+            }
+
+            await JS.InvokeVoidAsync("foundly.selfPrint.trigger", _dotNetRef, session.Id.ToString(), session.WatermarkToken ?? "");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Self-print reservation failed");
+            Layout?.ShowToastAsync("Something went wrong starting the print.", "error");
+        }
+        finally
+        {
+            _printing = false;
+        }
+    }
+
+    [JSInvokable]
+    public Task OnAfterPrintAsync()
+    {
+        if (_activeSessionId is null) return Task.CompletedTask;
+        _refundStripVisible = true;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_activeSessionId is null) return;
+        _refundBusy = true;
+        try
+        {
+            await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/confirm");
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            if (Layout is not null) await Layout.RefreshCreditsAsync();
+            Layout?.ShowToastAsync("Credits consumed. Happy labelling!", "success");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Confirm failed");
+        }
+        finally
+        {
+            _refundBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RefundAsync()
+    {
+        if (_activeSessionId is null) return;
+        _refundBusy = true;
+        try
+        {
+            await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/refund");
+            _creditsRemaining += StickersPerSheet;
+            _refundStripVisible = false;
+            _activeSessionId = null;
+            if (Layout is not null) await Layout.RefreshCreditsAsync();
+            Layout?.ShowToastAsync("Credits refunded.", "success");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Refund failed");
+        }
+        finally
+        {
+            _refundBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _dotNetRef?.Dispose();
+    }
+
+    // ── Preference persistence ────────────────────────────────────────────
+
+    private sealed class SelfPrintPrefs
+    {
+        public string Mode { get; set; } = "Plain";
+        public PlainPrefs Plain { get; set; } = new();
+        public SheetPrefs Sheet { get; set; } = new();
+    }
+
+    private sealed class PlainPrefs
+    {
+        public Guid? VariantId { get; set; }
+        public int SizeMm { get; set; } = 40;
+        public string Orientation { get; set; } = "Portrait";
+    }
+
+    private sealed class SheetPrefs
+    {
+        public Guid? VariantId { get; set; }
+        public string Shape { get; set; } = "Square";
+        public string Orientation { get; set; } = "Portrait";
+        public int Cols { get; set; } = 4;
+        public int Rows { get; set; } = 6;
+        public decimal CellWidthMm { get; set; } = 60m;
+        public decimal CellHeightMm { get; set; } = 35m;
+        public decimal CellSideMm { get; set; } = 40m;
+        public decimal TopMm { get; set; } = 8m;
+        public decimal LeftMm { get; set; } = 8m;
+        public decimal HGapMm { get; set; } = 4m;
+        public decimal VGapMm { get; set; } = 4m;
+        public bool AdvancedOpen { get; set; }
+    }
+
+    private void ApplyPrefs(SelfPrintPrefs prefs)
+    {
+        // Plain mode prefs
+        _plainSizeMm = Math.Clamp(prefs.Plain.SizeMm, PlainSizeMinMm, PlainSizeMaxMm);
+        _plainOrientation = prefs.Plain.Orientation == "Landscape" ? "Landscape" : "Portrait";
+        if (prefs.Plain.VariantId is not null)
+        {
+            var match = _allEligibleVariants.FirstOrDefault(v => v.Id == prefs.Plain.VariantId);
+            if (match is not null) _activeVariant = match;
+        }
+
+        // Sheet mode prefs
+        _sheetShape = prefs.Sheet.Shape switch { "Rectangle" => "Rectangle", "Circle" => "Circle", _ => "Square" };
+        _sheetOrientation = prefs.Sheet.Orientation == "Landscape" ? "Landscape" : "Portrait";
+        _sheetCols = Math.Clamp(prefs.Sheet.Cols, 1, 12);
+        _sheetRows = Math.Clamp(prefs.Sheet.Rows, 1, 20);
+        _sheetCellWidthMm = Math.Clamp(prefs.Sheet.CellWidthMm, 5m, 200m);
+        _sheetCellHeightMm = Math.Clamp(prefs.Sheet.CellHeightMm, 5m, 290m);
+        _sheetCellSideMm = Math.Clamp(prefs.Sheet.CellSideMm, 5m, 200m);
+        _sheetTopMm = Math.Clamp(prefs.Sheet.TopMm, 0m, 50m);
+        _sheetLeftMm = Math.Clamp(prefs.Sheet.LeftMm, 0m, 50m);
+        _sheetHGapMm = Math.Clamp(prefs.Sheet.HGapMm, 0m, 30m);
+        _sheetVGapMm = Math.Clamp(prefs.Sheet.VGapMm, 0m, 30m);
+        _sheetAdvancedOpen = prefs.Sheet.AdvancedOpen;
+
+        _mode = prefs.Mode == "Sheet" ? "Sheet" : "Plain";
+        if (_mode == "Plain")
+        {
+            ApplyPlainLayout(autoOrientation: false);
+        }
+        else
+        {
+            ResolveSheetLayout();
+            // ResolveSheetLayout may overwrite _activeVariant from the Sheet prefs;
+            // restore the prefs choice if it exists in the eligible set.
+            if (prefs.Sheet.VariantId is not null)
+            {
+                var match = _allEligibleVariants.FirstOrDefault(v => v.Id == prefs.Sheet.VariantId);
+                if (match is not null) _activeVariant = match;
+            }
+        }
+    }
+
+    private void SavePrefs()
+    {
+        if (_suspendPrefsSave) return;
+        try
+        {
+            var prefs = new SelfPrintPrefs
+            {
+                Mode = _mode,
+                Plain = new PlainPrefs
+                {
+                    VariantId = _mode == "Plain" ? _activeVariant?.Id : null,
+                    SizeMm = _plainSizeMm,
+                    Orientation = _plainOrientation,
+                },
+                Sheet = new SheetPrefs
+                {
+                    VariantId = _mode == "Sheet" ? _activeVariant?.Id : null,
+                    Shape = _sheetShape,
+                    Orientation = _sheetOrientation,
+                    Cols = _sheetCols,
+                    Rows = _sheetRows,
+                    CellWidthMm = _sheetCellWidthMm,
+                    CellHeightMm = _sheetCellHeightMm,
+                    CellSideMm = _sheetCellSideMm,
+                    TopMm = _sheetTopMm,
+                    LeftMm = _sheetLeftMm,
+                    HGapMm = _sheetHGapMm,
+                    VGapMm = _sheetVGapMm,
+                    AdvancedOpen = _sheetAdvancedOpen,
+                },
+            };
+            var json = System.Text.Json.JsonSerializer.Serialize(prefs);
+            // Fire and forget - prefs save failures are non-critical.
+            _ = JS.InvokeVoidAsync("foundly.selfPrintPrefs.save", json);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to save self-print preferences");
+        }
+    }
+}

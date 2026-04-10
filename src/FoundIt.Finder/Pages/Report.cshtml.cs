@@ -144,7 +144,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
-            AccountId = tag.AccountId,
+            AccountId = tag.AccountId!.Value,
             Type = NotificationType.Report,
             Title = $"Found report: {itemName}",
             Body = string.IsNullOrWhiteSpace(FinderName?.Trim())

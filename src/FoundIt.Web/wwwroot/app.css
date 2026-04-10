@@ -330,6 +330,63 @@ h1:focus { outline: none; }
     font-weight: 600;
 }
 
+/* Premium chip — surfaces "this is the paid custom-print premium tier" in
+ * the breadcrumb area of the Order Prints (5-step custom) flow pages.
+ * Cream pill with navy text + a subtle navy outline. */
+.premium-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    background: var(--cream, #f5f0e8);
+    color: var(--navy, #0d1f3c);
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    margin-left: 10px;
+    line-height: 1.2;
+}
+
+/* Premium hero strap on the Order Prints entry page (ItemTagPreview).
+ * Cream banner with a lime accent rule on the left edge - Foundly's
+ * "this is the premium experience" visual signature. */
+.premium-strap {
+    display: flex;
+    align-items: stretch;
+    background: var(--cream, #f5f0e8);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(13, 31, 60, 0.05);
+}
+.premium-strap .premium-strap-accent {
+    width: 6px;
+    background: var(--lime, #7fff4f);
+    flex-shrink: 0;
+}
+.premium-strap .premium-strap-body {
+    padding: 16px 20px;
+    flex: 1;
+}
+.premium-strap .premium-strap-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--navy, #0d1f3c);
+    line-height: 1.3;
+    margin-bottom: 4px;
+}
+.premium-strap .premium-strap-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: rgba(13, 31, 60, 0.7);
+    line-height: 1.4;
+}
+
 /* ===== PRINT FLOW NAV ===== */
 .print-flow-nav {
     display: flex;
@@ -2929,6 +2986,12 @@ h1:focus { outline: none; }
     pointer-events: none;
     z-index: 0;
 }
+
+/* Card action split — two buttons (Print + Order Prints) side by side */
+.card-action-split { display: flex; gap: 6px; }
+.card-action-split > button { flex: 1; min-width: 0; }
+.card-action-split .btn-self-print,
+.card-action-split .btn-order-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.2); }
 
 /* Card badges + Mark as Found */
 .card-badges-right { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 1; }

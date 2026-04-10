@@ -18,23 +18,23 @@
     </div>
 }
 
-<PageTitle>Buy Credits - Foundly</PageTitle>
+<PageTitle>Buy Print Credits - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
     <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Buy Credits</span>
+    <span class="breadcrumb-current">Buy Print Credits</span>
 </div>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     <div style="text-align:center; margin-bottom:24px;">
-        <div style="font-family:'Fraunces',serif; font-size:24px; font-weight:700; color:var(--navy);">QR Tag Credits</div>
-        <div style="font-size:14px; color:#8a8f9a; margin-top:4px;">Each credit activates one item with a unique QR tag. Choose a bundle below.</div>
+        <div style="font-family:'Fraunces',serif; font-size:24px; font-weight:700; color:var(--navy);">Print Credits</div>
+        <div style="font-size:14px; color:#8a8f9a; margin-top:4px;">Each credit prints one sticker on your home printer. Choose a pack below.</div>
         @if (_currentCredits > 0)
         {
             <div style="margin-top:12px; display:inline-flex; align-items:center; gap:6px; background:var(--navy); color:var(--lime); padding:6px 16px; border-radius:20px; font-size:13px; font-weight:600;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
-                @_currentCredits credit@(_currentCredits != 1 ? "s" : "") remaining
+                @_currentCredits print@(_currentCredits != 1 ? "s" : "") left
             </div>
         }
     </div>
@@ -66,13 +66,13 @@
                 <div style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
                     <div style="background:var(--navy); color:white; padding:20px 24px; text-align:center;">
                         <div style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:var(--lime);">@b.Credits</div>
-                        <div style="font-size:13px; color:#c0c0c0; margin-top:2px;">credit@(b.Credits != 1 ? "s" : "")</div>
+                        <div style="font-size:13px; color:#c0c0c0; margin-top:2px;">print credit@(b.Credits != 1 ? "s" : "")</div>
                     </div>
 
                     <div style="padding:20px 24px; flex:1; display:flex; flex-direction:column; align-items:center;">
                         <div style="font-weight:700; font-size:13px; color:var(--navy); margin-bottom:4px;">@b.Name</div>
                         <div style="font-size:28px; font-weight:700; color:var(--navy);">R @b.Price.ToString("N2")</div>
-                        <div style="font-size:12px; color:#8a8f9a; margin-top:2px;">R @perCredit.ToString("N2") per credit</div>
+                        <div style="font-size:12px; color:#8a8f9a; margin-top:2px;">R @perCredit.ToString("N2") per print</div>
 
                         <button style="margin-top:16px; width:100%; padding:12px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:background 0.2s;"
                                 disabled="@(_addingBundleId == b.Id)"
@@ -111,7 +111,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _currentCredits = AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+        _currentCredits = AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
 
         try
         {

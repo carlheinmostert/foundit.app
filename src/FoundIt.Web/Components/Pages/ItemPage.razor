@@ -45,6 +45,9 @@
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
 
+    [SupplyParameterFromQuery(Name = "claim")]
+    public string? ClaimOpaqueId { get; set; }
+
     private ItemForm? _itemForm;
     private Guid? _itemId;
     private string? _itemName;
@@ -148,6 +151,32 @@
                 FamilyMemberId = defaultMember?.Id,
             };
 
+            // Pre-print claim flow: create the item WITHOUT the usual self-print
+            // auto-tag, then attach the pre-print tag specified by ?claim=.
+            // Returns the new item id; fetch the full DTO to populate the page.
+            if (!string.IsNullOrWhiteSpace(ClaimOpaqueId))
+            {
+                var claimResult = await Api.PostAsync<CreateItemRequest, ClaimNewItemResponse>(
+                    $"/v1/tags/claim/{Uri.EscapeDataString(ClaimOpaqueId)}/new-item",
+                    request);
+                if (claimResult is not null)
+                {
+                    var fetched = await Api.GetAsync<ItemDto>($"/v1/items/{claimResult.ItemId}");
+                    if (fetched is not null)
+                    {
+                        _itemId = fetched.Id;
+                        _itemName = fetched.Name;
+                        _itemStatus = fetched.Status;
+                        Snackbar.Add("Tag claimed — now make this item your own.", Severity.Success);
+                        Navigation.NavigateTo($"/items/{fetched.Id}", replace: true);
+                        return;
+                    }
+                }
+                Snackbar.Add("Could not claim this tag. It may already be claimed.", Severity.Error);
+                Navigation.NavigateTo("/");
+                return;
+            }
+
             var newItem = await Api.PostAsync<CreateItemRequest, ItemDto>("/v1/items", request);
             if (newItem is not null)
             {
@@ -191,5 +220,11 @@
     public void Dispose()
     {
         Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    private sealed class ClaimNewItemResponse
+    {
+        public Guid ItemId { get; set; }
+        public Guid TagId { get; set; }
     }
 }

@@ -1242,7 +1242,7 @@
         <!-- ACCOUNT -->
         <div class="entity identity" id="account" style="left:50px; top:100px; width:220px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>Account</strong> — The owner/parent account. Extends IdentityUser. Manages family members, items, and orders. Has a credit balance for tag activations.
+                <strong>Account</strong> — The owner/parent account. Extends IdentityUser. Manages family members, items, and orders. Holds a <code>PrintCreditsRemaining</code> balance (one credit = one sticker) consumed by self-print sessions. Formerly <code>FreeCreditsRemaining</code>.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F464;</div>
@@ -1253,7 +1253,7 @@
                 <div class="entity-field">Email <span class="type">string</span></div>
                 <div class="entity-field">DisplayName <span class="type">string</span></div>
                 <div class="entity-field">Status <span class="type">AccountStatus</span></div>
-                <div class="entity-field">FreeCreditsRemaining <span class="type">int</span></div>
+                <div class="entity-field">PrintCreditsRemaining <span class="type">int</span></div>
                 <div class="entity-field">TermsAcceptedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">PrivacyAcceptedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">NotificationPrefs <span class="type">JsonDocument?</span></div>
@@ -1362,7 +1362,7 @@
         <!-- TAG -->
         <div class="entity core" id="tag" style="left:430px; top:600px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>Tag</strong> — The QR code entity. One per item, can be transferred. Created when a tag credit is consumed. Generates the branded QR image (lime on black, FoundIt logo).
+                <strong>Tag</strong> — The QR code entity. One per item, auto-created on item creation (no credit cost). Pre-print tags start in <code>Unclaimed</code> status with no AccountId/ItemId until a finder scans and claims them. Generates the branded QR image (lime on black, FoundIt logo). Tag.Mode does NOT exist — tier is derived from PrePrintBatchId, PrintSession history, and PrintOrder history.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F3F7;&#xFE0F;</div>
@@ -1370,22 +1370,26 @@
             </div>
             <div class="entity-body">
                 <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> AccountId</div>
-                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">? unique</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId <span class="type">Guid?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">Guid? unique</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> PrePrintBatchId <span class="type">Guid?</span></div>
                 <div class="entity-field">OpaqueId <span class="type">string</span></div>
                 <div class="entity-field">Status <span class="type">TagStatus</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Active | Deactivated | Unclaimed</div>
                 <div class="entity-field">QrCodeUrl <span class="type">string?</span></div>
+                <div class="entity-field">PrintCount <span class="type">int</span></div>
                 <div class="entity-field">ActivatedAt <span class="type">DateTime?</span></div>
+                <div class="entity-field">ClaimedAt <span class="type">DateTime?</span></div>
                 <div class="entity-field">TransferredAt <span class="type">DateTime?</span></div>
                 <div class="entity-field">CreatedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">UpdatedAt <span class="type">DateTime</span></div>
             </div>
             <div class="entity-methods">
-                <div class="entity-method" title="Create tag for item, consume a credit, generate QR code">Activate()</div>
+                <div class="entity-method" title="Auto-created with the item; no credit consumed">CreatedWithItem()</div>
+                <div class="entity-method" title="Mint N unclaimed pre-print tags inside a PrePrintBatch">MintForBatch()</div>
+                <div class="entity-method" title="Claim a pre-print tag on first finder scan, transition Unclaimed -> Active">ClaimPrePrint()</div>
                 <div class="entity-method" title="Transfer tag to a different item">Transfer()</div>
                 <div class="entity-method" title="Return QR code image (PNG) for display or download">GetQrImage()</div>
-                <div class="entity-method" title="Generate branded PDF for a specific print template">GeneratePrintPdf()</div>
-                <div class="entity-method" title="Generate ZIP with PDFs for all print templates">GenerateAllPrintPdfs()</div>
             </div>
         </div>
 
@@ -1416,7 +1420,7 @@
         <!-- SCAN EVENT -->
         <div class="entity core" id="scanevent" style="left:850px; top:1000px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type 'Scan' = page view. Type 'Report' = finder submitted a found report with location/contact details.
+                <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type <code>Scan</code> = page view on an active tag. Type <code>Report</code> = finder submitted a found report with location/contact details. Type <code>UnclaimedScan</code> = a pre-print sticker was scanned before its Tag row has been claimed (drives the claim flow).
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F4E1;</div>
@@ -1426,6 +1430,7 @@
                 <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
                 <div class="entity-field"><span class="field-fk">FK</span> TagId</div>
                 <div class="entity-field">Type <span class="type">ScanEventType</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Scan | Report | UnclaimedScan</div>
                 <div class="entity-field">IpAddress <span class="type">string?</span></div>
                 <div class="entity-field">GeoLatitude <span class="type">decimal?</span></div>
                 <div class="entity-field">GeoLongitude <span class="type">decimal?</span></div>
@@ -1667,7 +1672,7 @@
         <!-- CREDIT BUNDLE -->
         <div class="entity commerce" id="creditbundle" style="left:430px; top:900px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>CreditBundle</strong> — A purchasable pack of tag activation credits. E.g. "5-Pack" R49, "10-Pack" R89. Credits added to account balance on payment.
+                <strong>CreditBundle</strong> — A purchasable pack of <strong>Print Credits</strong> (previously labelled "Tag Credits"). E.g. "5-Pack" R49, "10-Pack" R89. Credits added to <code>Account.PrintCreditsRemaining</code> on payment. One credit = one sticker printed via the self-print flow.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F3AB;</div>
@@ -1752,6 +1757,78 @@
                 <div class="entity-field">PdfUrl <span class="type">string?</span></div>
                 <div class="entity-field">IssuedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">CreatedAt <span class="type">DateTime</span></div>
+            </div>
+        </div>
+
+        <!-- PRE-PRINT BATCH -->
+        <div class="entity print" id="preprintbatch" style="left:1650px; top:1700px; width:260px;" onclick="focusEntity(this.id)">
+            <div class="tooltip">
+                <strong>PrePrintBatch</strong> — Admin-minted bundle of <code>Quantity</code> unclaimed Tag rows for retail distribution. Each batch lives through Draft &rarr; Minted &rarr; Shipped &rarr; Retired. <code>Quantity</code> is the number of unique tags (and sheets); each sheet is tiled with <code>Cols × Rows</code> copies of the same QR. Carries its own print recipe (shape, orientation, paper size, grid, margins, gaps) so the batch is self-contained — there is intentionally <strong>no</strong> <code>PrintTemplateId</code> FK. The manifest CSV (OpaqueId, QrUrl, ShortCode, BatchName) goes to the physical printer; on first scan, the user enters the claim flow which transitions the tag from Unclaimed to Active.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">&#x1F4E6;</div>
+                <div class="entity-name">PrePrintBatch</div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
+                <div class="entity-field">Name <span class="type">string</span></div>
+                <div class="entity-field">Notes <span class="type">string?</span></div>
+                <div class="entity-field">Quantity <span class="type">int</span></div>
+                <div class="entity-field">RetailSku <span class="type">string?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> TagVariantId <span class="type">Guid?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> CreatedByAccountId <span class="type">Guid</span></div>
+                <div class="entity-field">Status <span class="type">PrePrintBatchStatus</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Draft | Minted | Shipped | Retired</div>
+                <div class="entity-field">MintedAt <span class="type">DateTime?</span></div>
+                <div class="entity-field">ManifestExportedAt <span class="type">DateTime?</span></div>
+                <div class="entity-field">ClaimedCount <span class="type">int</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">— print recipe —</div>
+                <div class="entity-field">Shape <span class="type">TagShape</span></div>
+                <div class="entity-field">Orientation <span class="type">TagOrientation</span></div>
+                <div class="entity-field">PaperWidthMm <span class="type">decimal</span></div>
+                <div class="entity-field">PaperHeightMm <span class="type">decimal</span></div>
+                <div class="entity-field">Cols <span class="type">int</span></div>
+                <div class="entity-field">Rows <span class="type">int</span></div>
+                <div class="entity-field">CellWidthMm <span class="type">decimal</span></div>
+                <div class="entity-field">CellHeightMm <span class="type">decimal</span></div>
+                <div class="entity-field">TopMarginMm <span class="type">decimal</span></div>
+                <div class="entity-field">LeftMarginMm <span class="type">decimal</span></div>
+                <div class="entity-field">HorizontalGapMm <span class="type">decimal</span></div>
+                <div class="entity-field">VerticalGapMm <span class="type">decimal</span></div>
+                <div class="entity-field">CreatedAt <span class="type">DateTime</span></div>
+                <div class="entity-field">UpdatedAt <span class="type">DateTime</span></div>
+            </div>
+            <div class="entity-methods">
+                <div class="entity-method" title="Bulk-insert N unclaimed Tag rows linked to this batch">Mint()</div>
+                <div class="entity-method" title="Stream the OpaqueId/QrUrl/ShortCode CSV to the physical printer">ExportManifest()</div>
+            </div>
+        </div>
+
+        <!-- PRINT SESSION -->
+        <div class="entity commerce" id="printsession" style="left:50px; top:1230px; width:240px;" onclick="focusEntity(this.id)">
+            <div class="tooltip">
+                <strong>PrintSession</strong> — Audit row for one self-print event. Reserved when the user clicks Print (decrements PrintCreditsRemaining), then transitions to Consumed (user confirmed) or Refunded (user clicked "No, refund" on the inline strip after onafterprint). The unit is one sticker per credit; StickerCount drives the reserve quantity. Carries a forensic WatermarkToken that is rendered into the printable layout for traceability.
+            </div>
+            <div class="entity-header">
+                <div class="entity-icon">&#x1F5B6;&#xFE0F;</div>
+                <div class="entity-name">PrintSession</div>
+            </div>
+            <div class="entity-body">
+                <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId <span class="type">Guid</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> TagId <span class="type">Guid</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">Guid</span></div>
+                <div class="entity-field">StickerCount <span class="type">int</span></div>
+                <div class="entity-field">State <span class="type">PrintSessionState</span></div>
+                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Reserved | Consumed | Refunded</div>
+                <div class="entity-field">WatermarkToken <span class="type">string</span></div>
+                <div class="entity-field">ReservedAt <span class="type">DateTime</span></div>
+                <div class="entity-field">ConfirmedAt <span class="type">DateTime?</span></div>
+            </div>
+            <div class="entity-methods">
+                <div class="entity-method" title="Atomic decrement of PrintCreditsRemaining and Reserved row insert">Reserve()</div>
+                <div class="entity-method" title="Transition Reserved -> Consumed; increment Tag.PrintCount">Confirm()</div>
+                <div class="entity-method" title="Transition Reserved -> Refunded; restore credits to the account">Refund()</div>
             </div>
         </div>
 
@@ -2501,6 +2578,20 @@
               role: 'defines variants', multFrom: '1', multTo: '*' },
             { id: 'r27', from: 'printorder', fromSide: 'left', fromIdx: 6, to: 'tag', toSide: 'right', toIdx: 9,
               role: 'for tag', multFrom: '*', multTo: '1', waypoints: 'printOrderTagWaypoints' },
+            // Pre-print batch relationships (three-tier tags)
+            { id: 'r28', from: 'preprintbatch', fromSide: 'left', fromIdx: 2, to: 'tag', toSide: 'bottom', toIdx: 6,
+              role: 'mints', multFrom: '1', multTo: '*', waypoints: 'preprintBatchTagWaypoints' },
+            { id: 'r29', from: 'preprintbatch', fromSide: 'top', fromIdx: 5, to: 'tagvariant', toSide: 'bottom', toIdx: 6,
+              role: 'uses variant', multFrom: '*', multTo: '1', waypoints: 'preprintBatchVariantWaypoints' },
+            { id: 'r30', from: 'preprintbatch', fromSide: 'left', fromIdx: 5, to: 'account', toSide: 'bottom', toIdx: 1,
+              role: 'created by', multFrom: '*', multTo: '1', waypoints: 'preprintBatchAccountWaypoints' },
+            // Print session relationships (self-print audit trail)
+            { id: 'r31', from: 'printsession', fromSide: 'top', fromIdx: 2, to: 'account', toSide: 'bottom', toIdx: 2,
+              role: 'spends credits', multFrom: '*', multTo: '1', waypoints: 'printSessionAccountWaypoints' },
+            { id: 'r32', from: 'printsession', fromSide: 'right', fromIdx: 4, to: 'tag', toSide: 'left', toIdx: 7,
+              role: 'reserves print of', multFrom: '*', multTo: '1', waypoints: 'printSessionTagWaypoints' },
+            { id: 'r33', from: 'printsession', fromSide: 'top', fromIdx: 6, to: 'item', toSide: 'bottom', toIdx: 7,
+              role: 'for item', multFrom: '*', multTo: '1', waypoints: 'printSessionItemWaypoints' },
         ];
 
         // channelPos: optional override for the shared vertical (mx) or horizontal (my) segment
@@ -2603,6 +2694,51 @@
                            ' L ' + 1620 + ' ' + 690 +
                            ' L ' + 740 + ' ' + 690 +
                            ' L ' + 740 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'preprintBatchTagWaypoints': {
+                    // from preprintbatch left -> up the left side of the batch -> across to tag bottom
+                    var bx = p1.x - 40;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + bx + ' ' + p1.y +
+                           ' L ' + bx + ' ' + (p2.y + 60) +
+                           ' L ' + p2.x + ' ' + (p2.y + 60) +
+                           ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'preprintBatchVariantWaypoints': {
+                    // from preprintbatch top straight up to tagvariant bottom via midline
+                    var my = p2.y + (p1.y - p2.y) / 2;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + my +
+                           ' L ' + p2.x + ' ' + my + ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'preprintBatchAccountWaypoints': {
+                    // far route: preprintbatch left -> way out left -> up -> account bottom
+                    var outX = 20;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + outX + ' ' + p1.y +
+                           ' L ' + outX + ' ' + (p2.y + 40) +
+                           ' L ' + p2.x + ' ' + (p2.y + 40) +
+                           ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'printSessionAccountWaypoints': {
+                    // printsession top -> straight up left channel -> account bottom
+                    var channelX = p1.x - 25;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + channelX + ' ' + p1.y +
+                           ' L ' + channelX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'printSessionTagWaypoints': {
+                    // printsession right -> across -> up to tag left
+                    var chY = p1.y + 40;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + (p1.x + 40) + ' ' + p1.y +
+                           ' L ' + (p1.x + 40) + ' ' + chY +
+                           ' L ' + (p2.x - 40) + ' ' + chY +
+                           ' L ' + (p2.x - 40) + ' ' + p2.y +
+                           ' L ' + p2.x + ' ' + p2.y;
+                }
+                case 'printSessionItemWaypoints': {
+                    // printsession top -> up left channel -> across top -> down to item bottom
+                    var chX = p1.x + 60;
+                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + chX + ' ' + p1.y +
+                           ' L ' + chX + ' ' + (p2.y + 50) +
+                           ' L ' + p2.x + ' ' + (p2.y + 50) +
+                           ' L ' + p2.x + ' ' + p2.y;
                 }
             }
             return null;
@@ -2893,27 +3029,27 @@
             },
             creditsystem: {
                 chevrons: [
-                    { num: '1', label: 'Account Credits' },
-                    { num: '2', label: 'Buy Credits' },
-                    { num: '3', label: 'Activate Item' },
-                    { num: '4', label: 'Tag Created' },
+                    { num: '1', label: 'Item + Tag Created' },
+                    { num: '2', label: 'Buy Print Credits' },
+                    { num: '3', label: 'Reserve Print' },
+                    { num: '4', label: 'Confirm or Refund' },
                 ],
                 steps: {
                     1: {
-                        entities: ['account'],
-                        narrative: '<strong>Account Credits</strong> — Every <strong>Account</strong> has a <code>FreeCreditsRemaining</code> balance (integer). New accounts start with a number of free credits that can be used to activate items.',
+                        entities: ['account', 'item', 'tag'],
+                        narrative: '<strong>Item + Tag Created</strong> — When an <strong>Item</strong> is created, a <strong>Tag</strong> is auto-created in the same unit of work. Tag creation does not cost a credit. Every <strong>Account</strong> has a <code>PrintCreditsRemaining</code> balance (integer); the cost is paid later, per print event, per sticker.',
                     },
                     2: {
                         entities: ['creditbundle', 'order', 'orderitem'],
-                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> (Status: Draft) with an <strong>OrderItem</strong> of type <code>CreditBundle</code> referencing the chosen bundle. After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
+                        narrative: '<strong>Buy Print Credits</strong> — Owner purchases a <strong>CreditBundle</strong> from <code>/credits</code>. The pack creates an <strong>Order</strong> (Status: Draft) with an <strong>OrderItem</strong> of type <code>CreditBundle</code>. Digital-only carts skip the 5-step PrintFlowNav and route straight from cart to PayFast checkout. After payment, the <strong>Account</strong>&rsquo;s <code>PrintCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count via <code>PayFastService.ProcessItnAsync</code>.',
                     },
                     3: {
-                        entities: ['item', 'tag', 'account'],
-                        narrative: '<strong>Activate Item</strong> — Owner activates an <strong>Item</strong> by creating a <strong>Tag</strong> (the QR code). One credit is consumed from the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> balance. The Tag is now linked to the Item.',
+                        entities: ['printsession', 'tag', 'account'],
+                        narrative: '<strong>Reserve Print</strong> — Owner clicks Print on a <strong>Tag</strong>&rsquo;s self-print page. <code>PrintCreditService.TryReserveAsync</code> atomically decrements <code>PrintCreditsRemaining</code> by <code>StickerCount</code> and inserts a <strong>PrintSession</strong> row in <code>Reserved</code> state with a forensic <code>WatermarkToken</code>. The browser print dialog opens via <code>window.print()</code>; on <code>onafterprint</code> an inline strip asks &ldquo;Did that print okay?&rdquo;.',
                     },
                     4: {
-                        entities: ['tag'],
-                        narrative: '<strong>Tag Created</strong> — The <strong>Tag</strong> is now live with a unique <code>OpaqueId</code>. A branded QR code is generated pointing to the finder page. The Tag can be scanned by anyone who finds the item.',
+                        entities: ['printsession', 'tag', 'account'],
+                        narrative: '<strong>Confirm or Refund</strong> — User clicks Yes &rarr; <strong>PrintSession</strong> transitions to <code>Consumed</code>, <code>Tag.PrintCount</code> increments by the sticker count. User clicks No &rarr; <strong>PrintSession</strong> transitions to <code>Refunded</code> and <code>PrintCreditsRemaining</code> is restored. Either way, <code>MainLayout.RefreshCreditsAsync</code> propagates the new balance to the header badge and the AuthService cache.',
                     },
                 },
             },
@@ -2924,7 +3060,8 @@
             'item', 'tag', 'itemphoto', 'scanevent', 'notification',
             'category', 'prodcat', 'printproduct', 'brandconfig', 'tagvariant',
             'printtemplate', 'templatevariant', 'prodtemplate', 'printorder',
-            'creditbundle', 'order', 'orderitem', 'invoice'
+            'creditbundle', 'order', 'orderitem', 'invoice',
+            'preprintbatch', 'printsession'
         ];
 
         let currentStory = 'all';

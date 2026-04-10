@@ -31,6 +31,24 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         return Ok(variants.Select(ToDto));
     }
 
+    /// <summary>
+    /// Returns the active, self-print-eligible tag variants. SelfPrintPage
+    /// caches this once on load and filters client-side per active sheet
+    /// layout, which avoids a round trip on every layout switch and lets
+    /// the page auto-select the first layout that has matches.
+    /// </summary>
+    [HttpGet("self-print-compatible")]
+    public async Task<IActionResult> GetSelfPrintCompatible()
+    {
+        var eligible = await db.TagVariants
+            .Where(v => v.IsActive && v.IsSelfPrintEligible)
+            .OrderBy(v => v.SortOrder)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return Ok(eligible.Select(ToDto));
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
@@ -54,6 +72,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
             Description = request.Description,
             ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions),
             IsActive = request.IsActive,
+            IsSelfPrintEligible = request.IsSelfPrintEligible,
             SortOrder = request.SortOrder,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -76,6 +95,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         variant.Description = request.Description;
         variant.ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions);
         variant.IsActive = request.IsActive;
+        variant.IsSelfPrintEligible = request.IsSelfPrintEligible;
         variant.SortOrder = request.SortOrder;
         variant.UpdatedAt = DateTime.UtcNow;
 
@@ -105,6 +125,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         Description = v.Description,
         Config = JsonSerializer.Deserialize<TagVariantConfig>(v.ConfigJson, JsonOptions) ?? new(),
         IsActive = v.IsActive,
+        IsSelfPrintEligible = v.IsSelfPrintEligible,
         SortOrder = v.SortOrder
     };
 }
