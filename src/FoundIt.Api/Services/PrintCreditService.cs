@@ -20,7 +20,7 @@ public sealed class PrintCreditService : IPrintCreditService
     {
         return await _db.Users
             .Where(a => a.Id == accountId)
-            .Select(a => a.FreeCreditsRemaining)
+            .Select(a => a.PrintCreditsRemaining)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -40,9 +40,9 @@ public sealed class PrintCreditService : IPrintCreditService
         {
             // Atomic decrement predicated on sufficient balance.
             var affected = await _db.Users
-                .Where(a => a.Id == accountId && a.FreeCreditsRemaining >= stickerCount)
+                .Where(a => a.Id == accountId && a.PrintCreditsRemaining >= stickerCount)
                 .ExecuteUpdateAsync(s => s
-                    .SetProperty(a => a.FreeCreditsRemaining, a => a.FreeCreditsRemaining - stickerCount)
+                    .SetProperty(a => a.PrintCreditsRemaining, a => a.PrintCreditsRemaining - stickerCount)
                     .SetProperty(a => a.UpdatedAt, DateTime.UtcNow), cancellationToken);
 
             if (affected == 0)
@@ -129,7 +129,7 @@ public sealed class PrintCreditService : IPrintCreditService
             await _db.Users
                 .Where(a => a.Id == accountId)
                 .ExecuteUpdateAsync(s => s
-                    .SetProperty(a => a.FreeCreditsRemaining, a => a.FreeCreditsRemaining + session.StickerCount)
+                    .SetProperty(a => a.PrintCreditsRemaining, a => a.PrintCreditsRemaining + session.StickerCount)
                     .SetProperty(a => a.UpdatedAt, now), cancellationToken);
 
             await _db.SaveChangesAsync(cancellationToken);
@@ -151,7 +151,7 @@ public sealed class PrintCreditService : IPrintCreditService
         await _db.Users
             .Where(a => a.Id == accountId)
             .ExecuteUpdateAsync(s => s
-                .SetProperty(a => a.FreeCreditsRemaining, a => a.FreeCreditsRemaining + credits)
+                .SetProperty(a => a.PrintCreditsRemaining, a => a.PrintCreditsRemaining + credits)
                 .SetProperty(a => a.UpdatedAt, DateTime.UtcNow), cancellationToken);
     }
 

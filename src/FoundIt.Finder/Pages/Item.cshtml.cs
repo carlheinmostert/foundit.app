@@ -86,7 +86,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
         var scanNotification = new Notification
         {
             Id = Guid.NewGuid(),
-            AccountId = tag.AccountId,
+            AccountId = tag.AccountId!.Value,
             Type = NotificationType.Scan,
             Title = $"Item scanned: {tag.Item?.Name ?? "Unknown"}",
             Body = "Your item's QR code was just scanned.",

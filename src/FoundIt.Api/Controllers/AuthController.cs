@@ -63,7 +63,7 @@ public sealed class AuthController : ControllerBase
             Status = AccountStatus.Active,
             TermsAcceptedAt = now,
             PrivacyAcceptedAt = now,
-            FreeCreditsRemaining = 5,
+            PrintCreditsRemaining = 5,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -278,7 +278,7 @@ public sealed class AuthController : ControllerBase
             Status = account.Status.ToString(),
             PhoneNumber = account.PhoneNumber,
             ShippingAddress = account.ShippingAddress,
-            FreeCreditsRemaining = account.FreeCreditsRemaining,
+            PrintCreditsRemaining = account.PrintCreditsRemaining,
             CreatedAt = account.CreatedAt,
         };
     }

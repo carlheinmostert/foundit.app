@@ -225,7 +225,7 @@ public sealed class PayFastService(
                     var account = await db.Users.FindAsync(order.AccountId);
                     if (account is not null)
                     {
-                        account.FreeCreditsRemaining += totalCredits;
+                        account.PrintCreditsRemaining += totalCredits;
                         account.UpdatedAt = now;
                         logger.LogInformation("Allocated {Credits} credits to account {AccountId}",
                             totalCredits, order.AccountId);

@@ -139,7 +139,7 @@ else
     private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
-    private int _creditsRemaining => AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+    private int _creditsRemaining => AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
 
     // Filter state
     private string _selectedStatus = "all";

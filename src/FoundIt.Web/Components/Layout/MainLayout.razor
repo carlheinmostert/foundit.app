@@ -149,7 +149,7 @@
     {
         if (AuthService.CurrentAccount is not null)
         {
-            _credits = AuthService.CurrentAccount.FreeCreditsRemaining;
+            _credits = AuthService.CurrentAccount.PrintCreditsRemaining;
             _ = LoadCartCount();
         }
     }
@@ -182,14 +182,14 @@
             var account = await Api.GetAsync<CreditsDto>("/v1/auth/me");
             if (account is not null)
             {
-                _credits = account.FreeCreditsRemaining;
+                _credits = account.PrintCreditsRemaining;
                 await InvokeAsync(StateHasChanged);
             }
         }
         catch { }
     }
 
-    private record CreditsDto(int FreeCreditsRemaining);
+    private record CreditsDto(int PrintCreditsRemaining);
 
     public async Task ShowToastAsync(string message, string severity = "success")
     {

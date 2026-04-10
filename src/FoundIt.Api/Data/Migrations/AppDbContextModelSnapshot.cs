@@ -57,9 +57,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("FreeCreditsRemaining")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -86,6 +83,9 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("PrintCreditsRemaining")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("PrivacyAcceptedAt")
                         .HasColumnType("timestamp with time zone");

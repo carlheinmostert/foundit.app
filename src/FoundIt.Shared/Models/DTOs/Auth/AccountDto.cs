@@ -8,6 +8,6 @@ public sealed class AccountDto
     public string Status { get; init; } = string.Empty;
     public string? PhoneNumber { get; init; }
     public string? ShippingAddress { get; init; }
-    public int FreeCreditsRemaining { get; init; }
+    public int PrintCreditsRemaining { get; init; }
     public DateTime CreatedAt { get; init; }
 }
