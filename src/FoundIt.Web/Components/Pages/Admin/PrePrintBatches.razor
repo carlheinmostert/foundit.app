@@ -42,7 +42,7 @@
                                 <span class="batch-status batch-status-@batch.Status.ToLowerInvariant()">@batch.Status</span>
                             </div>
                             <div style="font-size:13px; color:#555; margin-top:8px; line-height:1.5;">
-                                <div><strong>@batch.Quantity</strong> tags · <strong>@batch.ClaimedCount</strong> claimed</div>
+                                <div><strong>@batch.Quantity</strong> unique tag@(batch.Quantity != 1 ? "s" : "") · <strong>@batch.ClaimedCount</strong> claimed · @batch.TotalStickers stickers total</div>
                                 @if (batch.TagVariantName is not null)
                                 {
                                     <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Variant: @batch.TagVariantName</div>

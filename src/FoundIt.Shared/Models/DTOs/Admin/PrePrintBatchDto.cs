@@ -32,7 +32,9 @@ public sealed class PrePrintBatchDto
     public decimal HorizontalGapMm { get; set; }
     public decimal VerticalGapMm { get; set; }
 
-    public int SheetsPerRun => Math.Max(1, (int)Math.Ceiling((double)Quantity / Math.Max(1, Cols * Rows)));
+    public int CopiesPerSheet => Math.Max(1, Cols * Rows);
+    public int SheetsPerRun => Math.Max(1, Quantity);
+    public int TotalStickers => SheetsPerRun * CopiesPerSheet;
 }
 
 public sealed class SavePrePrintBatchRequest

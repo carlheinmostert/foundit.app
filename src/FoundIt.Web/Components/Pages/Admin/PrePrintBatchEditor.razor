@@ -41,7 +41,7 @@
     else if (_entityId.HasValue)
     {
     <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
-    <div style="flex:1 1 480px; min-width:380px;">
+    <div style="flex:0 1 25%; min-width:300px;">
         <MudPaper Elevation="1" Style="border-radius:12px;">
             <div class="item-modal-actions">
                 @if (_status == "Draft")
@@ -190,12 +190,12 @@
     @* Preview panel: shows the first sheet of the print run, tiled with the
        chosen tag variant scaled to the cell dimensions. Same machinery as
        the SelfPrintPage preview. *@
-    <div style="flex:1 1 380px; min-width:320px;">
+    <div style="flex:1 1 auto; min-width:320px;">
         <div style="font-family:'Fraunces',serif; font-size:14px; font-weight:700; color:var(--navy); margin-bottom:8px;">
             Sheet preview
         </div>
         <div style="font-size:11px; color:#8a8f9a; margin-bottom:12px; line-height:1.4;">
-            First @CellsOnFirstSheet of @_quantity tags · @SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "") total
+            @CopiesPerSheet copies per sheet · @_quantity unique tag@(_quantity != 1 ? "s" : "") · @SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "") total (@(_quantity * CopiesPerSheet) stickers)
             @if (ActiveVariant is null)
             {
                 <text> · pick a tag variant to render the design</text>
@@ -249,23 +249,35 @@
     private decimal _leftMm = 8m;
     private decimal _hGapMm;
     private decimal _vGapMm;
-    private int SheetsPerRun => Math.Max(1, (int)Math.Ceiling((double)_quantity / Math.Max(1, _cols * _rows)));
+    private int SheetsPerRun => Math.Max(1, _quantity);
+    private int CopiesPerSheet => Math.Max(1, _cols * _rows);
 
     // Preview support
     private TagVariantDto? ActiveVariant => _tagVariantId.HasValue
         ? _tagVariants.FirstOrDefault(v => v.Id == _tagVariantId.Value)
         : null;
 
-    private int CellsOnFirstSheet => Math.Min(_cols * _rows, _quantity);
+    private int CellsOnFirstSheet => CopiesPerSheet;
 
+    // BaseSize must satisfy both TagWidth = BaseSize*sqrt(ratio) ≤ cellW AND
+    // TagHeight = BaseSize/sqrt(ratio) ≤ cellH. Taking the min guarantees fit
+    // on both axes (letterboxing on the other) regardless of aspect mismatch
+    // between the variant and the cell. Unlike SelfPrintPage where cell dims
+    // track the variant aspect by construction, admins here pick both freely.
     private int CellPreviewBaseSize
     {
         get
         {
             const double mmToPx = 3.7795275591;
-            var w = (double)_cellWidthMm * mmToPx;
-            var h = (double)_cellHeightMm * mmToPx;
-            return Math.Max((int)Math.Round(Math.Sqrt(w * h)), 48);
+            var cellW = (double)_cellWidthMm * mmToPx;
+            var cellH = (double)_cellHeightMm * mmToPx;
+            var ratio = ActiveVariant?.Config?.AspectRatio > 0
+                ? ActiveVariant!.Config.AspectRatio
+                : 1.0;
+            var sqrtRatio = Math.Sqrt(ratio);
+            var fitByWidth = cellW / sqrtRatio;
+            var fitByHeight = cellH * sqrtRatio;
+            return Math.Max((int)Math.Round(Math.Min(fitByWidth, fitByHeight)), 48);
         }
     }
 
