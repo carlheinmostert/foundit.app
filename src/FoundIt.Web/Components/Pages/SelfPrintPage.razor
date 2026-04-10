@@ -151,122 +151,65 @@
                 }
                 else
                 {
-                @* ── Sticker sheet mode (preset + custom designer) ── *@
-                <div class="self-print-section-label">Sheet</div>
-                <div class="self-print-layout-picker">
-                    @foreach (var layout in _layouts)
+                @* ── Sticker sheet mode (slider-driven sheet builder) ── *@
+                <div class="self-print-section-label">Sticker shape</div>
+                <div class="self-print-custom-shape-toggle">
+                    @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
                     {
-                        var l = layout;
-                        var active = ReferenceEquals(_activeLayout, l);
+                        var shape = s;
                         <button type="button"
-                                class="layout-chip @(active ? "active" : "")"
-                                @onclick="@(() => SelectLayoutAsync(l))">
-                            @l.Name
-                            <span class="layout-meta">@l.Cols × @l.Rows = @(l.Cols * l.Rows) · @l.Shape · A4</span>
+                                class="shape-pill @(_sheetShape == shape ? "active" : "")"
+                                @onclick="@(() => SetSheetShape(shape))">
+                            @shape
                         </button>
                     }
-                    <button type="button"
-                            class="layout-chip layout-chip-custom @(_isCustomLayoutActive ? "active" : "")"
-                            @onclick="ToggleCustomLayoutPanel">
-                        @if (_isCustomLayoutActive)
-                        {
-                            <text>Custom: @_customLayout.Cols × @_customLayout.Rows · @_customLayout.Shape</text>
-                            <span class="layout-meta">@_customLayout.CellWidthMm.ToString("F0") × @_customLayout.CellHeightMm.ToString("F0") mm · click to edit</span>
-                        }
-                        else
-                        {
-                            <text>Custom layout…</text>
-                            <span class="layout-meta">Define your own grid</span>
-                        }
-                    </button>
                 </div>
 
-                @if (_customPanelOpen)
+                @if (_sheetShape == "Rectangle")
                 {
-                    <div class="self-print-custom-panel">
-                        <div class="self-print-custom-row">
-                            <label class="self-print-custom-label">Shape</label>
-                            <div class="self-print-custom-shape-toggle">
-                                @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
-                                {
-                                    var shape = s;
-                                    <button type="button"
-                                            class="shape-pill @(_customShape == shape ? "active" : "")"
-                                            @onclick="@(() => SetCustomShape(shape))">
-                                        @shape
-                                    </button>
-                                }
-                            </div>
-                        </div>
-                        <div class="self-print-custom-row">
-                            <label class="self-print-custom-label">Columns</label>
-                            <input type="number" min="1" max="12" class="self-print-custom-input"
-                                   @bind="_customCols" @bind:event="oninput" />
-                        </div>
-                        <div class="self-print-custom-row">
-                            <label class="self-print-custom-label">Rows</label>
-                            <input type="number" min="1" max="20" class="self-print-custom-input"
-                                   @bind="_customRows" @bind:event="oninput" />
-                        </div>
-                        @if (_customShape == "Rectangle")
-                        {
-                            <div class="self-print-custom-row">
-                                <label class="self-print-custom-label">Width</label>
-                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
-                                    <input type="number" min="5" max="200" step="0.5" class="self-print-custom-input"
-                                           @bind="_customCellWidthMm" @bind:event="oninput" />
-                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
-                                </div>
-                            </div>
-                            <div class="self-print-custom-row">
-                                <label class="self-print-custom-label">Height</label>
-                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
-                                    <input type="number" min="5" max="290" step="0.5" class="self-print-custom-input"
-                                           @bind="_customCellHeightMm" @bind:event="oninput" />
-                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="self-print-custom-row">
-                                <label class="self-print-custom-label">@(_customShape == "Circle" ? "Diameter" : "Side")</label>
-                                <div style="display:flex; gap:6px; align-items:center; flex:1;">
-                                    <input type="number" min="5" max="200" step="0.5" class="self-print-custom-input"
-                                           @bind="_customCellSideMm" @bind:event="oninput" />
-                                    <span style="font-size:11px; color:#8a8f9a;">mm</span>
-                                </div>
-                            </div>
-                        }
+                    <div class="self-print-section-label">Sticker width — @_sheetCellWidthMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="200" step="1" value="@((int)_sheetCellWidthMm)"
+                           @oninput="OnSheetWidthInput" />
 
-                        <div class="self-print-custom-resolved">
-                            @if (_customResolveError is not null)
-                            {
-                                <div class="self-print-custom-error">⚠️ @_customResolveError</div>
-                            }
-                            else
-                            {
-                                <div class="self-print-custom-summary">
-                                    Resolves to <strong>@_customLayout.CellWidthMm.ToString("F1") × @_customLayout.CellHeightMm.ToString("F1") mm</strong>
-                                    cells, <strong>@(_customLayout.Cols * _customLayout.Rows) stickers per sheet</strong>, fits A4 ✓
-                                </div>
-                            }
-                        </div>
-
-                        <div style="display:flex; gap:8px; margin-top:12px;">
-                            <button type="button" class="self-print-custom-apply"
-                                    disabled="@(_customResolveError is not null)"
-                                    @onclick="ApplyCustomLayout">
-                                Use this layout
-                            </button>
-                            <button type="button" class="self-print-custom-cancel" @onclick="CancelCustomLayout">
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
+                    <div class="self-print-section-label">Sticker height — @_sheetCellHeightMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="290" step="1" value="@((int)_sheetCellHeightMm)"
+                           @oninput="OnSheetHeightInput" />
+                }
+                else
+                {
+                    <div class="self-print-section-label">@(_sheetShape == "Circle" ? "Diameter" : "Side") — @_sheetCellSideMm.ToString("F0") mm</div>
+                    <input type="range" class="self-print-mode-slider"
+                           min="5" max="200" step="1" value="@((int)_sheetCellSideMm)"
+                           @oninput="OnSheetSideInput" />
                 }
 
-                <div class="self-print-section-label">Tag design</div>
+                <div class="self-print-section-label">Columns — @_sheetCols</div>
+                <input type="range" class="self-print-mode-slider"
+                       min="1" max="12" step="1" value="@_sheetCols"
+                       @oninput="OnSheetColsInput" />
+
+                <div class="self-print-section-label">Rows — @_sheetRows</div>
+                <input type="range" class="self-print-mode-slider"
+                       min="1" max="20" step="1" value="@_sheetRows"
+                       @oninput="OnSheetRowsInput" />
+
+                <div class="self-print-sheet-readout">
+                    @if (_customResolveError is not null)
+                    {
+                        <div class="self-print-custom-error">⚠️ @_customResolveError</div>
+                    }
+                    else
+                    {
+                        <div class="self-print-custom-summary">
+                            <strong>@(_sheetCols * _sheetRows) stickers</strong> on A4 ·
+                            @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cells ✓
+                        </div>
+                    }
+                </div>
+
+                <div class="self-print-section-label" style="margin-top:16px;">Tag design</div>
                 @if (_loadingVariants)
                 {
                     <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
@@ -470,19 +413,15 @@
     private Guid? _activeSessionId;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
 
-    // Custom layout designer state.
-    private bool _customPanelOpen;
-    private bool _isCustomLayoutActive;
-    private SheetLayout _customLayout = new("Custom", 4, 6, 40m, 40m, 4m, 8m, "Square");
-    private string _customShape = "Square";
-    private int _customCols = 4;
-    private int _customRows = 6;
-    // Direct cell dimensions in mm. For Square / Circle the user enters one
-    // value (Side / Diameter) and we copy it to both width and height. For
-    // Rectangle the user enters width and height independently.
-    private decimal _customCellWidthMm = 60m;
-    private decimal _customCellHeightMm = 35m;
-    private decimal _customCellSideMm = 40m;
+    // Sticker sheet mode (Mode B) state — slider-driven sheet builder.
+    // Lives directly on _activeLayout via ResolveSheetLayout; no separate
+    // "apply" step.
+    private string _sheetShape = "Square";
+    private int _sheetCols = 4;
+    private int _sheetRows = 6;
+    private decimal _sheetCellWidthMm = 60m;
+    private decimal _sheetCellHeightMm = 35m;
+    private decimal _sheetCellSideMm = 40m;
     private string? _customResolveError;
 
     // Top-level mode toggle: "Plain" auto-tiles a chosen variant onto plain
@@ -633,13 +572,11 @@
         _activeVariant = _compatibleVariants.FirstOrDefault();
     }
 
+    // Kept as a no-op shim because Mode A's auto-select-layout helper still
+    // calls it on startup; Mode B no longer uses preset chips.
     private void SelectLayoutAsync(SheetLayout layout)
     {
         _activeLayout = layout;
-        _isCustomLayoutActive = false;
-        _customPanelOpen = false;
-        // Selecting a different layout invalidates any in-flight print session;
-        // we don't allow switching mid-print so this is just a defensive reset.
         _refundStripVisible = false;
         _activeSessionId = null;
         RefilterForActiveLayout();
@@ -664,13 +601,9 @@
         }
         else
         {
-            // Sheet mode resumes with the previously chosen preset (or the
-            // first usable one) and refilters its variant picker.
-            if (_activeLayout is null || _isCustomLayoutActive == false && !_layouts.Contains(_activeLayout))
-            {
-                AutoSelectFirstUsableLayout();
-            }
-            RefilterForActiveLayout();
+            // Sticker sheet mode applies whatever sheet builder state is
+            // currently active and refilters its variant picker.
+            ResolveSheetLayout();
         }
     }
 
@@ -791,78 +724,87 @@
             paperH);
     }
 
-    // ── Custom layout designer ───────────────────────────────────────────
+    // ── Sticker sheet mode (slider-driven sheet builder) ──────────────────
 
-    private void ToggleCustomLayoutPanel()
+    private void SetSheetShape(string shape)
     {
-        _customPanelOpen = !_customPanelOpen;
-        if (_customPanelOpen)
+        _sheetShape = shape;
+        ResolveSheetLayout();
+    }
+
+    private void OnSheetWidthInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
         {
-            ResolveCustomLayout();
+            _sheetCellWidthMm = Math.Clamp(v, 5m, 200m);
+            ResolveSheetLayout();
         }
     }
 
-    private void SetCustomShape(string shape)
+    private void OnSheetHeightInput(ChangeEventArgs e)
     {
-        _customShape = shape;
-        ResolveCustomLayout();
-    }
-
-    // Re-runs whenever any custom input changes (via @bind:event="oninput").
-    // Computes the largest cell that fits the requested cols/rows on A4
-    // with sensible margin/gap defaults, then validates the result.
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (!firstRender && _customPanelOpen)
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
         {
-            ResolveCustomLayout();
+            _sheetCellHeightMm = Math.Clamp(v, 5m, 290m);
+            ResolveSheetLayout();
         }
     }
 
-    private void ResolveCustomLayout()
+    private void OnSheetSideInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetCellSideMm = Math.Clamp(v, 5m, 200m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetColsInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v))
+        {
+            _sheetCols = Math.Clamp(v, 1, 12);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetRowsInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v))
+        {
+            _sheetRows = Math.Clamp(v, 1, 20);
+            ResolveSheetLayout();
+        }
+    }
+
+    // Resolves the sheet builder state into a SheetLayout and applies it
+    // to _activeLayout immediately. Called on every slider / shape change.
+    private void ResolveSheetLayout()
     {
         const decimal padding = 8m;
         const decimal gap = 4m;
 
-        if (_customCols < 1 || _customRows < 1)
-        {
-            _customResolveError = "Columns and rows must be at least 1.";
-            return;
-        }
-        if (_customCols > 12 || _customRows > 20)
-        {
-            _customResolveError = "Try a smaller grid (max 12 columns, 20 rows).";
-            return;
-        }
-
-        // Resolve cell dimensions from the active shape's inputs.
         decimal cellW;
         decimal cellH;
-        if (_customShape == "Square" || _customShape == "Circle")
+        if (_sheetShape == "Square" || _sheetShape == "Circle")
         {
-            cellW = _customCellSideMm;
-            cellH = _customCellSideMm;
+            cellW = _sheetCellSideMm;
+            cellH = _sheetCellSideMm;
         }
         else
         {
-            cellW = _customCellWidthMm;
-            cellH = _customCellHeightMm;
+            cellW = _sheetCellWidthMm;
+            cellH = _sheetCellHeightMm;
         }
 
-        if (cellW < 5 || cellH < 5)
+        if (cellW < 5m || cellH < 5m)
         {
             _customResolveError = "Cell dimensions must be at least 5 mm.";
             return;
         }
-        if (cellW > 200 || cellH > 290)
-        {
-            _customResolveError = "Cell dimensions are larger than what fits on A4.";
-            return;
-        }
 
-        // Total grid footprint and A4 fit check.
-        var totalW = padding * 2 + _customCols * cellW + gap * (_customCols - 1);
-        var totalH = padding * 2 + _customRows * cellH + gap * (_customRows - 1);
+        var totalW = padding * 2 + _sheetCols * cellW + gap * (_sheetCols - 1);
+        var totalH = padding * 2 + _sheetRows * cellH + gap * (_sheetRows - 1);
 
         if (totalW > A4WidthMm + 0.5m)
         {
@@ -878,31 +820,18 @@
         }
 
         _customResolveError = null;
-        _customLayout = new SheetLayout(
-            "Custom",
-            _customCols,
-            _customRows,
+        _activeLayout = new SheetLayout(
+            "Sticker sheet",
+            _sheetCols,
+            _sheetRows,
             Math.Round(cellW, 1),
             Math.Round(cellH, 1),
             gap,
             padding,
-            _customShape);
-    }
-
-    private void ApplyCustomLayout()
-    {
-        if (_customResolveError is not null) return;
-        _activeLayout = _customLayout;
-        _isCustomLayoutActive = true;
-        _customPanelOpen = false;
+            _sheetShape);
         _refundStripVisible = false;
         _activeSessionId = null;
         RefilterForActiveLayout();
-    }
-
-    private void CancelCustomLayout()
-    {
-        _customPanelOpen = false;
     }
 
     private void SelectVariant(TagVariantDto variant)
