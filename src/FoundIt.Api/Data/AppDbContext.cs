@@ -30,6 +30,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<TagVariant> TagVariants => Set<TagVariant>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PrePrintBatch> PrePrintBatches => Set<PrePrintBatch>();
+    public DbSet<PrintSession> PrintSessions => Set<PrintSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

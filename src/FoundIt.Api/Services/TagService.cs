@@ -35,12 +35,6 @@ public sealed class TagService : ITagService
         if (existingTag)
             throw new InvalidOperationException("CONFLICT:Item already has a tag assigned.");
 
-        var account = await _db.Users.FindAsync(accountId)
-            ?? throw new InvalidOperationException("Account not found.");
-
-        if (account.FreeCreditsRemaining <= 0)
-            throw new InvalidOperationException("NOCREDITS:No free credits remaining. Paid credits coming soon.");
-
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
         try
@@ -55,6 +49,7 @@ public sealed class TagService : ITagService
                 ItemId = item.Id,
                 OpaqueId = opaqueId,
                 Status = TagStatus.Active,
+                Mode = TagMode.SelfPrint,
                 ActivatedAt = now,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -64,9 +59,6 @@ public sealed class TagService : ITagService
 
             item.Status = ItemStatus.Active;
             item.UpdatedAt = now;
-
-            account.FreeCreditsRemaining--;
-            account.UpdatedAt = now;
 
             await _db.SaveChangesAsync();
 
@@ -82,7 +74,7 @@ public sealed class TagService : ITagService
                 OpaqueId = tag.OpaqueId,
                 ItemId = item.Id,
                 ItemName = item.Name,
-                AccountId = tag.AccountId,
+                AccountId = tag.AccountId!.Value,
                 Status = tag.Status.ToString(),
                 QrCodeUrl = _fileStorage.GetUrl(tag.QrCodeUrl),
                 TransferredAt = tag.TransferredAt,
@@ -107,7 +99,7 @@ public sealed class TagService : ITagService
                 OpaqueId = t.OpaqueId,
                 ItemId = t.ItemId!.Value,
                 ItemName = t.Item != null ? t.Item.Name : string.Empty,
-                AccountId = t.AccountId,
+                AccountId = t.AccountId!.Value,
                 Status = t.Status.ToString(),
                 QrCodeUrl = t.QrCodeUrl != null ? _fileStorage.GetUrl(t.QrCodeUrl) : null,
                 TransferredAt = t.TransferredAt,
@@ -127,7 +119,7 @@ public sealed class TagService : ITagService
                 OpaqueId = t.OpaqueId,
                 ItemId = t.ItemId!.Value,
                 ItemName = t.Item != null ? t.Item.Name : string.Empty,
-                AccountId = t.AccountId,
+                AccountId = t.AccountId!.Value,
                 Status = t.Status.ToString(),
                 QrCodeUrl = t.QrCodeUrl != null ? _fileStorage.GetUrl(t.QrCodeUrl) : null,
                 TransferredAt = t.TransferredAt,
@@ -192,7 +184,7 @@ public sealed class TagService : ITagService
             OpaqueId = tag.OpaqueId,
             ItemId = tag.ItemId!.Value,
             ItemName = tag.Item?.Name ?? string.Empty,
-            AccountId = tag.AccountId,
+            AccountId = tag.AccountId!.Value,
             Status = tag.Status.ToString(),
             QrCodeUrl = tag.QrCodeUrl is not null ? _fileStorage.GetUrl(tag.QrCodeUrl) : null,
             TransferredAt = tag.TransferredAt,
@@ -209,6 +201,147 @@ public sealed class TagService : ITagService
                 .SetProperty(t => t.UpdatedAt, DateTime.UtcNow));
 
         return count > 0;
+    }
+
+    public async Task<int> MintPrePrintBatchAsync(Guid batchId, int quantity, CancellationToken cancellationToken = default)
+    {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be positive.");
+
+        var batch = await _db.PrePrintBatches.FirstOrDefaultAsync(b => b.Id == batchId, cancellationToken)
+            ?? throw new InvalidOperationException("Pre-print batch not found.");
+
+        if (batch.Status != PrePrintBatchStatus.Draft)
+            throw new InvalidOperationException("CONFLICT:Batch has already been minted or is not in Draft state.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var now = DateTime.UtcNow;
+            var tags = new List<Tag>(quantity);
+
+            // Generate opaque IDs up front; nanoid 21-char collisions are astronomical
+            // but do a bulk uniqueness check against existing Tags to be safe.
+            var opaqueIds = new HashSet<string>();
+            while (opaqueIds.Count < quantity)
+            {
+                opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(size: 21));
+            }
+
+            var existing = await _db.Tags
+                .Where(t => opaqueIds.Contains(t.OpaqueId))
+                .Select(t => t.OpaqueId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var collided in existing)
+            {
+                opaqueIds.Remove(collided);
+                while (opaqueIds.Count < quantity)
+                {
+                    opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(size: 21));
+                }
+            }
+
+            foreach (var opaqueId in opaqueIds)
+            {
+                tags.Add(new Tag
+                {
+                    Id = Guid.NewGuid(),
+                    AccountId = null,
+                    ItemId = null,
+                    OpaqueId = opaqueId,
+                    Status = TagStatus.Unclaimed,
+                    Mode = TagMode.PrePrint,
+                    PrePrintBatchId = batch.Id,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+            }
+
+            _db.Tags.AddRange(tags);
+
+            batch.Quantity = quantity;
+            batch.Status = PrePrintBatchStatus.Minted;
+            batch.MintedAt = now;
+            batch.UpdatedAt = now;
+
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return tags.Count;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    public async Task<Tag?> ClaimPrePrintTagAsync(string opaqueId, Guid accountId, Guid itemId, CancellationToken cancellationToken = default)
+    {
+        var item = await _db.Items
+            .FirstOrDefaultAsync(i => i.Id == itemId && i.AccountId == accountId, cancellationToken);
+
+        if (item is null)
+            throw new InvalidOperationException("Item not found or does not belong to this account.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var now = DateTime.UtcNow;
+
+            // Atomic claim: only transitions if still Unclaimed. Prevents double-claim races.
+            var affected = await _db.Tags
+                .Where(t => t.OpaqueId == opaqueId
+                    && t.Mode == TagMode.PrePrint
+                    && t.Status == TagStatus.Unclaimed)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(t => t.AccountId, accountId)
+                    .SetProperty(t => t.ItemId, itemId)
+                    .SetProperty(t => t.Status, TagStatus.Active)
+                    .SetProperty(t => t.ActivatedAt, now)
+                    .SetProperty(t => t.ClaimedAt, now)
+                    .SetProperty(t => t.UpdatedAt, now), cancellationToken);
+
+            if (affected == 0)
+                return null;
+
+            var tag = await _db.Tags
+                .Include(t => t.PrePrintBatch)
+                .FirstAsync(t => t.OpaqueId == opaqueId, cancellationToken);
+
+            if (tag.PrePrintBatchId is not null)
+            {
+                await _db.PrePrintBatches
+                    .Where(b => b.Id == tag.PrePrintBatchId)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(b => b.ClaimedCount, b => b.ClaimedCount + 1)
+                        .SetProperty(b => b.UpdatedAt, now), cancellationToken);
+            }
+
+            // Upgrade the item from Draft → Active if needed
+            if (item.Status == ItemStatus.Draft)
+            {
+                item.Status = ItemStatus.Active;
+                item.UpdatedAt = now;
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
+            // Generate and persist the QR image for the newly claimed tag
+            tag.QrCodeUrl = await GenerateAndSaveQrCodeAsync(opaqueId, tag.Id);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return tag;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     private async Task<string> GenerateAndSaveQrCodeAsync(string opaqueId, Guid tagId)
