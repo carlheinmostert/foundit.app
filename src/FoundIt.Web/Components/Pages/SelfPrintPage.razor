@@ -222,6 +222,35 @@
                     }
                 </div>
 
+                <button type="button" class="self-print-advanced-toggle" @onclick="ToggleSheetAdvanced">
+                    @(_sheetAdvancedOpen ? "▾" : "▸") Margins &amp; gaps
+                    <span class="self-print-advanced-hint">Match your sheet's exact alignment</span>
+                </button>
+                @if (_sheetAdvancedOpen)
+                {
+                    <div class="self-print-advanced-panel">
+                        <div class="self-print-section-label">Top margin — @_sheetTopMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="50" step="0.5" value="@_sheetTopMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetTopInput" />
+
+                        <div class="self-print-section-label">Left margin — @_sheetLeftMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="50" step="0.5" value="@_sheetLeftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetLeftInput" />
+
+                        <div class="self-print-section-label">Horizontal gap (between columns) — @_sheetHGapMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="30" step="0.5" value="@_sheetHGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetHGapInput" />
+
+                        <div class="self-print-section-label">Vertical gap (between rows) — @_sheetVGapMm.ToString("F1") mm</div>
+                        <input type="range" class="self-print-mode-slider"
+                               min="0" max="30" step="0.5" value="@_sheetVGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @oninput="OnSheetVGapInput" />
+                    </div>
+                }
+
                 <div class="self-print-section-label" style="margin-top:16px;">Tag design</div>
                 @if (_loadingVariants)
                 {
@@ -338,9 +367,11 @@
         int Rows,
         decimal CellWidthMm,
         decimal CellHeightMm,
-        decimal GapMm,
-        decimal PaddingMm,
         string Shape,
+        decimal TopMarginMm = 8m,
+        decimal LeftMarginMm = 8m,
+        decimal HorizontalGapMm = 0m,
+        decimal VerticalGapMm = 0m,
         decimal PaperWidthMm = 210m,
         decimal PaperHeightMm = 297m)
     {
@@ -356,11 +387,11 @@
     //   Single large:       8 + 8 + 1×270       = 286 mm   aspect 0.67
     private readonly SheetLayout[] _layouts = new[]
     {
-        new SheetLayout("Standard rectangle", 3, 7, 60m, 35m, 5m, 8m, "Rectangle"),
-        new SheetLayout("Photo card", 3, 5, 60m, 45m, 4m, 8m, "Rectangle"),
-        new SheetLayout("Square sticker", 4, 6, 40m, 40m, 3m, 8m, "Square"),
-        new SheetLayout("Compact label", 4, 10, 47m, 25m, 3m, 8m, "Rectangle"),
-        new SheetLayout("Single large", 1, 1, 180m, 270m, 0m, 8m, "Rectangle"),
+        new SheetLayout("Standard rectangle", 3, 7, 60m, 35m, "Rectangle", HorizontalGapMm: 5m, VerticalGapMm: 5m),
+        new SheetLayout("Photo card", 3, 5, 60m, 45m, "Rectangle", HorizontalGapMm: 4m, VerticalGapMm: 4m),
+        new SheetLayout("Square sticker", 4, 6, 40m, 40m, "Square", HorizontalGapMm: 3m, VerticalGapMm: 3m),
+        new SheetLayout("Compact label", 4, 10, 47m, 25m, "Rectangle", HorizontalGapMm: 3m, VerticalGapMm: 3m),
+        new SheetLayout("Single large", 1, 1, 180m, 270m, "Rectangle"),
     };
 
     // Aspect-ratio tolerance used by the client-side variant filter. Variants
@@ -399,17 +430,17 @@
             var w = _activeLayout.PaperWidthMm.ToString(ci);
             var h = _activeLayout.PaperHeightMm.ToString(ci);
             // Set width/height directly AND via CSS variables so the element
-            // dimensions don't depend on CSS variable resolution. The
-            // negative margin compensation (used to undo the on-screen
-            // scale) reads --sp-sheet-h, hence both forms.
+            // dimensions don't depend on CSS variable resolution.
             return $"width:{w}mm !important;height:{h}mm !important;"
                 + $"--sp-sheet-w:{w}mm;"
                 + $"--sp-sheet-h:{h}mm;"
                 + $"--sp-cell-w:{_activeLayout.CellWidthMm.ToString(ci)}mm;"
                 + $"--sp-cell-h:{_activeLayout.CellHeightMm.ToString(ci)}mm;"
                 + $"--sp-cols:{_activeLayout.Cols};"
-                + $"--sp-gap:{_activeLayout.GapMm.ToString(ci)}mm;"
-                + $"--sp-padding:{_activeLayout.PaddingMm.ToString(ci)}mm;";
+                + $"--sp-top:{_activeLayout.TopMarginMm.ToString(ci)}mm;"
+                + $"--sp-left:{_activeLayout.LeftMarginMm.ToString(ci)}mm;"
+                + $"--sp-hgap:{_activeLayout.HorizontalGapMm.ToString(ci)}mm;"
+                + $"--sp-vgap:{_activeLayout.VerticalGapMm.ToString(ci)}mm;";
         }
     }
 
@@ -443,6 +474,14 @@
     private decimal _sheetCellWidthMm = 60m;
     private decimal _sheetCellHeightMm = 35m;
     private decimal _sheetCellSideMm = 40m;
+    // Page margins and inter-cell gaps. These match the values printed on
+    // commercial label sheet packaging (e.g. Avery L7160 has top 15.1mm,
+    // left 7.2mm, horizontal gap 2.5mm, vertical gap 0mm).
+    private decimal _sheetTopMm = 8m;
+    private decimal _sheetLeftMm = 8m;
+    private decimal _sheetHGapMm = 4m;
+    private decimal _sheetVGapMm = 4m;
+    private bool _sheetAdvancedOpen;
     private string? _customResolveError;
 
     // Top-level mode toggle: "Plain" auto-tiles a chosen variant onto plain
@@ -692,10 +731,11 @@
     {
         if (_activeVariant is null) return null;
 
-        const decimal padding = 8m;
-        // Plain paper mode uses zero inter-cell gap so adjacent cells share
-        // a single cut line - the user makes one cut to separate two
-        // stickers instead of cutting twice with throwaway space between.
+        // Plain paper mode uses uniform 8 mm margins on all sides and zero
+        // inter-cell gap so adjacent cells share a single cut line - the
+        // user makes one cut to separate two stickers instead of cutting
+        // twice with throwaway space between.
+        const decimal margin = 8m;
         const decimal gap = 0m;
 
         // Paper dimensions for this orientation. Landscape = wide A4 page.
@@ -711,13 +751,11 @@
         decimal cellH;
         if (aspect >= 1m)
         {
-            // Landscape or square variant: width is the long edge.
             cellW = longEdge;
             cellH = longEdge / aspect;
         }
         else
         {
-            // Portrait variant: height is the long edge.
             cellH = longEdge;
             cellW = longEdge * aspect;
         }
@@ -725,8 +763,8 @@
         if (cellW < 5m || cellH < 5m) return null;
 
         // How many cols and rows fit on this paper at this cell size?
-        var availW = paperW - padding * 2;
-        var availH = paperH - padding * 2;
+        var availW = paperW - margin * 2;
+        var availH = paperH - margin * 2;
         var cols = (int)Math.Floor((availW + gap) / (cellW + gap));
         var rows = (int)Math.Floor((availH + gap) / (cellH + gap));
         if (cols < 1 || rows < 1) return null;
@@ -738,11 +776,13 @@
             rows,
             Math.Round(cellW, 1),
             Math.Round(cellH, 1),
-            gap,
-            padding,
             shape,
-            paperW,
-            paperH);
+            TopMarginMm: margin,
+            LeftMarginMm: margin,
+            HorizontalGapMm: gap,
+            VerticalGapMm: gap,
+            PaperWidthMm: paperW,
+            PaperHeightMm: paperH);
     }
 
     // ── Sticker sheet mode (slider-driven sheet builder) ──────────────────
@@ -804,6 +844,44 @@
         }
     }
 
+    private void OnSheetTopInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetTopMm = Math.Clamp(v, 0m, 50m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetLeftInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetLeftMm = Math.Clamp(v, 0m, 50m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetHGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetHGapMm = Math.Clamp(v, 0m, 30m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void OnSheetVGapInput(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+        {
+            _sheetVGapMm = Math.Clamp(v, 0m, 30m);
+            ResolveSheetLayout();
+        }
+    }
+
+    private void ToggleSheetAdvanced() => _sheetAdvancedOpen = !_sheetAdvancedOpen;
+
     // Resolves the sheet builder state into a SheetLayout and applies it
     // to _activeLayout immediately. Always commits the layout (even when
     // values overflow A4) so the preview always reflects the user's
@@ -811,9 +889,6 @@
     // Validation errors surface in the readout but don't block the update.
     private void ResolveSheetLayout()
     {
-        const decimal padding = 8m;
-        const decimal gap = 4m;
-
         // Paper dimensions for the chosen orientation. Landscape A4 is 297 wide.
         var paperW = _sheetOrientation == "Landscape" ? A4HeightMm : A4WidthMm;
         var paperH = _sheetOrientation == "Landscape" ? A4WidthMm : A4HeightMm;
@@ -831,19 +906,26 @@
             cellH = Math.Max(_sheetCellHeightMm, 5m);
         }
 
-        var totalW = padding * 2 + _sheetCols * cellW + gap * (_sheetCols - 1);
-        var totalH = padding * 2 + _sheetRows * cellH + gap * (_sheetRows - 1);
+        var topMargin = Math.Max(_sheetTopMm, 0m);
+        var leftMargin = Math.Max(_sheetLeftMm, 0m);
+        var hGap = Math.Max(_sheetHGapMm, 0m);
+        var vGap = Math.Max(_sheetVGapMm, 0m);
+
+        var totalW = leftMargin + _sheetCols * cellW + hGap * (_sheetCols - 1);
+        var totalH = topMargin + _sheetRows * cellH + vGap * (_sheetRows - 1);
 
         // Compute the validation message but do not gate the layout update.
         _customResolveError = null;
         if (totalW > paperW + 0.5m)
         {
-            var maxCols = (int)Math.Floor((paperW - padding * 2 + gap) / (cellW + gap));
+            var available = paperW - leftMargin;
+            var maxCols = (int)Math.Floor((available + hGap) / (cellW + hGap));
             _customResolveError = $"Too wide for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalW:F0} mm but {paperW:F0} mm available. Try at most {Math.Max(maxCols, 1)} columns at this width.";
         }
         else if (totalH > paperH + 0.5m)
         {
-            var maxRows = (int)Math.Floor((paperH - padding * 2 + gap) / (cellH + gap));
+            var available = paperH - topMargin;
+            var maxRows = (int)Math.Floor((available + vGap) / (cellH + vGap));
             _customResolveError = $"Too tall for {_sheetOrientation.ToLowerInvariant()} A4 — needs {totalH:F0} mm but {paperH:F0} mm available. Try at most {Math.Max(maxRows, 1)} rows at this height.";
         }
 
@@ -853,11 +935,13 @@
             _sheetRows,
             Math.Round(cellW, 1),
             Math.Round(cellH, 1),
-            gap,
-            padding,
             _sheetShape,
-            paperW,
-            paperH);
+            TopMarginMm: Math.Round(topMargin, 1),
+            LeftMarginMm: Math.Round(leftMargin, 1),
+            HorizontalGapMm: Math.Round(hGap, 1),
+            VerticalGapMm: Math.Round(vGap, 1),
+            PaperWidthMm: paperW,
+            PaperHeightMm: paperH);
         _refundStripVisible = false;
         _activeSessionId = null;
         // Sheet mode shows ALL eligible variants - the user is defining the

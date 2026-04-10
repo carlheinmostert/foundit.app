@@ -25,30 +25,31 @@
 .self-print-sheet {
     width: var(--sp-sheet-w);
     height: var(--sp-sheet-h);
-    /* The parent .self-print-preview is `display: flex`, which makes this
-     * element a flex item. Flex items have flex-shrink:1 by default, which
-     * overrides even `width !important` when the parent container is too
-     * narrow. flex-shrink:0 forces the element to keep its declared width
-     * so landscape A4 (297 mm wide) actually renders wide. */
     flex: 0 0 auto;
     background: #ffffff;
     box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
-    padding: var(--sp-padding);
+    /* Independent top / left margins; right and bottom are derived from the
+     * sheet's overflow area so the grid floats from top-left and the user
+     * controls how it lines up with their physical sheet's die-cuts. */
+    padding: var(--sp-top) 0 0 var(--sp-left);
     box-sizing: border-box;
     display: grid;
     grid-template-columns: repeat(var(--sp-cols), var(--sp-cell-w));
     grid-auto-rows: var(--sp-cell-h);
-    gap: var(--sp-gap);
-    justify-content: center;
+    /* row-gap then column-gap (CSS shorthand). Vertical gap separates rows,
+     * horizontal gap separates columns. */
+    gap: var(--sp-vgap) var(--sp-hgap);
+    justify-content: start;
     align-content: start;
     /* Cells that exceed the sheet bounds get clipped at the page edge so
      * overflowing layouts don't visually leak into adjacent UI. The
      * inline readout warns the user that their layout is too big. */
     overflow: hidden;
-    transform-origin: top center;
+    transform-origin: top left;
     transform: scale(0.55);
-    /* Compensate for the scale on screen so the layout doesn't reserve the
-     * unscaled height. Works for any sheet height (portrait or landscape). */
+    /* Reserve only the scaled visual area so the layout doesn't waste
+     * vertical space below the scaled sheet. Works for any sheet height
+     * (portrait or landscape). */
     margin-bottom: calc(var(--sp-sheet-h) * -0.45);
 }
 
@@ -271,6 +272,38 @@
     font-family: 'DM Sans', sans-serif;
     font-size: 12px;
     color: #0d1f3c;
+}
+
+/* Collapsible "Margins & gaps" advanced toggle in Sheet mode */
+.self-print-advanced-toggle {
+    margin-top: 14px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    background: #ffffff;
+    color: #0d1f3c;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.self-print-advanced-toggle .self-print-advanced-hint {
+    font-weight: 400;
+    font-size: 11px;
+    color: #8a8f9a;
+    margin-left: auto;
+}
+.self-print-advanced-panel {
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 8px;
 }
 
 /* Tag design (variant) picker — thumbnails of compatible self-print variants. */
