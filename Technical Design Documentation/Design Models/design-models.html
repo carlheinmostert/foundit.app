@@ -160,6 +160,77 @@
             margin: 0 auto;
         }
 
+        /* ===== CANVAS WRAPPER (scroll/pan/zoom container) ===== */
+        .canvas-wrapper {
+            position: relative;
+            overflow: auto;
+            cursor: grab;
+        }
+
+        .canvas-wrapper.panning {
+            cursor: grabbing;
+            user-select: none;
+        }
+
+        .canvas-wrapper .canvas {
+            transform-origin: 0 0;
+        }
+
+        /* ===== ZOOM TOOLBAR ===== */
+        .zoom-toolbar {
+            position: sticky;
+            top: 12px;
+            float: right;
+            margin-right: 16px;
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--navy2);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 6px 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .zoom-toolbar button {
+            background: rgba(255,255,255,0.1);
+            color: var(--white);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+        }
+
+        .zoom-toolbar button:hover {
+            background: rgba(127,255,79,0.2);
+            border-color: var(--lime);
+        }
+
+        .zoom-toolbar .zoom-level {
+            color: var(--white);
+            font-size: 12px;
+            font-weight: 500;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .zoom-toolbar .zoom-reset,
+        .zoom-toolbar .zoom-reroute,
+        .zoom-toolbar .zoom-save {
+            font-size: 10px;
+            width: auto;
+            padding: 0 10px;
+        }
+
         /* ===== ENTITY ===== */
         .entity {
             position: absolute;
@@ -338,6 +409,15 @@
             fill: none;
             transition: stroke 0.3s, stroke-width 0.3s;
         }
+        svg.rels .rel .seg-handle {
+            stroke: transparent;
+            stroke-width: 12;
+            fill: none;
+            cursor: pointer;
+        }
+        svg.rels .rel .seg-handle:hover {
+            stroke: rgba(127, 255, 79, 0.25);
+        }
 
         svg.rels .rel:hover line, svg.rels .rel:hover path,
         svg.rels .rel.active line, svg.rels .rel.active path {
@@ -459,6 +539,417 @@
 
         .step-narrative strong {
             color: var(--lime);
+        }
+
+        /* ===== PAYFAST CONTEXT DIAGRAM ===== */
+        .pf-canvas {
+            position: relative;
+            min-width: 1500px;
+            min-height: 1050px;
+            margin: 20px auto;
+        }
+
+        .pf-boundary {
+            position: absolute;
+            border: 2px dashed rgba(127,255,79,0.4);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .pf-boundary-label {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--navy);
+            padding: 0 10px;
+            font-family: 'Fraunces', serif;
+            font-size: 14px;
+            color: var(--lime);
+        }
+
+        .pf-ext-boundary {
+            position: absolute;
+            border: 2px dashed rgba(255,85,85,0.4);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .pf-ext-label {
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: var(--navy);
+            padding: 0 10px;
+            font-family: 'Fraunces', serif;
+            font-size: 14px;
+            color: var(--red);
+        }
+
+        .pf-arrow {
+            position: absolute;
+            z-index: 15;
+        }
+
+        .pf-arrow-label {
+            position: absolute;
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--cream);
+            background: var(--navy2);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 6px;
+            padding: 4px 10px;
+            white-space: nowrap;
+            z-index: 20;
+        }
+
+        .pf-arrow-label.step-num::before {
+            display: inline-block;
+            font-weight: 700;
+            margin-right: 4px;
+            color: var(--lime);
+        }
+
+        .pf-note {
+            position: absolute;
+            background: var(--navy2);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 11px;
+            line-height: 1.6;
+            color: var(--cream);
+            z-index: 10;
+            max-width: 320px;
+        }
+
+        .pf-note h4 {
+            font-family: 'Fraunces', serif;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .pf-note h4.lime { color: var(--lime); }
+        .pf-note h4.gold { color: var(--gold); }
+        .pf-note h4.teal { color: var(--teal); }
+        .pf-note h4.blue { color: var(--blue); }
+
+        .pf-note ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .pf-note ul li {
+            padding: 2px 0;
+        }
+
+        .pf-note ul li::before {
+            content: '\2022';
+            color: var(--grey);
+            margin-right: 6px;
+        }
+
+        svg.pf-rels {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        svg.pf-rels .pf-conn {
+            pointer-events: stroke;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        svg.pf-rels .pf-conn path {
+            fill: none;
+            stroke-width: 2;
+            transition: stroke-width 0.3s;
+        }
+
+        svg.pf-rels .pf-conn:hover path,
+        svg.pf-rels .pf-conn.active path {
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 4px currentColor);
+        }
+
+        svg.pf-rels .pf-conn.dimmed {
+            opacity: 0.08;
+        }
+
+        svg.pf-rels .pf-conn .flow-checkout { stroke: var(--lime); }
+        svg.pf-rels .pf-conn .flow-redirect { stroke: var(--gold); }
+        svg.pf-rels .pf-conn .flow-itn { stroke: var(--red); }
+        svg.pf-rels .pf-conn .flow-invoice { stroke: var(--teal); }
+        svg.pf-rels .pf-conn .flow-data { stroke: var(--blue); stroke-dasharray: 6,4; }
+
+        svg.pf-rels marker path {
+            stroke: none;
+        }
+
+        .pf-seq-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-family: 'Fraunces', serif;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .pf-seq-badge.lime { background: var(--lime); color: var(--navy); }
+        .pf-seq-badge.gold { background: var(--gold); color: var(--navy); }
+        .pf-seq-badge.red { background: var(--red); color: white; }
+        .pf-seq-badge.teal { background: var(--teal); color: var(--navy); }
+        .pf-seq-badge.blue { background: var(--blue); color: var(--navy); }
+
+        .pf-arrow-label.dimmed,
+        .pf-note.dimmed {
+            opacity: 0.08;
+            transition: opacity 0.3s;
+        }
+
+        /* Sub-tab selector for context / sequence views */
+        .pf-view-selector {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 20px 0;
+        }
+
+        .pf-view-tab {
+            background: var(--navy2);
+            color: var(--grey);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 8px 24px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+
+        .pf-view-tab:hover:not(.active) {
+            background: #1e3258;
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .pf-view-tab.active {
+            background: var(--lime);
+            color: var(--navy);
+            border-color: var(--lime);
+            font-weight: 600;
+        }
+
+        .pf-view-panel {
+            display: none;
+        }
+
+        .pf-view-panel.visible {
+            display: block;
+        }
+
+        /* ===== SEQUENCE DIAGRAM ===== */
+        .seq-canvas {
+            position: relative;
+            padding: 30px 40px 60px;
+            overflow-x: auto;
+        }
+
+        .seq-participants {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .seq-participant {
+            text-align: center;
+            width: 160px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .seq-participant-box {
+            background: var(--white);
+            border-radius: 10px;
+            padding: 10px 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+            margin-bottom: 12px;
+        }
+
+        .seq-participant-box.zone-blue { border-top: 3px solid var(--blue); }
+        .seq-participant-box.zone-lime { border-top: 3px solid var(--lime); }
+        .seq-participant-box.zone-teal { border-top: 3px solid var(--teal); }
+        .seq-participant-box.zone-gold { border-top: 3px solid var(--gold); }
+        .seq-participant-box.zone-magenta { border-top: 3px solid var(--magenta); }
+
+        .seq-participant-name {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--navy);
+        }
+
+        .seq-participant-sub {
+            font-size: 9px;
+            color: var(--grey);
+            margin-top: 2px;
+        }
+
+        .seq-lifeline-area {
+            position: relative;
+            min-height: 750px;
+        }
+
+        svg.seq-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        svg.seq-svg line.lifeline {
+            stroke: rgba(255,255,255,0.12);
+            stroke-width: 1;
+            stroke-dasharray: 4,4;
+        }
+
+        svg.seq-svg line.seq-arrow {
+            stroke-width: 2;
+            marker-end: url(#seq-arr);
+        }
+
+        svg.seq-svg line.seq-arrow-return {
+            stroke-width: 1.5;
+            stroke-dasharray: 6,4;
+            marker-end: url(#seq-arr-grey);
+        }
+
+        svg.seq-svg text.seq-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 10px;
+            fill: var(--cream);
+        }
+
+        svg.seq-svg text.seq-label-sub {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 9px;
+            fill: var(--grey);
+        }
+
+        .seq-step-row {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            min-height: 60px;
+            padding: 6px 0;
+        }
+
+        .seq-step-badge {
+            position: absolute;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-family: 'Fraunces', serif;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 10;
+        }
+
+        .seq-step-detail {
+            position: absolute;
+            background: var(--navy2);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 10px;
+            color: var(--cream);
+            line-height: 1.5;
+            z-index: 10;
+            white-space: nowrap;
+        }
+
+        .seq-step-detail strong {
+            color: var(--lime);
+        }
+
+        .seq-divider {
+            border-top: 1px dashed rgba(255,255,255,0.15);
+            margin: 4px 20px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .seq-divider-label {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--navy);
+            padding: 0 12px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--grey);
+            white-space: nowrap;
+        }
+
+        .seq-alt-box {
+            position: absolute;
+            border: 1px dashed rgba(255,255,255,0.2);
+            border-radius: 8px;
+            z-index: 2;
+        }
+
+        .seq-alt-label {
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px 0 8px 0;
+            padding: 2px 10px;
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--grey);
+        }
+
+        .pf-flow-legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            padding: 12px;
+            flex-wrap: wrap;
+        }
+
+        .pf-flow-legend .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--grey);
+        }
+
+        .pf-flow-line {
+            width: 24px;
+            height: 2px;
+            border-radius: 1px;
         }
 
         /* ===== DEPLOYMENT DIAGRAM ===== */
@@ -1192,6 +1683,7 @@
     <!-- ===== TOP-LEVEL DIAGRAM SELECTOR ===== -->
     <div class="diagram-selector">
         <button class="diagram-tab active" onclick="selectDiagram('domain')">Domain Model</button>
+        <button class="diagram-tab" onclick="selectDiagram('payfast')">PayFast Integration</button>
         <button class="diagram-tab" onclick="selectDiagram('deployment')">Deployment</button>
         <button class="diagram-tab" onclick="selectDiagram('cicd')">CI/CD Pipeline</button>
     </div>
@@ -1229,6 +1721,15 @@
 
     <div class="hint" id="hint">Click any entity or relationship line to focus on it</div>
 
+    <div class="canvas-wrapper" id="canvasWrapper">
+    <div class="zoom-toolbar" id="zoomToolbar">
+        <button onclick="zoomIn()" title="Zoom in">+</button>
+        <span class="zoom-level" id="zoomLevel">100%</span>
+        <button onclick="zoomOut()" title="Zoom out">&minus;</button>
+        <button class="zoom-reset" onclick="zoomReset()" title="Reset zoom">Reset</button>
+        <button class="zoom-reroute" onclick="rerouteAll()" title="Re-route all connectors">Re-route</button>
+        <button class="zoom-save" onclick="resetLayout()" title="Reset all entities to original positions">Reset Layout</button>
+    </div>
     <div class="canvas" id="canvas">
 
         <!-- ===== SVG RELATIONSHIPS (drawn dynamically) ===== -->
@@ -1242,7 +1743,7 @@
         <!-- ACCOUNT -->
         <div class="entity identity" id="account" style="left:50px; top:100px; width:220px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>Account</strong> — The owner/parent account. Extends IdentityUser. Manages family members, items, and orders. Holds a <code>PrintCreditsRemaining</code> balance (one credit = one sticker) consumed by self-print sessions. Formerly <code>FreeCreditsRemaining</code>.
+                <strong>Account</strong> — The owner/parent account. Extends IdentityUser. Manages family members, items, and orders. Has a credit balance for tag activations.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F464;</div>
@@ -1253,7 +1754,7 @@
                 <div class="entity-field">Email <span class="type">string</span></div>
                 <div class="entity-field">DisplayName <span class="type">string</span></div>
                 <div class="entity-field">Status <span class="type">AccountStatus</span></div>
-                <div class="entity-field">PrintCreditsRemaining <span class="type">int</span></div>
+                <div class="entity-field">FreeCreditsRemaining <span class="type">int</span></div>
                 <div class="entity-field">TermsAcceptedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">PrivacyAcceptedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">NotificationPrefs <span class="type">JsonDocument?</span></div>
@@ -1362,7 +1863,7 @@
         <!-- TAG -->
         <div class="entity core" id="tag" style="left:430px; top:600px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>Tag</strong> — The QR code entity. One per item, auto-created on item creation (no credit cost). Pre-print tags start in <code>Unclaimed</code> status with no AccountId/ItemId until a finder scans and claims them. Generates the branded QR image (lime on black, FoundIt logo). Tag.Mode does NOT exist — tier is derived from PrePrintBatchId, PrintSession history, and PrintOrder history.
+                <strong>Tag</strong> — The QR code entity. One per item, can be transferred. Created when a tag credit is consumed. Generates the branded QR image (lime on black, FoundIt logo).
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F3F7;&#xFE0F;</div>
@@ -1370,26 +1871,22 @@
             </div>
             <div class="entity-body">
                 <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> AccountId <span class="type">Guid?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">Guid? unique</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> PrePrintBatchId <span class="type">Guid?</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> AccountId</div>
+                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">? unique</span></div>
                 <div class="entity-field">OpaqueId <span class="type">string</span></div>
                 <div class="entity-field">Status <span class="type">TagStatus</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Active | Deactivated | Unclaimed</div>
                 <div class="entity-field">QrCodeUrl <span class="type">string?</span></div>
-                <div class="entity-field">PrintCount <span class="type">int</span></div>
                 <div class="entity-field">ActivatedAt <span class="type">DateTime?</span></div>
-                <div class="entity-field">ClaimedAt <span class="type">DateTime?</span></div>
                 <div class="entity-field">TransferredAt <span class="type">DateTime?</span></div>
                 <div class="entity-field">CreatedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">UpdatedAt <span class="type">DateTime</span></div>
             </div>
             <div class="entity-methods">
-                <div class="entity-method" title="Auto-created with the item; no credit consumed">CreatedWithItem()</div>
-                <div class="entity-method" title="Mint N unclaimed pre-print tags inside a PrePrintBatch">MintForBatch()</div>
-                <div class="entity-method" title="Claim a pre-print tag on first finder scan, transition Unclaimed -> Active">ClaimPrePrint()</div>
+                <div class="entity-method" title="Create tag for item, consume a credit, generate QR code">Activate()</div>
                 <div class="entity-method" title="Transfer tag to a different item">Transfer()</div>
                 <div class="entity-method" title="Return QR code image (PNG) for display or download">GetQrImage()</div>
+                <div class="entity-method" title="Generate branded PDF for a specific print template">GeneratePrintPdf()</div>
+                <div class="entity-method" title="Generate ZIP with PDFs for all print templates">GenerateAllPrintPdfs()</div>
             </div>
         </div>
 
@@ -1420,7 +1917,7 @@
         <!-- SCAN EVENT -->
         <div class="entity core" id="scanevent" style="left:850px; top:1000px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type <code>Scan</code> = page view on an active tag. Type <code>Report</code> = finder submitted a found report with location/contact details. Type <code>UnclaimedScan</code> = a pre-print sticker was scanned before its Tag row has been claimed (drives the claim flow).
+                <strong>ScanEvent</strong> — Logged every time a QR tag is scanned. Type 'Scan' = page view. Type 'Report' = finder submitted a found report with location/contact details.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F4E1;</div>
@@ -1430,7 +1927,6 @@
                 <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
                 <div class="entity-field"><span class="field-fk">FK</span> TagId</div>
                 <div class="entity-field">Type <span class="type">ScanEventType</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Scan | Report | UnclaimedScan</div>
                 <div class="entity-field">IpAddress <span class="type">string?</span></div>
                 <div class="entity-field">GeoLatitude <span class="type">decimal?</span></div>
                 <div class="entity-field">GeoLongitude <span class="type">decimal?</span></div>
@@ -1672,7 +2168,7 @@
         <!-- CREDIT BUNDLE -->
         <div class="entity commerce" id="creditbundle" style="left:430px; top:900px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>CreditBundle</strong> — A purchasable pack of <strong>Print Credits</strong> (previously labelled "Tag Credits"). E.g. "5-Pack" R49, "10-Pack" R89. Credits added to <code>Account.PrintCreditsRemaining</code> on payment. One credit = one sticker printed via the self-print flow.
+                <strong>CreditBundle</strong> — A purchasable pack of tag activation credits. E.g. "5-Pack" R49, "10-Pack" R89. Credits added to account balance on payment.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F3AB;</div>
@@ -1712,9 +2208,9 @@
         </div>
 
         <!-- ORDER ITEM -->
-        <div class="entity commerce" id="orderitem" style="left:1250px; top:1230px; width:270px;" onclick="focusEntity(this.id)">
+        <div class="entity commerce" id="orderitem" style="left:1250px; top:1230px; width:250px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased: Tag, Print, or CreditBundle. Optional FKs are set based on type.
+                <strong>OrderItem</strong> — A line item in an Order. Type determines what was purchased. Simplified: Id, OrderId, ItemId?, TagId?, Type, PrintFormat?, Quantity, UnitPrice, CreatedAt.
             </div>
             <div class="entity-header">
                 <div class="entity-icon">&#x1F4CB;</div>
@@ -1725,12 +2221,7 @@
                 <div class="entity-field"><span class="field-fk">FK</span> OrderId</div>
                 <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">?</span></div>
                 <div class="entity-field"><span class="field-fk">FK</span> TagId <span class="type">?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> TagVariantId <span class="type">?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> PrintTemplateId <span class="type">?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> ProductTemplateId <span class="type">?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> CreditBundleId <span class="type">?</span></div>
                 <div class="entity-field">Type <span class="type">OrderItemType</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Tag | Print | CreditBundle</div>
                 <div class="entity-field">PrintFormat <span class="type">string?</span></div>
                 <div class="entity-field">Quantity <span class="type">int</span></div>
                 <div class="entity-field">UnitPrice <span class="type">decimal</span></div>
@@ -1760,86 +2251,371 @@
             </div>
         </div>
 
-        <!-- PRE-PRINT BATCH -->
-        <div class="entity print" id="preprintbatch" style="left:1650px; top:1700px; width:260px;" onclick="focusEntity(this.id)">
+        <!-- PAYMENT -->
+        <div class="entity commerce" id="payment" style="left:1650px; top:1680px; width:240px;" onclick="focusEntity(this.id)">
             <div class="tooltip">
-                <strong>PrePrintBatch</strong> — Admin-minted bundle of <code>Quantity</code> unclaimed Tag rows for retail distribution. Each batch lives through Draft &rarr; Minted &rarr; Shipped &rarr; Retired. <code>Quantity</code> is the number of unique tags (and sheets); each sheet is tiled with <code>Cols × Rows</code> copies of the same QR. Carries its own print recipe (shape, orientation, paper size, grid, margins, gaps) so the batch is self-contained — there is intentionally <strong>no</strong> <code>PrintTemplateId</code> FK. The manifest CSV (OpaqueId, QrUrl, ShortCode, BatchName) goes to the physical printer; on first scan, the user enters the claim flow which transitions the tag from Unclaimed to Active.
+                <strong>Payment</strong> — Records a PayFast payment transaction against an Order. Tracks gross, fee, and net amounts plus the raw ITN callback data.
             </div>
             <div class="entity-header">
-                <div class="entity-icon">&#x1F4E6;</div>
-                <div class="entity-name">PrePrintBatch</div>
+                <div class="entity-icon">&#x1F4B3;</div>
+                <div class="entity-name">Payment</div>
             </div>
             <div class="entity-body">
                 <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
-                <div class="entity-field">Name <span class="type">string</span></div>
-                <div class="entity-field">Notes <span class="type">string?</span></div>
-                <div class="entity-field">Quantity <span class="type">int</span></div>
-                <div class="entity-field">RetailSku <span class="type">string?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> TagVariantId <span class="type">Guid?</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> CreatedByAccountId <span class="type">Guid</span></div>
-                <div class="entity-field">Status <span class="type">PrePrintBatchStatus</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Draft | Minted | Shipped | Retired</div>
-                <div class="entity-field">MintedAt <span class="type">DateTime?</span></div>
-                <div class="entity-field">ManifestExportedAt <span class="type">DateTime?</span></div>
-                <div class="entity-field">ClaimedCount <span class="type">int</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">— print recipe —</div>
-                <div class="entity-field">Shape <span class="type">TagShape</span></div>
-                <div class="entity-field">Orientation <span class="type">TagOrientation</span></div>
-                <div class="entity-field">PaperWidthMm <span class="type">decimal</span></div>
-                <div class="entity-field">PaperHeightMm <span class="type">decimal</span></div>
-                <div class="entity-field">Cols <span class="type">int</span></div>
-                <div class="entity-field">Rows <span class="type">int</span></div>
-                <div class="entity-field">CellWidthMm <span class="type">decimal</span></div>
-                <div class="entity-field">CellHeightMm <span class="type">decimal</span></div>
-                <div class="entity-field">TopMarginMm <span class="type">decimal</span></div>
-                <div class="entity-field">LeftMarginMm <span class="type">decimal</span></div>
-                <div class="entity-field">HorizontalGapMm <span class="type">decimal</span></div>
-                <div class="entity-field">VerticalGapMm <span class="type">decimal</span></div>
+                <div class="entity-field"><span class="field-fk">FK</span> OrderId</div>
+                <div class="entity-field">PayFastPaymentId <span class="type">string</span></div>
+                <div class="entity-field">Status <span class="type">string</span></div>
+                <div class="entity-field">AmountGross <span class="type">decimal</span></div>
+                <div class="entity-field">AmountFee <span class="type">decimal</span></div>
+                <div class="entity-field">AmountNet <span class="type">decimal</span></div>
+                <div class="entity-field">RawItnData <span class="type">string?</span></div>
                 <div class="entity-field">CreatedAt <span class="type">DateTime</span></div>
                 <div class="entity-field">UpdatedAt <span class="type">DateTime</span></div>
-            </div>
-            <div class="entity-methods">
-                <div class="entity-method" title="Bulk-insert N unclaimed Tag rows linked to this batch">Mint()</div>
-                <div class="entity-method" title="Stream the OpaqueId/QrUrl/ShortCode CSV to the physical printer">ExportManifest()</div>
-            </div>
-        </div>
-
-        <!-- PRINT SESSION -->
-        <div class="entity commerce" id="printsession" style="left:50px; top:1230px; width:240px;" onclick="focusEntity(this.id)">
-            <div class="tooltip">
-                <strong>PrintSession</strong> — Audit row for one self-print event. Reserved when the user clicks Print (decrements PrintCreditsRemaining), then transitions to Consumed (user confirmed) or Refunded (user clicked "No, refund" on the inline strip after onafterprint). The unit is one sticker per credit; StickerCount drives the reserve quantity. Carries a forensic WatermarkToken that is rendered into the printable layout for traceability.
-            </div>
-            <div class="entity-header">
-                <div class="entity-icon">&#x1F5B6;&#xFE0F;</div>
-                <div class="entity-name">PrintSession</div>
-            </div>
-            <div class="entity-body">
-                <div class="entity-field"><span class="field-key">PK</span> Id <span class="type">Guid</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> AccountId <span class="type">Guid</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> TagId <span class="type">Guid</span></div>
-                <div class="entity-field"><span class="field-fk">FK</span> ItemId <span class="type">Guid</span></div>
-                <div class="entity-field">StickerCount <span class="type">int</span></div>
-                <div class="entity-field">State <span class="type">PrintSessionState</span></div>
-                <div class="entity-field" style="font-size:9px; color: var(--grey); padding-left:8px;">Reserved | Consumed | Refunded</div>
-                <div class="entity-field">WatermarkToken <span class="type">string</span></div>
-                <div class="entity-field">ReservedAt <span class="type">DateTime</span></div>
-                <div class="entity-field">ConfirmedAt <span class="type">DateTime?</span></div>
-            </div>
-            <div class="entity-methods">
-                <div class="entity-method" title="Atomic decrement of PrintCreditsRemaining and Reserved row insert">Reserve()</div>
-                <div class="entity-method" title="Transition Reserved -> Consumed; increment Tag.PrintCount">Confirm()</div>
-                <div class="entity-method" title="Transition Reserved -> Refunded; restore credits to the account">Refund()</div>
             </div>
         </div>
 
     </div>
     <!-- end .canvas -->
+    </div>
+    <!-- end .canvas-wrapper -->
 
     </div>
     <!-- end #diagram-domain -->
 
     <!-- ============================================================ -->
-    <!-- TAB 2: DEPLOYMENT ARCHITECTURE                              -->
+    <!-- TAB 2: PAYFAST INTEGRATION CONTEXT                         -->
+    <!-- ============================================================ -->
+    <div class="diagram-container" id="diagram-payfast">
+
+        <div class="header">
+            <h1>PayFast Payment Integration</h1>
+            <p>Checkout flow between FoundIt services and PayFast. Click any node or connection to focus. Click again to reset.</p>
+        </div>
+
+        <div class="pf-view-selector">
+            <button class="pf-view-tab active" onclick="selectPfView('context')">Context Diagram</button>
+            <button class="pf-view-tab" onclick="selectPfView('sequence')">Sequence Diagram</button>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- PAYFAST VIEW 1: CONTEXT DIAGRAM                             -->
+        <!-- ============================================================ -->
+        <div class="pf-view-panel visible" id="pf-view-context">
+
+        <div class="pf-flow-legend">
+            <div class="legend-item"><div class="pf-flow-line" style="background:var(--lime);"></div> Checkout initiation</div>
+            <div class="legend-item"><div class="pf-flow-line" style="background:var(--gold);"></div> Browser redirect</div>
+            <div class="legend-item"><div class="pf-flow-line" style="background:var(--red);"></div> ITN webhook (server-to-server)</div>
+            <div class="legend-item"><div class="pf-flow-line" style="background:var(--teal);"></div> Invoice generation</div>
+            <div class="legend-item"><div class="pf-flow-line" style="background:var(--blue); border-style:dashed;"></div> Data layer</div>
+        </div>
+
+        <div class="hint" id="pfHint">Click any node or arrow to highlight its connections</div>
+
+        <div class="pf-canvas" id="pfCanvas">
+            <svg class="pf-rels" id="pfRelsSvg">
+                <defs>
+                    <marker id="arr-lime" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                        <path d="M0,0 L8,3 L0,6 Z" fill="var(--lime)" />
+                    </marker>
+                    <marker id="arr-gold" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                        <path d="M0,0 L8,3 L0,6 Z" fill="var(--gold)" />
+                    </marker>
+                    <marker id="arr-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                        <path d="M0,0 L8,3 L0,6 Z" fill="var(--red)" />
+                    </marker>
+                    <marker id="arr-teal" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                        <path d="M0,0 L8,3 L0,6 Z" fill="var(--teal)" />
+                    </marker>
+                    <marker id="arr-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                        <path d="M0,0 L8,3 L0,6 Z" fill="var(--blue)" />
+                    </marker>
+                </defs>
+            </svg>
+
+            <!-- ===== FOUNDIT SYSTEM BOUNDARY ===== -->
+            <div class="pf-boundary" style="left:40px; top:40px; width:880px; height:940px;">
+                <div class="pf-boundary-label">FoundIt System</div>
+            </div>
+
+            <!-- ===== PAYFAST EXTERNAL BOUNDARY ===== -->
+            <div class="pf-ext-boundary" style="left:1020px; top:40px; width:440px; height:580px;">
+                <div class="pf-ext-label">PayFast (External)</div>
+            </div>
+
+            <!-- ===== OWNER BROWSER ===== -->
+            <div class="svc-node zone-blue" id="pf-browser" style="left:80px; top:100px; width:240px;" onclick="focusPfNode('pf-browser')">
+                <div class="tooltip">
+                    <strong>Owner Browser</strong> &mdash; The parent views their cart, clicks Checkout, and is redirected to PayFast's hosted payment page. After payment, they return to the success or cancel page.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F310;</div>
+                    <div class="svc-name">Owner Browser</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Page:</span> /cart</div>
+                    <div class="svc-field"><span class="label">Action:</span> Click "Checkout"</div>
+                    <div class="svc-field"><span class="label">Redirect:</span> /payment/redirect</div>
+                    <div class="svc-field"><span class="label">Return:</span> /payment/success or /cancel</div>
+                </div>
+            </div>
+
+            <!-- ===== FOUNDIT.WEB (BLAZOR) ===== -->
+            <div class="svc-node zone-lime" id="pf-web" style="left:80px; top:360px; width:240px;" onclick="focusPfNode('pf-web')">
+                <div class="tooltip">
+                    <strong>FoundIt.Web</strong> &mdash; Blazor Server app. Cart.razor calls the API to initiate checkout. PaymentRedirect.razor auto-submits a hidden form to PayFast. PaymentSuccess/Cancel display results.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F5A5;</div>
+                    <div class="svc-name">FoundIt.Web</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Cart.razor:</span> Initiates checkout</div>
+                    <div class="svc-field"><span class="label">PaymentRedirect.razor:</span> Auto-submits form</div>
+                    <div class="svc-field"><span class="label">PaymentSuccess.razor:</span> Confirmation</div>
+                    <div class="svc-field"><span class="label">PaymentCancel.razor:</span> Cancellation</div>
+                </div>
+            </div>
+
+            <!-- ===== FOUNDIT.API ===== -->
+            <div class="svc-node zone-lime" id="pf-api" style="left:460px; top:100px; width:260px;" onclick="focusPfNode('pf-api')">
+                <div class="tooltip">
+                    <strong>FoundIt.Api</strong> &mdash; PaymentsController exposes two endpoints: POST /v1/payments/checkout (authenticated, initiates payment) and POST /v1/payments/notify (anonymous, receives PayFast ITN webhooks).
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x2699;</div>
+                    <div class="svc-name">FoundIt.Api</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">POST:</span> /v1/payments/checkout</div>
+                    <div class="svc-field"><span class="label">POST:</span> /v1/payments/notify</div>
+                    <div class="svc-field"><span class="label">Auth:</span> JWT (checkout) / Anonymous (ITN)</div>
+                </div>
+            </div>
+
+            <!-- ===== PAYFAST SERVICE ===== -->
+            <div class="svc-node zone-lime" id="pf-service" style="left:460px; top:360px; width:260px;" onclick="focusPfNode('pf-service')">
+                <div class="tooltip">
+                    <strong>PayFastService</strong> &mdash; Core payment logic. InitiateCheckoutAsync() builds form fields + MD5 signature for redirect. ProcessItnAsync() validates IP, signature, and amount, then updates order status and triggers invoice creation.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4B3;</div>
+                    <div class="svc-name">PayFastService</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Method:</span> InitiateCheckoutAsync()</div>
+                    <div class="svc-field"><span class="label">Method:</span> ProcessItnAsync()</div>
+                    <div class="svc-field"><span class="label">Validation:</span> IP + MD5 signature</div>
+                    <div class="svc-field"><span class="label">VAT:</span> 15% hardcoded</div>
+                </div>
+            </div>
+
+            <!-- ===== INVOICE SERVICE ===== -->
+            <div class="svc-node zone-teal" id="pf-invoice-svc" style="left:460px; top:620px; width:260px;" onclick="focusPfNode('pf-invoice-svc')">
+                <div class="tooltip">
+                    <strong>InvoiceService</strong> &mdash; Called by PayFastService after a successful payment. Creates a local Invoice record with number FI-YYYYMMDD-SEQ. Calculates subtotal + 15% VAT from order items. This is a FoundIt-generated invoice, not a PayFast document.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4C4;</div>
+                    <div class="svc-name">InvoiceService</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Method:</span> CreateInvoiceAsync(orderId)</div>
+                    <div class="svc-field"><span class="label">Number:</span> FI-YYYYMMDD-SEQ</div>
+                    <div class="svc-field"><span class="label">Calculates:</span> Subtotal + VAT + Total</div>
+                    <div class="svc-field"><span class="label">Idempotent:</span> Skips if exists</div>
+                </div>
+            </div>
+
+            <!-- ===== DATABASE ===== -->
+            <div class="svc-node zone-gold" id="pf-db" style="left:120px; top:620px; width:240px;" onclick="focusPfNode('pf-db')">
+                <div class="tooltip">
+                    <strong>PostgreSQL</strong> &mdash; Stores Payment, Order, OrderItem, and Invoice entities. Payment record tracks PayFast payment ID, status, gross/fee/net amounts, and raw ITN data. Invoice is a separate entity with 1:1 Order relationship.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F4BE;</div>
+                    <div class="svc-name">PostgreSQL</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">Table:</span> payments</div>
+                    <div class="svc-field"><span class="label">Table:</span> orders (status transitions)</div>
+                    <div class="svc-field"><span class="label">Table:</span> invoices</div>
+                    <div class="svc-field"><span class="label">FK:</span> Payment &rarr; Order &rarr; Invoice</div>
+                </div>
+            </div>
+
+            <!-- ===== PAYFAST HOSTED PAGE ===== -->
+            <div class="svc-node zone-magenta" id="pf-hosted" style="left:1060px; top:100px; width:360px;" onclick="focusPfNode('pf-hosted')">
+                <div class="tooltip">
+                    <strong>PayFast Hosted Payment Page</strong> &mdash; Owner is redirected here with a signed form. PayFast handles all card/EFT/QR input. PCI compliance is fully offloaded. After payment, redirects owner back to return_url or cancel_url.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F512;</div>
+                    <div class="svc-name">PayFast Hosted Payment Page</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">URL:</span> sandbox.payfast.co.za/eng/process</div>
+                    <div class="svc-field"><span class="label">Methods:</span> Card, EFT, QR, SnapScan</div>
+                    <div class="svc-field"><span class="label">PCI:</span> Fully offloaded</div>
+                    <div class="svc-field"><span class="label">Redirect:</span> return_url / cancel_url</div>
+                </div>
+            </div>
+
+            <!-- ===== PAYFAST ITN SERVER ===== -->
+            <div class="svc-node zone-magenta" id="pf-itn" style="left:1060px; top:370px; width:360px;" onclick="focusPfNode('pf-itn')">
+                <div class="tooltip">
+                    <strong>PayFast ITN (Instant Transaction Notification)</strong> &mdash; Server-to-server webhook. PayFast POSTs payment result to our notify_url. Includes payment status, amounts, and signature. IPs restricted to 197.97.145.* and 41.74.179.*.
+                </div>
+                <div class="svc-header">
+                    <div class="svc-icon">&#x1F514;</div>
+                    <div class="svc-name">PayFast ITN Server</div>
+                </div>
+                <div class="svc-body">
+                    <div class="svc-field"><span class="label">POST:</span> /v1/payments/notify</div>
+                    <div class="svc-field"><span class="label">Auth:</span> MD5 signature + passphrase</div>
+                    <div class="svc-field"><span class="label">IPs:</span> 197.97.145.*, 41.74.179.*</div>
+                    <div class="svc-field"><span class="label">Data:</span> payment_status, amounts, pf_payment_id</div>
+                </div>
+            </div>
+
+            <!-- ===== SEQUENCE LABELS ===== -->
+            <div class="pf-arrow-label" id="pf-label-1" data-conns="pf-c1,pf-c2,pf-c3" style="left:205px; top:290px;">
+                <span class="pf-seq-badge lime">1</span> Cart calls API: POST /v1/payments/checkout
+            </div>
+
+            <div class="pf-arrow-label" id="pf-label-2" data-conns="pf-c4" style="left:780px; top:80px;">
+                <span class="pf-seq-badge gold">2</span> Auto-submit signed form &rarr; PayFast hosted page
+            </div>
+
+            <div class="pf-arrow-label" id="pf-label-3" data-conns="pf-c4" style="left:810px; top:290px;">
+                <span class="pf-seq-badge gold">3</span> Owner pays on PayFast (card / EFT / QR)
+            </div>
+
+            <div class="pf-arrow-label" id="pf-label-4" data-conns="pf-c5" style="left:780px; top:530px;">
+                <span class="pf-seq-badge red">4</span> PayFast POSTs ITN to /v1/payments/notify
+            </div>
+
+            <div class="pf-arrow-label" id="pf-label-5" data-conns="pf-c6" style="left:500px; top:555px;">
+                <span class="pf-seq-badge teal">5</span> On COMPLETE: create Invoice
+            </div>
+
+            <div class="pf-arrow-label" id="pf-label-6" data-conns="pf-c8" style="left:1060px; top:600px;">
+                <span class="pf-seq-badge gold">6</span> PayFast redirects owner to return_url
+            </div>
+
+            <!-- ===== INVOICE EXPLAINER NOTE ===== -->
+            <div class="pf-note" id="pf-note-invoice" style="left:80px; top:840px; width:380px;">
+                <h4 class="teal">Where does the Invoice live?</h4>
+                <ul>
+                    <li>The <strong style="color:var(--teal);">Invoice</strong> is a <strong>FoundIt-owned entity</strong> stored in our PostgreSQL database</li>
+                    <li>It is <strong>not</strong> a reference to a PayFast invoice &mdash; PayFast does not issue invoices</li>
+                    <li>Created by <strong>InvoiceService</strong> after PayFast confirms payment (ITN status = COMPLETE)</li>
+                    <li>Numbered <strong>FI-YYYYMMDD-SEQ</strong> (e.g. FI-20260409-001)</li>
+                    <li>Holds subtotal, VAT (15%), and total calculated from order items</li>
+                    <li>Has a <strong>PdfUrl</strong> field (currently null &mdash; PDF generation not yet built)</li>
+                    <li>1:1 relationship with Order (cascade delete)</li>
+                </ul>
+            </div>
+
+            <div class="pf-note" id="pf-note-pvsi" style="left:560px; top:840px; width:340px;">
+                <h4 class="gold">Payment vs Invoice</h4>
+                <ul>
+                    <li><strong style="color:var(--blue);">Payment</strong> = PayFast transaction record (their pf_payment_id, fees, raw ITN data)</li>
+                    <li><strong style="color:var(--teal);">Invoice</strong> = Our commercial document (our numbering, our VAT calc, for the customer)</li>
+                    <li>Payment captures <em>what PayFast tells us</em>; Invoice captures <em>what we tell the customer</em></li>
+                </ul>
+            </div>
+
+            <div class="pf-note" id="pf-note-status" style="left:1020px; top:680px; width:380px;">
+                <h4 class="lime">Order Status Flow</h4>
+                <ul>
+                    <li><strong>Draft</strong> &rarr; Items in cart (IsInCart = true)</li>
+                    <li><strong>Pending</strong> &rarr; Checkout initiated, awaiting PayFast</li>
+                    <li><strong>Paid</strong> &rarr; ITN received with status COMPLETE</li>
+                    <li><strong>Failed</strong> &rarr; ITN received with non-COMPLETE status</li>
+                </ul>
+            </div>
+
+        </div>
+        <!-- end pf-canvas -->
+
+        </div>
+        <!-- end pf-view-context -->
+
+        <!-- ============================================================ -->
+        <!-- PAYFAST VIEW 2: SEQUENCE DIAGRAM                            -->
+        <!-- ============================================================ -->
+        <div class="pf-view-panel" id="pf-view-sequence">
+
+        <div class="hint" style="margin-top:12px;">Checkout flow from the owner clicking "Checkout" through to invoice creation</div>
+
+        <div class="seq-canvas" id="seqCanvas">
+
+            <!-- Participants header row -->
+            <div class="seq-participants" id="seqParticipants">
+                <div class="seq-participant" id="sp-browser">
+                    <div class="seq-participant-box zone-blue">
+                        <div class="seq-participant-name">Owner Browser</div>
+                        <div class="seq-participant-sub">/cart &rarr; /payment/*</div>
+                    </div>
+                </div>
+                <div class="seq-participant" id="sp-web">
+                    <div class="seq-participant-box zone-lime">
+                        <div class="seq-participant-name">FoundIt.Web</div>
+                        <div class="seq-participant-sub">Blazor Server</div>
+                    </div>
+                </div>
+                <div class="seq-participant" id="sp-api">
+                    <div class="seq-participant-box zone-lime">
+                        <div class="seq-participant-name">FoundIt.Api</div>
+                        <div class="seq-participant-sub">PaymentsController</div>
+                    </div>
+                </div>
+                <div class="seq-participant" id="sp-service">
+                    <div class="seq-participant-box zone-lime">
+                        <div class="seq-participant-name">PayFastService</div>
+                        <div class="seq-participant-sub">+ InvoiceService</div>
+                    </div>
+                </div>
+                <div class="seq-participant" id="sp-db">
+                    <div class="seq-participant-box zone-gold">
+                        <div class="seq-participant-name">PostgreSQL</div>
+                        <div class="seq-participant-sub">payments, orders, invoices</div>
+                    </div>
+                </div>
+                <div class="seq-participant" id="sp-payfast">
+                    <div class="seq-participant-box zone-magenta">
+                        <div class="seq-participant-name">PayFast</div>
+                        <div class="seq-participant-sub">Hosted Page + ITN</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lifelines + arrows drawn by JS -->
+            <div class="seq-lifeline-area" id="seqLifelineArea">
+                <svg class="seq-svg" id="seqSvg">
+                    <defs>
+                        <marker id="seq-arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                            <path d="M0,0 L8,3 L0,6 Z" fill="var(--cream)" />
+                        </marker>
+                        <marker id="seq-arr-grey" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                            <path d="M0,0 L8,3 L0,6 Z" fill="var(--grey)" />
+                        </marker>
+                    </defs>
+                </svg>
+            </div>
+
+        </div>
+        <!-- end seq-canvas -->
+
+        </div>
+        <!-- end pf-view-sequence -->
+
+    </div>
+    <!-- end #diagram-payfast -->
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: DEPLOYMENT ARCHITECTURE                              -->
     <!-- ============================================================ -->
     <div class="diagram-container" id="diagram-deployment">
 
@@ -2064,13 +2840,13 @@
             </div>
 
             <!-- PayFast -->
-            <div class="svc-node zone-magenta" id="d-payfast" style="left:1700px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
+            <div class="svc-node zone-magenta is-planned" id="d-payfast" style="left:1700px; top:340px; width:220px;" onclick="focusDeployNode('d-payfast')">
                 <div class="tooltip">
-                    <strong>PayFast</strong> — ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation. PayFastService integrated; initiates checkout and handles ITN webhook.
+                    <strong>PayFast</strong> — PLANNED. ZAR payment gateway for credit bundles and print orders. Webhook-based payment confirmation.
                 </div>
                 <div class="svc-header">
                     <div class="svc-icon">&#x1F4B3;</div>
-                    <div class="svc-name">PayFast <span class="built-badge">BUILT</span></div>
+                    <div class="svc-name">PayFast <span class="planned-badge">PLANNED</span></div>
                 </div>
                 <div class="svc-body">
                     <div class="svc-field"><span class="label">Tech:</span> Payment Gateway</div>
@@ -2487,6 +3263,9 @@
             document.getElementById('diagram-' + type).classList.add('visible');
 
             // Draw connections after tab is visible and browser has done layout
+            if (type === 'payfast') {
+                setTimeout(drawPfConnections, 50);
+            }
             if (type === 'deployment') {
                 setTimeout(drawDeployConnections, 50);
             }
@@ -2513,8 +3292,13 @@
         function getConnectionPoint(entityId, side, index) {
             var r = getEntityRect(entityId);
             if (!r) return { x: 0, y: 0 };
-            var total = 10;
-            var frac = (index + 1) / (total + 1);
+            var frac;
+            if (index === -1) {
+                frac = 0.5;
+            } else {
+                var total = 10;
+                frac = (index + 1) / (total + 1);
+            }
             switch (side) {
                 case 'top':    return { x: r.x + r.w * frac, y: r.y };
                 case 'bottom': return { x: r.x + r.w * frac, y: r.y + r.h };
@@ -2522,6 +3306,61 @@
                 case 'right':  return { x: r.x + r.w, y: r.y + r.h * frac };
             }
             return { x: 0, y: 0 };
+        }
+
+        // ===== Dragged entity tracking =====
+        var draggedEntityIds = new Set();
+
+        // Choose optimal connection sides based on relative position of two entity rects.
+        function chooseBestSides(fromRect, toRect) {
+            var fromCx = fromRect.x + fromRect.w / 2;
+            var fromCy = fromRect.y + fromRect.h / 2;
+            var toCx = toRect.x + toRect.w / 2;
+            var toCy = toRect.y + toRect.h / 2;
+            var dx = toCx - fromCx;
+            var dy = toCy - fromCy;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                return dx >= 0
+                    ? { fromSide: 'right', toSide: 'left' }
+                    : { fromSide: 'left', toSide: 'right' };
+            } else {
+                return dy >= 0
+                    ? { fromSide: 'bottom', toSide: 'top' }
+                    : { fromSide: 'top', toSide: 'bottom' };
+            }
+        }
+
+        // Normalize any path to exactly 4 points (3 segments): start, bend1, bend2, end.
+        // All segments are strictly horizontal or vertical. No diagonals ever.
+        // Pattern: H-V-H or V-H-V depending on connection sides.
+        function normalizeTo4Points(points, fromSide, toSide) {
+            var s = points[0];
+            var e = points[points.length - 1];
+            var startsH = (fromSide === 'left' || fromSide === 'right');
+            if (startsH) {
+                // H-V-H: start →(H)→ bend1 →(V)→ bend2 →(H)→ end
+                var mx = (s.x + e.x) / 2;
+                return [{x:s.x, y:s.y}, {x:mx, y:s.y}, {x:mx, y:e.y}, {x:e.x, y:e.y}];
+            } else {
+                // V-H-V: start →(V)→ bend1 →(H)→ bend2 →(V)→ end
+                var my = (s.y + e.y) / 2;
+                return [{x:s.x, y:s.y}, {x:s.x, y:my}, {x:e.x, y:my}, {x:e.x, y:e.y}];
+            }
+        }
+
+        // avoidObstacles: just normalizes to 4 points. Manual segment dragging
+        // handles the rest — the user repositions the middle segment as needed.
+        function avoidObstacles(points, fromId, toId, fromSide, toSide) {
+            return normalizeTo4Points(points, fromSide, toSide);
+        }
+
+        function pointsToPath(pts) {
+            if (pts.length === 0) return '';
+            var d = 'M ' + pts[0].x + ' ' + pts[0].y;
+            for (var i = 1; i < pts.length; i++) {
+                d += ' L ' + pts[i].x + ' ' + pts[i].y;
+            }
+            return d;
         }
 
         // ===== Relationship definitions =====
@@ -2566,6 +3405,8 @@
               role: 'generates', multFrom: '1', multTo: '1', waypoints: 'orderInvoiceWaypoints' },
             { id: 'r14', from: 'prodtemplate', fromSide: 'bottom', fromIdx: 6, to: 'printorder', toSide: 'top', toIdx: 6,
               role: 'ordered as', multFrom: '1', multTo: '*' },
+            { id: 'r15', from: 'order', fromSide: 'right', fromIdx: 8, to: 'payment', toSide: 'top', toIdx: 3,
+              role: 'paid via', multFrom: '1', multTo: '0..1' },
             { id: 'r22', from: 'tag', fromSide: 'right', fromIdx: 6, to: 'scanevent', toSide: 'left', toIdx: 3,
               role: 'records', multFrom: '1', multTo: '*', waypoints: 'tagScanWaypoints' },
             { id: 'r23', from: 'tagvariant', fromSide: 'right', fromIdx: 4, to: 'templatevariant', toSide: 'left', toIdx: 4,
@@ -2578,20 +3419,6 @@
               role: 'defines variants', multFrom: '1', multTo: '*' },
             { id: 'r27', from: 'printorder', fromSide: 'left', fromIdx: 6, to: 'tag', toSide: 'right', toIdx: 9,
               role: 'for tag', multFrom: '*', multTo: '1', waypoints: 'printOrderTagWaypoints' },
-            // Pre-print batch relationships (three-tier tags)
-            { id: 'r28', from: 'preprintbatch', fromSide: 'left', fromIdx: 2, to: 'tag', toSide: 'bottom', toIdx: 6,
-              role: 'mints', multFrom: '1', multTo: '*', waypoints: 'preprintBatchTagWaypoints' },
-            { id: 'r29', from: 'preprintbatch', fromSide: 'top', fromIdx: 5, to: 'tagvariant', toSide: 'bottom', toIdx: 6,
-              role: 'uses variant', multFrom: '*', multTo: '1', waypoints: 'preprintBatchVariantWaypoints' },
-            { id: 'r30', from: 'preprintbatch', fromSide: 'left', fromIdx: 5, to: 'account', toSide: 'bottom', toIdx: 1,
-              role: 'created by', multFrom: '*', multTo: '1', waypoints: 'preprintBatchAccountWaypoints' },
-            // Print session relationships (self-print audit trail)
-            { id: 'r31', from: 'printsession', fromSide: 'top', fromIdx: 2, to: 'account', toSide: 'bottom', toIdx: 2,
-              role: 'spends credits', multFrom: '*', multTo: '1', waypoints: 'printSessionAccountWaypoints' },
-            { id: 'r32', from: 'printsession', fromSide: 'right', fromIdx: 4, to: 'tag', toSide: 'left', toIdx: 7,
-              role: 'reserves print of', multFrom: '*', multTo: '1', waypoints: 'printSessionTagWaypoints' },
-            { id: 'r33', from: 'printsession', fromSide: 'top', fromIdx: 6, to: 'item', toSide: 'bottom', toIdx: 7,
-              role: 'for item', multFrom: '*', multTo: '1', waypoints: 'printSessionItemWaypoints' },
         ];
 
         // channelPos: optional override for the shared vertical (mx) or horizontal (my) segment
@@ -2695,51 +3522,6 @@
                            ' L ' + 740 + ' ' + 690 +
                            ' L ' + 740 + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
                 }
-                case 'preprintBatchTagWaypoints': {
-                    // from preprintbatch left -> up the left side of the batch -> across to tag bottom
-                    var bx = p1.x - 40;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + bx + ' ' + p1.y +
-                           ' L ' + bx + ' ' + (p2.y + 60) +
-                           ' L ' + p2.x + ' ' + (p2.y + 60) +
-                           ' L ' + p2.x + ' ' + p2.y;
-                }
-                case 'preprintBatchVariantWaypoints': {
-                    // from preprintbatch top straight up to tagvariant bottom via midline
-                    var my = p2.y + (p1.y - p2.y) / 2;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + p1.x + ' ' + my +
-                           ' L ' + p2.x + ' ' + my + ' L ' + p2.x + ' ' + p2.y;
-                }
-                case 'preprintBatchAccountWaypoints': {
-                    // far route: preprintbatch left -> way out left -> up -> account bottom
-                    var outX = 20;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + outX + ' ' + p1.y +
-                           ' L ' + outX + ' ' + (p2.y + 40) +
-                           ' L ' + p2.x + ' ' + (p2.y + 40) +
-                           ' L ' + p2.x + ' ' + p2.y;
-                }
-                case 'printSessionAccountWaypoints': {
-                    // printsession top -> straight up left channel -> account bottom
-                    var channelX = p1.x - 25;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + channelX + ' ' + p1.y +
-                           ' L ' + channelX + ' ' + p2.y + ' L ' + p2.x + ' ' + p2.y;
-                }
-                case 'printSessionTagWaypoints': {
-                    // printsession right -> across -> up to tag left
-                    var chY = p1.y + 40;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + (p1.x + 40) + ' ' + p1.y +
-                           ' L ' + (p1.x + 40) + ' ' + chY +
-                           ' L ' + (p2.x - 40) + ' ' + chY +
-                           ' L ' + (p2.x - 40) + ' ' + p2.y +
-                           ' L ' + p2.x + ' ' + p2.y;
-                }
-                case 'printSessionItemWaypoints': {
-                    // printsession top -> up left channel -> across top -> down to item bottom
-                    var chX = p1.x + 60;
-                    return 'M ' + p1.x + ' ' + p1.y + ' L ' + chX + ' ' + p1.y +
-                           ' L ' + chX + ' ' + (p2.y + 50) +
-                           ' L ' + p2.x + ' ' + (p2.y + 50) +
-                           ' L ' + p2.x + ' ' + p2.y;
-                }
             }
             return null;
         }
@@ -2766,27 +3548,96 @@
             var svg = document.getElementById('relsSvg');
             svg.innerHTML = '';
 
-            // Pre-compute channel positions so connections sharing a corridor don't overlap.
+            // Step 0: Determine effective sides for all connectors.
+            // For dragged entities, chooseBestSides picks the optimal side dynamically.
+            var effSides = []; // parallel array to relDefs: { fromSide, toSide, fromIdx, toIdx }
+            relDefs.forEach(function(rd) {
+                if (!rd.selfRef && (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to))) {
+                    var fromRect = getEntityRect(rd.from);
+                    var toRect = getEntityRect(rd.to);
+                    if (fromRect && toRect) {
+                        var best = chooseBestSides(fromRect, toRect);
+                        effSides.push({ fromSide: best.fromSide, toSide: best.toSide, fromIdx: -1, toIdx: -1 });
+                    } else {
+                        effSides.push({ fromSide: rd.fromSide, toSide: rd.toSide, fromIdx: rd.fromIdx, toIdx: rd.toIdx });
+                    }
+                } else {
+                    effSides.push({ fromSide: rd.fromSide, toSide: rd.toSide, fromIdx: rd.fromIdx, toIdx: rd.toIdx });
+                }
+            });
+
+            // Step 1: Distribute connection point indices for connectors sharing an entity+side.
+            // Group by "entityId|side" and assign evenly spaced indices (1-10).
+            var sideGroups = {}; // key: "entityId|side" -> [{ relIdx, end:'from'|'to' }]
+            relDefs.forEach(function(rd, idx) {
+                if (rd.selfRef) return;
+                var eff = effSides[idx];
+                var fromKey = rd.from + '|' + eff.fromSide;
+                if (!sideGroups[fromKey]) sideGroups[fromKey] = [];
+                sideGroups[fromKey].push({ relIdx: idx, end: 'from' });
+                var toKey = rd.to + '|' + eff.toSide;
+                if (!sideGroups[toKey]) sideGroups[toKey] = [];
+                sideGroups[toKey].push({ relIdx: idx, end: 'to' });
+            });
+
+            Object.keys(sideGroups).forEach(function(key) {
+                var group = sideGroups[key];
+                // Only redistribute if there are multiple connectors needing assignment on this side
+                // and at least one of them has index -1 (dynamically routed)
+                var needsRedist = group.some(function(g) {
+                    var eff = effSides[g.relIdx];
+                    return g.end === 'from' ? eff.fromIdx === -1 : eff.toIdx === -1;
+                });
+                if (!needsRedist) return;
+
+                // Collect all connectors on this side — if any have index -1, redistribute ALL of them
+                var n = group.length;
+                if (n <= 1) {
+                    // Single connector: use index 5 (center-ish) instead of -1
+                    group.forEach(function(g) {
+                        var eff = effSides[g.relIdx];
+                        if (g.end === 'from' && eff.fromIdx === -1) eff.fromIdx = 5;
+                        if (g.end === 'to' && eff.toIdx === -1) eff.toIdx = 5;
+                    });
+                    return;
+                }
+                // Distribute evenly across 1-10
+                for (var i = 0; i < n; i++) {
+                    var assignedIdx = Math.round(1 + (9 * i) / (n - 1));
+                    var g = group[i];
+                    var eff = effSides[g.relIdx];
+                    if (g.end === 'from') eff.fromIdx = assignedIdx;
+                    else eff.toIdx = assignedIdx;
+                }
+            });
+
+            // Step 2: Pre-compute channel positions so connections sharing a corridor don't overlap.
             var CHANNEL_SPACING = 14;
             var corridors = {};
             var connChannels = []; // parallel array to relDefs
 
             relDefs.forEach(function(rd, idx) {
-                if (rd.selfRef || rd.waypoints) {
+                var eff = effSides[idx];
+                if (rd.selfRef) {
                     connChannels.push(undefined);
                     return;
                 }
-                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
-                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+                // Skip channel allocation for waypoint connections that are NOT dynamically routed
+                if (rd.waypoints && !draggedEntityIds.has(rd.from) && !draggedEntityIds.has(rd.to)) {
+                    connChannels.push(undefined);
+                    return;
+                }
+                var p1 = getConnectionPoint(rd.from, eff.fromSide, eff.fromIdx);
+                var p2 = getConnectionPoint(rd.to, eff.toSide, eff.toIdx);
 
                 var corridorKey;
                 var corridorMid;
-                if ((rd.fromSide === 'right' && rd.toSide === 'left') ||
-                    (rd.fromSide === 'left' && rd.toSide === 'right')) {
+                if ((eff.fromSide === 'right' && eff.toSide === 'left') ||
+                    (eff.fromSide === 'left' && eff.toSide === 'right')) {
                     corridorMid = (p1.x + p2.x) / 2;
                     corridorKey = 'h-' + Math.round(corridorMid / 100);
-                } else if ((rd.fromSide === 'bottom' && rd.toSide === 'top') ||
-                           (rd.fromSide === 'top' && rd.toSide === 'bottom')) {
+                } else if ((eff.fromSide === 'bottom' && eff.toSide === 'top') ||
+                           (eff.fromSide === 'top' && eff.toSide === 'bottom')) {
                     corridorMid = (p1.y + p2.y) / 2;
                     corridorKey = 'v-' + Math.round(corridorMid / 100);
                 } else {
@@ -2815,23 +3666,33 @@
             // Phase 1: compute all paths and collect segment data (don't render yet)
             var connData = [];
             relDefs.forEach(function(rd, idx) {
-                var p1 = getConnectionPoint(rd.from, rd.fromSide, rd.fromIdx);
-                var p2 = getConnectionPoint(rd.to, rd.toSide, rd.toIdx);
+                var eff = effSides[idx];
+                var p1 = getConnectionPoint(rd.from, eff.fromSide, eff.fromIdx);
+                var p2 = getConnectionPoint(rd.to, eff.toSide, eff.toIdx);
 
                 var pathD;
+                var isDynamic = !rd.selfRef && (draggedEntityIds.has(rd.from) || draggedEntityIds.has(rd.to));
+
                 if (rd.selfRef) {
                     pathD = buildSelfRefPath(p1, p2, rd.from);
-                } else if (rd.waypoints) {
+                } else if (rd.waypoints && !isDynamic) {
                     pathD = getWaypointPath(rd.waypoints, p1, p2);
-                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide);
+                    if (!pathD) pathD = buildOrthogonalPath(p1, p2, eff.fromSide, eff.toSide);
                 } else {
                     var channel = channelPositions[idx];
-                    pathD = buildOrthogonalPath(p1, p2, rd.fromSide, rd.toSide, channel);
+                    pathD = buildOrthogonalPath(p1, p2, eff.fromSide, eff.toSide, channel);
                 }
 
+                // Run obstacle avoidance on all non-self-ref paths
                 var points = parsePathToPoints(pathD);
+                if (!rd.selfRef) {
+                    points = avoidObstacles(points, rd.from, rd.to, eff.fromSide, eff.toSide);
+                    pathD = pointsToPath(points);
+                }
+
                 var segments = pointsToSegments(points);
-                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {} });
+                connData.push({ rd: rd, p1: p1, p2: p2, pathD: pathD, points: points, segments: segments, crossingsPerSegment: {},
+                    effFromSide: eff.fromSide, effToSide: eff.toSide });
             });
 
             // Phase 2: detect crossings — later connections jump over earlier ones
@@ -2870,15 +3731,36 @@
                 g.setAttribute('data-to', rd.to);
                 g.setAttribute('onclick', 'focusRel(this)');
 
+                // Apply manual segment overrides
+                var adjustedPoints = applySegmentOverrides(c.points, rd.id, c.p1, c.p2);
+                var adjustedPath = pointsToPath(adjustedPoints);
+
                 var hasCrossings = Object.keys(c.crossingsPerSegment).length > 0;
-                var finalPath = hasCrossings ? buildPathWithJumps(c.points, c.crossingsPerSegment) : c.pathD;
+                var finalPath = hasCrossings ? buildPathWithJumps(adjustedPoints, c.crossingsPerSegment) : adjustedPath;
 
                 var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 path.setAttribute('d', finalPath);
                 if (rd.selfRef) path.setAttribute('class', 'self-ref');
                 g.appendChild(path);
 
-                var mid = getLabelPos(c.p1, c.p2, rd.fromSide, rd.toSide, rd.waypoints);
+                // Add drag handle for the middle segment only (index 1 of 3)
+                if (!rd.selfRef && adjustedPoints.length === 4) {
+                    var sa = adjustedPoints[1], sb = adjustedPoints[2];
+                    var isSegH = Math.abs(sa.y - sb.y) < 1;
+                    var handle = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    handle.setAttribute('x1', sa.x);
+                    handle.setAttribute('y1', sa.y);
+                    handle.setAttribute('x2', sb.x);
+                    handle.setAttribute('y2', sb.y);
+                    handle.setAttribute('class', 'seg-handle');
+                    handle.setAttribute('data-rel-id', rd.id);
+                    handle.setAttribute('data-seg-idx', '1');
+                    handle.setAttribute('data-dir', isSegH ? 'h' : 'v');
+                    handle.style.cursor = isSegH ? 'ns-resize' : 'ew-resize';
+                    g.appendChild(handle);
+                }
+
+                var mid = getLabelPos(c.p1, c.p2, c.effFromSide, c.effToSide, rd.waypoints);
                 var roleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                 roleText.setAttribute('x', mid.x);
                 roleText.setAttribute('y', mid.y - 6);
@@ -2888,7 +3770,7 @@
                 g.appendChild(roleText);
 
                 var multFrom = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mfOffset = getMultOffset(rd.fromSide, 'from');
+                var mfOffset = getMultOffset(c.effFromSide, 'from');
                 multFrom.setAttribute('x', c.p1.x + mfOffset.dx);
                 multFrom.setAttribute('y', c.p1.y + mfOffset.dy);
                 multFrom.setAttribute('class', 'mult');
@@ -2896,7 +3778,7 @@
                 g.appendChild(multFrom);
 
                 var multTo = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                var mtOffset = getMultOffset(rd.toSide, 'to');
+                var mtOffset = getMultOffset(c.effToSide, 'to');
                 multTo.setAttribute('x', c.p2.x + mtOffset.dx);
                 multTo.setAttribute('y', c.p2.y + mtOffset.dy);
                 multTo.setAttribute('class', 'mult');
@@ -2944,11 +3826,11 @@
                     },
                     4: {
                         entities: ['item', 'tag', 'prodtemplate', 'orderitem', 'order'],
-                        narrative: '<strong>Cart</strong> — Selection becomes an <strong>OrderItem</strong> (Type: Print) linking the <strong>Tag</strong>, <strong>Item</strong>, and <strong>ProductTemplate</strong> with quantity and price. Added to a single <strong>Order</strong> (Status: <code>Draft</code>). <code>Draft</code> status means the order is in the cart.',
+                        narrative: '<strong>Cart</strong> — Selection becomes an <strong>OrderItem</strong> (Type: Print) linking the <strong>Tag</strong>, <strong>Item</strong>, and <strong>ProductTemplate</strong> with quantity and price. Added to the <strong>Order</strong>.',
                     },
                     5: {
-                        entities: ['order'],
-                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast (ZAR). <strong>Order</strong> status moves from <code>Draft</code> → <code>Pending</code> → <code>Paid</code> via PayFast ITN webhook.',
+                        entities: ['order', 'payment'],
+                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast. A <strong>Payment</strong> record is created tracking the transaction. <strong>Order</strong> status moves to Paid.',
                     },
                     6: {
                         entities: ['order', 'orderitem', 'printorder', 'invoice', 'printtemplate', 'tag', 'item'],
@@ -2979,11 +3861,11 @@
                     },
                     3: {
                         entities: ['creditbundle', 'orderitem', 'order'],
-                        narrative: '<strong>Cart</strong> — Owner selects a <strong>CreditBundle</strong>. A single <strong>Order</strong> (Status: <code>Draft</code>) is created (or reused) and an <strong>OrderItem</strong> (Type: CreditBundle) is added to it. <code>Draft</code> status means the order is in the cart.',
+                        narrative: '<strong>Cart</strong> — Owner selects a <strong>CreditBundle</strong>. An <strong>OrderItem</strong> (Type: CreditBundle) is created and added to the <strong>Order</strong>.',
                     },
                     4: {
-                        entities: ['order', 'invoice'],
-                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves from <code>Draft</code> → <code>Pending</code> → <code>Paid</code>. An <strong>Invoice</strong> is generated and credits are added to the account balance.',
+                        entities: ['order', 'payment', 'invoice'],
+                        narrative: '<strong>Pay</strong> — Owner reviews the <strong>Order</strong> and pays. A <strong>Payment</strong> record is created, <strong>Invoice</strong> is generated. Credits are added to the account balance.',
                     },
                     5: {
                         entities: ['item', 'tag'],
@@ -3018,8 +3900,8 @@
                         narrative: '<strong>Browse</strong> \u2014 Parent browses <strong>PrintProducts</strong>, selects a size (<strong>ProductTemplate</strong>) for their <strong>Tag</strong>. The system resolves a compatible <strong>TagVariant</strong> via <strong>TemplateVariant</strong>. An <strong>OrderItem</strong> (Type: Print) is added to their <strong>Order</strong>, referencing the ProductTemplate, Tag, and Item.',
                     },
                     5: {
-                        entities: ['order', 'orderitem', 'invoice'],
-                        narrative: '<strong>Pay</strong> \u2014 Parent reviews the <strong>Order</strong> and pays via PayFast. <strong>Order</strong> status moves from <code>Draft</code> \u2192 <code>Pending</code> \u2192 <code>Paid</code> via ITN webhook. An <strong>Invoice</strong> is generated (1:1 with Order) containing subtotal, VAT, and total. Payment triggers fulfilment.',
+                        entities: ['order', 'orderitem', 'payment', 'invoice'],
+                        narrative: '<strong>Pay</strong> \u2014 Parent reviews the <strong>Order</strong> and pays. A <strong>Payment</strong> record tracks the transaction. An <strong>Invoice</strong> is generated (1:1 with Order) containing subtotal, VAT, and total. Payment triggers fulfilment.',
                     },
                     6: {
                         entities: ['printorder', 'orderitem', 'prodtemplate', 'printtemplate', 'tagvariant', 'brandconfig', 'tag', 'item', 'familymember'],
@@ -3029,27 +3911,27 @@
             },
             creditsystem: {
                 chevrons: [
-                    { num: '1', label: 'Item + Tag Created' },
-                    { num: '2', label: 'Buy Print Credits' },
-                    { num: '3', label: 'Reserve Print' },
-                    { num: '4', label: 'Confirm or Refund' },
+                    { num: '1', label: 'Account Credits' },
+                    { num: '2', label: 'Buy Credits' },
+                    { num: '3', label: 'Activate Item' },
+                    { num: '4', label: 'Tag Created' },
                 ],
                 steps: {
                     1: {
-                        entities: ['account', 'item', 'tag'],
-                        narrative: '<strong>Item + Tag Created</strong> — When an <strong>Item</strong> is created, a <strong>Tag</strong> is auto-created in the same unit of work. Tag creation does not cost a credit. Every <strong>Account</strong> has a <code>PrintCreditsRemaining</code> balance (integer); the cost is paid later, per print event, per sticker.',
+                        entities: ['account'],
+                        narrative: '<strong>Account Credits</strong> — Every <strong>Account</strong> has a <code>FreeCreditsRemaining</code> balance (integer). New accounts start with a number of free credits that can be used to activate items.',
                     },
                     2: {
                         entities: ['creditbundle', 'order', 'orderitem'],
-                        narrative: '<strong>Buy Print Credits</strong> — Owner purchases a <strong>CreditBundle</strong> from <code>/credits</code>. The pack creates an <strong>Order</strong> (Status: Draft) with an <strong>OrderItem</strong> of type <code>CreditBundle</code>. Digital-only carts skip the 5-step PrintFlowNav and route straight from cart to PayFast checkout. After payment, the <strong>Account</strong>&rsquo;s <code>PrintCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count via <code>PayFastService.ProcessItnAsync</code>.',
+                        narrative: '<strong>Buy Credits</strong> — Owner purchases a <strong>CreditBundle</strong> (e.g. "5-Pack", "10-Pack") which has a Name, Credits count, Price, and Currency. This creates an <strong>Order</strong> with an <strong>OrderItem</strong> of type "Tag". After payment, the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> is incremented by the bundle&rsquo;s credit count.',
                     },
                     3: {
-                        entities: ['printsession', 'tag', 'account'],
-                        narrative: '<strong>Reserve Print</strong> — Owner clicks Print on a <strong>Tag</strong>&rsquo;s self-print page. <code>PrintCreditService.TryReserveAsync</code> atomically decrements <code>PrintCreditsRemaining</code> by <code>StickerCount</code> and inserts a <strong>PrintSession</strong> row in <code>Reserved</code> state with a forensic <code>WatermarkToken</code>. The browser print dialog opens via <code>window.print()</code>; on <code>onafterprint</code> an inline strip asks &ldquo;Did that print okay?&rdquo;.',
+                        entities: ['item', 'tag', 'account'],
+                        narrative: '<strong>Activate Item</strong> — Owner activates an <strong>Item</strong> by creating a <strong>Tag</strong> (the QR code). One credit is consumed from the <strong>Account</strong>&rsquo;s <code>FreeCreditsRemaining</code> balance. The Tag is now linked to the Item.',
                     },
                     4: {
-                        entities: ['printsession', 'tag', 'account'],
-                        narrative: '<strong>Confirm or Refund</strong> — User clicks Yes &rarr; <strong>PrintSession</strong> transitions to <code>Consumed</code>, <code>Tag.PrintCount</code> increments by the sticker count. User clicks No &rarr; <strong>PrintSession</strong> transitions to <code>Refunded</code> and <code>PrintCreditsRemaining</code> is restored. Either way, <code>MainLayout.RefreshCreditsAsync</code> propagates the new balance to the header badge and the AuthService cache.',
+                        entities: ['tag'],
+                        narrative: '<strong>Tag Created</strong> — The <strong>Tag</strong> is now live with a unique <code>OpaqueId</code>. A branded QR code is generated pointing to the finder page. The Tag can be scanned by anyone who finds the item.',
                     },
                 },
             },
@@ -3060,8 +3942,7 @@
             'item', 'tag', 'itemphoto', 'scanevent', 'notification',
             'category', 'prodcat', 'printproduct', 'brandconfig', 'tagvariant',
             'printtemplate', 'templatevariant', 'prodtemplate', 'printorder',
-            'creditbundle', 'order', 'orderitem', 'invoice',
-            'preprintbatch', 'printsession'
+            'creditbundle', 'order', 'orderitem', 'invoice', 'payment'
         ];
 
         let currentStory = 'all';
@@ -3923,19 +4804,721 @@
 
 
         // ============================================================
+        // TAB 2: PAYFAST CONTEXT DIAGRAM
+        // ============================================================
+
+        // Connection definitions — each has an id, from/to node ids, flow class, and marker
+        var pfConnDefs = [
+            { id: 'pf-c1', from: 'pf-browser', to: 'pf-web',         flow: 'flow-checkout', marker: 'arr-lime',  label: 'Click Checkout' },
+            { id: 'pf-c2', from: 'pf-web',     to: 'pf-api',         flow: 'flow-checkout', marker: 'arr-lime',  label: 'POST /checkout' },
+            { id: 'pf-c3', from: 'pf-api',     to: 'pf-service',     flow: 'flow-checkout', marker: 'arr-lime',  label: 'InitiateCheckoutAsync' },
+            { id: 'pf-c4', from: 'pf-browser',  to: 'pf-hosted',     flow: 'flow-redirect', marker: 'arr-gold',  label: 'Form POST redirect' },
+            { id: 'pf-c5', from: 'pf-itn',     to: 'pf-api',         flow: 'flow-itn',     marker: 'arr-red',   label: 'ITN webhook POST' },
+            { id: 'pf-c6', from: 'pf-service',  to: 'pf-invoice-svc', flow: 'flow-invoice', marker: 'arr-teal',  label: 'CreateInvoiceAsync' },
+            { id: 'pf-c7a', from: 'pf-service',  to: 'pf-db',        flow: 'flow-data',    marker: 'arr-blue',  label: 'Write Payment + Order' },
+            { id: 'pf-c7b', from: 'pf-invoice-svc', to: 'pf-db',     flow: 'flow-data',    marker: 'arr-blue',  label: 'Write Invoice' },
+            { id: 'pf-c8', from: 'pf-hosted',  to: 'pf-browser',     flow: 'flow-redirect', marker: 'arr-gold',  label: 'return_url redirect' },
+        ];
+
+        var activePfNode = null;
+        var activePfConn = null;
+
+        function pfNodeRect(id) {
+            var el = document.getElementById(id);
+            if (!el) return { x: 0, y: 0, l: 0, t: 0, r: 0, b: 0, w: 0, h: 0 };
+            var l = parseInt(el.style.left);
+            var t = parseInt(el.style.top);
+            var w = el.offsetWidth || 240;
+            var h = el.offsetHeight || 120;
+            return { x: l + w / 2, y: t + h / 2, l: l, t: t, r: l + w, b: t + h, w: w, h: h };
+        }
+
+        function pfBuildPath(def) {
+            var f = pfNodeRect(def.from);
+            var t = pfNodeRect(def.to);
+            switch (def.id) {
+                case 'pf-c1':  return 'M ' + f.x + ' ' + f.b + ' L ' + t.x + ' ' + t.t;
+                case 'pf-c2':  return 'M ' + f.r + ' ' + (f.t + 30) + ' L ' + t.l + ' ' + (t.t + 60);
+                case 'pf-c3':  return 'M ' + f.x + ' ' + f.b + ' L ' + t.x + ' ' + t.t;
+                case 'pf-c4':  return 'M ' + f.r + ' ' + (f.t + 20) + ' L ' + t.l + ' ' + (t.t + 40);
+                case 'pf-c5':  return 'M ' + f.l + ' ' + f.y + ' L ' + (t.r + 10) + ' ' + f.y + ' L ' + (t.r + 10) + ' ' + (t.t + 40) + ' L ' + t.r + ' ' + (t.t + 40);
+                case 'pf-c6':  return 'M ' + f.x + ' ' + f.b + ' L ' + t.x + ' ' + t.t;
+                case 'pf-c7a': return 'M ' + f.l + ' ' + (f.t + 60) + ' L ' + (t.r + 30) + ' ' + (f.t + 60) + ' L ' + (t.r + 30) + ' ' + t.y + ' L ' + t.r + ' ' + t.y;
+                case 'pf-c7b': return 'M ' + f.l + ' ' + f.y + ' L ' + t.r + ' ' + (t.t + 40);
+                case 'pf-c8':  return 'M ' + f.l + ' ' + (f.b - 20) + ' L ' + (t.r + 40) + ' ' + (f.b - 20) + ' L ' + (t.r + 40) + ' ' + (t.t + 60) + ' L ' + t.r + ' ' + (t.t + 60);
+            }
+            return '';
+        }
+
+        function drawPfConnections() {
+            var svg = document.getElementById('pfRelsSvg');
+            if (!svg) return;
+            // Remove old connection groups (keep defs)
+            svg.querySelectorAll('.pf-conn').forEach(function(g) { g.remove(); });
+
+            pfConnDefs.forEach(function(def) {
+                var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'pf-conn');
+                g.setAttribute('id', def.id);
+                g.setAttribute('data-from', def.from);
+                g.setAttribute('data-to', def.to);
+                g.setAttribute('onclick', 'focusPfConn(this)');
+                g.style.pointerEvents = 'stroke';
+                g.style.cursor = 'pointer';
+
+                var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', pfBuildPath(def));
+                p.setAttribute('class', def.flow);
+                p.setAttribute('marker-end', 'url(#' + def.marker + ')');
+                g.appendChild(p);
+
+                svg.appendChild(g);
+            });
+        }
+
+        function resetPfFocus() {
+            activePfNode = null;
+            activePfConn = null;
+            document.querySelectorAll('#pfCanvas .svc-node').forEach(function(n) { n.classList.remove('dimmed'); });
+            document.querySelectorAll('#pfRelsSvg .pf-conn').forEach(function(c) { c.classList.remove('dimmed', 'active'); });
+            document.querySelectorAll('#pfCanvas .pf-arrow-label').forEach(function(l) { l.classList.remove('dimmed'); });
+            document.querySelectorAll('#pfCanvas .pf-note').forEach(function(n) { n.classList.remove('dimmed'); });
+            document.getElementById('pfHint').textContent = 'Click any node or arrow to highlight its connections';
+        }
+
+        function focusPfNode(nodeId) {
+            if (activePfNode === nodeId) { resetPfFocus(); return; }
+            activePfNode = nodeId;
+            activePfConn = null;
+
+            var connectedNodes = new Set();
+            connectedNodes.add(nodeId);
+            var connectedConnIds = new Set();
+
+            document.querySelectorAll('#pfRelsSvg .pf-conn').forEach(function(c) {
+                var from = c.getAttribute('data-from');
+                var to   = c.getAttribute('data-to');
+                if (from === nodeId || to === nodeId) {
+                    c.classList.add('active');
+                    c.classList.remove('dimmed');
+                    connectedNodes.add(from);
+                    connectedNodes.add(to);
+                    connectedConnIds.add(c.id);
+                } else {
+                    c.classList.remove('active');
+                    c.classList.add('dimmed');
+                }
+            });
+
+            document.querySelectorAll('#pfCanvas .svc-node').forEach(function(n) {
+                if (connectedNodes.has(n.id)) { n.classList.remove('dimmed'); }
+                else { n.classList.add('dimmed'); }
+            });
+
+            // Dim labels not related to connected connections
+            document.querySelectorAll('#pfCanvas .pf-arrow-label').forEach(function(l) {
+                var labelConns = (l.getAttribute('data-conns') || '').split(',');
+                var hasMatch = labelConns.some(function(c) { return connectedConnIds.has(c); });
+                if (hasMatch) { l.classList.remove('dimmed'); }
+                else { l.classList.add('dimmed'); }
+            });
+
+            // Dim notes
+            document.querySelectorAll('#pfCanvas .pf-note').forEach(function(n) { n.classList.add('dimmed'); });
+
+            var name = document.querySelector('#' + nodeId + ' .svc-name');
+            document.getElementById('pfHint').textContent = (name ? name.textContent : nodeId) + ' and its connections (click again to reset)';
+        }
+
+        function focusPfConn(connEl) {
+            if (activePfConn === connEl) { resetPfFocus(); return; }
+            activePfConn = connEl;
+            activePfNode = null;
+
+            var from = connEl.getAttribute('data-from');
+            var to   = connEl.getAttribute('data-to');
+            var connId = connEl.id;
+
+            document.querySelectorAll('#pfRelsSvg .pf-conn').forEach(function(c) {
+                if (c === connEl) { c.classList.add('active'); c.classList.remove('dimmed'); }
+                else { c.classList.remove('active'); c.classList.add('dimmed'); }
+            });
+
+            document.querySelectorAll('#pfCanvas .svc-node').forEach(function(n) {
+                if (n.id === from || n.id === to) { n.classList.remove('dimmed'); }
+                else { n.classList.add('dimmed'); }
+            });
+
+            document.querySelectorAll('#pfCanvas .pf-arrow-label').forEach(function(l) {
+                var labelConns = (l.getAttribute('data-conns') || '').split(',');
+                if (labelConns.indexOf(connId) >= 0) { l.classList.remove('dimmed'); }
+                else { l.classList.add('dimmed'); }
+            });
+
+            document.querySelectorAll('#pfCanvas .pf-note').forEach(function(n) { n.classList.add('dimmed'); });
+
+            var def = pfConnDefs.find(function(d) { return d.id === connId; });
+            document.getElementById('pfHint').textContent = (def ? def.label : 'Connection') + ' (click again to reset)';
+        }
+
+        // ---- View switching (context / sequence) ----
+        var currentPfView = 'context';
+
+        function selectPfView(view) {
+            currentPfView = view;
+            document.querySelectorAll('.pf-view-tab').forEach(function(t) { t.classList.remove('active'); });
+            event.target.classList.add('active');
+            document.querySelectorAll('.pf-view-panel').forEach(function(p) { p.classList.remove('visible'); });
+            document.getElementById('pf-view-' + view).classList.add('visible');
+
+            if (view === 'context') setTimeout(drawPfConnections, 50);
+            if (view === 'sequence') setTimeout(drawSeqDiagram, 50);
+        }
+
+        // ============================================================
+        // PAYFAST SEQUENCE DIAGRAM
+        // ============================================================
+        var seqSteps = [
+            { step: 1, from: 'sp-browser', to: 'sp-web',     color: 'var(--lime)',  label: 'Click "Checkout"', sub: 'Cart.razor button click', y: 30 },
+            { step: 2, from: 'sp-web',     to: 'sp-api',     color: 'var(--lime)',  label: 'POST /v1/payments/checkout', sub: 'JWT-authenticated HTTP call', y: 90 },
+            { step: 3, from: 'sp-api',     to: 'sp-service', color: 'var(--lime)',  label: 'InitiateCheckoutAsync(accountId)', sub: 'PaymentsController delegates to service', y: 150 },
+            { step: 4, from: 'sp-service', to: 'sp-db',      color: 'var(--blue)',  label: 'Create Payment record', sub: 'Status = INITIATED, orders set to Pending', y: 210 },
+            { step: 5, from: 'sp-service', to: 'sp-api',     color: 'var(--grey)',  label: 'Return form fields + signature', sub: 'PayFastCheckoutResult DTO', y: 270, isReturn: true },
+            { step: 6, from: 'sp-api',     to: 'sp-web',     color: 'var(--grey)',  label: 'Return checkout result', sub: 'RedirectUrl, FormFields, PaymentId', y: 330, isReturn: true },
+            { step: 7, from: 'sp-web',     to: 'sp-browser', color: 'var(--grey)',  label: 'Navigate to /payment/redirect', sub: 'PaymentRedirect.razor loads', y: 390, isReturn: true },
+
+            { step: 0, y: 430, divider: true, text: 'Browser leaves FoundIt  \u2192  PayFast hosted page' },
+
+            { step: 8, from: 'sp-browser', to: 'sp-payfast', color: 'var(--gold)',  label: 'Auto-submit hidden form to PayFast', sub: 'Signed form POST with merchant_id, amount, signature', y: 470 },
+            { step: 9, from: 'sp-payfast', to: 'sp-browser', color: 'var(--grey)',  label: 'Owner completes payment', sub: 'Card / EFT / QR / SnapScan on PayFast page', y: 530, isReturn: true },
+
+            { step: 0, y: 570, divider: true, text: 'Server-to-server callback (asynchronous)' },
+
+            { step: 10, from: 'sp-payfast', to: 'sp-api',    color: 'var(--red)',   label: 'POST /v1/payments/notify (ITN)', sub: 'payment_status, amounts, pf_payment_id, signature', y: 610 },
+            { step: 11, from: 'sp-api',     to: 'sp-service', color: 'var(--red)',  label: 'ProcessItnAsync(formData, remoteIp)', sub: 'IP validation + MD5 signature check + amount match', y: 670 },
+            { step: 12, from: 'sp-service', to: 'sp-db',      color: 'var(--blue)', label: 'Update Payment + Orders to Paid', sub: 'Status = COMPLETE, raw ITN JSON stored', y: 730 },
+            { step: 13, from: 'sp-service', to: 'sp-db',      color: 'var(--teal)', label: 'CreateInvoiceAsync(orderId)', sub: 'Invoice: FI-YYYYMMDD-SEQ, subtotal + 15% VAT', y: 790 },
+
+            { step: 0, y: 830, divider: true, text: 'Meanwhile: PayFast redirects browser back' },
+
+            { step: 14, from: 'sp-payfast', to: 'sp-browser', color: 'var(--gold)', label: 'Redirect to return_url', sub: '/payment/success?payment_id={id}', y: 870, isReturn: true },
+        ];
+
+        function drawSeqDiagram() {
+            var svg = document.getElementById('seqSvg');
+            if (!svg) return;
+            svg.querySelectorAll(':not(defs):not(defs *)').forEach(function(el) { el.remove(); });
+
+            // Get participant centers
+            var participants = ['sp-browser', 'sp-web', 'sp-api', 'sp-service', 'sp-db', 'sp-payfast'];
+            var centers = {};
+            participants.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                var rect = el.getBoundingClientRect();
+                var parentRect = document.getElementById('seqParticipants').getBoundingClientRect();
+                centers[id] = rect.left - parentRect.left + rect.width / 2;
+            });
+
+            var totalH = 920;
+            document.getElementById('seqLifelineArea').style.minHeight = totalH + 'px';
+
+            // Draw lifelines
+            participants.forEach(function(id) {
+                var cx = centers[id];
+                if (cx === undefined) return;
+                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', cx); line.setAttribute('y1', 0);
+                line.setAttribute('x2', cx); line.setAttribute('y2', totalH);
+                line.setAttribute('class', 'lifeline');
+                svg.appendChild(line);
+            });
+
+            // Draw steps
+            seqSteps.forEach(function(s) {
+                if (s.divider) {
+                    // Divider line
+                    var minX = Math.min.apply(null, Object.values(centers)) - 40;
+                    var maxX = Math.max.apply(null, Object.values(centers)) + 40;
+                    var dline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    dline.setAttribute('x1', minX); dline.setAttribute('y1', s.y);
+                    dline.setAttribute('x2', maxX); dline.setAttribute('y2', s.y);
+                    dline.setAttribute('stroke', 'rgba(255,255,255,0.15)');
+                    dline.setAttribute('stroke-width', '1');
+                    dline.setAttribute('stroke-dasharray', '6,4');
+                    svg.appendChild(dline);
+
+                    // Divider label
+                    var midX = (minX + maxX) / 2;
+                    var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    var textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    textEl.setAttribute('x', midX);
+                    textEl.setAttribute('y', s.y - 5);
+                    textEl.setAttribute('text-anchor', 'middle');
+                    textEl.setAttribute('class', 'seq-label-sub');
+                    textEl.setAttribute('font-weight', '600');
+                    textEl.textContent = s.text;
+                    svg.appendChild(textEl);
+                    // Background behind text
+                    var bbox;
+                    try { bbox = textEl.getBBox(); } catch(e) { return; }
+                    bg.setAttribute('x', bbox.x - 8);
+                    bg.setAttribute('y', bbox.y - 2);
+                    bg.setAttribute('width', bbox.width + 16);
+                    bg.setAttribute('height', bbox.height + 4);
+                    bg.setAttribute('fill', 'var(--navy)');
+                    bg.setAttribute('rx', '4');
+                    svg.insertBefore(bg, textEl);
+                    return;
+                }
+
+                var x1 = centers[s.from];
+                var x2 = centers[s.to];
+                if (x1 === undefined || x2 === undefined) return;
+
+                // Arrow
+                var arrow = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                arrow.setAttribute('x1', x1);
+                arrow.setAttribute('y1', s.y);
+                arrow.setAttribute('x2', x2);
+                arrow.setAttribute('y2', s.y);
+                arrow.setAttribute('stroke', s.color);
+                arrow.setAttribute('class', s.isReturn ? 'seq-arrow-return' : 'seq-arrow');
+                if (s.isReturn) {
+                    arrow.setAttribute('stroke', 'var(--grey)');
+                }
+                svg.appendChild(arrow);
+
+                // Step number badge
+                var badgeX = (x1 < x2) ? x1 - 28 : x1 + 14;
+                var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', badgeX);
+                circle.setAttribute('cy', s.y);
+                circle.setAttribute('r', 11);
+                circle.setAttribute('fill', s.isReturn ? 'var(--navy2)' : s.color);
+                circle.setAttribute('stroke', s.isReturn ? 'var(--grey)' : 'none');
+                circle.setAttribute('stroke-width', s.isReturn ? '1' : '0');
+                svg.appendChild(circle);
+
+                var numText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                numText.setAttribute('x', badgeX);
+                numText.setAttribute('y', s.y + 4);
+                numText.setAttribute('text-anchor', 'middle');
+                numText.setAttribute('font-family', 'Fraunces, serif');
+                numText.setAttribute('font-size', '10');
+                numText.setAttribute('font-weight', '700');
+                numText.setAttribute('fill', s.isReturn ? 'var(--grey)' : 'var(--navy)');
+                numText.textContent = s.step;
+                svg.appendChild(numText);
+
+                // Label above arrow
+                var labelX = (x1 + x2) / 2;
+                var labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                labelText.setAttribute('x', labelX);
+                labelText.setAttribute('y', s.y - 10);
+                labelText.setAttribute('text-anchor', 'middle');
+                labelText.setAttribute('class', 'seq-label');
+                labelText.textContent = s.label;
+                svg.appendChild(labelText);
+
+                // Sub-label below arrow
+                var subText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                subText.setAttribute('x', labelX);
+                subText.setAttribute('y', s.y + 16);
+                subText.setAttribute('text-anchor', 'middle');
+                subText.setAttribute('class', 'seq-label-sub');
+                subText.textContent = s.sub;
+                svg.appendChild(subText);
+            });
+        }
+
+
+        // ============================================================
+        // ZOOM CONTROLS
+        // ============================================================
+        var currentZoom = 1.0;
+        var MIN_ZOOM = 0.3;
+        var MAX_ZOOM = 2.0;
+        var ZOOM_STEP = 0.1;
+
+        function applyZoom() {
+            var canvas = document.getElementById('canvas');
+            if (!canvas) return;
+            canvas.style.transform = 'scale(' + currentZoom + ')';
+            var wrapper = document.getElementById('canvasWrapper');
+            if (wrapper) {
+                wrapper.style.maxHeight = (window.innerHeight - wrapper.getBoundingClientRect().top) + 'px';
+            }
+            var label = document.getElementById('zoomLevel');
+            if (label) label.textContent = Math.round(currentZoom * 100) + '%';
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(MAX_ZOOM, Math.round((currentZoom + ZOOM_STEP) * 100) / 100);
+            applyZoom();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(MIN_ZOOM, Math.round((currentZoom - ZOOM_STEP) * 100) / 100);
+            applyZoom();
+        }
+
+        function zoomReset() {
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        // Re-route: treat all entities as dragged, then recalculate all paths
+        function rerouteAll() {
+            allEntityIds.forEach(function(id) {
+                draggedEntityIds.add(id);
+            });
+            drawRelationships();
+            saveLayoutToStorage();
+        }
+
+        var LAYOUT_STORAGE_KEY = 'foundly-domain-model-layout';
+
+        function saveLayoutToStorage() {
+            var positions = {};
+            document.querySelectorAll('#diagram-domain .entity').forEach(function(el) {
+                positions[el.id] = {
+                    left: parseInt(el.style.left) || 0,
+                    top: parseInt(el.style.top) || 0
+                };
+            });
+            try { localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(positions)); } catch(e) {}
+        }
+
+        function restoreLayoutFromStorage() {
+            try {
+                var data = localStorage.getItem(LAYOUT_STORAGE_KEY);
+                if (!data) return false;
+                var positions = JSON.parse(data);
+                var restored = false;
+                Object.keys(positions).forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) {
+                        el.style.left = positions[id].left + 'px';
+                        el.style.top = positions[id].top + 'px';
+                        draggedEntityIds.add(id);
+                        restored = true;
+                    }
+                });
+                if (restored) drawRelationships();
+                return restored;
+            } catch(e) { return false; }
+        }
+
+        function resetLayout() {
+            localStorage.removeItem(LAYOUT_STORAGE_KEY);
+            localStorage.removeItem(SEGMENT_OVERRIDES_KEY);
+            draggedEntityIds.clear();
+            segmentOverrides = {};
+            location.reload();
+        }
+
+        // Zoom with mouse wheel (Ctrl+scroll or pinch)
+        (function() {
+            var wrapper = document.getElementById('canvasWrapper');
+            if (!wrapper) return;
+            wrapper.addEventListener('wheel', function(e) {
+                if (!e.ctrlKey && !e.metaKey) return;
+                e.preventDefault();
+                var delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
+                currentZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round((currentZoom + delta) * 100) / 100));
+                applyZoom();
+            }, { passive: false });
+        })();
+
+        // ============================================================
+        // PAN (click-drag on canvas background)
+        // ============================================================
+        (function() {
+            var wrapper = document.getElementById('canvasWrapper');
+            if (!wrapper) return;
+
+            var panState = null;
+
+            wrapper.addEventListener('mousedown', function(e) {
+                if (e.target.closest('.entity') || e.target.closest('.zoom-toolbar')) return;
+                if (e.button !== 0) return;
+
+                panState = {
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    scrollLeft: wrapper.scrollLeft,
+                    scrollTop: wrapper.scrollTop
+                };
+                wrapper.classList.add('panning');
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!panState) return;
+                var dx = e.clientX - panState.startX;
+                var dy = e.clientY - panState.startY;
+                wrapper.scrollLeft = panState.scrollLeft - dx;
+                wrapper.scrollTop = panState.scrollTop - dy;
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!panState) return;
+                panState = null;
+                wrapper.classList.remove('panning');
+            });
+        })();
+
+        // ============================================================
+        // DRAG-AND-DROP FOR ENTITY BOXES
+        // ============================================================
+        (function() {
+            var DRAG_THRESHOLD = 5;
+            var dragState = null;
+
+            var canvas = document.querySelector('#diagram-domain .canvas');
+            if (!canvas) return;
+
+            canvas.addEventListener('mousedown', function(e) {
+                var entity = e.target.closest('.entity');
+                if (!entity || !canvas.contains(entity)) return;
+                if (e.button !== 0) return;
+
+                dragState = {
+                    el: entity,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origLeft: parseInt(entity.style.left) || 0,
+                    origTop: parseInt(entity.style.top) || 0,
+                    isDragging: false
+                };
+
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            function hideConnectorsFor(entityId) {
+                var svg = document.getElementById('relsSvg');
+                if (!svg) return;
+                var groups = svg.querySelectorAll('g.rel');
+                for (var i = 0; i < groups.length; i++) {
+                    var g = groups[i];
+                    if (g.getAttribute('data-from') === entityId || g.getAttribute('data-to') === entityId) {
+                        g.style.opacity = '0';
+                    }
+                }
+            }
+
+            document.addEventListener('mousemove', function(e) {
+                if (!dragState) return;
+
+                var dx = e.clientX - dragState.startX;
+                var dy = e.clientY - dragState.startY;
+
+                if (!dragState.isDragging) {
+                    if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+                    dragState.isDragging = true;
+                    dragState.el.style.zIndex = '1000';
+                    dragState.el.style.cursor = 'grabbing';
+                    hideConnectorsFor(dragState.el.id);
+                }
+
+                var newLeft = dragState.origLeft + dx / currentZoom;
+                var newTop = dragState.origTop + dy / currentZoom;
+
+                dragState.el.style.left = newLeft + 'px';
+                dragState.el.style.top = newTop + 'px';
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!dragState) return;
+
+                var wasDragging = dragState.isDragging;
+                var el = dragState.el;
+
+                el.style.zIndex = '';
+                el.style.cursor = '';
+
+                if (wasDragging) {
+                    draggedEntityIds.add(el.id);
+
+                    el.addEventListener('click', function suppress(evt) {
+                        evt.stopPropagation();
+                        evt.preventDefault();
+                        el.removeEventListener('click', suppress, true);
+                    }, true);
+
+                    drawRelationships();
+                    saveLayoutToStorage();
+                }
+
+                dragState = null;
+            });
+        })();
+
+        // ============================================================
+        // SEGMENT DRAGGING — manually adjust connector segments
+        // ============================================================
+        var SEGMENT_OVERRIDES_KEY = 'foundly-domain-model-segments';
+        var segmentOverrides = {}; // { "relId:segIdx": offset }
+
+        function loadSegmentOverrides() {
+            try {
+                var data = localStorage.getItem(SEGMENT_OVERRIDES_KEY);
+                if (data) segmentOverrides = JSON.parse(data);
+            } catch(e) {}
+        }
+
+        function saveSegmentOverrides() {
+            try { localStorage.setItem(SEGMENT_OVERRIDES_KEY, JSON.stringify(segmentOverrides)); } catch(e) {}
+        }
+
+        // Apply stored segment overrides to a points array for a given relationship
+        // Apply manual segment overrides. Path is always exactly 4 points (3 segments).
+        // Only the middle segment (index 1) can be dragged. It shifts perpendicular
+        // to its direction. The first and last segments stretch to compensate.
+        // Endpoints are always pinned to entity connection points.
+        function applySegmentOverrides(points, relId, anchorStart, anchorEnd) {
+            if (points.length !== 4) return points;
+            var p0 = {x: anchorStart.x, y: anchorStart.y};
+            var p1 = {x: points[1].x, y: points[1].y};
+            var p2 = {x: points[2].x, y: points[2].y};
+            var p3 = {x: anchorEnd.x, y: anchorEnd.y};
+
+            // The middle segment is p1→p2. Check if it's H or V.
+            var midIsH = Math.abs(p1.y - p2.y) < 1;
+            var key = relId + ':1'; // only middle segment is draggable
+            if (key in segmentOverrides) {
+                var offset = segmentOverrides[key];
+                if (midIsH) {
+                    // Middle is horizontal — drag moves it vertically
+                    p1.y += offset;
+                    p2.y += offset;
+                } else {
+                    // Middle is vertical — drag moves it horizontally
+                    p1.x += offset;
+                    p2.x += offset;
+                }
+            }
+
+            // First segment (p0→p1) must stay orthogonal:
+            // If middle is H, first segment is V, so p1.x must equal p0.x
+            // If middle is V, first segment is H, so p1.y must equal p0.y
+            if (midIsH) { p1.x = p0.x; } else { p1.y = p0.y; }
+
+            // Last segment (p2→p3) must stay orthogonal:
+            // If middle is H, last segment is V, so p2.x must equal p3.x
+            // If middle is V, last segment is H, so p2.y must equal p3.y
+            if (midIsH) { p2.x = p3.x; } else { p2.y = p3.y; }
+
+            return [p0, p1, p2, p3];
+        }
+
+        loadSegmentOverrides();
+
+        (function() {
+            var segDrag = null;
+            var redrawPending = false;
+            var svg = document.getElementById('relsSvg');
+            if (!svg) return;
+
+            svg.addEventListener('mousedown', function(e) {
+                var handle = e.target.closest('.seg-handle');
+                if (!handle) return;
+                e.preventDefault();
+                e.stopPropagation();
+
+                var relId = handle.getAttribute('data-rel-id');
+                var segIdx = parseInt(handle.getAttribute('data-seg-idx'));
+                var isH = handle.getAttribute('data-dir') === 'h';
+
+                segDrag = {
+                    relId: relId,
+                    segIdx: segIdx,
+                    isH: isH,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origOffset: segmentOverrides[relId + ':' + segIdx] || 0
+                };
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!segDrag) return;
+                e.preventDefault();
+                var delta;
+                if (segDrag.isH) {
+                    delta = (e.clientY - segDrag.startY) / currentZoom;
+                } else {
+                    delta = (e.clientX - segDrag.startX) / currentZoom;
+                }
+                var key = segDrag.relId + ':' + segDrag.segIdx;
+                segmentOverrides[key] = segDrag.origOffset + delta;
+                // Throttle redraws to avoid jank
+                if (!redrawPending) {
+                    redrawPending = true;
+                    requestAnimationFrame(function() {
+                        drawRelationships();
+                        redrawPending = false;
+                    });
+                }
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!segDrag) return;
+                drawRelationships();
+                saveSegmentOverrides();
+                segDrag = null;
+            });
+
+            // Double-click a connector to re-route it (clear its segment overrides)
+            svg.addEventListener('dblclick', function(e) {
+                var g = e.target.closest('.rel');
+                if (!g) return;
+                var relId = g.querySelector('[data-rel-id]');
+                if (!relId) {
+                    // Try getting rel ID from the path's parent g element
+                    // The rel group has data-from/data-to but we need the rel definition ID
+                    var from = g.getAttribute('data-from');
+                    var to = g.getAttribute('data-to');
+                    if (from && to) {
+                        // Find matching relDef and clear all its segment overrides
+                        for (var i = 0; i < relDefs.length; i++) {
+                            if (relDefs[i].from === from && relDefs[i].to === to) {
+                                var rid = relDefs[i].id;
+                                Object.keys(segmentOverrides).forEach(function(k) {
+                                    if (k.startsWith(rid + ':')) delete segmentOverrides[k];
+                                });
+                                // Also treat both entities as dragged to trigger dynamic routing
+                                draggedEntityIds.add(from);
+                                draggedEntityIds.add(to);
+                                break;
+                            }
+                        }
+                    }
+                }
+                drawRelationships();
+                saveSegmentOverrides();
+                saveLayoutToStorage();
+            });
+        })();
+
+        // ============================================================
         // INITIALIZATION
         // ============================================================
         window.addEventListener('load', function() {
             drawRelationships();
-            // Deployment and CI/CD connections are drawn when their tabs become visible
+            applyZoom();
+            // Deployment, PayFast, and CI/CD connections are drawn when their tabs become visible
             // (offsetHeight is 0 when display:none, so drawing here produces wrong positions)
         });
 
         window.addEventListener('resize', function() {
             drawToolConnections();
+            applyZoom();
         });
 
         showAll();
+        restoreLayoutFromStorage();
     </script>
 
 </body>

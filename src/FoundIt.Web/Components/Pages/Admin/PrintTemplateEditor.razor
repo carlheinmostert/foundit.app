@@ -46,14 +46,6 @@
                     <MudSelectItem Value="@("Square")">Square</MudSelectItem>
                     <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
                 </MudSelect>
-                <div style="display:flex; flex-direction:column; gap:0;">
-                    <MudCheckBox T="bool" @bind-Value="_showBrand" @bind-Value:after="Save" Label="Show Brand Text" Color="Color.Success"
-                                 title="Show 'FOUNDTHAT.APP' brand text on the printed tag" />
-                    <MudCheckBox T="bool" @bind-Value="_showTagline" @bind-Value:after="Save" Label="Show Tagline" Color="Color.Success"
-                                 title="Show 'LOST · FOUND · RETURNED' tagline below the brand" />
-                    <MudCheckBox T="bool" @bind-Value="_allowName" @bind-Value:after="Save" Label="Allow Name" Color="Color.Success"
-                                 title="Allow the owner's name to be printed on the tag" />
-                </div>
                 <div class="d-flex gap-3">
                     <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" />
                     <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" />
@@ -70,7 +62,7 @@
     private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
     private string _name = "", _shape = "Square";
     private int _widthMm = 40, _heightMm = 40, _bleedMm = 2, _sortOrder;
-    private bool _showBrand, _showTagline, _allowName, _isActive = true;
+    private bool _isActive = true;
     private bool _toastVisible; private string _toastMessage = "", _toastSeverity = "success";
     private System.Threading.Timer? _toastTimer;
 
