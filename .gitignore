@@ -7,3 +7,10 @@ syncgit/sync-logs/
 # macOS system files — created automatically by Finder, not part of the project
 .DS_Store
 **/.DS_Store
+
+# Claude Code scratch space — worktrees, per-user slash commands, etc.
+.claude/worktrees/
+.claude/commands/
+
+# Personal / sensitive business documents that shouldn't be in git
+Business Documents/Expenses/

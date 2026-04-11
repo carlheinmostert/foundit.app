@@ -24,6 +24,9 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
         builder.Property(t => t.QrCodeUrl)
             .HasMaxLength(512);
 
+        builder.Property(t => t.PrintCount)
+            .HasDefaultValue(0);
+
         builder.Property(t => t.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
@@ -31,11 +34,25 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
             .IsUnique();
 
         builder.HasIndex(t => t.ItemId)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"ItemId\" IS NOT NULL");
+
+        builder.HasIndex(t => t.Status);
+        builder.HasIndex(t => t.PrePrintBatchId);
 
         builder.HasOne(t => t.Item)
             .WithOne(i => i.Tag)
             .HasForeignKey<Tag>(t => t.ItemId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(t => t.Account)
+            .WithMany(a => a.Tags)
+            .HasForeignKey(t => t.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(t => t.PrePrintBatch)
+            .WithMany(b => b.Tags)
+            .HasForeignKey(t => t.PrePrintBatchId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -31,6 +31,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<TagVariant> TagVariants => Set<TagVariant>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<PrePrintBatch> PrePrintBatches => Set<PrePrintBatch>();
+    public DbSet<PrintSession> PrintSessions => Set<PrintSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace FoundIt.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260408124522_RemovePrintTemplateContentFlags")]
-    partial class RemovePrintTemplateContentFlags
+    [Migration("20260409172248_RemoveIsInCartFromOrder")]
+    partial class RemoveIsInCartFromOrder
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -112,29 +112,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
-
-                    b.Property<string>("WhatsAppNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<bool>("WhatsAppOptIn")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("WhatsAppOptInAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("WhatsAppVerified")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("WhatsAppVerifiedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("WhatsAppVerifyCode")
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)");
-
-                    b.Property<DateTime?>("WhatsAppVerifyCodeExpiresAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -488,24 +465,7 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("WhatsAppError")
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("WhatsAppMessageId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<string>("WhatsAppStatus")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTime?>("WhatsAppStatusAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("WhatsAppMessageId")
-                        .HasFilter("\"WhatsAppMessageId\" IS NOT NULL");
 
                     b.HasIndex("AccountId", "IsRead");
 
@@ -530,9 +490,6 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
-
-                    b.Property<bool>("IsInCart")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("PaymentReference")
                         .HasMaxLength(255)
@@ -566,6 +523,9 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid?>("CreditBundleId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ItemId")
                         .HasColumnType("uuid");
@@ -601,6 +561,8 @@ namespace FoundIt.Api.Data.Migrations
                         .HasColumnType("numeric(10,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreditBundleId");
 
                     b.HasIndex("ItemId");
 
@@ -793,6 +755,9 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowName")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("BleedMm")
                         .HasColumnType("integer");
 
@@ -816,6 +781,12 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("ShowBrandText")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowTagline")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -879,44 +850,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.HasIndex("PrintTemplateId");
 
                     b.ToTable("product_templates", (string)null);
-                });
-
-            modelBuilder.Entity("FoundIt.Shared.Models.Entities.RefreshToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("AccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ReplacedByToken")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("RevokedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Token")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AccountId");
-
-                    b.HasIndex("Token")
-                        .IsUnique();
-
-                    b.ToTable("refresh_tokens", (string)null);
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.ScanEvent", b =>
@@ -1363,6 +1296,10 @@ namespace FoundIt.Api.Data.Migrations
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.OrderItem", b =>
                 {
+                    b.HasOne("FoundIt.Shared.Models.Entities.CreditBundle", "CreditBundle")
+                        .WithMany()
+                        .HasForeignKey("CreditBundleId");
+
                     b.HasOne("FoundIt.Shared.Models.Entities.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -1378,6 +1315,8 @@ namespace FoundIt.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TagId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreditBundle");
 
                     b.Navigation("Item");
 
@@ -1452,17 +1391,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Navigation("PrintProduct");
 
                     b.Navigation("PrintTemplate");
-                });
-
-            modelBuilder.Entity("FoundIt.Shared.Models.Entities.RefreshToken", b =>
-                {
-                    b.HasOne("FoundIt.Shared.Models.Entities.Account", "Account")
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.ScanEvent", b =>

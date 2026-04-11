@@ -8,6 +8,9 @@ public sealed class OrderDto
     public string Currency { get; set; } = string.Empty;
     public List<OrderItemDto> Items { get; set; } = [];
     public DateTime CreatedAt { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public string? InvoicePdfUrl { get; set; }
+    public DateTime? PaidAt { get; set; }
 }
 
 public sealed class OrderItemDto
@@ -25,6 +28,9 @@ public sealed class OrderItemDto
     public Guid? ProductTemplateId { get; set; }
     public string? ProductName { get; set; }
     public string? ProductImageUrl { get; set; }
+    public Guid? CreditBundleId { get; set; }
+    public string? CreditBundleName { get; set; }
+    public int? CreditBundleCredits { get; set; }
     public string Type { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }

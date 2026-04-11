@@ -5,22 +5,17 @@
 namespace FoundIt.Api.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class RemovePrintTemplateContentFlags : Migration
+    public partial class SyncPrintTemplateContentFlags : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AllowName",
-                table: "print_templates");
-
-            migrationBuilder.DropColumn(
-                name: "ShowBrandText",
-                table: "print_templates");
-
-            migrationBuilder.DropColumn(
-                name: "ShowTagline",
-                table: "print_templates");
+            // These columns may already have been dropped by another branch's migration
+            migrationBuilder.Sql("""
+                ALTER TABLE print_templates DROP COLUMN IF EXISTS "AllowName";
+                ALTER TABLE print_templates DROP COLUMN IF EXISTS "ShowBrandText";
+                ALTER TABLE print_templates DROP COLUMN IF EXISTS "ShowTagline";
+                """);
         }
 
         /// <inheritdoc />

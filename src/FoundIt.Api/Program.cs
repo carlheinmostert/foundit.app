@@ -204,7 +204,7 @@ try
                     UserName = "parent@test.com",
                     Email = "parent@test.com",
                     DisplayName = "Carl Mostert",
-                    FreeCreditsRemaining = 10,
+                    PrintCreditsRemaining = 10,
                     Status = FoundIt.Shared.Models.Enums.AccountStatus.Active,
                     TermsAcceptedAt = DateTime.UtcNow,
                     PrivacyAcceptedAt = DateTime.UtcNow,
@@ -219,7 +219,16 @@ try
         await SeedData.BootstrapAdminAsync(userManager, builder.Configuration, logger);
     }
 
-    app.UseHttpsRedirection();
+    app.UseForwardedHeaders(new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+    });
+
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHttpsRedirection();
+    }
     app.UseFileStorage();
     app.UseCors("AllowOwnerApp");
     app.UseAuthentication();

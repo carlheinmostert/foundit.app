@@ -935,6 +935,24 @@ h1:focus { outline: none; }
 /* ===== CONTENT ===== */
 .content {
     padding: 10px 24px;
+    position: relative;
+    min-height: calc(100vh - 160px);
+    display: flex;
+    flex-direction: column;
+}
+
+.content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('brand/logo.svg') center / 24% no-repeat;
+    opacity: 0.22;
+    filter: grayscale(1) brightness(0.3);
+    pointer-events: none;
+    z-index: 0;
 }
 
 /* ===== ITEM CARDS GRID ===== */
@@ -942,6 +960,8 @@ h1:focus { outline: none; }
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 16px;
+    position: relative;
+    z-index: 1;
 }
 
 .item-card-ghost {
@@ -1132,14 +1152,18 @@ h1:focus { outline: none; }
 
 .card-reward {
     position: absolute;
-    bottom: 8px;
-    right: 8px;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
     background: var(--reward-gold);
     color: var(--navy);
     font-size: 11px;
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 6px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
 }
 
 /* .card-unread removed — integrated into scan overlay lime state */
@@ -1229,6 +1253,8 @@ h1:focus { outline: none; }
     text-align: center;
     padding: 60px 20px;
     color: var(--grey);
+    position: relative;
+    z-index: 1;
 }
 
 .empty-state-logo {
@@ -2472,6 +2498,34 @@ h1:focus { outline: none; }
 .modal-toast.error .modal-toast-icon { color: var(--white); }
 .modal-toast.warning { background: var(--gold); color: var(--navy); }
 .modal-toast.warning .modal-toast-icon { color: var(--navy); }
+
+/* Global toast — slides down from header */
+.global-toast {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--lime);
+    color: var(--navy);
+    padding: 10px 28px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 9999;
+    animation: globalToastSlide 0.3s ease-out;
+}
+.global-toast .global-toast-icon { color: var(--navy); font-size: 15px; }
+.global-toast.error { background: var(--red); color: var(--white); }
+.global-toast.error .global-toast-icon { color: var(--white); }
+@keyframes globalToastSlide {
+    from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
 .modal-toast.info .modal-toast-icon { color: var(--navy); }
 
 .modal-toast-icon { font-size: 16px; }

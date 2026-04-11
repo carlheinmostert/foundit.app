@@ -1,0 +1,103 @@
+@page "/admin/pre-print-batches"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<PrePrintBatches> Logger
+
+@using FoundIt.Shared.Models.DTOs.Admin
+
+<PageTitle>Pre-print batches - Admin - Foundly</PageTitle>
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Pre-print batches</span>
+</div>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
+        Mint batches of unclaimed pre-print tags for retail distribution. Each batch starts as a draft, becomes a set of <code>Status = Unclaimed</code> tags when minted, and exports a manifest CSV that can be sent to your physical printer. The first scan of any minted tag enters the claim flow on the finder page.
+    </div>
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
+    }
+    else
+    {
+        <MudGrid Spacing="3" Class="mt-4">
+            @foreach (var b in _items)
+            {
+                var batch = b;
+                <MudItem xs="12" sm="6">
+                    <MudCard Elevation="1" Style="border-radius:12px;">
+                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/pre-print-batches/{batch.Id}"))">
+                            <div class="d-flex justify-space-between align-start">
+                                <div>
+                                    <MudText Typo="Typo.h6">@batch.Name</MudText>
+                                    @if (!string.IsNullOrEmpty(batch.RetailSku))
+                                    {
+                                        <div style="font-size:11px; color:#8a8f9a;">SKU: @batch.RetailSku</div>
+                                    }
+                                </div>
+                                <span class="batch-status batch-status-@batch.Status.ToLowerInvariant()">@batch.Status</span>
+                            </div>
+                            <div style="font-size:13px; color:#555; margin-top:8px; line-height:1.5;">
+                                <div><strong>@batch.Quantity</strong> unique tag@(batch.Quantity != 1 ? "s" : "") · <strong>@batch.ClaimedCount</strong> claimed · @batch.TotalStickers stickers total</div>
+                                @if (batch.TagVariantName is not null)
+                                {
+                                    <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Variant: @batch.TagVariantName</div>
+                                }
+                                <div style="color:#8a8f9a; font-size:11px;">@batch.Cols × @batch.Rows · @batch.SheetsPerRun sheet@(batch.SheetsPerRun != 1 ? "s" : "") · @batch.Orientation</div>
+                                @if (batch.MintedAt is not null)
+                                {
+                                    <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Minted @batch.MintedAt.Value.ToString("dd MMM yyyy")</div>
+                                }
+                                @if (batch.ManifestExportedAt is not null)
+                                {
+                                    <div style="color:#8a8f9a; font-size:11px;">Manifest exported @batch.ManifestExportedAt.Value.ToString("dd MMM yyyy")</div>
+                                }
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudCard Elevation="0" Style="border-radius:12px; border:2px dashed #d0cdc8; cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/pre-print-batches/new"))">
+                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height:140px;">
+                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Medium" Style="color:var(--lime3);opacity:0.8;" />
+                        <MudText Typo="Typo.body2" Style="color:var(--grey);margin-top:4px;">New batch</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+<style>
+    .batch-status {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 3px 9px;
+        border-radius: 10px;
+        white-space: nowrap;
+    }
+    .batch-status-draft   { background: #fef6e4; color: #725c2f; border: 1px solid #e9d8a6; }
+    .batch-status-minted  { background: #e8f0fb; color: #0d1f3c; border: 1px solid rgba(13, 31, 60, 0.18); }
+    .batch-status-shipped { background: #0d1f3c; color: #7fff4f; border: 1px solid #0d1f3c; }
+    .batch-status-retired { background: #f0eee9; color: #8a8f9a; border: 1px solid #d0cdc8; }
+</style>
+
+@code {
+    private List<PrePrintBatchDto> _items = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _items = await Api.GetAsync<List<PrePrintBatchDto>>("/v1/admin/pre-print-batches") ?? []; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load pre-print batches"); }
+        _loading = false;
+    }
+}

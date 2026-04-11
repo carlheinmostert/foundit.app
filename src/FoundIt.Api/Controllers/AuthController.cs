@@ -69,7 +69,7 @@ public sealed class AuthController : ControllerBase
             Status = AccountStatus.Active,
             TermsAcceptedAt = now,
             PrivacyAcceptedAt = now,
-            FreeCreditsRemaining = 5,
+            PrintCreditsRemaining = 5,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -273,9 +273,11 @@ public sealed class AuthController : ControllerBase
         }
 
         if (request.DisplayName is not null)
-        {
             account.DisplayName = request.DisplayName;
-        }
+        if (request.PhoneNumber is not null)
+            account.PhoneNumber = request.PhoneNumber;
+        if (request.ShippingAddress is not null)
+            account.ShippingAddress = request.ShippingAddress;
 
         if (request.WhatsAppNumber is not null)
         {
@@ -409,13 +411,14 @@ public sealed class AuthController : ControllerBase
             Email = account.Email ?? string.Empty,
             DisplayName = account.DisplayName,
             Status = account.Status.ToString(),
-            FreeCreditsRemaining = account.FreeCreditsRemaining,
+            PhoneNumber = account.PhoneNumber,
+            ShippingAddress = account.ShippingAddress,
+            PrintCreditsRemaining = account.PrintCreditsRemaining,
             WhatsAppNumber = account.WhatsAppNumber,
             WhatsAppVerified = account.WhatsAppVerified,
             WhatsAppVerifiedAt = account.WhatsAppVerifiedAt,
             WhatsAppOptIn = account.WhatsAppOptIn,
             WhatsAppOptInAt = account.WhatsAppOptInAt,
-            Roles = roles?.ToList() ?? [],
             CreatedAt = account.CreatedAt,
         };
     }

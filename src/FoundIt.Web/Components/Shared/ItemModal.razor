@@ -676,7 +676,7 @@
             _familyMembers = await membersTask ?? [];
             _systemCategories = await categoriesTask ?? [];
             var account = await accountTask;
-            _creditsRemaining = account?.FreeCreditsRemaining ?? 0;
+            _creditsRemaining = account?.PrintCreditsRemaining ?? 0;
         }
         catch (Exception ex)
         {

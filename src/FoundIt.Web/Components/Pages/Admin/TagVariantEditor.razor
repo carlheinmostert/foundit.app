@@ -109,6 +109,13 @@
                           Immediate="true" HelperText="Unique name for this tag design, e.g. 'Kiora' or 'Tanga'" />
             <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Immediate="true" HelperText="Optional internal description — not shown to users" />
+            <MudCheckBox T="bool" @bind-Value="_isSelfPrintEligible"
+                         Label="Self-print eligible"
+                         Class="mt-2"
+                         Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px;">
+                Tick this when the design scales cleanly to home-printer paper. The self-print page filters its variant picker on this flag plus the cell shape of the user's chosen sheet.
+            </MudText>
         </MudPaper>
 
         <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 0;">
@@ -344,6 +351,7 @@
     private TagVariantConfig _config = new();
     private string _name = "";
     private string? _description;
+    private bool _isSelfPrintEligible;
     private bool _wireframe;
     private bool _layoutExpanded;
     private string _previewSvg = "";
@@ -394,7 +402,7 @@
 
     private string GetFullHash()
     {
-        return $"{_name}_{_description}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
+        return $"{_name}_{_description}_{_isSelfPrintEligible}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -437,6 +445,7 @@
                 _name = dto.Name;
                 _description = dto.Description;
                 _config = dto.Config;
+                _isSelfPrintEligible = dto.IsSelfPrintEligible;
                 _lastSavedHash = GetFullHash();
             }
             else
@@ -463,6 +472,7 @@
                 Name = "New Variant",
                 Config = _config,
                 IsActive = true,
+                IsSelfPrintEligible = _isSelfPrintEligible,
                 SortOrder = 0
             };
 
@@ -544,6 +554,7 @@
                 Description = _description,
                 Config = _config,
                 IsActive = true,
+                IsSelfPrintEligible = _isSelfPrintEligible,
                 SortOrder = 0
             };
 
@@ -568,6 +579,7 @@
             Description = _description,
             Config = _config,
             IsActive = true,
+            IsSelfPrintEligible = _isSelfPrintEligible,
             SortOrder = 0
         };
 

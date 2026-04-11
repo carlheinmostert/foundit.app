@@ -1,0 +1,107 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="address-form">
+    <div class="address-field">
+        <label>Start typing your address</label>
+        <input id="@_inputId" type="text" @bind="Street" @bind:event="oninput" @bind:after="NotifyChanged"
+               placeholder="e.g. 123 Main Road, Sandton"
+               class="settings-input address-autocomplete" autocomplete="off" />
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:12px;">
+        <div class="address-field" style="flex:1;">
+            <label>City / Town</label>
+            <input type="text" @bind="City" @bind:event="oninput" @bind:after="NotifyChanged"
+                   class="settings-input" />
+        </div>
+        <div class="address-field" style="flex:1;">
+            <label>Province</label>
+            <input type="text" @bind="Province" @bind:event="oninput" @bind:after="NotifyChanged"
+                   class="settings-input" />
+        </div>
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:12px;">
+        <div class="address-field" style="flex:0 0 140px;">
+            <label>Postal Code</label>
+            <input type="text" @bind="PostalCode" @bind:event="oninput" @bind:after="NotifyChanged"
+                   class="settings-input" />
+        </div>
+        <div style="flex:1;"></div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Street { get; set; } = "";
+    [Parameter] public EventCallback<string> StreetChanged { get; set; }
+
+    [Parameter] public string City { get; set; } = "";
+    [Parameter] public EventCallback<string> CityChanged { get; set; }
+
+    [Parameter] public string Province { get; set; } = "";
+    [Parameter] public EventCallback<string> ProvinceChanged { get; set; }
+
+    [Parameter] public string PostalCode { get; set; } = "";
+    [Parameter] public EventCallback<string> PostalCodeChanged { get; set; }
+
+    [Parameter] public EventCallback OnAddressChanged { get; set; }
+
+    private string _inputId = $"places-{Guid.NewGuid():N}";
+    private DotNetObjectReference<AddressForm>? _dotNetRef;
+    private bool _jsInitialized;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || !_jsInitialized)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeVoidAsync("googlePlaces.init", _inputId, _dotNetRef);
+                _jsInitialized = true;
+            }
+            catch { /* Google Maps not loaded yet, manual entry still works */ }
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnPlaceSelected(PlaceResult place)
+    {
+        Console.WriteLine($"[AddressForm] OnPlaceSelected: street={place.Street}, city={place.City}, province={place.Province}, postal={place.PostalCode}");
+        Street = place.Street ?? "";
+        City = place.City ?? "";
+        Province = place.Province ?? "";
+        PostalCode = place.PostalCode ?? "";
+
+        await StreetChanged.InvokeAsync(Street);
+        await CityChanged.InvokeAsync(City);
+        await ProvinceChanged.InvokeAsync(Province);
+        await PostalCodeChanged.InvokeAsync(PostalCode);
+        await OnAddressChanged.InvokeAsync();
+        StateHasChanged();
+    }
+
+    private async Task NotifyChanged()
+    {
+        await StreetChanged.InvokeAsync(Street);
+        await CityChanged.InvokeAsync(City);
+        await ProvinceChanged.InvokeAsync(Province);
+        await PostalCodeChanged.InvokeAsync(PostalCode);
+        await OnAddressChanged.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("googlePlaces.dispose", _inputId); } catch { }
+        _dotNetRef?.Dispose();
+    }
+
+    public class PlaceResult
+    {
+        public string? Street { get; set; }
+        public string? City { get; set; }
+        public string? Province { get; set; }
+        public string? PostalCode { get; set; }
+    }
+}

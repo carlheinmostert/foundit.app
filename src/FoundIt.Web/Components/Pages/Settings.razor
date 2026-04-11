@@ -1,5 +1,7 @@
 @page "/settings"
 @attribute [Authorize]
+@rendermode InteractiveServer
+
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<Settings> Logger
@@ -10,6 +12,11 @@
     <a href="/" class="breadcrumb-link">Home</a>
     <span class="breadcrumb-sep">&raquo;</span>
     <span class="breadcrumb-current">Settings</span>
+    <button class="breadcrumb-close" @onclick="@(() => Navigation.NavigateTo("/"))" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
 </div>
 
 <div class="settings-page">
@@ -41,6 +48,34 @@
                     <input type="text" @bind="_displayName" @bind:event="oninput" @onblur="SaveProfileAsync"
                            class="settings-input" />
                 </div>
+                <div class="settings-field">
+                    <label>Phone number</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="country-prefix">+27</span>
+                        <input type="tel" @bind="_phoneLocal" @bind:event="oninput" @onblur="SavePhoneAsync"
+                               placeholder="82 123 4567"
+                               class="settings-input" style="flex:1;" />
+                    </div>
+                    <div class="settings-hint">South African mobile number for delivery notifications.</div>
+                </div>
+            </div>
+        </div>
+
+        @* ── Shipping Address Section ── *@
+        <div class="settings-card">
+            <div class="settings-card-header">
+                <h3>Shipping Address</h3>
+                <p class="settings-subtitle">Default delivery address for print orders.</p>
+            </div>
+            <div class="settings-card-body">
+                <AddressForm @bind-Street="_street"
+                             @bind-City="_city"
+                             @bind-Province="_province"
+                             @bind-PostalCode="_postalCode" />
+
+                <button class="btn-save-address" @onclick="SaveAddressAsync" disabled="@_savingAddress" style="margin-top:16px;">
+                    @(_savingAddress ? "Saving..." : "Save Address")
+                </button>
             </div>
         </div>
 
@@ -109,7 +144,7 @@
                     </div>
                 }
 
-                @* ── Opt-in toggle (shows after number saved; verification enforced server-side) ── *@
+                @* ── Opt-in toggle ── *@
                 @if (!string.IsNullOrWhiteSpace(_account.WhatsAppNumber))
                 {
                     <div class="settings-field">
@@ -297,6 +332,22 @@
     .btn-verify:hover { opacity: 0.85; }
     .btn-verify:disabled { opacity: 0.5; cursor: not-allowed; }
 
+    .btn-save-address {
+        background: var(--lime);
+        color: var(--navy);
+        border: none;
+        border-radius: 8px;
+        padding: 8px 20px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .btn-save-address:hover { opacity: 0.85; }
+    .btn-save-address:disabled { opacity: 0.5; cursor: not-allowed; }
+
     .code-input {
         width: 120px !important;
         text-align: center;
@@ -333,7 +384,7 @@
 
     .settings-toast {
         position: fixed;
-        top: 24px;
+        bottom: 24px;
         right: 24px;
         background: var(--navy);
         color: var(--lime);
@@ -357,10 +408,17 @@
     private AccountDto? _account;
     private bool _loading = true;
     private bool _saved;
+    private bool _savingAddress;
+    private CancellationTokenSource? _toastCts;
+
     private string _displayName = string.Empty;
+    private string _phoneLocal = string.Empty;
     private string _whatsAppLocal = string.Empty;
     private bool _whatsAppOptIn;
-    private CancellationTokenSource? _toastCts;
+    private string _street = string.Empty;
+    private string _city = string.Empty;
+    private string _province = string.Empty;
+    private string _postalCode = string.Empty;
 
     // Verification state
     private bool _codeSent;
@@ -377,8 +435,11 @@
             if (_account is not null)
             {
                 _displayName = _account.DisplayName;
+                _phoneLocal = StripPrefix(_account.PhoneNumber);
                 _whatsAppOptIn = _account.WhatsAppOptIn;
                 _whatsAppLocal = StripPrefix(_account.WhatsAppNumber);
+                if (!string.IsNullOrWhiteSpace(_account.ShippingAddress))
+                    ParseAddress(_account.ShippingAddress);
             }
         }
         catch (Exception ex)
@@ -403,6 +464,49 @@
         {
             _account = result;
             ShowToast();
+        }
+    }
+
+    private async Task SavePhoneAsync()
+    {
+        if (_account is null) return;
+        var full = FormatE164(_phoneLocal);
+        if (full == _account.PhoneNumber) return;
+
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { PhoneNumber = full });
+
+        if (result is not null)
+        {
+            _account = result;
+            ShowToast();
+        }
+    }
+
+    private async Task SaveAddressAsync()
+    {
+        if (_account is null) return;
+        _savingAddress = true;
+        try
+        {
+            var address = BuildAddress();
+            var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+                "/v1/auth/me",
+                new UpdateAccountRequest { ShippingAddress = address });
+            if (result is not null)
+            {
+                _account = result;
+                ShowToast();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save address");
+        }
+        finally
+        {
+            _savingAddress = false;
         }
     }
 
@@ -505,7 +609,6 @@
     private async Task ChangeNumber()
     {
         if (_account is null) return;
-        // Clear the number and reset verification on the server
         var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
             "/v1/auth/me",
             new UpdateAccountRequest { WhatsAppNumber = "", WhatsAppOptIn = false });
@@ -520,6 +623,19 @@
         _verifyCode = string.Empty;
         _verifyError = null;
     }
+
+    private void ParseAddress(string address)
+    {
+        var lines = address.Split('\n', StringSplitOptions.TrimEntries);
+        if (lines.Length >= 1) _street = lines[0];
+        if (lines.Length >= 2) _city = lines[1];
+        if (lines.Length >= 3) _province = lines[2];
+        if (lines.Length >= 4) _postalCode = lines[3];
+    }
+
+    private string BuildAddress() =>
+        string.Join("\n", new[] { _street.Trim(), _city.Trim(), _province.Trim(), _postalCode.Trim() }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
 
     private void ShowToast()
     {

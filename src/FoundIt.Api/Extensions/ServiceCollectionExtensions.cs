@@ -20,6 +20,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IPrintCreditService, PrintCreditService>();
+        services.AddScoped<IPrePrintBatchService, PrePrintBatchService>();
         services.AddScoped<IScanEventService, ScanEventService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<PrintAssetService>();

@@ -1,0 +1,591 @@
+/* Self-print hero flow
+ * Controls how the page renders on screen vs when the browser print dialog
+ * captures it. Intentionally loud: when the print session is active we hide
+ * all chrome so only the sheet grid lands on paper.
+ */
+
+:root {
+    --sp-sheet-w: 210mm;
+    --sp-sheet-h: 297mm;
+    --sp-cell-w: 60mm;
+    --sp-cell-h: 36mm;
+    --sp-cols: 3;
+    --sp-gap: 6mm;
+    --sp-padding: 12mm;
+}
+
+.self-print-preview {
+    background: #f5f0e8;
+    padding: 24px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+}
+
+.self-print-sheet {
+    width: var(--sp-sheet-w);
+    height: var(--sp-sheet-h);
+    flex: 0 0 auto;
+    background: #ffffff;
+    box-shadow: 0 8px 32px rgba(13, 31, 60, 0.12);
+    /* Independent top / left margins; right and bottom are derived from the
+     * sheet's overflow area so the grid floats from top-left and the user
+     * controls how it lines up with their physical sheet's die-cuts. */
+    padding: var(--sp-top) 0 0 var(--sp-left);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(var(--sp-cols), var(--sp-cell-w));
+    grid-auto-rows: var(--sp-cell-h);
+    /* row-gap then column-gap (CSS shorthand). Vertical gap separates rows,
+     * horizontal gap separates columns. */
+    gap: var(--sp-vgap) var(--sp-hgap);
+    justify-content: start;
+    align-content: start;
+    /* Cells that exceed the sheet bounds get clipped at the page edge so
+     * overflowing layouts don't visually leak into adjacent UI. The
+     * inline readout warns the user that their layout is too big. */
+    overflow: hidden;
+    transform-origin: top left;
+    transform: scale(0.55);
+    /* Reserve only the scaled visual area so the layout doesn't waste
+     * vertical space below the scaled sheet. Works for any sheet height
+     * (portrait or landscape). */
+    margin-bottom: calc(var(--sp-sheet-h) * -0.45);
+}
+
+/* The preview wrapper allows horizontal scroll in case the unscaled sheet
+ * box is wider than the column (landscape A4 unscaled is ~1122 px). Without
+ * this the column gets a scrollbar at the page level. */
+.self-print-preview {
+    overflow-x: auto;
+}
+
+.self-print-cell {
+    border: 1px dashed #c0c0c0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    /* Clip any rendered variant content that exceeds the cell box so it
+     * cannot bleed into adjacent cells. The variant preview is sized to
+     * fill the cell exactly via geometric mean of width and height; this
+     * is a defensive belt-and-braces clip for sub-pixel rounding. */
+    overflow: hidden;
+}
+
+/* Plain paper mode: visible cut guides on every cell. Each cell carries a
+ * 0.75pt grey border on every edge. With zero inter-cell gap the borders
+ * of adjacent cells touch, doubling visually to ~1.5pt which is what you
+ * actually want for a cut line - clearly visible to the eye and
+ * scissors. The outermost cells contribute the perimeter cut. */
+.self-print-sheet.plain-mode .self-print-cell {
+    border: 0.75pt solid #888;
+}
+
+/* Sticker sheet mode: no extra guides - the physical die-cut shapes do
+ * the work and our drawn lines would only fight them. The on-screen
+ * dashed reference border stays for layout visualisation. */
+.self-print-sheet.sheet-mode .self-print-cell {
+    border: 1px dashed #c0c0c0; /* on-screen reference only - removed in @media print */
+}
+
+.self-print-cell img {
+    width: 100%;
+    height: auto;
+    max-height: 28mm;
+    object-fit: contain;
+}
+
+.self-print-cell .label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 8pt;
+    color: #0d1f3c;
+    margin-top: 2mm;
+    text-align: center;
+}
+
+/* Out-of-credits banner — sticky inline notice when the user has fewer
+ * credits than the active sheet needs. */
+.self-print-out-of-credits {
+    margin-top: 12px;
+    padding: 14px 16px;
+    background: #fef6e4;
+    border: 1px solid #e9d8a6;
+    border-radius: 10px;
+}
+.self-print-out-of-credits .ooc-title {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #725c2f;
+    margin-bottom: 4px;
+}
+.self-print-out-of-credits .ooc-body {
+    font-size: 12px;
+    color: #725c2f;
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
+.self-print-out-of-credits .ooc-actions {
+    display: flex;
+    gap: 8px;
+}
+.self-print-out-of-credits .ooc-actions .ooc-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.self-print-out-of-credits .ooc-btn-primary {
+    background: #0d1f3c;
+    color: #7fff4f;
+}
+.self-print-out-of-credits .ooc-btn-secondary {
+    background: var(--cream, #f5f0e8);
+    color: #0d1f3c;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+}
+
+/* Top-level mode toggle: plain paper vs commercial sticker sheet */
+.self-print-mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 4px 0;
+}
+.self-print-mode-toggle .mode-pill {
+    flex: 1;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    color: #0d1f3c;
+}
+.self-print-mode-toggle .mode-pill.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+.self-print-mode-toggle .mode-pill .mode-pill-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.self-print-mode-toggle .mode-pill .mode-pill-sub {
+    font-size: 10px;
+    font-weight: 400;
+    margin-top: 3px;
+    opacity: 0.7;
+}
+
+/* Section labels above the layout/variant picker rows */
+.self-print-section-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #8a8f9a;
+    margin: 16px 0 8px 0;
+}
+
+/* Sheet layout picker — chip row for choosing a preset sheet shape */
+.self-print-layout-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.self-print-layout-picker .layout-chip {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+    line-height: 1.2;
+    text-align: left;
+}
+.self-print-layout-picker .layout-chip.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+.self-print-layout-picker .layout-chip .layout-meta {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+/* Tag size slider — Plain paper mode */
+.self-print-size-slider {
+    padding: 4px 0 8px 0;
+}
+.self-print-size-slider input[type="range"] {
+    width: 100%;
+    accent-color: #0d1f3c;
+    cursor: pointer;
+}
+.self-print-size-slider .self-print-size-readout {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    color: #8a8f9a;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+.self-print-size-slider .self-print-size-readout strong {
+    color: #0d1f3c;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Generic mode slider used by the sticker sheet builder */
+.self-print-mode-slider {
+    width: 100%;
+    accent-color: #0d1f3c;
+    cursor: pointer;
+    margin-bottom: 8px;
+}
+
+.self-print-sheet-readout {
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: #0d1f3c;
+}
+
+/* Collapsible "Margins & gaps" advanced toggle in Sheet mode */
+.self-print-advanced-toggle {
+    margin-top: 14px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    background: #ffffff;
+    color: #0d1f3c;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.self-print-advanced-toggle .self-print-advanced-hint {
+    font-weight: 400;
+    font-size: 11px;
+    color: #8a8f9a;
+    margin-left: auto;
+}
+.self-print-advanced-panel {
+    margin-top: 8px;
+    padding: 12px 14px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 8px;
+}
+
+/* Tag design (variant) picker — thumbnails of compatible self-print variants. */
+.self-print-variant-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.self-print-variant-picker .variant-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 10px;
+    background: #ffffff;
+    cursor: pointer;
+    line-height: 1;
+    width: 88px;
+}
+.self-print-variant-picker .variant-chip.active {
+    border-color: #0d1f3c;
+    background: #0d1f3c;
+}
+.self-print-variant-picker .variant-chip.active .variant-name {
+    color: #7fff4f;
+}
+.self-print-variant-picker .variant-thumb {
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f0e8;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.self-print-variant-picker .variant-name {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    color: #0d1f3c;
+    text-align: center;
+    word-break: break-word;
+}
+
+/* Custom layout designer panel — opens below the sheet picker when the
+ * "Custom layout..." chip is clicked. Lets the user define an arbitrary
+ * grid (cols, rows, shape, aspect) and validates that it fits A4. */
+.self-print-layout-picker .layout-chip-custom {
+    border-style: dashed;
+}
+
+.self-print-custom-panel {
+    margin-top: 8px;
+    padding: 14px 16px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid rgba(13, 31, 60, 0.18);
+    border-radius: 10px;
+}
+
+.self-print-custom-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.self-print-custom-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #8a8f9a;
+    width: 70px;
+    flex-shrink: 0;
+}
+
+.self-print-custom-input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    border-radius: 6px;
+    background: #ffffff;
+    width: 70px;
+    color: #0d1f3c;
+}
+
+.self-print-custom-shape-toggle,
+.self-print-custom-aspect-toggle {
+    display: flex;
+    gap: 6px;
+}
+
+.self-print-custom-shape-toggle .shape-pill,
+.self-print-custom-aspect-toggle .aspect-pill {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+}
+
+.self-print-custom-shape-toggle .shape-pill.active,
+.self-print-custom-aspect-toggle .aspect-pill.active {
+    background: #0d1f3c;
+    color: #7fff4f;
+    border-color: #0d1f3c;
+}
+
+.self-print-custom-resolved {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(13, 31, 60, 0.18);
+}
+
+.self-print-custom-summary {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: #0d1f3c;
+    line-height: 1.4;
+}
+
+.self-print-custom-error {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b85c00;
+    line-height: 1.4;
+}
+
+.self-print-custom-apply {
+    flex: 1;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #0d1f3c;
+    color: #7fff4f;
+    cursor: pointer;
+}
+.self-print-custom-apply:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.self-print-custom-cancel {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    background: #ffffff;
+    color: #0d1f3c;
+    cursor: pointer;
+}
+
+/* "No compatible variants" empty state */
+.self-print-no-variants {
+    margin-top: 4px;
+    padding: 12px 14px;
+    background: #fef6e4;
+    border: 1px solid #e9d8a6;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #725c2f;
+    line-height: 1.5;
+}
+
+.self-print-refund-strip {
+    background: #f5f0e8;
+    border: 1px solid #d0c8b8;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'DM Sans', sans-serif;
+    color: #0d1f3c;
+}
+
+.self-print-refund-strip .msg {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.self-print-refund-strip button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.self-print-refund-strip .btn-confirm {
+    background: #0d1f3c;
+    color: #7fff4f;
+}
+
+.self-print-refund-strip .btn-refund {
+    background: transparent;
+    color: #0d1f3c;
+    text-decoration: underline;
+}
+
+/* --- print media ---
+ * Print isolation uses `visibility` rather than `display` so the printable
+ * subtree can sit anywhere in the DOM tree (it isn't a direct child of
+ * <body>; MudContainer wraps it). visibility:hidden on the body still
+ * preserves layout for the descendants we re-show, which is what we want. */
+@media print {
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    html[data-self-print="1"],
+    html[data-self-print="1"] body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    html[data-self-print="1"] body {
+        visibility: hidden !important;
+    }
+
+    html[data-self-print="1"] .self-print-printable,
+    html[data-self-print="1"] .self-print-printable * {
+        visibility: visible !important;
+    }
+
+    html[data-self-print="1"] .self-print-printable {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    html[data-self-print="1"] .self-print-preview {
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+    }
+
+    html[data-self-print="1"] .self-print-sheet {
+        box-shadow: none !important;
+        transform: none !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        max-height: 297mm !important;
+        overflow: hidden !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Sticker sheet mode: drop the on-screen dashed border on print so
+     * nothing competes with the physical die-cut shapes. */
+    html[data-self-print="1"] .self-print-sheet.sheet-mode .self-print-cell {
+        border: none !important;
+    }
+
+    /* Plain paper mode: keep the cut-guide border on print so the user
+     * can actually see where to cut. */
+    html[data-self-print="1"] .self-print-sheet.plain-mode .self-print-cell {
+        border: 0.75pt solid #888 !important;
+    }
+}

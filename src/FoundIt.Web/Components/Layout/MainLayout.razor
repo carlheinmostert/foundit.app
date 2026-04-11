@@ -18,8 +18,8 @@
                     }
                 </button>
 
-                <a href="/credits" class="credits-badge" title="QR tag credits remaining">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="credits-qr-icon"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                <a href="/credits" class="credits-badge" title="Print credits remaining">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="credits-qr-icon"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     @_credits
                 </a>
 
@@ -80,6 +80,14 @@
     </AuthorizeView>
 </header>
 
+@if (_globalToastVisible)
+{
+    <div class="modal-toast @_globalToastSeverity">
+        <span class="modal-toast-icon">@(_globalToastSeverity == "success" ? "✓" : "✕")</span>
+        @_globalToastMessage
+    </div>
+}
+
 <CascadingValue Value="this" Name="MainLayout">
     <AuthorizeView>
         <Authorized>
@@ -99,6 +107,12 @@
     private int _cartCount = 0;
     private bool _userMenuOpen;
 
+    // Global toast
+    private bool _globalToastVisible;
+    private string _globalToastMessage = "";
+    private string _globalToastSeverity = "success";
+    private System.Threading.Timer? _globalToastTimer;
+
     private string UserFirstName => AuthService.CurrentAccount?.DisplayName?.Split(' ').FirstOrDefault() ?? "User";
     private string UserInitials
     {
@@ -117,6 +131,7 @@
     protected override void OnInitialized()
     {
         AuthService.OnAuthStateChanged += HandleAuthChanged;
+        Navigation.LocationChanged += HandleLocationChanged;
         UpdateAccountInfo();
     }
 
@@ -138,7 +153,7 @@
     {
         if (AuthService.CurrentAccount is not null)
         {
-            _credits = AuthService.CurrentAccount.FreeCreditsRemaining;
+            _credits = AuthService.CurrentAccount.PrintCreditsRemaining;
             _ = LoadCartCount();
         }
     }
@@ -147,7 +162,7 @@
     {
         try
         {
-            var result = await Api.GetAsync<CartCountDto>("/v1/orders/drafts/count");
+            var result = await Api.GetAsync<CartCountDto>("/v1/orders/cart/count");
             if (result is not null)
             {
                 _cartCount = result.Count;
@@ -158,6 +173,49 @@
     }
 
     private record CartCountDto(int Count);
+
+    public async Task RefreshCartCountAsync()
+    {
+        await LoadCartCount();
+    }
+
+    public async Task RefreshCreditsAsync()
+    {
+        try
+        {
+            var account = await Api.GetAsync<CreditsDto>("/v1/auth/me");
+            if (account is not null)
+            {
+                _credits = account.PrintCreditsRemaining;
+                // Also propagate the new balance into the AuthService cache so
+                // pages that bind to AuthService.CurrentAccount.PrintCreditsRemaining
+                // (Dashboard, ItemForm, AddItemPanel, ItemModal, Credits page)
+                // see the fresh value without a hard reload.
+                if (AuthService.CurrentAccount is not null)
+                {
+                    AuthService.CurrentAccount.PrintCreditsRemaining = account.PrintCreditsRemaining;
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch { }
+    }
+
+    private record CreditsDto(int PrintCreditsRemaining);
+
+    public async Task ShowToastAsync(string message, string severity = "success")
+    {
+        _globalToastMessage = message;
+        _globalToastSeverity = severity;
+        _globalToastVisible = true;
+        await InvokeAsync(StateHasChanged);
+
+        _globalToastTimer?.Dispose();
+        _globalToastTimer = new System.Threading.Timer(_ =>
+        {
+            InvokeAsync(() => { _globalToastVisible = false; StateHasChanged(); });
+        }, null, 2000, System.Threading.Timeout.Infinite);
+    }
 
     private void HandleAuthChanged()
     {
@@ -173,6 +231,11 @@
     private void ToggleUserMenu() => _userMenuOpen = !_userMenuOpen;
     private void CloseUserMenu() => _userMenuOpen = false;
 
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _ = RefreshCartCountAsync();
+    }
+
     private void HandleAddItemClicked()
     {
         OnAddItemRequested?.Invoke();
@@ -187,5 +250,7 @@
     public void Dispose()
     {
         AuthService.OnAuthStateChanged -= HandleAuthChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
+        _globalToastTimer?.Dispose();
     }
 }

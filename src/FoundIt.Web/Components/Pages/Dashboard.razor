@@ -102,7 +102,7 @@ else
     </div>
 
     @* Content *@
-    <div class="content">
+    <div class="content has-watermark">
         @if (FilteredItems.Count == 0 && _items.Count > 0)
         {
             <div class="empty-state">
@@ -122,7 +122,7 @@ else
                 </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                 }
             </div>
         }
@@ -139,7 +139,7 @@ else
     private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
-    private int _creditsRemaining => AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+    private int _creditsRemaining => AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
 
     // Filter state
     private string _selectedStatus = "all";
@@ -319,10 +319,37 @@ else
         }
     }
 
+    private Task HandlePrint(ItemDto item)
+    {
+        Navigation.NavigateTo($"/items/{item.Id}/print");
+        return Task.CompletedTask;
+    }
+
     private Task HandleOrderPrints(ItemDto item)
     {
+        // "Order Prints" is the custom premium path - 5-step flow culminating in
+        // a paid PayFast checkout and physical fulfilment.
         Navigation.NavigateTo($"/items/{item.Id}/preview");
         return Task.CompletedTask;
+    }
+
+    private async Task HandleMarkAsFound(ItemDto item)
+    {
+        try
+        {
+            var updated = await Api.PostAsync<object, ItemDto>($"/v1/items/{item.Id}/found", new { });
+            if (updated is not null)
+            {
+                var idx = _items.FindIndex(i => i.Id == item.Id);
+                if (idx >= 0) _items[idx] = updated;
+                UpdateFilterCounts();
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to mark item {ItemId} as found", item.Id);
+        }
     }
 
     private async Task ReloadItems()

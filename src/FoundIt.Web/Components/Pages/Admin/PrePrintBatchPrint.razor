@@ -1,0 +1,275 @@
+@page "/admin/pre-print-batches/{Id:guid}/print"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IConfiguration Config
+@inject ILogger<PrePrintBatchPrint> Logger
+@using FoundIt.Shared.Models.DTOs.Admin
+
+<PageTitle>Print batch - Admin - Foundly</PageTitle>
+
+<div class="breadcrumb-bar no-print">
+    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="/admin/pre-print-batches" class="breadcrumb-link">Pre-print batches</a><span class="breadcrumb-sep">&raquo;</span>
+    <a href="@($"/admin/pre-print-batches/{Id}")" class="breadcrumb-link">@(_batch?.Name ?? "Batch")</a><span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Print</span>
+</div>
+
+@if (_loading)
+{
+    <div class="loading-center no-print"><MudProgressCircular Indeterminate="true" Color="Color.Primary" /></div>
+}
+else if (_error is not null)
+{
+    <MudContainer MaxWidth="MaxWidth.Small" Class="py-6 no-print">
+        <MudPaper Elevation="1" Class="pa-5">
+            <MudText Typo="Typo.h6" Color="Color.Error">@_error</MudText>
+        </MudPaper>
+    </MudContainer>
+}
+else if (_batch is not null)
+{
+    <div class="admin-print-toolbar no-print">
+        <div>
+            <div style="font-family:'Fraunces',serif; font-size:22px; font-weight:700; color:var(--navy);">@_batch.Name</div>
+            <div style="font-size:12px; color:#8a8f9a;">
+                @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "") · @_batch.Cols × @_batch.Rows per sheet · @_batch.Orientation · variant @(_variantName ?? "—")
+            </div>
+        </div>
+        <div class="admin-print-toolbar-actions">
+            <label style="font-size:12px; color:var(--navy); display:flex; align-items:center; gap:6px;">
+                Passes
+                <input type="number" min="1" max="20" value="@_passes" @onchange="OnPassesChanged"
+                       style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+            </label>
+            <button class="btn-action primary" @onclick="TriggerPrint">
+                Print @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "")
+            </button>
+        </div>
+    </div>
+
+    <div class="self-print-printable admin-print-stack" style="@($"--sp-cols:{_batch.Cols};")">
+        @if (_variant is not null)
+        {
+            @for (var s = 0; s < _sheetsToRender.Count; s++)
+            {
+                var tagUrl = _sheetsToRender[s];
+                <div class="self-print-sheet plain-mode admin-print-sheet" style="@SheetCssVars">
+                    @for (var i = 0; i < CopiesPerSheet; i++)
+                    {
+                        <div class="self-print-cell">
+                            <TagVariantPreview Config="@_variant.Config"
+                                               BaseSize="@CellPreviewBaseSize"
+                                               ShowShapeLabel="false"
+                                               QrPayloadOverride="@tagUrl" />
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+}
+
+<style>
+    .no-print {}
+    @@media print {
+        .no-print { display: none !important; }
+        .admin-print-stack { margin: 0 !important; }
+    }
+    .admin-print-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 16px 24px;
+        background: var(--cream, #faf9f6);
+        border-bottom: 1px solid #e0ddd8;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .admin-print-toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .admin-print-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 0;
+        gap: 24px;
+    }
+    /* Override the negative margin-bottom from self-print.css that pulls the
+       next element up — in the stacked admin print view we want sheets to
+       sit in normal flow with a gap between them for on-screen readability. */
+    .admin-print-stack .self-print-sheet {
+        margin-bottom: 0 !important;
+        transform: scale(0.45);
+        transform-origin: top center;
+    }
+    /* The scaled sheet would leave a huge empty column below itself because
+       the unscaled bounding box is still full size. Pull the next sheet up to
+       close the gap (height × -0.55 mirrors the scale). */
+    .admin-print-stack .self-print-sheet + .self-print-sheet {
+        margin-top: calc(var(--sp-sheet-h) * -0.50);
+    }
+    @@media print {
+        html[data-self-print="1"] .admin-print-stack { padding: 0 !important; gap: 0 !important; display:block !important; position: static !important; width: auto !important; }
+        /* Higher specificity than self-print.css's html[data-self-print="1"] .self-print-sheet */
+        html[data-self-print="1"] .admin-print-stack .self-print-sheet {
+            transform: none !important;
+            margin: 0 !important;
+            max-height: none !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            page-break-inside: avoid !important;
+        }
+        html[data-self-print="1"] .admin-print-stack .self-print-sheet:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+        }
+    }
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #f0eee9;
+        color: var(--navy);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid #d0cdc8;
+        cursor: pointer;
+    }
+    .btn-action.primary { background: var(--navy); color: var(--lime3); border-color: var(--navy); }
+    .btn-action.primary:hover { background: #1a3456; }
+</style>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private bool _loading = true;
+    private string? _error;
+    private PrePrintBatchDto? _batch;
+    private TagVariantDto? _variant;
+    private string? _variantName;
+    private List<string> _tagUrls = [];
+    private int _passes = 1;
+    private List<string> _sheetsToRender = [];
+
+    private int CopiesPerSheet => Math.Max(1, (_batch?.Cols ?? 1) * (_batch?.Rows ?? 1));
+
+    private string SheetCssVars
+    {
+        get
+        {
+            if (_batch is null) return string.Empty;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            var w = _batch.PaperWidthMm.ToString(ci);
+            var h = _batch.PaperHeightMm.ToString(ci);
+            return $"width:{w}mm !important;height:{h}mm !important;"
+                + $"--sp-sheet-w:{w}mm;"
+                + $"--sp-sheet-h:{h}mm;"
+                + $"--sp-cell-w:{_batch.CellWidthMm.ToString(ci)}mm;"
+                + $"--sp-cell-h:{_batch.CellHeightMm.ToString(ci)}mm;"
+                + $"--sp-cols:{_batch.Cols};"
+                + $"--sp-top:{_batch.TopMarginMm.ToString(ci)}mm;"
+                + $"--sp-left:{_batch.LeftMarginMm.ToString(ci)}mm;"
+                + $"--sp-hgap:{_batch.HorizontalGapMm.ToString(ci)}mm;"
+                + $"--sp-vgap:{_batch.VerticalGapMm.ToString(ci)}mm;";
+        }
+    }
+
+    private int CellPreviewBaseSize
+    {
+        get
+        {
+            if (_batch is null) return 48;
+            const double mmToPx = 3.7795275591;
+            var cellW = (double)_batch.CellWidthMm * mmToPx;
+            var cellH = (double)_batch.CellHeightMm * mmToPx;
+            var ratio = _variant?.Config?.AspectRatio > 0 ? _variant.Config.AspectRatio : 1.0;
+            var sqrtRatio = Math.Sqrt(ratio);
+            var fitByWidth = cellW / sqrtRatio;
+            var fitByHeight = cellH * sqrtRatio;
+            return Math.Max((int)Math.Round(Math.Min(fitByWidth, fitByHeight)), 48);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _batch = await Api.GetAsync<PrePrintBatchDto>($"/v1/admin/pre-print-batches/{Id}");
+            if (_batch is null) { _error = "Batch not found."; _loading = false; return; }
+            if (!string.Equals(_batch.Status, "Minted", StringComparison.OrdinalIgnoreCase))
+            {
+                _error = "Only minted batches can be printed. Mint this batch first.";
+                _loading = false;
+                return;
+            }
+
+            var tags = await Api.GetAsync<List<BatchTagRow>>($"/v1/admin/pre-print-batches/{Id}/tags") ?? [];
+            var finderBase = (Config["FinderBaseUrl"] ?? "https://foundthat.app").TrimEnd('/');
+            _tagUrls = tags.Select(t => $"{finderBase}/item/{t.OpaqueId}").ToList();
+
+            if (_batch.TagVariantId.HasValue)
+            {
+                var variants = await Api.GetAsync<List<TagVariantDto>>("/v1/tag-variants") ?? [];
+                _variant = variants.FirstOrDefault(v => v.Id == _batch.TagVariantId);
+                _variantName = _variant?.Name;
+            }
+            if (_variant is null)
+            {
+                _error = "This batch has no tag variant assigned. Pick a variant on the batch editor first.";
+                _loading = false;
+                return;
+            }
+
+            RebuildSheetList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load print view for batch {Id}", Id);
+            _error = "Could not load the batch. Try refreshing.";
+        }
+        _loading = false;
+    }
+
+    private void RebuildSheetList()
+    {
+        _sheetsToRender = [];
+        for (var pass = 0; pass < _passes; pass++)
+        {
+            _sheetsToRender.AddRange(_tagUrls);
+        }
+    }
+
+    private void OnPassesChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var n) && n >= 1 && n <= 20)
+        {
+            _passes = n;
+            RebuildSheetList();
+        }
+    }
+
+    private async Task TriggerPrint()
+    {
+        try { await JS.InvokeVoidAsync("foundly.adminPrint.trigger"); }
+        catch (Exception ex) { Logger.LogError(ex, "Print trigger failed"); }
+    }
+
+    private sealed class BatchTagRow
+    {
+        public Guid Id { get; set; }
+        public string OpaqueId { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+    }
+}

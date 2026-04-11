@@ -2,7 +2,7 @@
 
 **GitHub Issue**: #32 — Feature: Print orders & fulfillment dashboard
 **Phase**: 5 — Commerce
-**Status**: Planned
+**Status**: Partial
 
 ## What It's Meant to Do
 
@@ -25,13 +25,56 @@ Handle the end-to-end lifecycle of physical print orders: from cart purchase thr
 - [[Notifications]] — OrderUpdate notification type exists but isn't used yet; should notify owners of status changes
 - [[Dashboard]] — order history and tracking page (the "Orders" nav link exists but leads nowhere)
 
-## Open Questions
+## Implementation Notes
 
-- REQUIREMENTS.md specifies 3-5 business day SLA for South African delivery. How is this tracked and enforced?
-- Shipping tracking: is tracking number integration with a carrier API needed, or is it manual entry by admin?
-- The PrintOrder entity exists with: OrderItemId, TagId, Format, Status, TrackingNumber, DispatchedAt, DeliveredAt. Is this sufficient or does it need address/shipping fields?
-- Where is the shipping address captured? It's not on the Account entity. Does the Order need a shipping address?
-- Bulk print batching: if an admin is printing 50 orders, can they batch-process status updates?
-- DESIGN.md mentions print asset generation (vector PDFs with bleed/crop marks). Is the PrintAssetService output suitable for production printing, or does the fulfillment partner need a different format?
-- Reprint pricing: REQUIREMENTS.md mentions reprints at reduced price. How is reprint detected and priced differently?
-- The DESIGN.md specifies FULL-01 through FULL-06 requirements for fulfillment. The admin dashboard needs: order queue, status management, shipping tracking. Should this be a separate admin app or a section of the existing dashboard?
+### What Is Built
+
+#### PrintOrder Creation
+- `PrintOrder` records are created by the ITN handler when PayFast posts a `COMPLETE` notification.
+- One `PrintOrder` row is created per print `OrderItem` on the paid `Order`.
+- Status starts as `Pending` (awaiting admin fulfillment).
+
+#### Order History Page
+- Route: `/orders`
+- Shows all past orders for the current account with a timeline view of order status.
+- Each order displays line items, amounts, and current status.
+- Invoice PDF download available per order.
+
+#### Invoice Generation
+- Invoices generated automatically on payment completion using **QuestPDF**.
+- Invoice PDF includes: Foundly logo, bill-to details, line items with quantities and unit prices, subtotal and total.
+- Download link appears on the `/orders` history page.
+
+#### Shipping Address
+- Stored on `Account.ShippingAddress` (confirmed during the checkout flow).
+- Captured / confirmed via the `/delivery` page using **Google Places autocomplete**.
+- The delivery page is step 4 of the 5-step print flow.
+
+#### 5-Step Print Flow
+| Step | Route | Description |
+|---|---|---|
+| 1 | `/qr-designs` | Select QR design(s) to print |
+| 2 | `/products` | Choose print product / format |
+| 3 | `/order` | Review cart and line items |
+| 4 | `/delivery` | Confirm shipping address (Google Places) |
+| 5 | `/checkout` | Redirect to PayFast payment |
+
+### What Is NOT Built (Phase 6)
+
+- **Admin fulfillment dashboard**: the queue view, status management (Pending → Printing → Shipped → Delivered), and bulk batch processing are not yet implemented.
+- Shipping tracking number entry by admin.
+- OrderUpdate notifications to owners on status change.
+- 3-5 business day SLA tracking.
+
+## Open Questions (resolved)
+
+- **Shipping address location**: stored on `Account.ShippingAddress`, not on the `Order` entity directly; captured via Google Places on the `/delivery` page.
+- **Invoice generation**: automatic via QuestPDF on COMPLETE ITN.
+- **Admin dashboard scope**: deferred to Phase 6; will be a section within the existing dashboard, not a separate app.
+
+## Open Questions (still open)
+
+- Shipping tracking: manual entry by admin or carrier API integration?
+- Bulk status updates: batch-processing for admin when handling many orders simultaneously.
+- Reprint pricing: reprint detection and reduced pricing not yet implemented.
+- DESIGN.md FULL-01 through FULL-06 fulfillment requirements: to be addressed in Phase 6 admin dashboard work.
