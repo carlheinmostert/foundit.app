@@ -9,10 +9,12 @@
 @implements IDisposable
 @implements IAsyncDisposable
 
+@using FoundIt.Shared.Models
 @using FoundIt.Shared.Models.DTOs.Admin
 @using FoundIt.Shared.Models.DTOs.TagVariants
 @using FoundIt.Web.Components.Shared
 @inject IConfiguration Config
+@inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 
 @if (_toastVisible)
 {
@@ -218,10 +220,11 @@
                     @for (var i = 0; i < CellsOnFirstSheet; i++)
                     {
                         <div class="self-print-cell">
-                            <TagVariantPreview Config="@ActiveVariant.Config"
-                                               BaseSize="@CellPreviewBaseSize"
-                                               ShowShapeLabel="false"
-                                               QrPayloadOverride="@FinderUrl" />
+                            @((MarkupString)VariantSvg.Render(
+                                ActiveVariant.Config,
+                                (double)_cellWidthMm,
+                                (double)_cellHeightMm,
+                                new TagVariantOverrides { QrPayload = FinderUrl }))
                         </div>
                     }
                 }
@@ -268,28 +271,6 @@
         : null;
 
     private int CellsOnFirstSheet => CopiesPerSheet;
-
-    // BaseSize must satisfy both TagWidth = BaseSize*sqrt(ratio) ≤ cellW AND
-    // TagHeight = BaseSize/sqrt(ratio) ≤ cellH. Taking the min guarantees fit
-    // on both axes (letterboxing on the other) regardless of aspect mismatch
-    // between the variant and the cell. Unlike SelfPrintPage where cell dims
-    // track the variant aspect by construction, admins here pick both freely.
-    private int CellPreviewBaseSize
-    {
-        get
-        {
-            const double mmToPx = 3.7795275591;
-            var cellW = (double)_cellWidthMm * mmToPx;
-            var cellH = (double)_cellHeightMm * mmToPx;
-            var ratio = ActiveVariant?.Config?.AspectRatio > 0
-                ? ActiveVariant!.Config.AspectRatio
-                : 1.0;
-            var sqrtRatio = Math.Sqrt(ratio);
-            var fitByWidth = cellW / sqrtRatio;
-            var fitByHeight = cellH * sqrtRatio;
-            return Math.Max((int)Math.Round(Math.Min(fitByWidth, fitByHeight)), 48);
-        }
-    }
 
     private string SheetCssVars
     {

@@ -91,11 +91,15 @@
     border: 1px dashed #c0c0c0; /* on-screen reference only - removed in @media print */
 }
 
-.self-print-cell img {
+/* Each cell hosts one <svg> produced by TagVariantPdfExporter — the exact
+ * same renderer the admin TagVariantEditor uses for its live preview, so
+ * what you workshop in the editor is byte-identical to what prints here.
+ * The SVG carries intrinsic width/height from QuestPDF; we override with
+ * 100%/100% so it scales to fill the cell regardless of sheet layout. */
+.self-print-cell > svg {
     width: 100%;
-    height: auto;
-    max-height: 28mm;
-    object-fit: contain;
+    height: 100%;
+    display: block;
 }
 
 .self-print-cell .label {

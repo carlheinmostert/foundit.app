@@ -23,7 +23,8 @@ public static class TagVariantPdfExporter
     public static string RenderToSvg(TagVariantConfig cfg, string webRootPath, float sizeMm = 80, TagVariantOverrides? overrides = null)
     {
         var merged = ApplyOverrides(cfg, overrides);
-        var doc = BuildDocument(merged, webRootPath, sizeMm);
+        var qrPayload = overrides?.QrPayload;
+        var doc = BuildDocument(merged, webRootPath, sizeMm, qrPayload);
         var svg = doc.GenerateSvg().First();
         svg = EnsureViewBox(svg);
         return ApplyCornerRadius(svg, merged);
@@ -53,6 +54,7 @@ public static class TagVariantPdfExporter
     /// <summary>Render the tag as PDF for export / backend jobs.</summary>
     public static byte[] RenderToPdf(TagVariantConfig cfg, string webRootPath, float sizeMm = 80, TagVariantOverrides? overrides = null)
     {
+        // RenderToSvg already applies the QrPayload override.
         var svg = RenderToSvg(cfg, webRootPath, sizeMm, overrides);
         var svgImage = SvgImage.FromText(svg);
 
@@ -75,7 +77,7 @@ public static class TagVariantPdfExporter
         return ms.ToArray();
     }
 
-    private static IDocument BuildDocument(TagVariantConfig cfg, string webRootPath, float sizeMm)
+    private static IDocument BuildDocument(TagVariantConfig cfg, string webRootPath, float sizeMm, string? qrPayload = null)
     {
         var ratio = cfg.AspectRatio > 0 ? cfg.AspectRatio : 1.0;
         var wMm = (float)Math.Round(sizeMm * Math.Sqrt(ratio));
@@ -86,7 +88,7 @@ public static class TagVariantPdfExporter
         var nameH = cfg.Zones.Name ? hMm * (float)(cfg.Name.HeightPct / 100.0) : 0f;
         var qrH = Math.Max(hMm - logoH - ctaH - nameH, 5f);
 
-        var qrSvgText = BuildQrSvg(R(cfg.QrArea.QrColour), R(cfg.QrArea.QrBackgroundColour));
+        var qrSvgText = BuildQrSvg(R(cfg.QrArea.QrColour), R(cfg.QrArea.QrBackgroundColour), qrPayload);
         var qrSvgImage = SvgImage.FromText(qrSvgText);
 
         var firstName = (cfg.Name.FirstName ?? "").Trim();
@@ -227,10 +229,13 @@ public static class TagVariantPdfExporter
             .Bold();
     }
 
-    private static string BuildQrSvg(string moduleColour, string bgColour)
+    private static string BuildQrSvg(string moduleColour, string bgColour, string? payload = null)
     {
         var qrGen = new QRCodeGenerator();
-        var qrData = qrGen.CreateQrCode("https://foundthat.app/preview-sample", QRCodeGenerator.ECCLevel.H);
+        var effectivePayload = string.IsNullOrWhiteSpace(payload)
+            ? "https://foundthat.app/preview-sample"
+            : payload!;
+        var qrData = qrGen.CreateQrCode(effectivePayload, QRCodeGenerator.ECCLevel.H);
         var svgQr = new SvgQRCode(qrData);
         var dark = System.Drawing.ColorTranslator.FromHtml(moduleColour);
         var light = System.Drawing.ColorTranslator.FromHtml(bgColour);

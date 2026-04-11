@@ -6,6 +6,8 @@
 @inject IJSRuntime JS
 @inject IConfiguration Config
 @inject ILogger<PrePrintBatchPrint> Logger
+@inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
+@using FoundIt.Shared.Models
 @using FoundIt.Shared.Models.DTOs.Admin
 
 <PageTitle>Print batch - Admin - Foundly</PageTitle>
@@ -61,10 +63,11 @@ else if (_batch is not null)
                     @for (var i = 0; i < CopiesPerSheet; i++)
                     {
                         <div class="self-print-cell">
-                            <TagVariantPreview Config="@_variant.Config"
-                                               BaseSize="@CellPreviewBaseSize"
-                                               ShowShapeLabel="false"
-                                               QrPayloadOverride="@tagUrl" />
+                            @((MarkupString)VariantSvg.Render(
+                                _variant.Config,
+                                (double)_batch!.CellWidthMm,
+                                (double)_batch!.CellHeightMm,
+                                new TagVariantOverrides { QrPayload = tagUrl }))
                         </div>
                     }
                 </div>
@@ -183,22 +186,6 @@ else if (_batch is not null)
                 + $"--sp-left:{_batch.LeftMarginMm.ToString(ci)}mm;"
                 + $"--sp-hgap:{_batch.HorizontalGapMm.ToString(ci)}mm;"
                 + $"--sp-vgap:{_batch.VerticalGapMm.ToString(ci)}mm;";
-        }
-    }
-
-    private int CellPreviewBaseSize
-    {
-        get
-        {
-            if (_batch is null) return 48;
-            const double mmToPx = 3.7795275591;
-            var cellW = (double)_batch.CellWidthMm * mmToPx;
-            var cellH = (double)_batch.CellHeightMm * mmToPx;
-            var ratio = _variant?.Config?.AspectRatio > 0 ? _variant.Config.AspectRatio : 1.0;
-            var sqrtRatio = Math.Sqrt(ratio);
-            var fitByWidth = cellW / sqrtRatio;
-            var fitByHeight = cellH * sqrtRatio;
-            return Math.Max((int)Math.Round(Math.Min(fitByWidth, fitByHeight)), 48);
         }
     }
 

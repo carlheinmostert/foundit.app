@@ -19,4 +19,10 @@ public class TagVariantOverrides
 
     /// <summary>Item.CustomCtaText → overrides variant's default CTA. Null = use variant default.</summary>
     public string? CtaText { get; set; }
+
+    /// <summary>Real QR payload (usually the finder URL with the item's OpaqueId).
+    /// When null, the exporter falls back to a sample URL — fine for the admin
+    /// preview, but self-print and real fulfilment MUST pass the real payload so
+    /// the printed QR points at the actual tag.</summary>
+    public string? QrPayload { get; set; }
 }

@@ -47,6 +47,7 @@ builder.Services.AddAuthentication("Cookies")
     });
 builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<IApiClient, ApiClient>();
+builder.Services.AddScoped<FoundIt.Web.Services.TagVariantSvgRenderer>();
 builder.Services.Configure<FeatureFlags>(builder.Configuration.GetSection("Features"));
 
 try

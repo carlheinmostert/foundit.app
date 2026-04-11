@@ -14,6 +14,7 @@
 @inject IJSRuntime JS
 @inject ILogger<SelfPrintPage> Logger
 @inject IConfiguration Config
+@inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 @implements IDisposable
 
 <PageTitle>Print @(_item?.Name ?? "tags") - Foundly</PageTitle>
@@ -105,10 +106,7 @@
                                         title="@(v.Description ?? v.Name)"
                                         @onclick="@(() => SelectPlainVariant(v))">
                                     <div class="variant-thumb">
-                                        <TagVariantPreview Config="@v.Config"
-                                                           BaseSize="64"
-                                                           ShowShapeLabel="false"
-                                                           QrPayloadOverride="@_finderUrl" />
+                                        @((MarkupString)ChipVariantSvg(v))
                                     </div>
                                     <span class="variant-name">@v.Name</span>
                                 </button>
@@ -275,10 +273,7 @@
                                     title="@(v.Description ?? v.Name)"
                                     @onclick="@(() => SelectVariant(v))">
                                 <div class="variant-thumb">
-                                    <TagVariantPreview Config="@v.Config"
-                                                       BaseSize="64"
-                                                       ShowShapeLabel="false"
-                                                       QrPayloadOverride="@_finderUrl" />
+                                    @((MarkupString)ChipVariantSvg(v))
                                 </div>
                                 <span class="variant-name">@v.Name</span>
                             </button>
@@ -338,14 +333,22 @@
                     <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
                         @if (_activeVariant is not null)
                         {
-                            @for (var i = 0; i < StickersPerSheet; i++)
+                            @* Render via TagVariantSvgRenderer (the service wrapping the
+                               same exporter TagVariantEditor uses in the admin UI) so the
+                               sheet preview is byte-identical to what gets printed and
+                               byte-identical to what the admin workshops. ActiveVariantSvg()
+                               hits the renderer cache after the first call, so embedding
+                               the MarkupString N times is cheap. *@
+                            var svg = ActiveVariantSvg();
+                            if (!string.IsNullOrEmpty(svg))
                             {
-                                <div class="self-print-cell">
-                                    <TagVariantPreview Config="@_activeVariant.Config"
-                                                       BaseSize="@CellPreviewBaseSize"
-                                                       ShowShapeLabel="false"
-                                                       QrPayloadOverride="@_finderUrl" />
-                                </div>
+                                var variantMarkup = (MarkupString)svg;
+                                @for (var i = 0; i < StickersPerSheet; i++)
+                                {
+                                    <div class="self-print-cell">
+                                        @variantMarkup
+                                    </div>
+                                }
                             }
                         }
                     </div>
@@ -405,23 +408,7 @@
 
     private SheetLayout _activeLayout = null!;
     private int StickersPerSheet => _activeLayout.Cols * _activeLayout.Rows;
-    // Pixel size to feed to TagVariantPreview so the rendered variant fills
-    // its cell exactly. TagVariantPreview computes TagWidth = BaseSize *
-    // sqrt(aspect) and TagHeight = BaseSize / sqrt(aspect), so for the
-    // product to equal cellW * cellH we set BaseSize = sqrt(cellW * cellH)
-    // (the geometric mean). This works whether the variant aspect matches
-    // the cell aspect or not — close-fitting variants fill the cell, others
-    // letterbox slightly.
-    private int CellPreviewBaseSize
-    {
-        get
-        {
-            const double mmToPx = 3.7795275591; // 96 dpi: 1 mm = 1/25.4 in × 96 px
-            var widthPx = (double)_activeLayout.CellWidthMm * mmToPx;
-            var heightPx = (double)_activeLayout.CellHeightMm * mmToPx;
-            return Math.Max((int)Math.Round(Math.Sqrt(widthPx * heightPx)), 48);
-        }
-    }
+
     private string SheetCssVars
     {
         get
@@ -457,6 +444,59 @@
     private List<TagVariantDto> _compatibleVariants = new();
     private TagVariantDto? _activeVariant;
     private bool _loadingVariants;
+
+    // Per-item override bundle shared by the chip thumbnails and the printable
+    // cell. The renderer caches internally, so calling this on every render is
+    // cheap once the first invocation materialises the SVG.
+    private TagVariantOverrides ItemOverrides => new()
+    {
+        QrPayload = string.IsNullOrWhiteSpace(_finderUrl) ? null : _finderUrl,
+        FirstName = _item?.FamilyMemberName,
+        Surname = _item?.FamilyMemberSurname,
+        ShowName = _item?.ShowNameOnTag ?? true,
+        ShowSurname = _item?.ShowSurnameOnTag ?? false,
+    };
+
+    // SVG for the currently-active variant at the currently-active cell size.
+    // Used in the sheet render loop, embedded N times via MarkupString.
+    private string ActiveVariantSvg()
+    {
+        if (_activeVariant is null || _activeLayout is null) return string.Empty;
+        try
+        {
+            return VariantSvg.Render(
+                _activeVariant.Config,
+                (double)_activeLayout.CellWidthMm,
+                (double)_activeLayout.CellHeightMm,
+                ItemOverrides);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to render active variant SVG");
+            return string.Empty;
+        }
+    }
+
+    // Small canonical size (mm) for chip thumbnails. CSS scales the rendered
+    // SVG to the chip's pixel box via width:100% height:100%, so this only
+    // affects the exporter's internal layout resolution.
+    private const double ChipThumbMm = 24;
+
+    private string ChipVariantSvg(TagVariantDto variant)
+    {
+        try
+        {
+            // Chips don't care about item-specific overrides — they're design
+            // swatches, not personalised previews. Passing null keeps the
+            // cache key stable across items.
+            return VariantSvg.Render(variant.Config, ChipThumbMm, ChipThumbMm, overrides: null);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to render chip SVG for variant {VariantId}", variant.Id);
+            return string.Empty;
+        }
+    }
 
     private bool _printing;
     private bool _refundStripVisible;
