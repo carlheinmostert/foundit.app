@@ -250,6 +250,44 @@ window.foundly.selfPrintPrefs = {
     }
 };
 
+// "Return to self-print after top-up" intent.
+//
+// When the user is on step 4 of the self-print wizard with insufficient
+// credits, they click "Top up print credits" which navigates to /credits.
+// Before leaving, the page stashes this intent with the current item ID
+// and a timestamp. After the PayFast round-trip lands on /payment/success,
+// the success page reads the intent and redirects back to the self-print
+// page. The self-print page then consumes the intent (clears it and auto-
+// advances to the Print step via its existing localStorage prefs load).
+//
+// Stale intents (older than 30 min) are ignored so a dormant browser tab
+// doesn't hijack an unrelated payment.
+window.foundly.selfPrintReturn = {
+    KEY: 'foundly.selfPrint.returnTo.v1',
+    MAX_AGE_MS: 30 * 60 * 1000,
+    set: function(itemId) {
+        try {
+            localStorage.setItem(this.KEY, JSON.stringify({ itemId: itemId, ts: Date.now() }));
+        } catch (e) { /* ignore */ }
+    },
+    get: function() {
+        try {
+            const raw = localStorage.getItem(this.KEY);
+            if (!raw) return '';
+            const parsed = JSON.parse(raw);
+            if (!parsed || !parsed.itemId) return '';
+            if (Date.now() - (parsed.ts || 0) > this.MAX_AGE_MS) {
+                localStorage.removeItem(this.KEY);
+                return '';
+            }
+            return parsed.itemId;
+        } catch (e) { return ''; }
+    },
+    clear: function() {
+        try { localStorage.removeItem(this.KEY); } catch (e) { }
+    }
+};
+
 // Self-print hero flow: activates print CSS, calls window.print(), and
 // reports back to Blazor via onafterprint so the refund strip can render.
 // Browsers do NOT expose whether the user confirmed or cancelled the OS

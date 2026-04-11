@@ -10,7 +10,7 @@
 @inject ISnackbar Snackbar
 @inject IWebHostEnvironment Env
 
-<PageTitle>Order Prints - @(_itemName ?? "Item") - Foundly</PageTitle>
+<PageTitle>Order Prints - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs">
     <span class="premium-chip">Premium</span>
@@ -152,12 +152,12 @@
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {
         new("Home", "/"),
-        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new(_itemDescription ?? "Item", $"/items/{ItemIdStr}"),
         new("Order Prints"),
     };
 
     private Guid? _itemId;
-    private string? _itemName;
+    private string? _itemDescription;
     private bool _loading = true;
     private List<TagVariantDto> _variants = [];
     private List<PrintTemplateDto> _templates = [];
@@ -175,7 +175,7 @@
         var item = await Api.GetAsync<ItemDto>($"v1/items/{id}");
         if (item is null) { Snackbar.Add("Item not found", Severity.Error); Navigation.NavigateTo("/"); return; }
 
-        _itemName = item.Name;
+        _itemDescription = item.DisplayDescription();
         _overrides = new TagVariantOverrides
         {
             FirstName = item.FamilyMemberName ?? item.FamilyMemberDisplayName,

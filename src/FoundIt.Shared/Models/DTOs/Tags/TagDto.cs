@@ -5,7 +5,7 @@ public sealed class TagDto
     public Guid Id { get; init; }
     public string OpaqueId { get; init; } = string.Empty;
     public Guid ItemId { get; init; }
-    public string ItemName { get; init; } = string.Empty;
+    public string ItemDescription { get; init; } = string.Empty;
     public Guid AccountId { get; init; }
     public string Status { get; init; } = string.Empty;
     public string? QrCodeUrl { get; init; }

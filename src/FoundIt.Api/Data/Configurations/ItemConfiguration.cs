@@ -13,10 +13,6 @@ public class ItemConfiguration : IEntityTypeConfiguration<Item>
 
         builder.HasKey(i => i.Id);
 
-        builder.Property(i => i.Name)
-            .IsRequired()
-            .HasMaxLength(255);
-
         builder.Property(i => i.Status)
             .IsRequired()
             .HasConversion<string>();

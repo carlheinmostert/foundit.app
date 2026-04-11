@@ -383,11 +383,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<string>("LostMessage")
                         .HasColumnType("text");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
                     b.Property<decimal?>("RewardAmount")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");

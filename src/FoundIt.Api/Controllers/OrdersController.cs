@@ -207,7 +207,17 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         var itemIds = order.OrderItems.Where(oi => oi.ItemId.HasValue).Select(oi => oi.ItemId!.Value).Distinct();
         var variantIds = order.OrderItems.Where(oi => oi.TagVariantId.HasValue).Select(oi => oi.TagVariantId!.Value).Distinct();
         var templateIds = order.OrderItems.Where(oi => oi.PrintTemplateId.HasValue).Select(oi => oi.PrintTemplateId!.Value).Distinct();
-        var items = await db.Items.Where(i => itemIds.Contains(i.Id)).Select(i => new { i.Id, i.Name }).ToDictionaryAsync(i => i.Id);
+        var items = await db.Items
+            .Where(i => itemIds.Contains(i.Id))
+            .Select(i => new
+            {
+                i.Id,
+                i.Description,
+                FirstName = i.FamilyMember != null ? i.FamilyMember.Name : null,
+                L1 = i.Categories.Select(c => c.Parent != null ? c.Parent.Name : c.Name).FirstOrDefault(),
+                L2 = i.Categories.Select(c => c.Name).FirstOrDefault(),
+            })
+            .ToDictionaryAsync(i => i.Id);
         var variants = await db.TagVariants.Where(v => variantIds.Contains(v.Id)).Select(v => new { v.Id, v.Name }).ToDictionaryAsync(v => v.Id);
         var templates = await db.PrintTemplates.Where(t => templateIds.Contains(t.Id)).Select(t => new { t.Id, t.Name, t.WidthMm, t.HeightMm }).ToDictionaryAsync(t => t.Id);
         var ptIds = order.OrderItems.Where(oi => oi.ProductTemplateId.HasValue).Select(oi => oi.ProductTemplateId!.Value).Distinct();
@@ -221,7 +231,9 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
             Currency = order.Currency, CreatedAt = order.CreatedAt,
             Items = order.OrderItems.Select(oi => new OrderItemDto {
                 Id = oi.Id, ItemId = oi.ItemId,
-                ItemName = oi.ItemId.HasValue && items.TryGetValue(oi.ItemId.Value, out var item) ? item.Name : null,
+                ItemDescription = oi.ItemId.HasValue && items.TryGetValue(oi.ItemId.Value, out var item)
+                    ? FoundIt.Shared.Helpers.ItemDescriptionResolver.Resolve(item.Description, item.FirstName, item.L1, item.L2)
+                    : null,
                 TagId = oi.TagId, TagVariantId = oi.TagVariantId,
                 TagVariantName = oi.TagVariantId.HasValue && variants.TryGetValue(oi.TagVariantId.Value, out var v) ? v.Name : null,
                 PrintTemplateId = oi.PrintTemplateId,

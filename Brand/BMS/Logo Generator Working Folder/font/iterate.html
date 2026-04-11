@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Foundly Dot Matrix — Iteration Workspace</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:wght@600&display=swap" rel="stylesheet" />
+<style>
+    /* Custom Foundly Dot Matrix font — embedded as base64 so this file is
+       fully standalone and can be opened directly from disk. */
+    @font-face {
+        font-family: 'FoundlyDotMatrix';
+        src: url(data:font/woff2;base64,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) format('woff2');
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    :root {
+        --black: #080f1e;
+        --navy: #0d1f3c;
+        --navy2: #162440;
+        --lime: #7fff4f;
+        --cream: #f5f0e8;
+        --white: #ffffff;
+        --grey: #8a8f9a;
+        --grey2: #5a6070;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--navy);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 14px;
+    }
+
+    .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 28px 120px;
+    }
+
+    h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 34px;
+        font-weight: 600;
+        margin: 0 0 6px;
+    }
+
+    .lede {
+        color: var(--grey);
+        margin: 0 0 8px;
+        max-width: 720px;
+    }
+
+    .build-meta {
+        color: var(--grey);
+        font-size: 11px;
+        margin: 0 0 40px;
+    }
+
+    .build-meta strong {
+        color: var(--navy);
+    }
+
+    h2 {
+        font-family: 'Fraunces', serif;
+        font-size: 22px;
+        font-weight: 600;
+        margin: 56px 0 6px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e0d8cc;
+    }
+
+    h2 .tag {
+        display: inline-block;
+        background: var(--lime);
+        color: var(--black);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: 12px;
+        vertical-align: middle;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .section-note {
+        color: var(--grey);
+        font-size: 13px;
+        margin: 0 0 18px;
+        max-width: 720px;
+    }
+
+    code {
+        font-family: ui-monospace, 'SF Mono', Monaco, monospace;
+        font-size: 0.86em;
+        background: #ebe4d6;
+        padding: 1px 5px;
+        border-radius: 3px;
+    }
+
+    .custom {
+        font-family: 'FoundlyDotMatrix', monospace;
+        letter-spacing: 0.08em;
+    }
+
+    /* ── Hero comparison ── */
+    .hero {
+        background: var(--black);
+        border-radius: 14px;
+        padding: 56px 32px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        align-items: center;
+    }
+
+    .hero .side {
+        text-align: center;
+    }
+
+    .hero .side img {
+        max-width: 100%;
+        max-height: 180px;
+        display: block;
+        margin: 0 auto;
+    }
+
+    .hero .brand {
+        font-family: 'FoundlyDotMatrix', monospace;
+        letter-spacing: 0.08em;
+        color: var(--lime);
+        font-size: 54px;
+        line-height: 1;
+    }
+
+    .hero .tagline {
+        font-family: 'FoundlyDotMatrix', monospace;
+        letter-spacing: 0.08em;
+        color: var(--white);
+        font-size: 26px;
+        line-height: 1;
+        margin-top: 18px;
+    }
+
+    .hero .label {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 11px;
+        color: var(--grey);
+        margin-top: 20px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    /* ── Size ladder ── */
+    .sizes {
+        background: var(--black);
+        border-radius: 12px;
+        padding: 28px 40px;
+    }
+
+    .sizes .row {
+        display: flex;
+        align-items: baseline;
+        gap: 28px;
+        padding: 14px 0;
+    }
+
+    .sizes .row + .row {
+        border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .sizes .size-label {
+        font-size: 11px;
+        color: var(--grey);
+        width: 64px;
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .sizes .size-text {
+        color: var(--lime);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ── Giant letter inspector ── */
+    .letters {
+        background: var(--black);
+        border-radius: 12px;
+        padding: 32px;
+    }
+
+    .letters h3 {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin: 0 0 16px;
+    }
+
+    .letters h3:not(:first-child) {
+        margin-top: 32px;
+    }
+
+    .letter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 12px;
+    }
+
+    .letter-cell {
+        background: var(--navy2);
+        border-radius: 8px;
+        padding: 20px 0 12px;
+        text-align: center;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: border-color 0.15s;
+    }
+
+    .letter-cell:hover {
+        border-color: var(--lime);
+    }
+
+    .letter-cell .glyph {
+        font-family: 'FoundlyDotMatrix', monospace;
+        font-size: 72px;
+        line-height: 1;
+        color: var(--lime);
+        display: block;
+    }
+
+    .letter-cell .glyph-name {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        color: var(--grey);
+        margin-top: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    /* ── Single-letter macro inspector ── */
+    .macro {
+        background: var(--black);
+        border-radius: 12px;
+        padding: 40px 32px;
+        display: grid;
+        grid-template-columns: minmax(400px, 1fr) 1fr;
+        gap: 40px;
+        align-items: center;
+    }
+
+    .macro .big-letter {
+        background: var(--navy2);
+        border-radius: 10px;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'FoundlyDotMatrix', monospace;
+        font-size: 400px;
+        line-height: 1;
+        color: var(--lime);
+        overflow: hidden;
+        max-height: 500px;
+    }
+
+    .macro .macro-controls {
+        color: var(--white);
+    }
+
+    .macro .macro-controls h3 {
+        font-family: 'Fraunces', serif;
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0 0 12px;
+        color: var(--white);
+    }
+
+    .macro .macro-controls p {
+        color: var(--grey);
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0 0 20px;
+    }
+
+    .macro .macro-controls .char-picker {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 6px;
+    }
+
+    .macro .macro-controls .char-picker button {
+        background: var(--navy2);
+        color: var(--white);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 6px;
+        padding: 8px 0;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.12s;
+    }
+
+    .macro .macro-controls .char-picker button:hover {
+        border-color: var(--lime);
+        color: var(--lime);
+    }
+
+    .macro .macro-controls .char-picker button.active {
+        background: var(--lime);
+        color: var(--black);
+        border-color: var(--lime);
+    }
+
+    /* ── Word samples in context ── */
+    .contexts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .context-card {
+        background: var(--black);
+        border-radius: 10px;
+        padding: 32px 28px;
+        min-height: 180px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .context-card .context-label {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 16px;
+    }
+
+    .context-card .context-content {
+        color: var(--lime);
+    }
+
+    .context-card.alt {
+        background: var(--cream);
+    }
+
+    .context-card.alt .context-label {
+        color: var(--grey2);
+    }
+
+    .context-card.alt .context-content {
+        color: var(--navy);
+    }
+
+    /* ── Feedback prompts ── */
+    .feedback {
+        background: var(--cream);
+        border: 1px dashed #c9bfa9;
+        border-radius: 10px;
+        padding: 24px 28px;
+        color: var(--grey2);
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .feedback strong {
+        color: var(--navy);
+    }
+
+    .feedback ul {
+        margin: 10px 0 0;
+        padding-left: 20px;
+    }
+
+    .feedback li + li {
+        margin-top: 4px;
+    }
+
+    footer {
+        margin-top: 80px;
+        padding-top: 24px;
+        border-top: 1px solid #e0d8cc;
+        color: var(--grey);
+        font-size: 11px;
+    }
+</style>
+</head>
+<body>
+
+<div class="page">
+    <h1>Foundly Dot Matrix — Iteration Workspace</h1>
+    <p class="lede">
+        Dedicated preview page for iterating on the custom dot-matrix font.
+        <strong>Now proportional, not monospace</strong> — each glyph gets its own
+        advance width based on its actual ink, so narrow letters like <code>i</code>,
+        <code>l</code>, <code>1</code>, <code>!</code> take visibly less horizontal
+        space than wide ones like <code>M</code>, <code>W</code>, <code>H</code>. This
+        fixes the "river" gaps between narrow-and-wide pairs (most noticeably
+        lowercase <code>l→a</code>, <code>i→c</code>, <code>t→h</code>, etc). The
+        uppercase <code>T</code> also lost its bracket flare for stroke consistency.
+        Logo SVG is untouched; the font is <em>inspired by</em> the logo grid rather
+        than a pixel-perfect copy of it.
+    </p>
+    <p class="build-meta">
+        <strong>Font:</strong> foundly-dot-matrix.woff2 (1.9&nbsp;KB) &middot;
+        <strong>78 glyphs</strong> (A–Z, a–z, 0–9, <code>. , ! ? ' " - + : ; ( ) &amp; / |</code>, space) &middot;
+        <strong>Grid:</strong> 7&times;9, round dots, dot radius = 0.4&times;cell &middot;
+        <strong>Advance:</strong> proportional (180–720 units = 2–8 cells) &middot;
+        <strong>Cap height:</strong> 7 rows &middot;
+        <strong>x-height:</strong> 5 rows &middot;
+        <strong>Descender:</strong> 2 rows
+    </p>
+
+    <h2>Hero comparison — logo vs font <span class="tag">Start here</span></h2>
+    <p class="section-note">
+        The published logo SVG on the left, the same phrase rendered in HTML with our
+        custom font on the right. In theory these should be visually identical. If they're
+        not, the font needs adjusting.
+    </p>
+    <div class="hero">
+        <div class="side">
+            <img src="../workshops/qrcodedesign/published/logo.svg" alt="Logo SVG" />
+            <div class="label">Published logo.svg</div>
+        </div>
+        <div class="side">
+            <div class="brand">FOUNDLY.APP</div>
+            <div class="tagline">FOUND | THAT</div>
+            <div class="label">HTML text — Foundly Dot Matrix font</div>
+        </div>
+    </div>
+
+    <h2>Size ladder — uppercase</h2>
+    <p class="section-note">
+        How the font holds up from 12px to 160px. Below ~16px the round dots start to
+        antialias into mush — that's expected for any bitmap-style face. Watch for sizes
+        where the letters start to blur together or feel unbalanced.
+    </p>
+    <div class="sizes">
+        <div class="row"><div class="size-label">160px</div><div class="size-text custom" style="font-size:160px">FOUNDLY</div></div>
+        <div class="row"><div class="size-label">120px</div><div class="size-text custom" style="font-size:120px">FOUNDLY.APP</div></div>
+        <div class="row"><div class="size-label">80px</div><div class="size-text custom" style="font-size:80px">FOUNDLY.APP</div></div>
+        <div class="row"><div class="size-label">56px</div><div class="size-text custom" style="font-size:56px">FOUNDLY.APP — FOUND | THAT</div></div>
+        <div class="row"><div class="size-label">40px</div><div class="size-text custom" style="font-size:40px">FOUNDLY.APP — FOUND | THAT</div></div>
+        <div class="row"><div class="size-label">28px</div><div class="size-text custom" style="font-size:28px">FOUNDLY.APP — FOUND | THAT — 0123456789</div></div>
+        <div class="row"><div class="size-label">20px</div><div class="size-text custom" style="font-size:20px">FOUNDLY.APP — FOUND | THAT — 0123456789 — HELLO!</div></div>
+        <div class="row"><div class="size-label">16px</div><div class="size-text custom" style="font-size:16px">FOUNDLY.APP — FOUND | THAT — 0123456789 — THE QUICK BROWN FOX</div></div>
+        <div class="row"><div class="size-label">12px</div><div class="size-text custom" style="font-size:12px">FOUNDLY.APP — FOUND | THAT — THE QUICK BROWN FOX JUMPS OVER LAZY DOG</div></div>
+    </div>
+
+    <h2>Size ladder — mixed case <span class="tag">New</span></h2>
+    <p class="section-note">
+        The same ladder using natural sentence case. The lowercase glyphs are new —
+        x-height is 5 rows, ascenders reach cap-height (rows 0–6), descenders drop into
+        rows 7–8 below the baseline. Tell me if any lowercase letter feels wrong.
+    </p>
+    <div class="sizes">
+        <div class="row"><div class="size-label">120px</div><div class="size-text custom" style="font-size:120px">Foundly</div></div>
+        <div class="row"><div class="size-label">80px</div><div class="size-text custom" style="font-size:80px">Foundly.app</div></div>
+        <div class="row"><div class="size-label">56px</div><div class="size-text custom" style="font-size:56px">Foundly.app — found it</div></div>
+        <div class="row"><div class="size-label">40px</div><div class="size-text custom" style="font-size:40px">Scan. Reunite. Repeat.</div></div>
+        <div class="row"><div class="size-label">28px</div><div class="size-text custom" style="font-size:28px">The quick brown fox jumps over the lazy dog.</div></div>
+        <div class="row"><div class="size-label">20px</div><div class="size-text custom" style="font-size:20px">Sphinx of black quartz, judge my vow. Pack my box with five dozen liquor jugs.</div></div>
+        <div class="row"><div class="size-label">16px</div><div class="size-text custom" style="font-size:16px">Stick a QR tag on anything you don't want to lose. When someone finds it they scan.</div></div>
+    </div>
+
+    <h2>Every glyph at 72px <span class="tag">Glyph critique</span></h2>
+    <p class="section-note">
+        Individual glyphs at display size so you can judge each letter in isolation.
+        Hover to highlight. All 78 glyphs were redesigned for the 6&times;9 grid — the
+        logo's original 5&times;7 patterns no longer apply. Tell me which specific
+        glyphs feel off and what's wrong with them.
+    </p>
+
+    <div class="letters">
+        <h3>Uppercase (A–Z)</h3>
+        <div class="letter-grid">
+            <div class="letter-cell"><span class="glyph">A</span><div class="glyph-name">A</div></div>
+            <div class="letter-cell"><span class="glyph">B</span><div class="glyph-name">B</div></div>
+            <div class="letter-cell"><span class="glyph">C</span><div class="glyph-name">C</div></div>
+            <div class="letter-cell"><span class="glyph">D</span><div class="glyph-name">D</div></div>
+            <div class="letter-cell"><span class="glyph">E</span><div class="glyph-name">E</div></div>
+            <div class="letter-cell"><span class="glyph">F</span><div class="glyph-name">F</div></div>
+            <div class="letter-cell"><span class="glyph">G</span><div class="glyph-name">G</div></div>
+            <div class="letter-cell"><span class="glyph">H</span><div class="glyph-name">H</div></div>
+            <div class="letter-cell"><span class="glyph">I</span><div class="glyph-name">I</div></div>
+            <div class="letter-cell"><span class="glyph">J</span><div class="glyph-name">J</div></div>
+            <div class="letter-cell"><span class="glyph">K</span><div class="glyph-name">K</div></div>
+            <div class="letter-cell"><span class="glyph">L</span><div class="glyph-name">L</div></div>
+            <div class="letter-cell"><span class="glyph">M</span><div class="glyph-name">M</div></div>
+            <div class="letter-cell"><span class="glyph">N</span><div class="glyph-name">N</div></div>
+            <div class="letter-cell"><span class="glyph">O</span><div class="glyph-name">O</div></div>
+            <div class="letter-cell"><span class="glyph">P</span><div class="glyph-name">P</div></div>
+            <div class="letter-cell"><span class="glyph">Q</span><div class="glyph-name">Q</div></div>
+            <div class="letter-cell"><span class="glyph">R</span><div class="glyph-name">R</div></div>
+            <div class="letter-cell"><span class="glyph">S</span><div class="glyph-name">S</div></div>
+            <div class="letter-cell"><span class="glyph">T</span><div class="glyph-name">T</div></div>
+            <div class="letter-cell"><span class="glyph">U</span><div class="glyph-name">U</div></div>
+            <div class="letter-cell"><span class="glyph">V</span><div class="glyph-name">V</div></div>
+            <div class="letter-cell"><span class="glyph">W</span><div class="glyph-name">W</div></div>
+            <div class="letter-cell"><span class="glyph">X</span><div class="glyph-name">X</div></div>
+            <div class="letter-cell"><span class="glyph">Y</span><div class="glyph-name">Y</div></div>
+            <div class="letter-cell"><span class="glyph">Z</span><div class="glyph-name">Z</div></div>
+        </div>
+
+        <h3>Lowercase (a–z) — new</h3>
+        <div class="letter-grid">
+            <div class="letter-cell"><span class="glyph">a</span><div class="glyph-name">a</div></div>
+            <div class="letter-cell"><span class="glyph">b</span><div class="glyph-name">b · asc</div></div>
+            <div class="letter-cell"><span class="glyph">c</span><div class="glyph-name">c</div></div>
+            <div class="letter-cell"><span class="glyph">d</span><div class="glyph-name">d · asc</div></div>
+            <div class="letter-cell"><span class="glyph">e</span><div class="glyph-name">e</div></div>
+            <div class="letter-cell"><span class="glyph">f</span><div class="glyph-name">f · asc</div></div>
+            <div class="letter-cell"><span class="glyph">g</span><div class="glyph-name">g · desc</div></div>
+            <div class="letter-cell"><span class="glyph">h</span><div class="glyph-name">h · asc</div></div>
+            <div class="letter-cell"><span class="glyph">i</span><div class="glyph-name">i</div></div>
+            <div class="letter-cell"><span class="glyph">j</span><div class="glyph-name">j · desc</div></div>
+            <div class="letter-cell"><span class="glyph">k</span><div class="glyph-name">k · asc</div></div>
+            <div class="letter-cell"><span class="glyph">l</span><div class="glyph-name">l · asc</div></div>
+            <div class="letter-cell"><span class="glyph">m</span><div class="glyph-name">m</div></div>
+            <div class="letter-cell"><span class="glyph">n</span><div class="glyph-name">n</div></div>
+            <div class="letter-cell"><span class="glyph">o</span><div class="glyph-name">o</div></div>
+            <div class="letter-cell"><span class="glyph">p</span><div class="glyph-name">p · desc</div></div>
+            <div class="letter-cell"><span class="glyph">q</span><div class="glyph-name">q · desc</div></div>
+            <div class="letter-cell"><span class="glyph">r</span><div class="glyph-name">r</div></div>
+            <div class="letter-cell"><span class="glyph">s</span><div class="glyph-name">s</div></div>
+            <div class="letter-cell"><span class="glyph">t</span><div class="glyph-name">t · asc</div></div>
+            <div class="letter-cell"><span class="glyph">u</span><div class="glyph-name">u</div></div>
+            <div class="letter-cell"><span class="glyph">v</span><div class="glyph-name">v</div></div>
+            <div class="letter-cell"><span class="glyph">w</span><div class="glyph-name">w</div></div>
+            <div class="letter-cell"><span class="glyph">x</span><div class="glyph-name">x</div></div>
+            <div class="letter-cell"><span class="glyph">y</span><div class="glyph-name">y · desc</div></div>
+            <div class="letter-cell"><span class="glyph">z</span><div class="glyph-name">z</div></div>
+        </div>
+
+        <h3>Digits (0–9)</h3>
+        <div class="letter-grid">
+            <div class="letter-cell"><span class="glyph">0</span><div class="glyph-name">0</div></div>
+            <div class="letter-cell"><span class="glyph">1</span><div class="glyph-name">1</div></div>
+            <div class="letter-cell"><span class="glyph">2</span><div class="glyph-name">2</div></div>
+            <div class="letter-cell"><span class="glyph">3</span><div class="glyph-name">3</div></div>
+            <div class="letter-cell"><span class="glyph">4</span><div class="glyph-name">4</div></div>
+            <div class="letter-cell"><span class="glyph">5</span><div class="glyph-name">5</div></div>
+            <div class="letter-cell"><span class="glyph">6</span><div class="glyph-name">6</div></div>
+            <div class="letter-cell"><span class="glyph">7</span><div class="glyph-name">7</div></div>
+            <div class="letter-cell"><span class="glyph">8</span><div class="glyph-name">8</div></div>
+            <div class="letter-cell"><span class="glyph">9</span><div class="glyph-name">9</div></div>
+        </div>
+
+        <h3>Punctuation</h3>
+        <div class="letter-grid">
+            <div class="letter-cell"><span class="glyph">.</span><div class="glyph-name">period</div></div>
+            <div class="letter-cell"><span class="glyph">|</span><div class="glyph-name">pipe</div></div>
+            <div class="letter-cell"><span class="glyph">,</span><div class="glyph-name">comma</div></div>
+            <div class="letter-cell"><span class="glyph">!</span><div class="glyph-name">exclam</div></div>
+            <div class="letter-cell"><span class="glyph">?</span><div class="glyph-name">question</div></div>
+            <div class="letter-cell"><span class="glyph">'</span><div class="glyph-name">apos</div></div>
+            <div class="letter-cell"><span class="glyph">"</span><div class="glyph-name">quote</div></div>
+            <div class="letter-cell"><span class="glyph">-</span><div class="glyph-name">hyphen</div></div>
+            <div class="letter-cell"><span class="glyph">+</span><div class="glyph-name">plus</div></div>
+            <div class="letter-cell"><span class="glyph">:</span><div class="glyph-name">colon</div></div>
+            <div class="letter-cell"><span class="glyph">;</span><div class="glyph-name">semi</div></div>
+            <div class="letter-cell"><span class="glyph">(</span><div class="glyph-name">lparen</div></div>
+            <div class="letter-cell"><span class="glyph">)</span><div class="glyph-name">rparen</div></div>
+            <div class="letter-cell"><span class="glyph">&amp;</span><div class="glyph-name">amp</div></div>
+            <div class="letter-cell"><span class="glyph">/</span><div class="glyph-name">slash</div></div>
+        </div>
+    </div>
+
+    <h2>Macro inspector — one glyph at 400px</h2>
+    <p class="section-note">
+        Click a character to blow it up to 400px so the dot shapes are obvious. Use this
+        to critique the overall letter shape and spot individual dots that feel wrong.
+    </p>
+    <div class="macro">
+        <div class="big-letter custom" id="macro-letter">O</div>
+        <div class="macro-controls">
+            <h3>Pick a glyph</h3>
+            <p>
+                Click any character below to blow it up. Uppercase is on top, lowercase
+                in the middle, digits + punctuation at the bottom. The macro view makes
+                individual dot alignment and overall letter shape obvious.
+            </p>
+            <div class="char-picker" id="picker">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <h2>Word samples in context</h2>
+    <p class="section-note">
+        How the font looks in the places you'd actually use it — headings, buttons, labels.
+        Both colour inversions so you can see lime-on-dark and navy-on-cream. Mixed-case
+        samples included so you can see the lowercase in real contexts.
+    </p>
+    <div class="contexts">
+        <div class="context-card">
+            <div class="context-label">H1 Heading, uppercase, 56px</div>
+            <div class="context-content custom" style="font-size:56px;line-height:1.05">SCAN. REUNITE.</div>
+        </div>
+        <div class="context-card alt">
+            <div class="context-label">H1 Heading, mixed case, 56px</div>
+            <div class="context-content custom" style="font-size:56px;line-height:1.05">Scan. Reunite.</div>
+        </div>
+        <div class="context-card">
+            <div class="context-label">H2 Heading, 32px</div>
+            <div class="context-content custom" style="font-size:32px;line-height:1.1">Add a new item</div>
+        </div>
+        <div class="context-card alt">
+            <div class="context-label">Button label, 16px</div>
+            <div class="context-content custom" style="font-size:16px;background:var(--navy);color:var(--lime);padding:14px 26px;border-radius:8px;display:inline-block;align-self:flex-start">Scan QR tag</div>
+        </div>
+        <div class="context-card">
+            <div class="context-label">Metadata label, 13px</div>
+            <div class="context-content custom" style="font-size:13px;color:var(--grey)">Family · 4 members · 23 tags · last found 2 days ago</div>
+        </div>
+        <div class="context-card alt">
+            <div class="context-label">Price / stat, 44px</div>
+            <div class="context-content custom" style="font-size:44px">R 499.00</div>
+        </div>
+        <div class="context-card">
+            <div class="context-label">Mixed content, 20px</div>
+            <div class="context-content custom" style="font-size:20px;line-height:1.5">Emma's water bottle was found at Rondebosch Park — tap to claim it back!</div>
+        </div>
+        <div class="context-card alt">
+            <div class="context-label">Ascenders + descenders stress, 28px</div>
+            <div class="context-content custom" style="font-size:28px;line-height:1.4">bdfhjklpqty — typing quickly brings joy</div>
+        </div>
+    </div>
+
+    <h2>Paragraph torture test, 18px</h2>
+    <p class="section-note">
+        A paragraph of mixed-case body copy — this is where bitmap fonts usually fall
+        apart. Real-world usage probably won't go here, but it's good to know how bad
+        it gets.
+    </p>
+    <div class="sizes">
+        <p class="custom" style="font-size:18px;color:var(--lime);line-height:1.7;margin:0">
+            Foundly is a lost-and-found system for parents. Stick a QR tag on anything
+            you don't want to lose — school bag, lunch box, water bottle, jacket. When
+            someone finds it they scan the tag and report it without signing up.
+            You get notified. Reunion happens. Repeat.
+        </p>
+    </div>
+
+    <h2>How to give feedback</h2>
+    <div class="feedback">
+        <strong>Tell me any of these:</strong>
+        <ul>
+            <li>"The letter <code>X</code> looks wrong — it should be &lt;describe the shape&gt;"</li>
+            <li>"The spacing between letters feels too tight/loose"</li>
+            <li>"The dots should be bigger/smaller relative to the cell" (current: 0.4&times;cell)</li>
+            <li>"The grid is too coarse — can you make it 6&times;8 or 7&times;9?"</li>
+            <li>"At 16px it's unreadable — raise the minimum size or find another solution"</li>
+            <li>"<code>G</code>/<code>Q</code>/<code>&amp;</code> don't match the others' weight"</li>
+            <li>"The logo has a specific vibe our custom font is missing — &lt;describe&gt;"</li>
+            <li>"Kill the experiment — this grid can't work at our sizes"</li>
+        </ul>
+        <br />
+        I can rebuild the font in minutes once I know what to change. Every ✱-marked
+        glyph can be redesigned individually, and the dot size / cell size / advance
+        width / grid dimensions are all single-line edits in <code>generate-font.py</code>.
+    </div>
+
+    <footer>
+        File: <code>Brand/BMS/Logo Generator Working Folder/font/iterate.html</code> &middot;
+        Font embedded as base64 &middot;
+        Logo SVG from <code>workshops/qrcodedesign/published/logo.svg</code>
+    </footer>
+</div>
+
+<script>
+    const pickerChars = [
+        // Uppercase A-Z
+        'A','B','C','D','E','F','G','H','I',
+        'J','K','L','M','N','O','P','Q','R',
+        'S','T','U','V','W','X','Y','Z','.',
+        // Lowercase a-z
+        'a','b','c','d','e','f','g','h','i',
+        'j','k','l','m','n','o','p','q','r',
+        's','t','u','v','w','x','y','z',',',
+        // Digits + punctuation
+        '0','1','2','3','4','5','6','7','8',
+        '9','!','?',"'",'"','-','+',':',';',
+        '(',')','&','/','|',' '
+    ];
+    const picker = document.getElementById('picker');
+    const macro = document.getElementById('macro-letter');
+
+    pickerChars.forEach((ch, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = ch === ' ' ? '␣' : ch;
+        btn.dataset.ch = ch;
+        if (ch === 'O') btn.classList.add('active');
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#picker button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            macro.textContent = ch === ' ' ? '\u00A0' : ch;
+        });
+        picker.appendChild(btn);
+    });
+</script>
+
+</body>
+</html>

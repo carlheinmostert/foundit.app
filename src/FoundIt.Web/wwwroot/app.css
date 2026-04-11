@@ -326,16 +326,24 @@ h1:focus { outline: none; }
     display: flex;
     align-items: center;
     gap: 11px;
-    font-size: 20px;
-    overflow: hidden;
+    font-size: 24px;
+    overflow: visible; /* was hidden — allow highlighter ::before to bleed a few px */
 }
 
+/* Non-current crumbs (links to earlier segments) are muted grey. Hovering
+ * lifts them to navy. Lime is never used here — the "no lime on light" rule
+ * means text colour cannot be lime; the active crumb gets differentiated
+ * below via a chalk highlighter (a rough lime STROKE behind text is a
+ * background treatment, not text colour, so it's in bounds). */
 .breadcrumb-link {
-    color: var(--lime3, #5dde20);
+    color: var(--grey, #8a8f9a);
     text-decoration: none;
     font-weight: 500;
 }
-.breadcrumb-link:hover { text-decoration: underline; }
+.breadcrumb-link:hover {
+    color: var(--navy, #0d1f3c);
+    text-decoration: underline;
+}
 
 .breadcrumb-close {
     margin-left: 8px;
@@ -362,7 +370,30 @@ h1:focus { outline: none; }
 
 .breadcrumb-current {
     color: var(--navy);
-    font-weight: 600;
+    font-weight: 700;
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    padding: 0 8px;
+}
+
+/* Rough chalk-highlighter stroke behind the active crumb — same SVG filter
+ * and rotated translucent-lime treatment used on item card titles and the
+ * filter chip hover. The active crumb is immediately identifiable without
+ * resorting to lime TEXT (which would break the no-lime-on-light rule). */
+.breadcrumb-current::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 20%;
+    height: 70%;
+    background: rgba(127, 255, 79, 0.55);
+    border-radius: 2px 4px 3px 2px;
+    transform: rotate(-2deg);
+    filter: url(#hl);
+    z-index: -1;
+    pointer-events: none;
 }
 
 /* Premium chip — surfaces "this is the paid custom-print premium tier" in
@@ -428,10 +459,12 @@ h1:focus { outline: none; }
     align-items: center;
     justify-content: center;
     gap: 12px;
-    padding: 12px 24px;
+    /* Top padding reserves space for the .flow-step-pin "you are here"
+     * marker that floats above the active step's circle. The pin is 20px
+     * tall + ~8px gap above the circle = 28px of vertical room. */
+    padding: 34px 24px 12px;
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
-    gap: 12px;
     overflow-x: auto;
 }
 
@@ -493,6 +526,7 @@ h1:focus { outline: none; }
 }
 
 .flow-step {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -506,6 +540,25 @@ h1:focus { outline: none; }
 }
 
 .flow-step:hover:not(.future) { background: #f5f3ef; }
+
+/* "You are here" map pin — lives above the active step's number circle.
+ * Positioned relative to the button via the `.flow-step { position: relative }`
+ * rule above. The pin's teardrop fills lime via the shared `.icon-fill`
+ * rule used on every other iconic chip in the app. */
+.flow-step-pin {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 22px;
+    color: var(--navy, #0d1f3c);
+    pointer-events: none;
+}
+
+.flow-step-pin .icon-fill {
+    fill: var(--lime, #7fff4f);
+}
 
 .flow-step-num {
     width: 28px;
@@ -523,10 +576,15 @@ h1:focus { outline: none; }
     transition: all 0.2s;
 }
 
+/* Active step — lime fill, navy border, and a faint navy aura ring so
+ * the currently-focused step is visually distinct from completed steps
+ * (which share the lime fill but use a lime border with no aura). The
+ * map pin floating above reinforces the "you are here" anchor. */
 .flow-step.active .flow-step-num {
-    border-color: var(--lime, #7fff4f);
+    border-color: var(--navy, #0d1f3c);
     background: var(--lime, #7fff4f);
     color: var(--navy, #0d1f3c);
+    box-shadow: 0 0 0 3px rgba(13, 31, 60, 0.15);
 }
 
 .flow-step.completed .flow-step-num {
@@ -1267,7 +1325,10 @@ h1:focus { outline: none; }
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 12px 14px;
+    /* Tight padding so long item names have maximum usable width before
+     * the ellipsis kicks in. The previous 14px right was eating ~28px of
+     * the narrow column and forcing early wraps. */
+    padding: 12px 8px 12px 10px;
     padding-top: 15%;
     overflow: hidden;
 }
@@ -1291,6 +1352,12 @@ h1:focus { outline: none; }
     font-weight: 400;
     color: #888;
     margin-top: 2px;
+    /* One line, ellipsis on overflow — long item names like "Emma's blue
+     * school lunchbox from Woolworths" used to wrap and break the card
+     * grid's row heights. Single-line + ellipsis keeps every card uniform. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Category icon hero — replaces photo when user photos are disabled */
@@ -2606,28 +2673,6 @@ h1:focus { outline: none; }
     text-overflow: ellipsis;
 }
 
-.item-modal-status {
-    font-size: 10px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    background: var(--red);
-    color: var(--white);
-    flex-shrink: 0;
-}
-
-.item-modal-status.active {
-    background: var(--lime3);
-    color: var(--navy);
-}
-
-.item-modal-status.draft {
-    background: var(--grey);
-    color: var(--white);
-}
-
 .item-modal-saved {
     font-size: 11px;
     color: var(--lime);
@@ -3133,20 +3178,28 @@ h1:focus { outline: none; }
     z-index: 10001 !important;
 }
 
-/* Dashboard watermark */
-.content.has-watermark { position: relative; }
+/* Dashboard watermark. Absolutely positioned inside `.content.has-watermark`
+ * (not fixed) so it's contained to the dashboard and layered cleanly below
+ * the item cards via z-index:-1 clamped inside an isolated stacking context.
+ * The previous `position:fixed` + `z-index:0` version leaked into the root
+ * stacking context and fought the card grid's z-order. */
+.content.has-watermark {
+    position: relative;
+    isolation: isolate;
+}
 .content.has-watermark::before {
     content: '';
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
-    background: url('brand/logo.svg') center / 24% no-repeat;
+    background: url('brand/logo.svg') center top 12vh / 24% no-repeat;
+    background-attachment: local;
     opacity: 0.22;
     filter: grayscale(1) brightness(0.3);
     pointer-events: none;
-    z-index: 0;
+    z-index: -1;
 }
 
 /* Card action split — two buttons (Print + Order Prints) side by side */

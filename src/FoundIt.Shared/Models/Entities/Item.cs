@@ -7,7 +7,6 @@ public class Item
     public Guid Id { get; set; }
     public Guid AccountId { get; set; }
     public Guid? FamilyMemberId { get; set; }
-    public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public ItemStatus Status { get; set; }
     public bool IsPinned { get; set; }

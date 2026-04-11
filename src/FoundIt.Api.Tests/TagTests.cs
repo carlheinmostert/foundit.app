@@ -19,7 +19,7 @@ public class TagTests : TestBase
 
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Tag Test Item"
+            description = "Tag Test Item"
         });
 
         itemResponse.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -39,7 +39,7 @@ public class TagTests : TestBase
 
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Dup Tag Item"
+            description = "Dup Tag Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = item.GetProperty("id").GetString();
@@ -63,7 +63,7 @@ public class TagTests : TestBase
 
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Tag List Item"
+            description = "Tag List Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = item.GetProperty("id").GetString();
@@ -85,7 +85,7 @@ public class TagTests : TestBase
 
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "QR Item"
+            description = "QR Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
         var tagId = item.GetProperty("tagId").GetString();
@@ -107,7 +107,7 @@ public class TagTests : TestBase
 
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Transfer Item"
+            description = "Transfer Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
         var tagId = item.GetProperty("tagId").GetString();

@@ -17,7 +17,7 @@ public sealed class OrderItemDto
 {
     public Guid Id { get; set; }
     public Guid? ItemId { get; set; }
-    public string? ItemName { get; set; }
+    public string? ItemDescription { get; set; }
     public Guid? TagId { get; set; }
     public Guid? TagVariantId { get; set; }
     public string? TagVariantName { get; set; }

@@ -14,9 +14,10 @@
 <Breadcrumb Segments="_crumbs" />
 
 @* PrintFlowNav only renders for carts that contain at least one physical
-   print line. Digital-only carts (credit packs) bypass the 5-step flow
-   entirely - delivery + product selection make no sense for credit purchases. *@
-@if (!IsDigitalOnly)
+   print line. Digital-only carts (credit packs) and empty carts both
+   bypass the 5-step flow entirely — delivery + product selection make
+   no sense for either. *@
+@if (HasPrintItems)
 {
     <PrintFlowNav ItemIdStr="@(_order?.Items.FirstOrDefault(i => i.ItemId.HasValue)?.ItemId?.ToString())" CurrentStep="4"
                   CanAdvance="@(!_loading && _order is not null && _order.Items.Count > 0 && !_checkingOut)"
@@ -38,7 +39,7 @@
             <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Style="opacity: 0.4;" />
             <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">Your cart is empty</MudText>
             <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
-                Pick a design from any item's Order Prints flow, or buy print credits to print at home.
+                Add print tags from an item, or buy print credits to print at home.
             </MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.ArrowBack"
@@ -54,7 +55,7 @@
 
         @foreach (var group in groups)
         {
-            var groupName = group.First().ItemName ?? group.First().CreditBundleName ?? "Item";
+            var groupName = group.First().ItemDescription ?? group.First().CreditBundleName ?? "Item";
             var groupItems = group.ToList();
 
             <MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden; margin-bottom: 16px;">
@@ -206,6 +207,12 @@
         _order is not null
         && _order.Items.Count > 0
         && _order.Items.All(i => string.Equals(i.Type, "CreditBundle", StringComparison.OrdinalIgnoreCase));
+
+    // Cart contains at least one physical print line item. PrintFlowNav only
+    // renders when this is true — an empty cart or a digital-only cart both
+    // return false, so the order-prints 5-step indicator stays hidden.
+    private bool HasPrintItems =>
+        _order?.Items.Any(i => i.ItemId.HasValue) ?? false;
 
     protected override async Task OnInitializedAsync()
     {

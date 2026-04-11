@@ -89,7 +89,17 @@ public sealed class InvoiceService(
         var ptIds = order.OrderItems.Where(oi => oi.ProductTemplateId.HasValue).Select(oi => oi.ProductTemplateId!.Value).Distinct().ToList();
         var bundleIds = order.OrderItems.Where(oi => oi.CreditBundleId.HasValue).Select(oi => oi.CreditBundleId!.Value).Distinct().ToList();
 
-        var items = await db.Items.Where(i => itemIds.Contains(i.Id)).Select(i => new { i.Id, i.Name }).ToDictionaryAsync(i => i.Id);
+        var items = await db.Items
+            .Where(i => itemIds.Contains(i.Id))
+            .Select(i => new
+            {
+                i.Id,
+                i.Description,
+                FirstName = i.FamilyMember != null ? i.FamilyMember.Name : null,
+                L1 = i.Categories.Select(c => c.Parent != null ? c.Parent.Name : c.Name).FirstOrDefault(),
+                L2 = i.Categories.Select(c => c.Name).FirstOrDefault(),
+            })
+            .ToDictionaryAsync(i => i.Id);
         var variants = await db.TagVariants.Where(v => variantIds.Contains(v.Id)).Select(v => new { v.Id, v.Name }).ToDictionaryAsync(v => v.Id);
         var templates = await db.PrintTemplates.Where(t => templateIds.Contains(t.Id)).Select(t => new { t.Id, t.Name, t.WidthMm, t.HeightMm }).ToDictionaryAsync(t => t.Id);
         var products = await db.ProductTemplates.Where(pt => ptIds.Contains(pt.Id))
@@ -172,7 +182,9 @@ public sealed class InvoiceService(
                                 }
                                 else
                                 {
-                                    var itemName = oi.ItemId.HasValue && items.TryGetValue(oi.ItemId.Value, out var it) ? it.Name : "Item";
+                                    var itemName = oi.ItemId.HasValue && items.TryGetValue(oi.ItemId.Value, out var it)
+                                        ? FoundIt.Shared.Helpers.ItemDescriptionResolver.Resolve(it.Description, it.FirstName, it.L1, it.L2)
+                                        : "Item";
                                     var productName = oi.ProductTemplateId.HasValue && products.TryGetValue(oi.ProductTemplateId.Value, out var p) ? p.Name : "Print";
                                     var variantName = oi.TagVariantId.HasValue && variants.TryGetValue(oi.TagVariantId.Value, out var v) ? v.Name : "Standard";
                                     var tmpl = oi.PrintTemplateId.HasValue && templates.TryGetValue(oi.PrintTemplateId.Value, out var t) ? t : null;

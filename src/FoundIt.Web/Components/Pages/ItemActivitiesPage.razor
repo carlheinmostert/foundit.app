@@ -8,7 +8,7 @@
 @inject NavigationManager Navigation
 @inject ILogger<ItemActivitiesPage> Logger
 
-<PageTitle>Activities - @(_itemName ?? "Item") - Foundly</PageTitle>
+<PageTitle>Activities - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs" />
 
@@ -387,12 +387,12 @@
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {
         new("Home", "/"),
-        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new(_itemDescription ?? "Item", $"/items/{ItemIdStr}"),
         new("Activities"),
     };
 
     private List<ScanEventDto> _scanEvents = [];
-    private string? _itemName;
+    private string? _itemDescription;
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
@@ -411,7 +411,7 @@
             await Task.WhenAll(itemTask, eventsTask);
 
             var item = await itemTask;
-            _itemName = item?.Name;
+            _itemDescription = item?.DisplayDescription();
             _scanEvents = ((await eventsTask) ?? []).OrderByDescending(e => e.CreatedAt).ToList();
 
             if (_scanEvents.Any(e => !e.IsRead))

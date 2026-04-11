@@ -1,14 +1,15 @@
 @* ItemCard — compact layout: icon + name in photo area *@
 @using FoundIt.Shared.Helpers
+@using FoundIt.Shared.Models.DTOs.Items
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
 
-<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;" data-tooltip="@(string.IsNullOrWhiteSpace(Item.Description) ? null : Item.Description)">
+<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;" data-tooltip="@Item.DisplayDescription()">
     <div class="card-visual">
         @if (EnableUserPhotos && Item.Photos.Count > 0)
         {
-            <img src="@ApiPhotoUrl(Item.Photos[0].ThumbnailUrl)" alt="@Item.Name" />
+            <img src="@ApiPhotoUrl(Item.Photos[0].ThumbnailUrl)" alt="@Item.DisplayDescription()" />
         }
         else
         {
@@ -17,8 +18,7 @@
                     @((MarkupString)CategoryIcons.GetIcon(ParentCategoryName ?? Item.CategoryName ?? "My Stuff"))
                 </div>
                 <div class="card-detail">
-                    <div class="card-title">@L1Display</div>
-                    <div class="card-subtitle">@Item.Name</div>
+                    <div class="card-title">@Item.DisplayDescription()</div>
                 </div>
             </div>
         }

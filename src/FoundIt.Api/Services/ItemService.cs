@@ -28,7 +28,6 @@ public sealed class ItemService : IItemService
         return new ItemDto()
         {
             Id = i.Id,
-            Name = i.Name,
             Description = i.Description,
             Status = i.Status.ToString(),
             IsPinned = i.IsPinned,
@@ -157,8 +156,7 @@ public sealed class ItemService : IItemService
         {
             Id = Guid.NewGuid(),
             AccountId = accountId,
-            Name = request.Name,
-            Description = request.Description,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description,
             FamilyMemberId = request.FamilyMemberId,
             Status = ItemStatus.Draft,
             ShowNameOnTag = request.ShowNameOnTag,
@@ -242,8 +240,7 @@ public sealed class ItemService : IItemService
             {
                 Id = Guid.NewGuid(),
                 AccountId = accountId,
-                Name = req.Name,
-                Description = req.Description,
+                Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description,
                 FamilyMemberId = req.FamilyMemberId,
                 Status = ItemStatus.Draft,
                 ShowNameOnTag = req.ShowNameOnTag,
@@ -306,14 +303,14 @@ public sealed class ItemService : IItemService
             return null;
         }
 
-        if (request.Name is not null)
-        {
-            item.Name = request.Name;
-        }
-
         if (request.Description is not null)
         {
-            item.Description = request.Description;
+            // Empty string is the explicit "clear" signal from the client —
+            // normalise to null so the fallback "{Owner}'s {L1}" display
+            // pattern kicks in. A null/missing Description means "no change".
+            item.Description = string.IsNullOrWhiteSpace(request.Description)
+                ? null
+                : request.Description;
         }
 
         if (request.FamilyMemberId.HasValue)

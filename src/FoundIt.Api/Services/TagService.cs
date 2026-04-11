@@ -1,4 +1,5 @@
 using FoundIt.Api.Data;
+using FoundIt.Shared.Helpers;
 using FoundIt.Shared.Models.DTOs.Tags;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
@@ -23,6 +24,8 @@ public sealed class TagService : ITagService
     public async Task<TagDto> CreateAsync(Guid accountId, CreateTagRequest request)
     {
         var item = await _db.Items
+            .Include(i => i.FamilyMember)
+            .Include(i => i.Categories).ThenInclude(c => c.Parent)
             .FirstOrDefaultAsync(i => i.Id == request.ItemId && i.AccountId == accountId);
 
         if (item is null)
@@ -67,12 +70,17 @@ public sealed class TagService : ITagService
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
 
+            var leafCat = item.Categories.FirstOrDefault();
             return new TagDto
             {
                 Id = tag.Id,
                 OpaqueId = tag.OpaqueId,
                 ItemId = item.Id,
-                ItemName = item.Name,
+                ItemDescription = ItemDescriptionResolver.Resolve(
+                    item.Description,
+                    item.FamilyMember?.Name,
+                    leafCat?.Parent?.Name,
+                    leafCat?.Name),
                 AccountId = tag.AccountId!.Value,
                 Status = tag.Status.ToString(),
                 QrCodeUrl = _fileStorage.GetUrl(tag.QrCodeUrl),
@@ -89,43 +97,48 @@ public sealed class TagService : ITagService
 
     public async Task<TagDto?> GetByIdAsync(Guid accountId, Guid tagId)
     {
-        return await _db.Tags
+        var tag = await _db.Tags
             .AsNoTracking()
-            .Where(t => t.Id == tagId && t.AccountId == accountId)
-            .Select(t => new TagDto
-            {
-                Id = t.Id,
-                OpaqueId = t.OpaqueId,
-                ItemId = t.ItemId!.Value,
-                ItemName = t.Item != null ? t.Item.Name : string.Empty,
-                AccountId = t.AccountId!.Value,
-                Status = t.Status.ToString(),
-                QrCodeUrl = t.QrCodeUrl != null ? _fileStorage.GetUrl(t.QrCodeUrl) : null,
-                TransferredAt = t.TransferredAt,
-                CreatedAt = t.CreatedAt,
-            })
-            .FirstOrDefaultAsync();
+            .Include(t => t.Item).ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item).ThenInclude(i => i!.Categories).ThenInclude(c => c.Parent)
+            .FirstOrDefaultAsync(t => t.Id == tagId && t.AccountId == accountId);
+
+        return tag is null ? null : ToDto(tag);
     }
 
     public async Task<List<TagDto>> GetByAccountAsync(Guid accountId)
     {
-        return await _db.Tags
+        var tags = await _db.Tags
             .AsNoTracking()
+            .Include(t => t.Item).ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item).ThenInclude(i => i!.Categories).ThenInclude(c => c.Parent)
             .Where(t => t.AccountId == accountId)
-            .Select(t => new TagDto
-            {
-                Id = t.Id,
-                OpaqueId = t.OpaqueId,
-                ItemId = t.ItemId!.Value,
-                ItemName = t.Item != null ? t.Item.Name : string.Empty,
-                AccountId = t.AccountId!.Value,
-                Status = t.Status.ToString(),
-                QrCodeUrl = t.QrCodeUrl != null ? _fileStorage.GetUrl(t.QrCodeUrl) : null,
-                TransferredAt = t.TransferredAt,
-                CreatedAt = t.CreatedAt,
-            })
             .OrderByDescending(t => t.CreatedAt)
+            .AsSplitQuery()
             .ToListAsync();
+
+        return tags.Select(ToDto).ToList();
+    }
+
+    private TagDto ToDto(Tag t)
+    {
+        var leafCat = t.Item?.Categories.FirstOrDefault();
+        return new TagDto
+        {
+            Id = t.Id,
+            OpaqueId = t.OpaqueId,
+            ItemId = t.ItemId!.Value,
+            ItemDescription = ItemDescriptionResolver.Resolve(
+                t.Item?.Description,
+                t.Item?.FamilyMember?.Name,
+                leafCat?.Parent?.Name,
+                leafCat?.Name),
+            AccountId = t.AccountId!.Value,
+            Status = t.Status.ToString(),
+            QrCodeUrl = t.QrCodeUrl != null ? _fileStorage.GetUrl(t.QrCodeUrl) : null,
+            TransferredAt = t.TransferredAt,
+            CreatedAt = t.CreatedAt,
+        };
     }
 
     public async Task<QrCodeResult?> GetQrCodeAsync(Guid accountId, Guid tagId)
@@ -155,7 +168,8 @@ public sealed class TagService : ITagService
     public async Task<TagDto?> InitiateTransferAsync(Guid accountId, Guid tagId, InitiateTransferRequest request)
     {
         var tag = await _db.Tags
-            .Include(t => t.Item)
+            .Include(t => t.Item).ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item).ThenInclude(i => i!.Categories).ThenInclude(c => c.Parent)
             .FirstOrDefaultAsync(t => t.Id == tagId && t.AccountId == accountId);
 
         if (tag is null)
@@ -177,18 +191,7 @@ public sealed class TagService : ITagService
 
         await _db.SaveChangesAsync();
 
-        return new TagDto
-        {
-            Id = tag.Id,
-            OpaqueId = tag.OpaqueId,
-            ItemId = tag.ItemId!.Value,
-            ItemName = tag.Item?.Name ?? string.Empty,
-            AccountId = tag.AccountId!.Value,
-            Status = tag.Status.ToString(),
-            QrCodeUrl = tag.QrCodeUrl is not null ? _fileStorage.GetUrl(tag.QrCodeUrl) : null,
-            TransferredAt = tag.TransferredAt,
-            CreatedAt = tag.CreatedAt,
-        };
+        return ToDto(tag);
     }
 
     public async Task<bool> DeactivateAccountTagsAsync(Guid accountId)

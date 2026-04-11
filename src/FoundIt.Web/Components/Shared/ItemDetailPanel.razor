@@ -1,5 +1,6 @@
 @* ItemDetailPanel — custom slide-out panel matching item-detail.html wireframe *@
 @using FoundIt.Shared.Helpers
+@using FoundIt.Shared.Models.DTOs.Items
 @inject IApiClient Api
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
@@ -39,7 +40,7 @@
                 <div class="item-hero">
                     @if (_enableUserPhotos && _item.Photos.Count > 0)
                     {
-                        <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
+                        <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.DisplayDescription()" />
                     }
                     else
                     {
@@ -49,7 +50,7 @@
                             </div>
                             <div class="hero-detail">
                                 <div class="hero-title">@HeroL1Display</div>
-                                <div class="hero-subtitle">@_item.Name</div>
+                                <div class="hero-subtitle">@_item.DisplayDescription()</div>
                             </div>
                         </div>
                     }
@@ -62,7 +63,7 @@
 
                 @* Item Info *@
                 <div class="item-info">
-                    <div class="item-name">@_item.Name</div>
+                    <div class="item-name">@_item.DisplayDescription()</div>
                     <div class="item-owner">
                         @if (!string.IsNullOrEmpty(_item.FamilyMemberDisplayName))
                         {
@@ -71,10 +72,7 @@
                         &middot; Tagged @_item.CreatedAt.ToString("dd MMM yyyy")
                     </div>
 
-                    @if (!string.IsNullOrEmpty(_item.Description))
-                    {
-                        <div class="item-description">@_item.Description</div>
-                    }
+                    <div class="item-description">@_item.DisplayDescription()</div>
 
                     @if (_item.Categories.Count > 0)
                     {
@@ -93,12 +91,6 @@
                     @* Draft: edit fields + photos + activate *@
                     <div class="item-info" style="border-top:1px solid #e8e5e0; padding-top:20px;">
                         <div style="font-family:'Fraunces',serif; font-weight:700; font-size:16px; color:var(--navy); margin-bottom:16px;">Edit Item</div>
-
-                        <div class="form-group" style="margin-bottom:16px;">
-                            <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Name</label>
-                            <input type="text" @bind="_editName" @bind:event="oninput"
-                                   style="width:100%; padding:12px 14px; border:2px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px; color:var(--navy); transition:border-color 0.2s;" />
-                        </div>
 
                         <div class="form-group" style="margin-bottom:16px;">
                             <label style="display:block; font-size:13px; font-weight:500; color:var(--navy); margin-bottom:6px;">Description</label>
@@ -485,7 +477,6 @@
     private string? _qrImageUrl;
 
     // Draft edit state
-    private string _editName = string.Empty;
     private string _editDescription = string.Empty;
     private string _editFamilyMemberIdStr = string.Empty;
     private List<Guid> _editCategoryIds = [];
@@ -577,7 +568,6 @@
 
                 if (IsDraft)
                 {
-                    _editName = _item.Name;
                     _editDescription = _item.Description ?? string.Empty;
                     _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
                     await LoadEditData();
@@ -752,8 +742,8 @@
             if (qrBytes is not null)
             {
                 var base64 = Convert.ToBase64String(qrBytes);
-                var fileName = $"FoundIt-QR-{_item.Name.Replace(" ", "-")}.png";
-                Snackbar.Add($"Downloading QR for {_item.Name}...", Severity.Info);
+                var fileName = $"FoundIt-QR-{_item.DisplayDescription().Replace(" ", "-")}.png";
+                Snackbar.Add($"Downloading QR for {_item.DisplayDescription()}...", Severity.Info);
                 await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "image/png");
             }
         }
@@ -860,15 +850,14 @@
 
     private async Task SaveDraftEdits()
     {
-        if (_item is null || string.IsNullOrWhiteSpace(_editName)) return;
+        if (_item is null) return;
         _saving = true;
         try
         {
             var familyMemberId = Guid.TryParse(_editFamilyMemberIdStr, out var fmId) ? fmId : (Guid?)null;
             var request = new UpdateItemRequest
             {
-                Name = _editName.Trim(),
-                Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim(),
+                Description = _editDescription?.Trim() ?? "",
                 FamilyMemberId = familyMemberId,
                 CategoryIds = _editCategoryIds.Count > 0 ? _editCategoryIds : null,
                 ShowNameOnTag = _editShowNameOnTag,
@@ -934,7 +923,7 @@
         try
         {
             // Save any pending edits first
-            if (_editName.Trim() != _item.Name || (_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
+            if ((_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
             {
                 await SaveDraftEdits();
             }
@@ -942,7 +931,7 @@
             var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = _item.Id });
             if (tag is not null)
             {
-                Snackbar.Add($"\"{_item.Name}\" activated with tag", Severity.Success);
+                Snackbar.Add($"\"{_item.DisplayDescription()}\" activated with tag", Severity.Success);
                 await LoadItemDetails();
                 await OnItemChanged.InvokeAsync();
             }

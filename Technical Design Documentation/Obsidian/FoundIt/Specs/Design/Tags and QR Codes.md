@@ -1,6 +1,20 @@
 # Tags and QR Codes — Design
 
+[back to top](#tags-and-qr-codes--design)
+
+## Table of Contents
+
+- [Technical Approach](#technical-approach)
+- [Three-Tier Tag Model](#three-tier-tag-model)
+- [Data Model](#data-model)
+- [Migrations](#migrations)
+- [API Contracts](#api-contracts)
+- [Component Structure](#component-structure)
+- [Key Decisions and Reasoning](#key-decisions-and-reasoning)
+- [Known Tech Debt](#known-tech-debt)
+
 ## Technical Approach
+[back to top](#tags-and-qr-codes--design)
 
 Tags are the bridge entity between physical QR codes and digital [[Items]]. A tag is a database record that connects one physical sticker (identified by a short, unique opaque ID) to one item in the system. Tag creation is transactional: it generates the opaque ID, creates the QR image, transitions the item from Draft to Active, and decrements the account's free credits — all atomically.
 
@@ -9,6 +23,24 @@ QR code generation uses the QRCoder library, producing PNG images with H-level e
 Tag identifiers use NanoID — a 21-character string drawn from a URL-safe alphabet (A-Za-z0-9_-), providing 124 bits of entropy. This is the publicly-visible identifier embedded in the QR URL and displayed on the [[Finder Page]].
 
 Scan events are created by the Finder application (not the API). When a finder visits the item page, a Scan-type event is logged. When a finder submits the report form, a Report-type event is created with location, contact info, and optional photo. Both event types also create a [[Notifications|Notification]] for the tag owner.
+
+Since the three-tier refactor, the Finder also handles Unclaimed pre-print tags: it logs an `UnclaimedScan` event and 302s to Web `/claim/{opaqueId}`. See [[Pre-Print Claim Flow]] for the claim handoff.
+
+## Three-Tier Tag Model
+[back to top](#tags-and-qr-codes--design)
+
+All three tiers (self-print, pre-print, custom) share a single `Tag` entity. `Tag.Mode` does **not** exist — the `AddTagModeAndPrePrintBatches` migration introduced it, but a later `DropTagMode` migration removed it after the product decision that tier should be derived from other fields.
+
+Tier derivation at query time:
+
+| Tier | Predicate |
+|---|---|
+| Self-print | `Status = Active` AND `PrePrintBatchId IS NULL` AND `EXISTS (SELECT 1 FROM PrintSessions WHERE TagId = Tag.Id)` |
+| Pre-print (unclaimed) | `PrePrintBatchId IS NOT NULL` AND `Status = Unclaimed` |
+| Pre-print (claimed) | `PrePrintBatchId IS NOT NULL` AND `Status = Active` |
+| Custom | `Status = Active` AND `EXISTS (SELECT 1 FROM PrintOrders WHERE TagId = Tag.Id)` |
+
+A single tag can satisfy both self-print and custom predicates — a user can self-print a tag and also order a professional reprint of it.
 
 ## Data Model
 
@@ -19,12 +51,15 @@ Scan events are created by the Finder application (not the API). When a finder v
 | Field | Type | Constraints |
 |---|---|---|
 | Id | Guid | PK |
-| AccountId | Guid | FK to [[Authentication\|Account]] |
-| ItemId | Guid? | FK to [[Items\|Item]], UNIQUE (enforces 1:1), ON DELETE SET NULL |
+| AccountId | Guid? | **Nullable** since three-tier refactor. FK to [[Authentication\|Account]]. NULL for Unclaimed pre-print tags. |
+| ItemId | Guid? | FK to [[Items\|Item]], **filtered unique index** `WHERE ItemId IS NOT NULL` (1:1), ON DELETE SET NULL. NULL for Unclaimed pre-print tags. |
 | OpaqueId | string(21) | UNIQUE INDEX, NanoID |
-| Status | TagStatus enum | Required, stored as string |
+| Status | TagStatus enum | Required, stored as string. Includes new `Unclaimed` value. |
+| PrePrintBatchId | Guid? | **New**. FK to [[Pre-Print Batches\|PrePrintBatch]]. NULL for self-print and custom tags. |
+| PrintCount | int | **New**. Default 0. Incremented on each successful self-print session commit and on admin batch reprints. |
+| ClaimedAt | DateTime? | **New**. Set only by `TagService.ClaimPrePrintTagAsync`. NULL for self-print and custom tags. |
 | QrCodeUrl | string(512)? | Path to stored QR image file |
-| ActivatedAt | DateTime? | Set at creation |
+| ActivatedAt | DateTime? | Set at creation (or at claim time for pre-print) |
 | TransferredAt | DateTime? | Set on transfer initiation |
 | CreatedAt | DateTime | Default CURRENT_TIMESTAMP |
 | UpdatedAt | DateTime | |
@@ -51,18 +86,31 @@ Scan events are created by the Finder application (not the API). When a finder v
 
 ### Enums
 
-**TagStatus**: `Active`, `Deactivated`
+**TagStatus**: `Unclaimed` (new), `Active`, `Deactivated`
 
-**ScanEventType**: `Scan`, `Report`
+**ScanEventType**: `Scan`, `Report`, `UnclaimedScan` (new)
 
 ![[Diagrams/tag-states.svg]]
 
 ### Relationships
 
-- Tag belongs to one [[Authentication|Account]] (many tags per account)
-- Tag belongs to one [[Items|Item]] (1:1, enforced by UNIQUE on ItemId; nullable — SET NULL on item delete)
+- Tag belongs to one [[Authentication|Account]] (many tags per account); **nullable** — Unclaimed pre-print tags have no account
+- Tag belongs to one [[Items|Item]] (1:1, enforced by filtered UNIQUE on `ItemId WHERE ItemId IS NOT NULL`; nullable — SET NULL on item delete)
+- Tag optionally belongs to one [[Pre-Print Batches|PrePrintBatch]] (new); NULL for self-print and custom
 - Tag has many ScanEvents (cascade delete)
 - ScanEvent belongs to one Tag
+
+## Migrations
+[back to top](#tags-and-qr-codes--design)
+
+The three-tier refactor shipped as a sequence of EF Core migrations on the `worktree-three-tier-tags` branch:
+
+| Migration | Phase | What it does |
+|---|---|---|
+| `AddTagModeAndPrePrintBatches` | Phase 1 | Adds `Tag.Mode` enum column, `PrePrintBatchId`, `PrintCount`, `ClaimedAt`; creates `PrePrintBatches` table with `PrintTemplateId` FK |
+| `RenamePrintCredits` | Phase 2 | Renames `Account.FreeCreditsRemaining` → `Account.PrintCreditsRemaining` (1 credit = 1 sticker, per product decision) |
+| `DropTagMode` | Phase 4 | Removes `Tag.Mode` after the decision to derive tier rather than store it |
+| `AddPrePrintBatchSheetRecipe` | Phase 6 | Drops `PrePrintBatches.PrintTemplateId` FK; adds 12 sheet-recipe fields directly on the batch (Shape, Orientation, PaperW/H, Cols, Rows, CellW/H, Top/Left margins, H/V gaps, TagVariantId) |
 
 ## API Contracts
 

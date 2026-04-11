@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FoundIt.Api.Data;
 using FoundIt.Api.Services;
+using FoundIt.Shared.Helpers;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
 using Hangfire;
@@ -151,7 +152,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
         db.ScanEvents.Add(scanEvent);
 
         // Create notification for the owner
-        var itemName = tag.Item?.Name ?? "Unknown item";
+        var itemName = ResolvePublicLabel(tag.Item);
         var finderBaseUrl = configuration["FinderBaseUrl"] ?? "https://foundthat.app";
         var notification = new Notification
         {
@@ -199,7 +200,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
 
         if (tag.Item is not null)
         {
-            ItemName = tag.Item.Name;
+            ItemName = ResolvePublicLabel(tag.Item);
             RewardAmount = tag.Item.RewardAmount;
             RewardCurrency = tag.Item.RewardCurrency;
 
@@ -220,6 +221,17 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
         {
             ItemName = "Unassigned Tag";
         }
+    }
+
+    // Privacy-safe public label — never includes the owner's first name.
+    private static string ResolvePublicLabel(Item? item)
+    {
+        if (item is null) return "Unknown item";
+        var leaf = item.Categories.FirstOrDefault();
+        return ItemDescriptionResolver.ResolvePublic(
+            item.Description,
+            leaf?.Parent?.Name,
+            leaf?.Name);
     }
 
     // TODO: Migrate to IFileStorageService when moving to S3 storage

@@ -10,7 +10,7 @@
 @inject ILogger<ItemSelectProductsPage> Logger
 @inject IWebHostEnvironment Env
 
-<PageTitle>Order Prints - Select Products - @(_itemName ?? "Item") - Foundly</PageTitle>
+<PageTitle>Order Prints - Select Products - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs">
     <span class="premium-chip">Premium</span>
@@ -145,12 +145,12 @@
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {
         new("Home", "/"),
-        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new(_itemDescription ?? "Item", $"/items/{ItemIdStr}"),
         new("Order Prints", $"/items/{ItemIdStr}/preview"),
         new("Select Products"),
     };
 
-    private string? _itemName;
+    private string? _itemDescription;
     private bool _loading = true;
     private List<ProductSelectionLine> _lines = [];
     private OrderDto? _draftOrder;
@@ -166,7 +166,7 @@
         }
 
         var item = await Api.GetAsync<ItemDto>($"v1/items/{itemId}");
-        _itemName = item?.Name;
+        _itemDescription = item?.DisplayDescription();
 
         // Load the draft order for this item
         try

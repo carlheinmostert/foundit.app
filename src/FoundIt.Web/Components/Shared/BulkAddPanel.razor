@@ -227,7 +227,7 @@
             {
                 Items = _pendingItems.Select(p => new CreateItemRequest
                 {
-                    Name = p.Name,
+                    Description = p.Name,
                     FamilyMemberId = p.FamilyMemberId
                 }).ToList()
             };

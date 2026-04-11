@@ -43,15 +43,11 @@
 
             @* Form *@
             <div class="form-group">
-                <label for="item-name">What is it?</label>
-                <input id="item-name"
-                       type="text"
-                       placeholder="e.g., Blue Nike backpack, School blazer, Water bottle"
-                       @bind="_name"
-                       @bind:event="oninput"
-                       maxlength="255"
-                       required
-                       aria-required="true" />
+                <label for="item-desc">Description <span class="optional">(optional)</span></label>
+                <textarea id="item-desc"
+                          placeholder="Any details to help identify it — colour, brand, markings, size..."
+                          @bind="_description"
+                          @bind:event="oninput"></textarea>
             </div>
 
             <div class="form-group">
@@ -63,14 +59,6 @@
                         <option value="@member.Id">@member.DisplayName</option>
                     }
                 </select>
-            </div>
-
-            <div class="form-group">
-                <label for="item-desc">Description <span class="optional">(optional)</span></label>
-                <textarea id="item-desc"
-                          placeholder="Any details to help identify it — colour, brand, markings, size..."
-                          @bind="_description"
-                          @bind:event="oninput"></textarea>
             </div>
 
             @if (FeatureFlagsOptions.Value.EnableUserPhotos)
@@ -172,7 +160,6 @@
     private bool _isSaving;
     private SaveMode _saveMode;
 
-    private string _name = string.Empty;
     private string? _description;
     private string _familyMemberIdStr = string.Empty;
 
@@ -190,7 +177,7 @@
 
     private bool _dataLoaded;
 
-    private bool IsFormValid => !string.IsNullOrWhiteSpace(_name);
+    private bool IsFormValid => true;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -244,8 +231,7 @@
     {
         var request = new CreateItemRequest
         {
-            Name = _name.Trim(),
-            Description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+            Description = _description?.Trim() ?? "",
             FamilyMemberId = _familyMemberId,
             CategoryIds = _selectedCategoryIds.Count > 0 ? _selectedCategoryIds : null,
             ShowNameOnTag = _showNameOnTag,
@@ -283,11 +269,11 @@
                 if (tag is not null)
                 {
                     _creditsRemaining--;
-                    Snackbar.Add($"\"{item.Name}\" activated with tag", Severity.Success);
+                    Snackbar.Add($"\"{item.DisplayDescription()}\" activated with tag", Severity.Success);
                 }
                 else
                 {
-                    Snackbar.Add($"\"{item.Name}\" saved but tag creation failed", Severity.Warning);
+                    Snackbar.Add($"\"{item.DisplayDescription()}\" saved but tag creation failed", Severity.Warning);
                 }
 
                 await OnItemAdded.InvokeAsync();
@@ -318,7 +304,7 @@
                 if (_selectedPhotos.Count > 0)
                     await UploadPhotosForItem(item.Id);
 
-                Snackbar.Add($"\"{item.Name}\" saved", Severity.Success);
+                Snackbar.Add($"\"{item.DisplayDescription()}\" saved", Severity.Success);
                 await OnItemAdded.InvokeAsync();
                 ClearForm();
             }
@@ -411,7 +397,6 @@
 
     private void ClearForm()
     {
-        _name = string.Empty;
         _description = null;
         _familyMemberIdStr = string.Empty;
         _selectedCategoryIds = [];

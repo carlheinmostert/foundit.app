@@ -21,7 +21,7 @@
     </div>
 }
 
-<PageTitle>Order Prints - Order Summary - @(_itemName ?? "Item") - Foundly</PageTitle>
+<PageTitle>Order Prints - Order Summary - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs">
     <span class="premium-chip">Premium</span>
@@ -153,12 +153,12 @@
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {
         new("Home", "/"),
-        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new(_itemDescription ?? "Item", $"/items/{ItemIdStr}"),
         new("Order Prints", $"/items/{ItemIdStr}/preview"),
         new("Order Summary"),
     };
 
-    private string? _itemName;
+    private string? _itemDescription;
     private OrderDto? _order;
     private bool _loading = true;
     private Dictionary<Guid, TagVariantDto> _variantCache = [];
@@ -185,7 +185,7 @@
 
         // Load item name
         var item = await Api.GetAsync<ItemDto>($"v1/items/{itemId}");
-        _itemName = item?.Name;
+        _itemDescription = item?.DisplayDescription();
 
         // Load draft order for this item
         try

@@ -1,4 +1,5 @@
 using FoundIt.Api.Data;
+using FoundIt.Shared.Helpers;
 using FoundIt.Shared.Models.DTOs.Admin;
 using FoundIt.Shared.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,18 @@ namespace FoundIt.Api.Controllers.Admin;
 [ApiController, Authorize, Route("v1/admin/print-orders")]
 public sealed class AdminPrintOrdersController(AppDbContext db) : ControllerBase
 {
+    private static string? ResolveItemDescription(FoundIt.Shared.Models.Entities.Item? item)
+    {
+        if (item is null) return null;
+        var leaf = item.Categories.FirstOrDefault();
+        return ItemDescriptionResolver.Resolve(
+            item.Description,
+            item.FamilyMember?.Name,
+            leaf?.Parent?.Name,
+            leaf?.Name);
+    }
+
+
     /// <summary>
     /// Returns Orders grouped with their print items for fulfillment.
     /// Only returns orders that have at least one PrintOrder record.
@@ -24,6 +37,11 @@ public sealed class AdminPrintOrdersController(AppDbContext db) : ControllerBase
                     .ThenInclude(o => o.Account)
             .Include(po => po.OrderItem)
                 .ThenInclude(oi => oi.Item)
+                    .ThenInclude(i => i!.FamilyMember)
+            .Include(po => po.OrderItem)
+                .ThenInclude(oi => oi.Item)
+                    .ThenInclude(i => i!.Categories)
+                        .ThenInclude(c => c.Parent)
             .AsNoTracking()
             .ToListAsync();
 
@@ -53,7 +71,7 @@ public sealed class AdminPrintOrdersController(AppDbContext db) : ControllerBase
                     Status = po.Status.ToString(),
                     TrackingNumber = po.TrackingNumber,
                     Quantity = po.OrderItem.Quantity,
-                    ItemName = po.OrderItem.Item?.Name,
+                    ItemDescription = ResolveItemDescription(po.OrderItem.Item),
                     VariantName = po.OrderItem.TagVariantId.HasValue && variants.TryGetValue(po.OrderItem.TagVariantId.Value, out var v) ? v.Name : null,
                     TemplateName = po.OrderItem.PrintTemplateId.HasValue && templates.TryGetValue(po.OrderItem.PrintTemplateId.Value, out var t) ? t.Name : null,
                 }).ToList();

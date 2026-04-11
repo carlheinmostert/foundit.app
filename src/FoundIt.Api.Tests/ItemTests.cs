@@ -19,7 +19,6 @@ public class ItemTests : TestBase
 
         var response = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "School Bag",
             description = "Blue backpack with dinosaur print",
             showNameOnTag = true,
             showNameOnFinder = true
@@ -28,7 +27,6 @@ public class ItemTests : TestBase
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
-        json.GetProperty("name").GetString().Should().Be("School Bag");
         json.GetProperty("description").GetString().Should().Be("Blue backpack with dinosaur print");
     }
 
@@ -40,15 +38,15 @@ public class ItemTests : TestBase
         var client2 = await Factory.CreateAuthenticatedClientAsync(
             email: "item-list2@example.com");
 
-        await client1.PostAsJsonAsync("/v1/items", new { name = "Client1 Item" });
-        await client2.PostAsJsonAsync("/v1/items", new { name = "Client2 Item" });
+        await client1.PostAsJsonAsync("/v1/items", new { description = "Client1 Item" });
+        await client2.PostAsJsonAsync("/v1/items", new { description = "Client2 Item" });
 
         var response = await client1.GetAsync("/v1/items");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var items = await response.Content.ReadFromJsonAsync<JsonElement>();
         items.EnumerateArray().Should().OnlyContain(
-            i => i.GetProperty("name").GetString()!.StartsWith("Client1"));
+            i => i.GetProperty("description").GetString()!.StartsWith("Client1"));
     }
 
     [Fact]
@@ -59,27 +57,56 @@ public class ItemTests : TestBase
     }
 
     [Fact]
-    public async Task UpdateItem_ChangesName()
+    public async Task UpdateItem_ChangesDescription()
     {
         var authedClient = await Factory.CreateAuthenticatedClientAsync(
             email: "item-update@example.com");
 
         var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Original Name"
+            description = "Original description"
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = created.GetProperty("id").GetString();
 
         var updateResponse = await authedClient.PatchAsJsonAsync($"/v1/items/{itemId}", new
         {
-            name = "Updated Name"
+            description = "Updated description"
         });
 
         updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>();
-        updated.GetProperty("name").GetString().Should().Be("Updated Name");
+        updated.GetProperty("description").GetString().Should().Be("Updated description");
+    }
+
+    [Fact]
+    public async Task UpdateItem_ClearDescription_PersistsAsNull()
+    {
+        var authedClient = await Factory.CreateAuthenticatedClientAsync(
+            email: "item-clear-desc@example.com");
+
+        var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
+        {
+            description = "Will be cleared"
+        });
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var itemId = created.GetProperty("id").GetString();
+
+        var updateResponse = await authedClient.PatchAsJsonAsync($"/v1/items/{itemId}", new
+        {
+            description = ""
+        });
+
+        updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>();
+        // When Description is null the serializer drops the key entirely
+        // (WhenWritingNull default) — absence or explicit null both count
+        // as "successfully cleared".
+        var cleared = !updated.TryGetProperty("description", out var desc)
+            || desc.ValueKind == JsonValueKind.Null
+            || string.IsNullOrEmpty(desc.GetString());
+        cleared.Should().BeTrue();
     }
 
     [Fact]
@@ -90,7 +117,7 @@ public class ItemTests : TestBase
 
         var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Privacy Test Item",
+            description = "Privacy Test Item",
             showNameOnTag = true,
             showNameOnFinder = true
         });
@@ -118,7 +145,7 @@ public class ItemTests : TestBase
 
         var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Delete Me"
+            description = "Delete Me"
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = created.GetProperty("id").GetString();
@@ -155,7 +182,7 @@ public class ItemTests : TestBase
 
         var response = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Categorised Item",
+            description = "Categorised Item",
             categoryId = l1Id
         });
 
@@ -181,7 +208,7 @@ public class ItemTests : TestBase
 
         var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Cat Switch Item",
+            description = "Cat Switch Item",
             categoryId = cat1Id
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -219,7 +246,7 @@ public class ItemTests : TestBase
 
         var response = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "L2 Category Item",
+            description = "L2 Category Item",
             categoryId = l2Id
         });
 
@@ -243,15 +270,15 @@ public class ItemTests : TestBase
         var cat1Id = cats[0].GetProperty("id").GetString();
         var cat2Id = cats[1].GetProperty("id").GetString();
 
-        await authedClient.PostAsJsonAsync("/v1/items", new { name = "Filter Cat1", categoryId = cat1Id });
-        await authedClient.PostAsJsonAsync("/v1/items", new { name = "Filter Cat2", categoryId = cat2Id });
+        await authedClient.PostAsJsonAsync("/v1/items", new { description = "Filter Cat1", categoryId = cat1Id });
+        await authedClient.PostAsJsonAsync("/v1/items", new { description = "Filter Cat2", categoryId = cat2Id });
 
         var response = await authedClient.GetAsync($"/v1/items?categoryId={cat1Id}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var items = await response.Content.ReadFromJsonAsync<JsonElement>();
         items.EnumerateArray().Should().OnlyContain(
-            i => i.GetProperty("name").GetString()!.Contains("Cat1"));
+            i => i.GetProperty("description").GetString()!.Contains("Cat1"));
     }
 
     [Fact]
@@ -262,7 +289,7 @@ public class ItemTests : TestBase
 
         var createResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
-            name = "Lunchbox"
+            description = "Lunchbox"
         });
         var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = created.GetProperty("id").GetString();

@@ -118,12 +118,12 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
             Id = Guid.NewGuid(),
             AccountId = tag.AccountId!.Value,
             Type = NotificationType.Scan,
-            Title = $"Item scanned: {tag.Item?.Name ?? "Unknown"}",
+            Title = $"Item scanned: {ResolvePublicLabel(tag.Item)}",
             Body = "Your item's QR code was just scanned.",
             Data = JsonDocument.Parse(JsonSerializer.Serialize(new
             {
                 tagId = tag.Id,
-                itemName = tag.Item?.Name ?? "Unknown",
+                itemName = ResolvePublicLabel(tag.Item),
                 location = scanEvent.GeoCity ?? "an unknown location"
             })),
             IsRead = false,
@@ -152,7 +152,7 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
 
         if (tag.Item is not null)
         {
-            ItemName = tag.Item.Name;
+            ItemName = ResolvePublicLabel(tag.Item);
             ItemDescription = tag.Item.Description;
             ItemStatus = tag.Item.Status;
             IsLost = tag.Item.Status == ItemStatus.Lost;
@@ -181,5 +181,19 @@ public class ItemModel(AppDbContext db, ILogger<ItemModel> logger, IConfiguratio
         {
             ItemName = "Unassigned Tag";
         }
+    }
+
+    // Public-facing label: Description (if set) or just the L1 category.
+    // Never leaks the owner's first name even when description is empty —
+    // the private "{Owner}'s {L1}" fallback is for the authenticated owner
+    // view only; the finder page must stay privacy-safe by default.
+    private static string ResolvePublicLabel(Item? item)
+    {
+        if (item is null) return "Unassigned Tag";
+        var leaf = item.Categories.FirstOrDefault();
+        return ItemDescriptionResolver.ResolvePublic(
+            item.Description,
+            leaf?.Parent?.Name,
+            leaf?.Name);
     }
 }

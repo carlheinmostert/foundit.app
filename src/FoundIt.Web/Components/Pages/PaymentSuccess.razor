@@ -1,5 +1,6 @@
 @page "/payment/success"
 @rendermode InteractiveServer
+@implements IDisposable
 
 @using FoundIt.Shared.Models.DTOs.Orders
 @using FoundIt.Web.Components.Layout
@@ -7,6 +8,7 @@
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 @inject ILogger<PaymentSuccess> Logger
 
 <PageTitle>Payment Successful - Foundly</PageTitle>
@@ -48,28 +50,73 @@
         </MudText>
     }
 
-    <div class="d-flex justify-center gap-3 mt-6">
-        <MudButton Variant="Variant.Outlined"
-                   OnClick="@(() => Navigation.NavigateTo("/"))">
-            Back to Items
-        </MudButton>
-        @if (_isDigitalOnly)
-        {
+    @if (_selfPrintReturnItemId is not null)
+    {
+        @* Self-print fast path: user came from the self-print wizard's
+           "Top up" button. We'll auto-navigate back in a few seconds so
+           the flow feels continuous, but show a primary "Continue" button
+           and a "View order" secondary so they can skip the wait, or
+           detour to inspect the order. *@
+        <div class="d-flex flex-column align-center gap-3 mt-6">
             <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       Style="background-color: #0d1f3c; color: #7fff4f; min-width:260px;"
+                       EndIcon="@Icons.Material.Filled.ArrowForward"
+                       OnClick="ContinueToPrintFlowNow">
+                Continue to print flow
+            </MudButton>
+
+            <div style="font-size:12px; color:#8a8f9a;">
+                @if (_secondsRemaining > 0)
+                {
+                    <text>Continuing automatically in @_secondsRemaining second@(_secondsRemaining != 1 ? "s" : "")…</text>
+                }
+                else
+                {
+                    <text>Redirecting…</text>
+                }
+            </div>
+
+            <div class="d-flex gap-3 mt-2">
+                <MudButton Variant="Variant.Outlined"
+                           OnClick="ViewOrderInstead">
+                    View order
+                </MudButton>
+                <MudButton Variant="Variant.Text"
+                           OnClick="@(() => { CancelAutoReturn(); Navigation.NavigateTo("/"); })">
+                    Back to Items
+                </MudButton>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex justify-center gap-3 mt-6">
+            <MudButton Variant="Variant.Outlined"
                        OnClick="@(() => Navigation.NavigateTo("/"))">
-                Start Printing
+                Back to Items
             </MudButton>
-        }
-        else
-        {
-            <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
+            <MudButton Variant="Variant.Outlined"
                        OnClick="@(() => Navigation.NavigateTo("/orders"))">
-                View Orders
+                View orders
             </MudButton>
-        }
-    </div>
+            @if (_isDigitalOnly)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Style="background-color: #7fff4f; color: #0d1f3c;"
+                           OnClick="@(() => Navigation.NavigateTo("/"))">
+                    Start Printing
+                </MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled"
+                           Style="background-color: #7fff4f; color: #0d1f3c;"
+                           OnClick="@(() => Navigation.NavigateTo("/orders"))">
+                    View Orders
+                </MudButton>
+            }
+        </div>
+    }
 </MudContainer>
 
 @code {
@@ -85,11 +132,17 @@
     private bool _isDigitalOnly;
     private int _creditsAdded;
 
-    // Run order detection on the first interactive render so the success page
-    // always paints immediately. PayFast bounces the user back via a POST,
-    // and any synchronous API call in OnInitializedAsync that fails (e.g. the
-    // auth cookie isn't yet attached on the redirect hop) would otherwise
-    // block the entire success page from rendering.
+    // Self-print fast-path state. When the user arrived here from the
+    // self-print wizard's "Top up" button, _selfPrintReturnItemId is
+    // populated and the UI shows a countdown + action buttons instead of
+    // the default button row.
+    private string? _selfPrintReturnItemId;
+    private int _secondsRemaining;
+    private System.Threading.CancellationTokenSource? _autoReturnCts;
+    private System.Threading.Timer? _countdownTimer;
+
+    private const int AutoReturnSeconds = 5;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
@@ -119,10 +172,100 @@
 
             // Pull the freshest balance into the header badge regardless of order type.
             if (Layout is not null) await Layout.RefreshCreditsAsync();
+
+            // If this success page is the landing from a "Top up print
+            // credits" click inside the self-print wizard (digital-only
+            // orders only — a print-order checkout shouldn't bounce back
+            // to the self-print page), stage an auto-return with a
+            // visible countdown and a couple of opt-out buttons so the
+            // user can detour to view the order or skip the wait.
+            if (_isDigitalOnly)
+            {
+                try
+                {
+                    var returnItemId = await JS.InvokeAsync<string>("foundly.selfPrintReturn.get");
+                    if (!string.IsNullOrEmpty(returnItemId))
+                    {
+                        _selfPrintReturnItemId = returnItemId;
+                        _secondsRemaining = AutoReturnSeconds;
+                        StartAutoReturnCountdown();
+                        StateHasChanged();
+                        return;
+                    }
+                }
+                catch (Exception jsEx)
+                {
+                    // Private mode or JS disabled — fall through to the
+                    // normal success landing.
+                    Logger.LogWarning(jsEx, "Failed to check self-print return intent");
+                }
+            }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load order history on payment success");
         }
+    }
+
+    // Kick off a 1-second countdown timer and a cancellable delay task.
+    // Either button click or the timer expiring triggers the navigation;
+    // both paths cancel the other so we never double-navigate.
+    private void StartAutoReturnCountdown()
+    {
+        _autoReturnCts?.Cancel();
+        _autoReturnCts = new System.Threading.CancellationTokenSource();
+        var ct = _autoReturnCts.Token;
+
+        _countdownTimer?.Dispose();
+        _countdownTimer = new System.Threading.Timer(_ =>
+        {
+            if (ct.IsCancellationRequested) return;
+            _ = InvokeAsync(() =>
+            {
+                if (ct.IsCancellationRequested) return;
+                _secondsRemaining--;
+                StateHasChanged();
+                if (_secondsRemaining <= 0)
+                {
+                    _countdownTimer?.Dispose();
+                    _countdownTimer = null;
+                    ContinueToPrintFlowNow();
+                }
+            });
+        }, null, 1000, 1000);
+    }
+
+    private void CancelAutoReturn()
+    {
+        _autoReturnCts?.Cancel();
+        _countdownTimer?.Dispose();
+        _countdownTimer = null;
+    }
+
+    private void ContinueToPrintFlowNow()
+    {
+        var target = _selfPrintReturnItemId;
+        CancelAutoReturn();
+        if (!string.IsNullOrEmpty(target))
+        {
+            Navigation.NavigateTo($"/items/{target}/print");
+        }
+    }
+
+    private void ViewOrderInstead()
+    {
+        // User explicitly wants to inspect the order — cancel the auto-return
+        // AND clear the self-print return intent so a subsequent navigation
+        // to the self-print page doesn't silently re-trigger the fast path.
+        CancelAutoReturn();
+        _ = JS.InvokeVoidAsync("foundly.selfPrintReturn.clear");
+        Navigation.NavigateTo("/orders");
+    }
+
+    public void Dispose()
+    {
+        _autoReturnCts?.Cancel();
+        _autoReturnCts?.Dispose();
+        _countdownTimer?.Dispose();
     }
 }

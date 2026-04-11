@@ -3,7 +3,6 @@ namespace FoundIt.Shared.Models.DTOs.Items;
 public sealed class ItemDto
 {
     public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string Status { get; set; } = string.Empty;
     public bool IsPinned { get; set; }

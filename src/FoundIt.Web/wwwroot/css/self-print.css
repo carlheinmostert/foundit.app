@@ -527,6 +527,305 @@
     text-decoration: underline;
 }
 
+/* ===========================================================================
+ * Self-print wizard layout
+ *
+ * The self-print page is structured as a 4-step wizard (Surface → Design →
+ * Layout → Print) inside a single Blazor page. PrintFlowNav renders the
+ * step indicator at the top; each step panel gets a consistent two-column
+ * grid (controls left, preview right) that collapses to a single column on
+ * narrow viewports.
+ * ========================================================================= */
+
+/* Sticky refund banner above the wizard. Replaces the old inline
+ * `.self-print-refund-strip` for post-print messaging. Appears after the
+ * browser print dialog closes; user can ignore it and keep working. */
+.sp-refund-banner {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #f5f0e8;
+    border: 1px solid #d0c8b8;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 0 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'DM Sans', sans-serif;
+    color: #0d1f3c;
+    box-shadow: 0 4px 14px rgba(13, 31, 60, 0.08);
+}
+
+.sp-refund-banner .msg {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sp-refund-banner button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.sp-refund-banner .btn-confirm {
+    background: #0d1f3c;
+    color: #7fff4f;
+}
+
+.sp-refund-banner .btn-refund {
+    background: transparent;
+    color: #0d1f3c;
+    text-decoration: underline;
+}
+
+/* Wizard container — sits below PrintFlowNav. Each `.sp-step-*` panel gets
+ * a consistent two-column grid so Surface feels like part of the same flow
+ * as Design / Layout / Print without pretending it has a preview. */
+.sp-wizard {
+    margin-top: 24px;
+}
+
+.sp-step {
+    padding: 8px 0 32px;
+}
+
+.sp-step-header {
+    margin-bottom: 20px;
+}
+
+.sp-step-header h5,
+.sp-step-header .mud-typography-h5 {
+    margin-bottom: 4px;
+}
+
+/* Two-column grid: controls on the left (fixed-ish width), preview on the
+ * right (flex-grow). Each step that has a preview uses this. The Surface
+ * step skips the grid because it fills the whole width with two mode cards. */
+.sp-step-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 380px) 1fr;
+    gap: 32px;
+    align-items: start;
+}
+
+.sp-step-controls {
+    min-width: 0; /* flex item inside grid column — prevents overflow */
+}
+
+.sp-step-preview {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+/* ── Surface step: two big mode cards + "Use last settings" shortcut ── */
+.sp-step-surface {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.sp-surface-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 16px;
+}
+
+.sp-surface-card {
+    background: var(--white, #ffffff);
+    border: 2px solid #e8e5e0;
+    border-radius: 14px;
+    padding: 32px 24px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--navy, #0d1f3c);
+}
+
+.sp-surface-card:hover {
+    border-color: var(--lime3, #5dde20);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(13, 31, 60, 0.1);
+}
+
+.sp-surface-card.active {
+    border-color: var(--lime3, #5dde20);
+    box-shadow: 0 0 0 2px rgba(127, 255, 79, 0.25);
+}
+
+.sp-surface-card-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+    color: var(--navy, #0d1f3c);
+}
+
+.sp-surface-card-icon svg {
+    width: 56px;
+    height: 56px;
+}
+
+.sp-surface-card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.sp-surface-card-sub {
+    font-size: 13px;
+    color: var(--grey, #8a8f9a);
+    line-height: 1.5;
+}
+
+.sp-shortcut {
+    margin-top: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sp-shortcut-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--cream, #f5f0e8);
+    border: 1.5px solid #d0c8b8;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy, #0d1f3c);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sp-shortcut-chip:hover {
+    border-color: var(--lime3, #5dde20);
+    background: #ebe4d4;
+}
+
+.sp-shortcut-hint {
+    font-size: 12px;
+    color: var(--grey, #8a8f9a);
+}
+
+/* ── Design step: single large tag preview ── */
+.sp-single-tag-preview {
+    width: 280px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--cream, #f5f0e8);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(13, 31, 60, 0.08);
+}
+
+.sp-single-tag-preview svg {
+    width: 100%;
+    height: 100%;
+}
+
+.sp-single-tag-caption {
+    margin-top: 14px;
+    text-align: center;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy, #0d1f3c);
+}
+
+.sp-empty-preview {
+    width: 280px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #d0c8b8;
+    border-radius: 14px;
+    color: var(--grey, #8a8f9a);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+}
+
+/* ── Print step: summary card + credits block ── */
+.sp-summary-card {
+    background: var(--white, #ffffff);
+    border: 1px solid #e8e5e0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-top: 4px;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.sp-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0ede8;
+}
+
+.sp-summary-row:last-child {
+    border-bottom: none;
+}
+
+.sp-summary-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--grey, #8a8f9a);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.sp-summary-value {
+    font-size: 14px;
+    color: var(--navy, #0d1f3c);
+}
+
+.sp-credits-block {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--cream, #f5f0e8);
+    border: 1px solid #d0c8b8;
+    border-radius: 10px;
+}
+
+/* ── Mobile: collapse the two-column grid into a single stacked column ── */
+@media (max-width: 900px) {
+    .sp-step-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+
+    .sp-surface-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .sp-refund-banner {
+        position: sticky;
+        top: auto;
+        bottom: 0;
+        margin: 16px 12px 0;
+    }
+
+    .sp-step-preview {
+        order: 2; /* preview drops below controls */
+    }
+}
+
 /* --- print media ---
  * Print isolation uses `visibility` rather than `display` so the printable
  * subtree can sit anywhere in the DOM tree (it isn't a direct child of

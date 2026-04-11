@@ -17,9 +17,21 @@
 @inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 @implements IDisposable
 
-<PageTitle>Print @(_item?.Name ?? "tags") - Foundly</PageTitle>
+<PageTitle>Print @(_item?.DisplayDescription() ?? "tags") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs" />
+
+@* Post-print refund strip — sticky top banner above the wizard. Transient;
+   user can ignore it and reprint or navigate away. Does not reflow the
+   step content below. *@
+@if (_refundStripVisible)
+{
+    <div class="sp-refund-banner">
+        <span class="msg">Did that print okay?</span>
+        <button class="btn-refund" @onclick="RefundAsync" disabled="@_refundBusy">No, refund credit</button>
+        <button class="btn-confirm" @onclick="ConfirmAsync" disabled="@_refundBusy">Yes, printed</button>
+    </div>
+}
 
 <div class="content" style="max-width:1100px; margin:0 auto; padding:24px;">
     @if (_loading)
@@ -42,312 +54,411 @@
     }
     else
     {
-        @if (_refundStripVisible)
-        {
-            <div class="self-print-refund-strip">
-                <span class="msg">Did that print okay?</span>
-                <button class="btn-refund" @onclick="RefundAsync" disabled="@_refundBusy">No, refund credit</button>
-                <button class="btn-confirm" @onclick="ConfirmAsync" disabled="@_refundBusy">Yes, printed</button>
-            </div>
-        }
+        <PrintFlowNav Steps="_wizardSteps"
+                      CurrentStep="@((int)_wizardStep)"
+                      CanAdvance="CanAdvanceFromCurrentStep"
+                      OnStepClick="HandleStepClick"
+                      OnNext="HandleWizardNext"
+                      OnAction="PrintAsync"
+                      ActionLabel="@PrintButtonLabel" />
 
-        <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
-            <div style="flex:0 0 320px;">
-                <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Print tags</MudText>
-                <MudText Typo="Typo.body2" Class="mt-2" Style="color:#8a8f9a;">
-                    Tags for <strong>@_item.Name</strong>.
-                </MudText>
-
-                @* Top-level mode toggle: plain paper (auto-tile) vs commercial sticker sheet *@
-                <div class="self-print-mode-toggle">
-                    <button type="button"
-                            class="mode-pill @(_mode == "Plain" ? "active" : "")"
-                            @onclick="@(() => SelectMode("Plain"))">
-                        <div class="mode-pill-title">Plain A4 paper</div>
-                        <div class="mode-pill-sub">We tile a design onto a normal sheet</div>
-                    </button>
-                    <button type="button"
-                            class="mode-pill @(_mode == "Sheet" ? "active" : "")"
-                            @onclick="@(() => SelectMode("Sheet"))">
-                        <div class="mode-pill-title">Pre-cut sticker sheet</div>
-                        <div class="mode-pill-sub">Match a design to your shop-bought sheet</div>
-                    </button>
-                </div>
-
-                @if (_mode == "Plain")
-                {
-                    @* ── Plain paper mode wizard ── *@
-                    <div class="self-print-section-label">Tag design</div>
-                    @if (_loadingVariants)
-                    {
-                        <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
-                    }
-                    else if (_allEligibleVariants.Count == 0)
-                    {
-                        <div class="self-print-no-variants">
-                            No tag designs are marked as <strong>self-print eligible</strong> in the catalogue. Ask an admin to enable at least one variant.
+        <div class="sp-wizard">
+            @switch (_wizardStep)
+            {
+                case WizardStep.Surface:
+                    <div class="sp-step sp-step-surface">
+                        <div class="sp-step-header">
+                            <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">How are you printing?</MudText>
+                            <MudText Typo="Typo.body2" Style="color:#8a8f9a;">
+                                Tags for <strong>@_item.DisplayDescription()</strong>. Pick what you're printing onto — we'll do the rest.
+                            </MudText>
                         </div>
-                    }
-                    else
-                    {
-                        <div class="self-print-variant-picker">
-                            @foreach (var variant in _allEligibleVariants)
-                            {
-                                var v = variant;
-                                var active = _activeVariant?.Id == v.Id;
-                                <button type="button"
-                                        class="variant-chip @(active ? "active" : "")"
-                                        title="@(v.Description ?? v.Name)"
-                                        @onclick="@(() => SelectPlainVariant(v))">
-                                    <div class="variant-thumb">
-                                        @((MarkupString)ChipVariantSvg(v))
-                                    </div>
-                                    <span class="variant-name">@v.Name</span>
+
+                        <div class="sp-surface-cards">
+                            <button type="button"
+                                    class="sp-surface-card @(_mode == "Plain" ? "active" : "")"
+                                    @onclick="@(() => SelectSurfaceAndAdvance("Plain"))">
+                                <div class="sp-surface-card-icon">
+                                    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="10" y="4" width="28" height="40" rx="2"/>
+                                        <line x1="16" y1="14" x2="32" y2="14"/>
+                                        <line x1="16" y1="22" x2="32" y2="22"/>
+                                        <line x1="16" y1="30" x2="28" y2="30"/>
+                                    </svg>
+                                </div>
+                                <div class="sp-surface-card-title">Plain A4 paper</div>
+                                <div class="sp-surface-card-sub">
+                                    Print onto any standard sheet. We tile your design at the size you choose.
+                                </div>
+                            </button>
+
+                            <button type="button"
+                                    class="sp-surface-card @(_mode == "Sheet" ? "active" : "")"
+                                    @onclick="@(() => SelectSurfaceAndAdvance("Sheet"))">
+                                <div class="sp-surface-card-icon">
+                                    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="6" y="6" width="36" height="36" rx="2"/>
+                                        <rect x="12" y="12" width="10" height="8" rx="1"/>
+                                        <rect x="26" y="12" width="10" height="8" rx="1"/>
+                                        <rect x="12" y="24" width="10" height="8" rx="1"/>
+                                        <rect x="26" y="24" width="10" height="8" rx="1"/>
+                                    </svg>
+                                </div>
+                                <div class="sp-surface-card-title">Pre-cut sticker sheet</div>
+                                <div class="sp-surface-card-sub">
+                                    Shop-bought Avery-style sticker sheets. Dial in the exact sheet geometry.
+                                </div>
+                            </button>
+                        </div>
+
+                        @if (HasValidPrefs())
+                        {
+                            <div class="sp-shortcut">
+                                <button type="button" class="sp-shortcut-chip" @onclick="UseLastSettings">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                                        <path d="M3 12a9 9 0 109-9"/>
+                                        <polyline points="3 4 3 12 11 12"/>
+                                    </svg>
+                                    Use last settings
                                 </button>
-                            }
-                        </div>
+                                <span class="sp-shortcut-hint">Skip straight to Print with your previous config</span>
+                            </div>
+                        }
+                    </div>
+                    break;
 
-                        <div class="self-print-section-label">Tag size</div>
-                        <div class="self-print-size-slider">
-                            <input type="range"
-                                   min="@PlainSizeMinMm"
-                                   max="@PlainSizeMaxMm"
-                                   step="1"
-                                   value="@_plainSizeMm"
-                                   @oninput="OnSizeSliderInput" />
-                            <div class="self-print-size-readout">
-                                <strong>@_plainSizeMm mm</strong>
-                                @if (_activeLayout is not null && _activeVariant is not null)
+                case WizardStep.Design:
+                    <div class="sp-step sp-step-design">
+                        <div class="sp-step-grid">
+                            <div class="sp-step-controls">
+                                <div class="sp-step-header">
+                                    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Pick a design</MudText>
+                                    <MudText Typo="Typo.body2" Style="color:#8a8f9a;">
+                                        Self-print eligible tag variants from the catalogue.
+                                    </MudText>
+                                </div>
+
+                                @if (_loadingVariants)
                                 {
-                                    <text> · @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cell · @(_activeLayout.Cols * _activeLayout.Rows) stickers per sheet</text>
+                                    <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
+                                }
+                                else if (_allEligibleVariants.Count == 0)
+                                {
+                                    <div class="self-print-no-variants">
+                                        No tag designs are marked as <strong>self-print eligible</strong> in the catalogue. Ask an admin to enable at least one variant.
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="self-print-variant-picker">
+                                        @foreach (var variant in _allEligibleVariants)
+                                        {
+                                            var v = variant;
+                                            var active = _activeVariant?.Id == v.Id;
+                                            <button type="button"
+                                                    class="variant-chip @(active ? "active" : "")"
+                                                    title="@(v.Description ?? v.Name)"
+                                                    @onclick="@(() => SelectPlainVariant(v))">
+                                                <div class="variant-thumb">
+                                                    @((MarkupString)ChipVariantSvg(v))
+                                                </div>
+                                                <span class="variant-name">@v.Name</span>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="sp-step-preview">
+                                @if (_activeVariant is not null)
+                                {
+                                    <div class="sp-single-tag-preview">
+                                        @((MarkupString)SingleTagPreviewSvg())
+                                    </div>
+                                    <div class="sp-single-tag-caption">@_activeVariant.Name</div>
+                                }
+                                else
+                                {
+                                    <div class="sp-empty-preview">Pick a design to preview</div>
                                 }
                             </div>
                         </div>
-
-                        <div class="self-print-section-label">Orientation</div>
-                        <div class="self-print-layout-picker">
-                            @foreach (var o in new[] { "Portrait", "Landscape" })
-                            {
-                                var orientation = o;
-                                var active = _plainOrientation == orientation;
-                                var grid = ComputePlainGridFor(orientation);
-                                <button type="button"
-                                        class="layout-chip @(active ? "active" : "")"
-                                        @onclick="@(() => SelectPlainOrientation(orientation))">
-                                    @orientation
-                                    <span class="layout-meta">@(grid?.Cols * grid?.Rows ?? 0) stickers</span>
-                                </button>
-                            }
-                        </div>
-                    }
-                }
-                else
-                {
-                @* ── Sticker sheet mode (slider-driven sheet builder) ── *@
-                <div class="self-print-section-label">Paper orientation</div>
-                <div class="self-print-layout-picker">
-                    @foreach (var o in new[] { "Portrait", "Landscape" })
-                    {
-                        var orientation = o;
-                        <button type="button"
-                                class="layout-chip @(_sheetOrientation == orientation ? "active" : "")"
-                                @onclick="@(() => SetSheetOrientation(orientation))">
-                            @orientation
-                        </button>
-                    }
-                </div>
-
-                <div class="self-print-section-label">Sticker shape</div>
-                <div class="self-print-custom-shape-toggle">
-                    @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
-                    {
-                        var shape = s;
-                        <button type="button"
-                                class="shape-pill @(_sheetShape == shape ? "active" : "")"
-                                @onclick="@(() => SetSheetShape(shape))">
-                            @shape
-                        </button>
-                    }
-                </div>
-
-                @if (_sheetShape == "Rectangle")
-                {
-                    <div class="self-print-section-label">Sticker width — @_sheetCellWidthMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider"
-                           min="5" max="200" step="1" value="@((int)_sheetCellWidthMm)"
-                           @oninput="OnSheetWidthInput" />
-
-                    <div class="self-print-section-label">Sticker height — @_sheetCellHeightMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider"
-                           min="5" max="290" step="1" value="@((int)_sheetCellHeightMm)"
-                           @oninput="OnSheetHeightInput" />
-                }
-                else
-                {
-                    <div class="self-print-section-label">@(_sheetShape == "Circle" ? "Diameter" : "Side") — @_sheetCellSideMm.ToString("F0") mm</div>
-                    <input type="range" class="self-print-mode-slider"
-                           min="5" max="200" step="1" value="@((int)_sheetCellSideMm)"
-                           @oninput="OnSheetSideInput" />
-                }
-
-                <div class="self-print-section-label">Columns — @_sheetCols</div>
-                <input type="range" class="self-print-mode-slider"
-                       min="1" max="12" step="1" value="@_sheetCols"
-                       @oninput="OnSheetColsInput" />
-
-                <div class="self-print-section-label">Rows — @_sheetRows</div>
-                <input type="range" class="self-print-mode-slider"
-                       min="1" max="20" step="1" value="@_sheetRows"
-                       @oninput="OnSheetRowsInput" />
-
-                <div class="self-print-sheet-readout">
-                    @if (_customResolveError is not null)
-                    {
-                        <div class="self-print-custom-error">⚠️ @_customResolveError</div>
-                    }
-                    else
-                    {
-                        <div class="self-print-custom-summary">
-                            <strong>@(_sheetCols * _sheetRows) stickers</strong> on A4 ·
-                            @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cells ✓
-                        </div>
-                    }
-                </div>
-
-                <button type="button" class="self-print-advanced-toggle" @onclick="ToggleSheetAdvanced">
-                    @(_sheetAdvancedOpen ? "▾" : "▸") Margins &amp; gaps
-                    <span class="self-print-advanced-hint">Match your sheet's exact alignment</span>
-                </button>
-                @if (_sheetAdvancedOpen)
-                {
-                    <div class="self-print-advanced-panel">
-                        <div class="self-print-section-label">Top margin — @_sheetTopMm.ToString("F1") mm</div>
-                        <input type="range" class="self-print-mode-slider"
-                               min="0" max="50" step="0.5" value="@_sheetTopMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                               @oninput="OnSheetTopInput" />
-
-                        <div class="self-print-section-label">Left margin — @_sheetLeftMm.ToString("F1") mm</div>
-                        <input type="range" class="self-print-mode-slider"
-                               min="0" max="50" step="0.5" value="@_sheetLeftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                               @oninput="OnSheetLeftInput" />
-
-                        <div class="self-print-section-label">Horizontal gap (between columns) — @_sheetHGapMm.ToString("F1") mm</div>
-                        <input type="range" class="self-print-mode-slider"
-                               min="0" max="30" step="0.5" value="@_sheetHGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                               @oninput="OnSheetHGapInput" />
-
-                        <div class="self-print-section-label">Vertical gap (between rows) — @_sheetVGapMm.ToString("F1") mm</div>
-                        <input type="range" class="self-print-mode-slider"
-                               min="0" max="30" step="0.5" value="@_sheetVGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                               @oninput="OnSheetVGapInput" />
                     </div>
-                }
+                    break;
 
-                <div class="self-print-section-label" style="margin-top:16px;">Tag design</div>
-                @if (_loadingVariants)
-                {
-                    <div style="font-size:12px; color:#8a8f9a;">Loading designs…</div>
-                }
-                else if (_compatibleVariants.Count == 0)
-                {
-                    <div class="self-print-no-variants">
-                        No tag designs match this sheet shape (@_activeLayout?.Shape, aspect @($"{_activeLayout?.AspectRatio:F2}")).
-                        Try a different layout, or ask an admin to mark a design as <strong>self-print eligible</strong> in the catalogue.
-                    </div>
-                }
-                else
-                {
-                    <div class="self-print-variant-picker">
-                        @foreach (var variant in _compatibleVariants)
-                        {
-                            var v = variant;
-                            var active = _activeVariant?.Id == v.Id;
-                            <button type="button"
-                                    class="variant-chip @(active ? "active" : "")"
-                                    title="@(v.Description ?? v.Name)"
-                                    @onclick="@(() => SelectVariant(v))">
-                                <div class="variant-thumb">
-                                    @((MarkupString)ChipVariantSvg(v))
+                case WizardStep.Layout:
+                    <div class="sp-step sp-step-layout">
+                        <div class="sp-step-grid">
+                            <div class="sp-step-controls">
+                                <div class="sp-step-header">
+                                    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">
+                                        @(_mode == "Plain" ? "Tag size" : "Sheet layout")
+                                    </MudText>
+                                    <MudText Typo="Typo.body2" Style="color:#8a8f9a;">
+                                        @(_mode == "Plain"
+                                            ? "Pick how big each tag should print. We auto-tile to fill the page."
+                                            : "Dial in the sheet geometry to match your shop-bought sticker paper.")
+                                    </MudText>
                                 </div>
-                                <span class="variant-name">@v.Name</span>
-                            </button>
-                        }
-                    </div>
-                }
-                }  @* end Sheet mode *@
 
-                <div style="margin-top:16px; padding:14px 16px; background:var(--mud-palette-surface); border:1px solid #e8e5e0; border-radius:10px;">
-                    <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
-                    <div style="display:flex; align-items:baseline; gap:6px;">
-                        <span style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:#0d1f3c;">@_creditsRemaining</span>
-                        <span style="font-size:12px; color:#8a8f9a;">left</span>
-                    </div>
-                    <div style="font-size:11px; color:#8a8f9a; margin-top:4px;">1 credit prints 1 sticker.</div>
-                </div>
-
-                @if (_creditsRemaining < StickersPerSheet)
-                {
-                    <div class="self-print-out-of-credits">
-                        <div class="ooc-title">Out of print credits for this sheet</div>
-                        <div class="ooc-body">
-                            This sheet needs <strong>@StickersPerSheet print credits</strong> but you have <strong>@_creditsRemaining left</strong>.
-                            Pick a smaller layout or top up.
-                        </div>
-                        <div class="ooc-actions">
-                            <a class="ooc-btn ooc-btn-primary" href="/credits">Top up print credits</a>
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <MudButton Variant="Variant.Filled"
-                               FullWidth="true"
-                               Class="mt-4"
-                               Style="background:#0d1f3c; color:#7fff4f; font-weight:700;"
-                               Disabled="@(_printing || _activeVariant is null)"
-                               OnClick="PrintAsync">
-                        @if (_printing)
-                        {
-                            <text>Reserving...</text>
-                        }
-                        else if (_activeVariant is null)
-                        {
-                            <text>Pick a tag design first</text>
-                        }
-                        else
-                        {
-                            <text>Print @StickersPerSheet sticker@(StickersPerSheet != 1 ? "s" : "")</text>
-                        }
-                    </MudButton>
-                }
-            </div>
-
-            <div class="self-print-printable" style="flex:1; min-width:320px;">
-                <div class="self-print-preview">
-                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
-                        @if (_activeVariant is not null)
-                        {
-                            @* Render via TagVariantSvgRenderer (the service wrapping the
-                               same exporter TagVariantEditor uses in the admin UI) so the
-                               sheet preview is byte-identical to what gets printed and
-                               byte-identical to what the admin workshops. ActiveVariantSvg()
-                               hits the renderer cache after the first call, so embedding
-                               the MarkupString N times is cheap. *@
-                            var svg = ActiveVariantSvg();
-                            if (!string.IsNullOrEmpty(svg))
-                            {
-                                var variantMarkup = (MarkupString)svg;
-                                @for (var i = 0; i < StickersPerSheet; i++)
+                                @if (_mode == "Plain")
                                 {
-                                    <div class="self-print-cell">
-                                        @variantMarkup
+                                    <div class="self-print-section-label">Tag size</div>
+                                    <div class="self-print-size-slider">
+                                        <input type="range"
+                                               min="@PlainSizeMinMm"
+                                               max="@PlainSizeMaxMm"
+                                               step="1"
+                                               value="@_plainSizeMm"
+                                               @oninput="OnSizeSliderInput" />
+                                        <div class="self-print-size-readout">
+                                            <strong>@_plainSizeMm mm</strong>
+                                            @if (_activeLayout is not null && _activeVariant is not null)
+                                            {
+                                                <text> · @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cell · @(_activeLayout.Cols * _activeLayout.Rows) stickers per sheet</text>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="self-print-section-label">Orientation</div>
+                                    <div class="self-print-layout-picker">
+                                        @foreach (var o in new[] { "Portrait", "Landscape" })
+                                        {
+                                            var orientation = o;
+                                            var active = _plainOrientation == orientation;
+                                            var grid = ComputePlainGridFor(orientation);
+                                            <button type="button"
+                                                    class="layout-chip @(active ? "active" : "")"
+                                                    @onclick="@(() => SelectPlainOrientation(orientation))">
+                                                @orientation
+                                                <span class="layout-meta">@(grid?.Cols * grid?.Rows ?? 0) stickers</span>
+                                            </button>
+                                        }
                                     </div>
                                 }
-                            }
-                        }
+                                else
+                                {
+                                    <div class="self-print-section-label">Paper orientation</div>
+                                    <div class="self-print-layout-picker">
+                                        @foreach (var o in new[] { "Portrait", "Landscape" })
+                                        {
+                                            var orientation = o;
+                                            <button type="button"
+                                                    class="layout-chip @(_sheetOrientation == orientation ? "active" : "")"
+                                                    @onclick="@(() => SetSheetOrientation(orientation))">
+                                                @orientation
+                                            </button>
+                                        }
+                                    </div>
+
+                                    <div class="self-print-section-label">Sticker shape</div>
+                                    <div class="self-print-custom-shape-toggle">
+                                        @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
+                                        {
+                                            var shape = s;
+                                            <button type="button"
+                                                    class="shape-pill @(_sheetShape == shape ? "active" : "")"
+                                                    @onclick="@(() => SetSheetShape(shape))">
+                                                @shape
+                                            </button>
+                                        }
+                                    </div>
+
+                                    @if (_sheetShape == "Rectangle")
+                                    {
+                                        <div class="self-print-section-label">Sticker width — @_sheetCellWidthMm.ToString("F0") mm</div>
+                                        <input type="range" class="self-print-mode-slider"
+                                               min="5" max="200" step="1" value="@((int)_sheetCellWidthMm)"
+                                               @oninput="OnSheetWidthInput" />
+
+                                        <div class="self-print-section-label">Sticker height — @_sheetCellHeightMm.ToString("F0") mm</div>
+                                        <input type="range" class="self-print-mode-slider"
+                                               min="5" max="290" step="1" value="@((int)_sheetCellHeightMm)"
+                                               @oninput="OnSheetHeightInput" />
+                                    }
+                                    else
+                                    {
+                                        <div class="self-print-section-label">@(_sheetShape == "Circle" ? "Diameter" : "Side") — @_sheetCellSideMm.ToString("F0") mm</div>
+                                        <input type="range" class="self-print-mode-slider"
+                                               min="5" max="200" step="1" value="@((int)_sheetCellSideMm)"
+                                               @oninput="OnSheetSideInput" />
+                                    }
+
+                                    <div class="self-print-section-label">Columns — @_sheetCols</div>
+                                    <input type="range" class="self-print-mode-slider"
+                                           min="1" max="12" step="1" value="@_sheetCols"
+                                           @oninput="OnSheetColsInput" />
+
+                                    <div class="self-print-section-label">Rows — @_sheetRows</div>
+                                    <input type="range" class="self-print-mode-slider"
+                                           min="1" max="20" step="1" value="@_sheetRows"
+                                           @oninput="OnSheetRowsInput" />
+
+                                    <div class="self-print-sheet-readout">
+                                        @if (_customResolveError is not null)
+                                        {
+                                            <div class="self-print-custom-error">⚠️ @_customResolveError</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="self-print-custom-summary">
+                                                <strong>@(_sheetCols * _sheetRows) stickers</strong> on A4 ·
+                                                @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm cells ✓
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <button type="button" class="self-print-advanced-toggle" @onclick="ToggleSheetAdvanced">
+                                        @(_sheetAdvancedOpen ? "▾" : "▸") Margins &amp; gaps
+                                        <span class="self-print-advanced-hint">Match your sheet's exact alignment</span>
+                                    </button>
+                                    @if (_sheetAdvancedOpen)
+                                    {
+                                        <div class="self-print-advanced-panel">
+                                            <div class="self-print-section-label">Top margin — @_sheetTopMm.ToString("F1") mm</div>
+                                            <input type="range" class="self-print-mode-slider"
+                                                   min="0" max="50" step="0.5" value="@_sheetTopMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                   @oninput="OnSheetTopInput" />
+
+                                            <div class="self-print-section-label">Left margin — @_sheetLeftMm.ToString("F1") mm</div>
+                                            <input type="range" class="self-print-mode-slider"
+                                                   min="0" max="50" step="0.5" value="@_sheetLeftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                   @oninput="OnSheetLeftInput" />
+
+                                            <div class="self-print-section-label">Horizontal gap (between columns) — @_sheetHGapMm.ToString("F1") mm</div>
+                                            <input type="range" class="self-print-mode-slider"
+                                                   min="0" max="30" step="0.5" value="@_sheetHGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                   @oninput="OnSheetHGapInput" />
+
+                                            <div class="self-print-section-label">Vertical gap (between rows) — @_sheetVGapMm.ToString("F1") mm</div>
+                                            <input type="range" class="self-print-mode-slider"
+                                                   min="0" max="30" step="0.5" value="@_sheetVGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                   @oninput="OnSheetVGapInput" />
+                                        </div>
+                                    }
+                                }
+
+                                @* Credits block + out-of-credits banner live on the Layout
+                                   step because this is where the user's decisions change
+                                   the credit cost (smaller cells → more stickers → more
+                                   credits). If they top up from here, /payment/success
+                                   bounces them straight back to this step so they can
+                                   keep going without losing context. *@
+                                <div class="sp-credits-block" style="margin-top:20px;">
+                                    <div style="font-size:12px; color:#8a8f9a;">Print credits</div>
+                                    <div style="display:flex; align-items:baseline; gap:6px;">
+                                        <span style="font-family:'Fraunces',serif; font-size:32px; font-weight:700; color:#0d1f3c;">@_creditsRemaining</span>
+                                        <span style="font-size:12px; color:#8a8f9a;">left</span>
+                                        <span style="font-size:12px; color:#8a8f9a; margin-left:auto;">This sheet needs <strong>@StickersPerSheet</strong></span>
+                                    </div>
+                                    <div style="font-size:11px; color:#8a8f9a; margin-top:4px;">1 credit prints 1 sticker.</div>
+                                </div>
+
+                                @if (_creditsRemaining < StickersPerSheet)
+                                {
+                                    <div class="self-print-out-of-credits">
+                                        <div class="ooc-title">Out of print credits for this sheet</div>
+                                        <div class="ooc-body">
+                                            This sheet needs <strong>@StickersPerSheet print credits</strong> but you have <strong>@_creditsRemaining left</strong>.
+                                            Pick a smaller layout or top up.
+                                        </div>
+                                        <div class="ooc-actions">
+                                            @* Stash a "return to self-print Layout step" intent before
+                                               leaving. /payment/success consumes it and bounces the
+                                               user back here — not to Print — so they land where the
+                                               original decision was made. *@
+                                            <button type="button" class="ooc-btn ooc-btn-primary" @onclick="TopUpAndReturnAsync">
+                                                Top up print credits
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="sp-step-preview">
+                                <div class="self-print-preview">
+                                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
+                                        @if (_activeVariant is not null)
+                                        {
+                                            var svg = ActiveVariantSvg();
+                                            if (!string.IsNullOrEmpty(svg))
+                                            {
+                                                var variantMarkup = (MarkupString)svg;
+                                                @for (var i = 0; i < StickersPerSheet; i++)
+                                                {
+                                                    <div class="self-print-cell">
+                                                        @variantMarkup
+                                                    </div>
+                                                }
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
+                    break;
+
+                case WizardStep.Print:
+                    <div class="sp-step sp-step-print">
+                        <div class="sp-step-grid">
+                            <div class="sp-step-controls">
+                                <div class="sp-step-header">
+                                    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Ready to print</MudText>
+                                </div>
+
+                                <div class="sp-summary-card">
+                                    <div class="sp-summary-row">
+                                        <span class="sp-summary-label">Surface</span>
+                                        <span class="sp-summary-value">@(_mode == "Plain" ? "Plain A4 paper" : "Pre-cut sticker sheet")</span>
+                                    </div>
+                                    <div class="sp-summary-row">
+                                        <span class="sp-summary-label">Design</span>
+                                        <span class="sp-summary-value">@(_activeVariant?.Name ?? "—")</span>
+                                    </div>
+                                    <div class="sp-summary-row">
+                                        <span class="sp-summary-label">Size</span>
+                                        <span class="sp-summary-value">
+                                            @_activeLayout.CellWidthMm.ToString("F0") × @_activeLayout.CellHeightMm.ToString("F0") mm
+                                        </span>
+                                    </div>
+                                    <div class="sp-summary-row">
+                                        <span class="sp-summary-label">Per sheet</span>
+                                        <span class="sp-summary-value"><strong>@StickersPerSheet stickers</strong></span>
+                                    </div>
+                                    <div class="sp-summary-row">
+                                        <span class="sp-summary-label">Credits</span>
+                                        <span class="sp-summary-value">
+                                            @StickersPerSheet needed · <strong>@_creditsRemaining</strong> available
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sp-step-preview">
+                                <div class="self-print-preview">
+                                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
+                                        @if (_activeVariant is not null)
+                                        {
+                                            var svg = ActiveVariantSvg();
+                                            if (!string.IsNullOrEmpty(svg))
+                                            {
+                                                var variantMarkup = (MarkupString)svg;
+                                                @for (var i = 0; i < StickersPerSheet; i++)
+                                                {
+                                                    <div class="self-print-cell">
+                                                        @variantMarkup
+                                                    </div>
+                                                }
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    break;
+            }
         </div>
     }
 </div>
@@ -358,7 +469,7 @@
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {
         new("Home", "/"),
-        new(_item?.Name ?? "Item", $"/items/{ItemIdStr}"),
+        new(_item?.DisplayDescription() ?? "Item", $"/items/{ItemIdStr}"),
         new("Print"),
     };
 
@@ -540,6 +651,217 @@
     private int _plainSizeMm = 40;
     private string _plainOrientation = "Portrait";
 
+    // ── Wizard state ─────────────────────────────────────────────────────
+    // The page is laid out as a 4-step wizard inside a single Blazor page
+    // (no routing between steps). State lives in the same fields as
+    // before — this enum just gates which step panel renders and what
+    // PrintFlowNav reports as CurrentStep.
+    private enum WizardStep { Surface = 0, Design = 1, Layout = 2, Print = 3 }
+    private WizardStep _wizardStep = WizardStep.Surface;
+
+    // Step metadata for PrintFlowNav. All routes are null — clicks fire
+    // OnStepClick which updates `_wizardStep`. Info strings appear in the
+    // flow-info bar below the chevrons.
+    private readonly IReadOnlyList<PrintFlowNav.FlowStep> _wizardSteps = new PrintFlowNav.FlowStep[]
+    {
+        new("Surface", null, "Pick what you're printing onto."),
+        new("Design", null, "Choose a tag design from the catalogue."),
+        new("Layout", null, "Size and lay out the tags on the page."),
+        new("Print", null, "Review and print. Credits are reserved on click."),
+    };
+
+    // Per-step gate used by PrintFlowNav's `CanAdvance`. On steps 1–3 this
+    // gates the forward chevron; on the Print step it gates the action
+    // button that fires PrintAsync (so the button disables when the user
+    // has no variant, is mid-print, or is short on credits).
+    //
+    // Note: steps 1–3 deliberately don't gate on credits — a user with zero
+    // credits should still be able to walk through the wizard and see the
+    // design. The credit check bites on step 4 where it matters.
+    private bool CanAdvanceFromCurrentStep => _wizardStep switch
+    {
+        WizardStep.Surface => !string.IsNullOrEmpty(_mode),
+        WizardStep.Design => _activeVariant is not null && _allEligibleVariants.Count > 0,
+        WizardStep.Layout => _activeLayout is not null && StickersPerSheet >= 1 && _customResolveError is null,
+        WizardStep.Print => _activeVariant is not null
+                            && !_printing
+                            && _creditsRemaining >= StickersPerSheet
+                            && StickersPerSheet >= 1,
+        _ => false,
+    };
+
+    // Label for the action button on the Print step (rendered by PrintFlowNav
+    // via OnAction + ActionLabel when CurrentStep is the last step).
+    private string PrintButtonLabel =>
+        _printing ? "Reserving..." :
+        _activeVariant is null ? "Pick a design first" :
+        _creditsRemaining < StickersPerSheet ? "Out of credits" :
+        $"Print {StickersPerSheet} sticker{(StickersPerSheet != 1 ? "s" : "")}";
+
+    // ── Wizard navigation handlers ───────────────────────────────────────
+
+    private void HandleStepClick(int index)
+    {
+        if (index < 0 || index > (int)WizardStep.Print) return;
+        _wizardStep = (WizardStep)index;
+        _refundStripVisible = false;
+    }
+
+    private Task HandleWizardNext()
+    {
+        // Advance one step if we're not on the last one. Print step action
+        // is routed through PrintFlowNav's OnAction slot directly to
+        // PrintAsync, so HandleWizardNext is never invoked from there.
+        if (_wizardStep < WizardStep.Print)
+        {
+            _wizardStep = (WizardStep)((int)_wizardStep + 1);
+        }
+        return Task.CompletedTask;
+    }
+
+    // Chosen from the Surface step's two mode cards. Resets any stale
+    // cross-branch state before advancing so CanAdvanceFromCurrentStep on
+    // the Layout step doesn't read values from the branch the user just
+    // left behind.
+    private void SelectSurfaceAndAdvance(string mode)
+    {
+        if (_mode != mode)
+        {
+            _mode = mode;
+            ResetBranchState();
+        }
+        SavePrefs();
+        _wizardStep = WizardStep.Design;
+    }
+
+    // Re-resolve the active branch's layout from current state. Called
+    // on every mode switch to guarantee `_activeLayout` matches `_mode`
+    // before the Layout or Print step reads it.
+    private void ResetBranchState()
+    {
+        _refundStripVisible = false;
+        _activeSessionId = null;
+        if (_mode == "Plain")
+        {
+            if (_activeVariant is null && _allEligibleVariants.Count > 0)
+            {
+                _activeVariant = _allEligibleVariants[0];
+            }
+            ApplyPlainLayout();
+        }
+        else
+        {
+            ResolveSheetLayout();
+        }
+    }
+
+    // ── Single-tag preview for the Design step ──────────────────────────
+    // Renders one large tag (not a tiled sheet) at the variant's natural
+    // aspect ratio so the user can evaluate the design in isolation.
+    private const double DesignPreviewMm = 80;
+
+    private string SingleTagPreviewSvg()
+    {
+        if (_activeVariant is null) return string.Empty;
+        try
+        {
+            var aspect = _activeVariant.Config.AspectRatio > 0 ? _activeVariant.Config.AspectRatio : 1.0;
+            var widthMm = DesignPreviewMm * Math.Sqrt(aspect);
+            var heightMm = DesignPreviewMm / Math.Sqrt(aspect);
+            return VariantSvg.Render(_activeVariant.Config, widthMm, heightMm, ItemOverrides);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to render single-tag preview SVG");
+            return string.Empty;
+        }
+    }
+
+    // ── Returning-user fast path ────────────────────────────────────────
+    // Valid when prefs loaded cleanly AND every field survives revalidation
+    // against the current catalogue. If any check fails, the shortcut chip
+    // on the Surface step is hidden.
+    private bool HasValidPrefs()
+    {
+        if (!_prefsLoaded) return false;
+        if (_mode != "Plain" && _mode != "Sheet") return false;
+        if (_activeVariant is null) return false;
+        if (!_allEligibleVariants.Any(v => v.Id == _activeVariant.Id)) return false;
+
+        if (_mode == "Plain")
+        {
+            if (_plainSizeMm < PlainSizeMinMm || _plainSizeMm > PlainSizeMaxMm) return false;
+            if (_activeLayout is null || StickersPerSheet < 1) return false;
+        }
+        else
+        {
+            if (_activeLayout is null || StickersPerSheet < 1) return false;
+            if (_customResolveError is not null) return false;
+        }
+        return true;
+    }
+
+    private void UseLastSettings()
+    {
+        // Prefs are already applied by OnAfterRenderAsync. Just jump the user
+        // straight to the Print step so they can reprint with one more click.
+        if (HasValidPrefs())
+        {
+            _wizardStep = WizardStep.Print;
+        }
+    }
+
+    // "Top up print credits" button handler on the Layout step. Stashes a
+    // localStorage intent that /payment/success reads to bounce the user
+    // straight back into this wizard after the PayFast round-trip completes.
+    //
+    // Explicitly flushes the current wizard state to localStorage AND awaits
+    // both JS calls before navigating — without this, SavePrefs() is fire-
+    // and-forget and the browser can unload before the prefs are persisted,
+    // leaving the returning user on step 1 with no saved config to restore.
+    private async Task TopUpAndReturnAsync()
+    {
+        try
+        {
+            var prefsJson = System.Text.Json.JsonSerializer.Serialize(new SelfPrintPrefs
+            {
+                Mode = _mode,
+                Plain = new PlainPrefs
+                {
+                    VariantId = _mode == "Plain" ? _activeVariant?.Id : null,
+                    SizeMm = _plainSizeMm,
+                    Orientation = _plainOrientation,
+                },
+                Sheet = new SheetPrefs
+                {
+                    VariantId = _mode == "Sheet" ? _activeVariant?.Id : null,
+                    Shape = _sheetShape,
+                    Orientation = _sheetOrientation,
+                    Cols = _sheetCols,
+                    Rows = _sheetRows,
+                    CellWidthMm = _sheetCellWidthMm,
+                    CellHeightMm = _sheetCellHeightMm,
+                    CellSideMm = _sheetCellSideMm,
+                    TopMm = _sheetTopMm,
+                    LeftMm = _sheetLeftMm,
+                    HGapMm = _sheetHGapMm,
+                    VGapMm = _sheetVGapMm,
+                    AdvancedOpen = _sheetAdvancedOpen,
+                },
+            });
+            await JS.InvokeVoidAsync("foundly.selfPrintPrefs.save", prefsJson);
+            await JS.InvokeVoidAsync("foundly.selfPrintReturn.set", ItemIdStr);
+            Logger.LogInformation("Self-print top-up: stashed return intent for item {ItemId}", ItemIdStr);
+        }
+        catch (Exception ex)
+        {
+            // localStorage may fail in private-mode browsers; top-up still
+            // works, the user just ends up on the default success landing.
+            Logger.LogWarning(ex, "Failed to stash self-print return intent");
+        }
+        Navigation.NavigateTo("/credits");
+    }
+
     protected override async Task OnInitializedAsync()
     {
         if (!Guid.TryParse(ItemIdStr, out _itemId))
@@ -557,37 +879,85 @@
     // happens AFTER the first render. We load prefs here, override the
     // defaults already populated by LoadAsync, and re-resolve whichever
     // mode is active.
+    //
+    // Critically: we do NOT gate on `firstRender`. Blazor fires the first
+    // render as soon as OnInitializedAsync hits its first `await` — which
+    // happens inside LoadAsync, before variants are fetched. If we ran the
+    // prefs load + return-intent check on that first render, `_activeVariant`
+    // is still null and the wizard lands on step 1 regardless of what was
+    // stashed. We instead wait for the render that fires AFTER LoadAsync's
+    // `finally` sets `_loading = false`, which is guaranteed to see a fully
+    // populated state. `_prefsLoaded` makes the block idempotent.
     private bool _prefsLoaded;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _prefsLoaded) return;
+        if (_loading || _prefsLoaded) return;
         _prefsLoaded = true;
 
         try
         {
             var json = await JS.InvokeAsync<string>("foundly.selfPrintPrefs.load");
-            if (string.IsNullOrEmpty(json)) return;
-
-            var prefs = System.Text.Json.JsonSerializer.Deserialize<SelfPrintPrefs>(json);
-            if (prefs is null) return;
-
-            _suspendPrefsSave = true;
-            ApplyPrefs(prefs);
-            _suspendPrefsSave = false;
-            StateHasChanged();
+            if (!string.IsNullOrEmpty(json))
+            {
+                var prefs = System.Text.Json.JsonSerializer.Deserialize<SelfPrintPrefs>(json);
+                if (prefs is not null)
+                {
+                    _suspendPrefsSave = true;
+                    ApplyPrefs(prefs);
+                    _suspendPrefsSave = false;
+                }
+            }
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to load self-print preferences");
         }
+
+        // Consume a "return to self-print after top-up" intent if the user
+        // arrived here via /payment/success bouncing them back in. Matches
+        // only if the stashed item id is this item, and only after prefs
+        // have had a chance to hydrate — land on the Layout step (not
+        // Print) because that's where the credits UI now lives and where
+        // the user originally clicked "Top up". Their credits have been
+        // added, the banner disappears, and they can advance to Print.
+        try
+        {
+            var returnItemId = await JS.InvokeAsync<string>("foundly.selfPrintReturn.get");
+            Logger.LogInformation(
+                "Self-print return check: stashed={Stashed} current={Current} prefsValid={PrefsValid} mode={Mode} variant={Variant}",
+                returnItemId, ItemIdStr, HasValidPrefs(), _mode, _activeVariant?.Id);
+
+            if (!string.IsNullOrEmpty(returnItemId)
+                && string.Equals(returnItemId, ItemIdStr, StringComparison.OrdinalIgnoreCase)
+                && HasValidPrefs())
+            {
+                _wizardStep = WizardStep.Layout;
+                Logger.LogInformation("Self-print return consumed: jumping to Layout step");
+            }
+            // Clear the intent either way — stale intents shouldn't survive
+            // a successful landing, and mismatched ones shouldn't hang around.
+            if (!string.IsNullOrEmpty(returnItemId))
+            {
+                await JS.InvokeVoidAsync("foundly.selfPrintReturn.clear");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to consume self-print return intent");
+        }
+
+        StateHasChanged();
     }
 
     private async Task LoadAsync()
     {
         try
         {
+            Logger.LogInformation("Self-print LoadAsync start: itemId={ItemId}", _itemId);
             _item = await Api.GetAsync<ItemDto>($"/v1/items/{_itemId}");
             _creditsRemaining = AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
+            Logger.LogInformation("Self-print LoadAsync: item loaded={ItemLoaded} credits={Credits}",
+                _item is not null, _creditsRemaining);
 
             if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
             {
@@ -596,12 +966,17 @@
             }
 
             await LoadAllEligibleVariantsAsync();
+            Logger.LogInformation("Self-print LoadAsync: eligible variants={Count}",
+                _allEligibleVariants.Count);
+
             // Plain paper mode is the default landing experience. Pick the
             // first eligible variant and auto-tile it onto A4.
             if (_allEligibleVariants.Count > 0)
             {
                 _activeVariant = _allEligibleVariants[0];
                 ApplyPlainLayout();
+                Logger.LogInformation("Self-print LoadAsync: set variant={Variant}",
+                    _activeVariant?.Id);
             }
             else
             {
@@ -610,6 +985,7 @@
                 _mode = "Sheet";
                 AutoSelectFirstUsableLayout();
                 RefilterForActiveLayout();
+                Logger.LogInformation("Self-print LoadAsync: empty eligible set, fell back to Sheet mode");
             }
         }
         catch (Exception ex)
@@ -660,7 +1036,7 @@
         }
         else
         {
-            v.Config.Name.FirstName = _item?.Name ?? "";
+            v.Config.Name.FirstName = _item?.DisplayDescription() ?? "";
             v.Config.Name.Surname = "";
             v.Config.Name.ShowSurname = false;
         }

@@ -1,12 +1,7 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace FoundIt.Shared.Models.DTOs.Items;
 
 public sealed class UpdateItemRequest
 {
-    [MaxLength(255)]
-    public string? Name { get; init; }
-
     public string? Description { get; init; }
 
     public Guid? FamilyMemberId { get; init; }

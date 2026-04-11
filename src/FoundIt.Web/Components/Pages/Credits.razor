@@ -71,16 +71,29 @@
                         <div class="bf-bundle-price" style="font-size:28px; font-weight:700; color:var(--navy);">R @b.Price.ToString("N2")</div>
                         <div style="font-size:12px; color:#8a8f9a; margin-top:2px;">R @perCredit.ToString("N2") per print</div>
 
-                        <button style="margin-top:16px; width:100%; padding:12px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:background 0.2s;"
-                                disabled="@(_addingBundleId == b.Id)"
-                                @onclick="@(() => AddToCart(b))">
-                            @if (_addingBundleId == b.Id)
+                        <button style="margin-top:16px; width:100%; padding:12px; background:var(--navy); color:var(--lime); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:opacity 0.2s; display:flex; align-items:center; justify-content:center; gap:6px;"
+                                disabled="@(_addingBundleId == b.Id || _payingBundleId == b.Id)"
+                                @onclick="@(() => PayNow(b))">
+                            @if (_payingBundleId == b.Id)
                             {
-                                <span>Adding...</span>
+                                <span>Redirecting to PayFast…</span>
                             }
                             else
                             {
-                                <span>Add to Cart</span>
+                                <span>Pay Now</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+                            }
+                        </button>
+                        <button style="margin-top:8px; width:100%; padding:10px; background:transparent; color:var(--navy); border:1.5px solid #e0ddd8; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:border-color 0.2s;"
+                                disabled="@(_addingBundleId == b.Id || _payingBundleId == b.Id)"
+                                @onclick="@(() => AddToCart(b))">
+                            @if (_addingBundleId == b.Id)
+                            {
+                                <span>Adding…</span>
+                            }
+                            else
+                            {
+                                <span>Add to cart instead</span>
                             }
                         </button>
                     </div>
@@ -103,6 +116,7 @@
     private List<CreditBundleDto> _bundles = [];
     private bool _loading = true;
     private Guid? _addingBundleId;
+    private Guid? _payingBundleId;
     private int _currentCredits;
 
     private bool _toastVisible;
@@ -151,6 +165,39 @@
         finally
         {
             _addingBundleId = null;
+        }
+    }
+
+    // Fast-track: add the bundle to the user's draft order AND immediately
+    // navigate to /payment/redirect so PayFast is the next thing they see.
+    // Skips the intermediate /cart review step. Works hand-in-glove with the
+    // self-print top-up flow: the self-print page stashes a return intent
+    // before navigating here, and /payment/success reads it on the way back
+    // so the user lands directly in the wizard's Layout step when done.
+    private async Task PayNow(CreditBundleDto bundle)
+    {
+        _payingBundleId = bundle.Id;
+
+        try
+        {
+            await Api.PostAsync<AddCreditBundleRequest, OrderDto>("/v1/orders/credit-bundle",
+                new AddCreditBundleRequest { CreditBundleId = bundle.Id, Quantity = 1 });
+
+            if (Layout is not null)
+            {
+                await Layout.RefreshCartCountAsync();
+            }
+            Navigation.NavigateTo("/payment/redirect");
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to initiate Pay Now for credit bundle");
+            ShowToast("Failed to start checkout", "error");
+        }
+        finally
+        {
+            _payingBundleId = null;
         }
     }
 

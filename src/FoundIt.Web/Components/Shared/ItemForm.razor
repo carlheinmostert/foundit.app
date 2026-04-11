@@ -20,7 +20,7 @@
     <QrScanSimulator QrImageUrl="@_qrImageUrl"
                      TagDesignSvg="@_tagDesignSvg"
                      FinderUrl="@($"{Configuration["FinderBaseUrl"]}/item/{_item?.TagOpaqueId}")"
-                     ItemName="@_item?.Name"
+                     ItemName="@(_item?.DisplayDescription())"
                      OnClose="HandleSimulatorClosed" />
 }
 
@@ -51,7 +51,7 @@
                     <div class="item-modal-hero">
                         @if (_enableUserPhotos && _item.Photos.Count > 0)
                         {
-                            <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.Name" />
+                            <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.DisplayDescription()" />
                         }
                         else
                         {
@@ -61,7 +61,7 @@
                                 </div>
                                 <div class="hero-detail">
                                     <div class="hero-title">@HeroL1Display</div>
-                                    <div class="hero-subtitle">@_item.Name</div>
+                                    <div class="hero-subtitle">@_item.DisplayDescription()</div>
                                 </div>
                             </div>
                         }
@@ -207,7 +207,8 @@
                     <div class="item-modal-section">
                         <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Item Details</div>
 
-                        @* Identity line: family member | category | name *@
+                        @* Identity line: family member | category. Description
+                           textarea below carries the editable identity label. *@
                         <div class="identity-line">
                             <select class="field-family-select" value="@_editFamilyMemberIdStr"
                                     @onchange="OnFamilyMemberChanged">
@@ -221,14 +222,14 @@
                             <CategorySelector Categories="_systemCategories"
                                               SelectedCategoryId="_editCategoryId"
                                               SelectedCategoryIdChanged="OnCategoryChangedInEditMode" />
-                            <span class="identity-pipe">|</span>
-                            <input type="text" class="field-value-editable" style="flex:1;" value="@_editName"
-                                   @oninput="e => OnNameEdit(e.Value?.ToString())" />
                         </div>
 
-                        @* Description — no label *@
+                        @* Description — no label. Placeholder is the live
+                           "{owner}'s {L1}" fallback so clearing the field
+                           immediately reveals what the item will be called
+                           on cards and detail panels. *@
                         <textarea class="description-editor"
-                                  placeholder="Add a detailed description here..."
+                                  placeholder="@DescriptionFallback"
                                   @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
 
                         <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
@@ -360,8 +361,6 @@
 @code {
     [Parameter] public Guid? ItemId { get; set; }
     [Parameter] public EventCallback OnDeleted { get; set; }
-    [Parameter] public EventCallback<string> OnItemNameChanged { get; set; }
-    [Parameter] public EventCallback<string> OnItemStatusChanged { get; set; }
 
     // Feature flags
     private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
@@ -408,12 +407,10 @@
     private decimal? _lostRewardAmount;
     private string _lostCurrency = "ZAR";
     // Edit fields
-    private string _editName = string.Empty;
     private string _editDescription = string.Empty;
     private string _editFamilyMemberIdStr = string.Empty;
     private Guid? _editCategoryId;
     private bool _descriptionTouchedByUser;
-    private bool _nameTouchedByUser;
     private bool _editShowNameOnTag = true;
     private bool _editShowSurnameOnTag;
     private bool _editShowNameOnFinder = true;
@@ -446,7 +443,33 @@
         }
     }
     private bool IsDraft => _item?.Status?.Equals("Draft", StringComparison.OrdinalIgnoreCase) == true;
-    private bool IsFormValid => !string.IsNullOrWhiteSpace(_editName);
+
+    // Live "{owner}'s {L1}" description fallback driven by the current edit
+    // state (not the stale _item snapshot) so swapping the family member or
+    // category updates the placeholder in real time.
+    private string DescriptionFallback
+    {
+        get
+        {
+            string? who = null;
+            if (Guid.TryParse(_editFamilyMemberIdStr, out var fmId))
+            {
+                who = _familyMembers.FirstOrDefault(m => m.Id == fmId)?.Name;
+            }
+
+            string what = "item";
+            if (_editCategoryId.HasValue)
+            {
+                foreach (var parent in _systemCategories)
+                {
+                    if (parent.Id == _editCategoryId.Value) { what = parent.Name; break; }
+                    if (parent.Children.Any(c => c.Id == _editCategoryId.Value)) { what = parent.Name; break; }
+                }
+            }
+
+            return string.IsNullOrWhiteSpace(who) ? what : $"{who}'s {what}";
+        }
+    }
 
     private string ApiPhotoUrl(string url) =>
         url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
@@ -565,9 +588,6 @@
 
             if (_item is not null)
             {
-                _editName = _item.Name;
-                await OnItemNameChanged.InvokeAsync(_editName);
-                await OnItemStatusChanged.InvokeAsync(_item.Status);
                 _editDescription = _item.Description ?? string.Empty;
                 _editFamilyMemberIdStr = _item.FamilyMemberId?.ToString() ?? string.Empty;
                 _editShowNameOnTag = _item.ShowNameOnTag;
@@ -575,13 +595,7 @@
                 _editShowNameOnFinder = _item.ShowNameOnFinder;
                 _editCustomCtaText = _item.CustomCtaText ?? "Scan me I am lost!";
                 _editCategoryId = _item.CategoryId;
-                // If item already has a non-default description, mark as user-touched
-                _descriptionTouchedByUser = !string.IsNullOrWhiteSpace(_item.Description)
-                    && !_systemCategories.Any(c => c.Name == _item.Description)
-                    && !_systemCategories.SelectMany(c => c.Children).Any(c => c.Name == _item.Description);
-                // If name doesn't match auto-generated pattern, mark as user-touched
-                var autoName = BuildAutoName();
-                _nameTouchedByUser = _item.Name != autoName && _item.Name != "My Stuff";
+                _descriptionTouchedByUser = !string.IsNullOrWhiteSpace(_item.Description);
             }
 
             // Mark scan events as read
@@ -627,9 +641,7 @@
     private void OnFieldEdit(string field, string? value)
     {
         HasUserEdits = true;
-        if (field == nameof(_editName))
-            _editName = value ?? string.Empty;
-        else if (field == nameof(_editDescription))
+        if (field == nameof(_editDescription))
             _editDescription = value ?? string.Empty;
 
         _debounceTimer?.Dispose();
@@ -643,12 +655,6 @@
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
     }
 
-    private void OnNameEdit(string? value)
-    {
-        _nameTouchedByUser = true;
-        OnFieldEdit(nameof(_editName), value);
-    }
-
     private void OnDescriptionEdit(string? value)
     {
         _descriptionTouchedByUser = true;
@@ -658,26 +664,7 @@
     private async Task OnFamilyMemberChanged(ChangeEventArgs e)
     {
         HasUserEdits = true;
-        // Get the old member name before switching
-        var oldMemberName = _familyMembers
-            .FirstOrDefault(m => m.Id.ToString() == _editFamilyMemberIdStr)?.DisplayName;
-
         _editFamilyMemberIdStr = e.Value?.ToString() ?? string.Empty;
-
-        var newMemberName = _familyMembers
-            .FirstOrDefault(m => m.Id.ToString() == _editFamilyMemberIdStr)?.DisplayName;
-
-        // If name contains old member's name, swap it for the new one
-        if (_nameTouchedByUser && oldMemberName is not null && newMemberName is not null
-            && _editName.Contains(oldMemberName, StringComparison.OrdinalIgnoreCase))
-        {
-            _editName = _editName.Replace(oldMemberName, newMemberName, StringComparison.OrdinalIgnoreCase);
-            StateHasChanged();
-        }
-        else
-        {
-            AutoPopulateName();
-        }
 
         // Auto-save family member change
         if (_item is not null)
@@ -697,36 +684,6 @@
         }
     }
 
-    private void AutoPopulateName()
-    {
-        if (_nameTouchedByUser) return;
-        _editName = BuildAutoName();
-        StateHasChanged();
-    }
-
-    private string BuildAutoName()
-    {
-        var memberName = _familyMembers
-            .FirstOrDefault(m => m.Id.ToString() == _editFamilyMemberIdStr)?.DisplayName;
-        var categoryName = ResolveCategoryName(_editCategoryId ?? Guid.Empty) ?? "My Stuff";
-        return memberName is not null ? $"{memberName}'s {categoryName}" : categoryName;
-    }
-
-    private string? ResolveCategoryName(Guid categoryId)
-    {
-        // Check L1
-        var l1 = _systemCategories.FirstOrDefault(c => c.Id == categoryId);
-        if (l1 is not null) return l1.Name;
-
-        // Check L2
-        foreach (var parent in _systemCategories)
-        {
-            var child = parent.Children.FirstOrDefault(c => c.Id == categoryId);
-            if (child is not null) return child.Name;
-        }
-        return null;
-    }
-
     private async Task AutoSaveFields()
     {
         if (_item is null) return;
@@ -735,8 +692,7 @@
         {
             var request = new UpdateItemRequest
             {
-                Name = string.IsNullOrWhiteSpace(_editName) ? null : _editName.Trim(),
-                Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim()
+                Description = _editDescription?.Trim() ?? ""
             };
             _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", request);
             ShowToast("Saved");
@@ -811,19 +767,9 @@
         HasUserEdits = true;
         _editCategoryId = categoryId;
 
-        // Auto-populate name from member + category if user hasn't typed in it
-        AutoPopulateName();
-
-        // Auto-populate description from category name if user hasn't typed in it
-        if (!_descriptionTouchedByUser && categoryId.HasValue)
-        {
-            var catName = ResolveCategoryName(categoryId.Value);
-            if (catName is not null)
-            {
-                _editDescription = catName;
-                StateHasChanged();
-            }
-        }
+        // No auto-populate: an empty description falls back to the live
+        // DescriptionFallback placeholder, which tracks the selected
+        // category automatically via the identity line.
 
         if (_item is null) return;
 
@@ -879,7 +825,6 @@
             var currency = _lostRewardAmount.HasValue ? _lostCurrency : null;
             var body = new { lostMessage = msg, rewardAmount = _lostRewardAmount, rewardCurrency = currency };
             _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/lost", body);
-            await OnItemStatusChanged.InvokeAsync(_item?.Status);
             ShowToast("Item marked as lost", "warning");
         }
         catch (Exception ex)
@@ -894,7 +839,6 @@
         try
         {
             _item = await Api.PostAsync<object, ItemDto>($"/v1/items/{ItemId!.Value}/found", new { });
-            await OnItemStatusChanged.InvokeAsync(_item?.Status);
             ShowToast("Item marked as found!");
             /* item changed — auto-saved */
         }
@@ -973,12 +917,11 @@
         try
         {
             // Save any pending edits first
-            if (_editName.Trim() != _item.Name || (_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
+            if ((_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
             {
                 var updateReq = new UpdateItemRequest
                 {
-                    Name = _editName.Trim(),
-                    Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim()
+                    Description = _editDescription?.Trim() ?? ""
                 };
                 _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", updateReq);
             }
@@ -989,7 +932,7 @@
             var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = _item.Id });
             if (tag is not null)
             {
-                ShowToast($"\"{_item.Name}\" activated with tag");
+                ShowToast($"\"{_item.DisplayDescription()}\" activated with tag");
                 await LoadItemDetails();
                 /* item changed — auto-saved */
             }
@@ -1053,8 +996,8 @@
             if (qrBytes is not null)
             {
                 var base64 = Convert.ToBase64String(qrBytes);
-                var fileName = $"FoundIt-QR-{_item.Name.Replace(" ", "-")}.png";
-                ShowToast($"Downloading QR for {_item.Name}...", "info");
+                var fileName = $"FoundIt-QR-{_item.DisplayDescription().Replace(" ", "-")}.png";
+                ShowToast($"Downloading QR for {_item.DisplayDescription()}...", "info");
                 await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "image/png");
             }
         }
@@ -1070,19 +1013,18 @@
         if (_item is null) return;
 
         var confirm = await JS.InvokeAsync<bool>("confirm",
-            $"Generate a QR tag for \"{_item.Name}\"?\n\nThis activates the item and creates its QR code. Printing tags consumes print credits later — generating the tag itself is free.\n\nContinue?");
+            $"Generate a QR tag for \"{_item.DisplayDescription()}\"?\n\nThis activates the item and creates its QR code. Printing tags consumes print credits later — generating the tag itself is free.\n\nContinue?");
 
         if (!confirm) return;
 
         try
         {
             // Save any pending edits first
-            if (_editName.Trim() != _item.Name || (_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
+            if ((_editDescription?.Trim() ?? "") != (_item.Description ?? ""))
             {
                 var updateReq = new UpdateItemRequest
                 {
-                    Name = _editName.Trim(),
-                    Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim()
+                    Description = _editDescription?.Trim() ?? ""
                 };
                 _item = await Api.PatchAsync<UpdateItemRequest, ItemDto>($"/v1/items/{ItemId!.Value}", updateReq);
             }
@@ -1093,7 +1035,7 @@
             var tag = await Api.PostAsync<CreateTagRequest, TagDto>("/v1/tags", new CreateTagRequest { ItemId = _item.Id });
             if (tag is not null)
             {
-                ShowToast($"\"{_item.Name}\" activated with QR tag");
+                ShowToast($"\"{_item.DisplayDescription()}\" activated with QR tag");
                 await LoadItemDetails();
                 /* item changed — auto-saved */
             }
