@@ -48,6 +48,16 @@ Secrets live under GitHub Environments so they're only exposed to the matching d
 
 No SSH key is stored in GitHub. Dokploy webhooks are the only thing CI knows about the VPS — if the webhook secret leaks, rotate it in Dokploy and update the GitHub secret.
 
+### Secret-presence gate (current state, 2026-04-11)
+
+Hetzner isn't provisioned yet, so the six webhook secrets are empty. To keep `main` green until the VPSes are live, each `curl` step in `deploy-staging` / `deploy-prod` is wrapped in an `if: env.WEBHOOK != ''` guard — the step reads the secret into `env.WEBHOOK` first, then skips itself if the value is empty. (GitHub Actions disallows `secrets.*` in `if:` expressions, hence the env indirection.)
+
+Effect:
+- Today: `deploy-staging` runs, all three webhook steps **skip**, job reports success, `main` stays green.
+- When the secrets are populated: the same file starts firing the webhook POSTs — **no workflow change needed**. Verify by pushing a trivial commit and watching the step run instead of skip.
+
+See [[Hetzner Setup]] §6 for the exact YAML and the resumption checklist.
+
 ## Architectural Notes
 
 - **Two boxes, two Dokploys.** Staging and production each run on their own Hetzner CX22 with their own Dokploy install, Traefik, Postgres, and volumes. Nothing is shared. See [[Hetzner Setup]] for the isolation rationale.

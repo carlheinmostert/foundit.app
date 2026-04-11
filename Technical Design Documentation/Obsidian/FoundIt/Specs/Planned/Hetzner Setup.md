@@ -154,6 +154,22 @@ Add these secrets to each environment (values come from the Dokploy instance *on
 
 The workflow file `.github/workflows/ci-cd.yml` already references these names. CI never SSHes into either box — the webhook URLs are the only thing GitHub knows about the VPSes.
 
+### Secret-presence gate (current state)
+
+Until the Dokploy instances exist and the six webhook secrets are populated, every `deploy-staging` job would fail on `curl -X POST ""` and make every push to `main` go red. To avoid that, each webhook step is gated on its secret being non-empty:
+
+```yaml
+- name: Trigger Dokploy staging — API
+  env:
+    WEBHOOK: ${{ secrets.DOKPLOY_STAGING_API_WEBHOOK }}
+  if: env.WEBHOOK != ''
+  run: curl -sS -f -X POST "$WEBHOOK"
+```
+
+(GitHub Actions doesn't let you reference `secrets.*` directly in an `if:` expression, hence the `env:` indirection.) When the secrets are empty the steps **skip cleanly** — the job still reports success, so CI stays green.
+
+**When you populate the secrets later, no workflow change is needed.** The same file starts firing the deploys the moment the environment variables are non-empty. Verify by pushing a trivial commit to `main` and watching the `deploy-staging` job run instead of skip.
+
 ## 7. Environment variables per service
 
 Set via each service's Environment tab in Dokploy. Any variable marked **secret** should never be committed to source control. The staging and prod values should be **different** — never reuse JWT keys, DB passwords, or PayFast credentials across environments.

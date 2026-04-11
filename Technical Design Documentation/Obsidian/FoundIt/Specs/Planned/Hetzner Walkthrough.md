@@ -410,8 +410,8 @@ The next phases — all covered in [[Hetzner Setup]]:
 3. **Create Dokploy admin accounts** via SSH tunnel (§2 for the tunnel command, §4 for the UI setup).
 4. **Create the four services** in each Dokploy instance (§5).
 5. **Fill in environment variables** per service (§7).
-6. **Wire the six webhook secrets** into GitHub Environments (§6).
-7. **Push to main** and watch the staging deploy fire end-to-end.
+6. **Wire the six webhook secrets** into GitHub Environments (§6). The workflow file is already set up to consume them — each webhook step is gated on the secret being non-empty, so it skips cleanly today and starts firing the moment you populate the secrets. No code change needed.
+7. **Push to main** and watch the `deploy-staging` job run instead of skip — that's your confirmation the wiring landed.
 
 When you're ready for the next phase, come back to me and I'll walk you through each step the same way.
 
