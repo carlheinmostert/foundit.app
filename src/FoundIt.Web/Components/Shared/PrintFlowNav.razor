@@ -1,11 +1,19 @@
 @inject NavigationManager Navigation
 
-@* Phase indicator with integrated back/forward navigation *@
+@* Phase indicator with integrated back/forward navigation.
+   Two modes of use:
+    1. Routed (default, Order Prints flow): consumers pass nothing, the
+       component uses the built-in 5-step order array whose Route values
+       are URLs. Clicks navigate via NavigationManager.
+    2. In-page (self-print wizard): consumers pass their own Steps array
+       with Route == null on every step and handle OnStepClick to update
+       their internal step state. Clicks fire the callback instead of
+       navigating. The visual is identical in both modes. *@
 <div class="print-flow-nav">
     @* Back button *@
-    @if (CurrentStep > 0 && PrevRoute is not null)
+    @if (CurrentStep > 0)
     {
-        <button class="flow-nav-btn" @onclick="@(() => Navigation.NavigateTo(PrevRoute))">
+        <button class="flow-nav-btn" @onclick="HandleBack">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><polyline points="15 18 9 12 15 6"/></svg>
             @PrevLabel
         </button>
@@ -17,9 +25,9 @@
 
     @* Step indicators *@
     <div class="flow-steps">
-        @for (var i = 0; i < _steps.Length; i++)
+        @for (var i = 0; i < EffectiveSteps.Count; i++)
         {
-            var step = _steps[i];
+            var step = EffectiveSteps[i];
             var stepIndex = i;
             var isActive = stepIndex == CurrentStep;
             var isCompleted = stepIndex < CurrentStep;
@@ -31,8 +39,8 @@
             }
 
             <button class="flow-step @(isActive ? "active" : "") @(isCompleted ? "completed" : "") @(isFuture ? "future" : "")"
-                    disabled="@(isFuture || (step.Route is null && !isActive))"
-                    @onclick="@(() => { if (!isFuture && step.Route is not null) NavigateToStep(stepIndex); })">
+                    disabled="@isFuture"
+                    @onclick="@(() => { if (!isFuture) _ = NavigateToStep(stepIndex); })">
                 <span class="flow-step-num">
                     @if (isCompleted)
                     {
@@ -49,7 +57,7 @@
     </div>
 
     @* Forward button *@
-    @if (NextRoute is not null)
+    @if (CurrentStep < EffectiveSteps.Count - 1)
     {
         <button class="flow-nav-btn forward" disabled="@(!CanAdvance)" @onclick="HandleNext">
             @(NextLabelOverride ?? NextLabel)
@@ -70,7 +78,7 @@
 </div>
 
 @* Step info text *@
-<div class="flow-info">@_steps[CurrentStep].Info</div>
+<div class="flow-info">@EffectiveSteps[CurrentStep].Info</div>
 
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
@@ -81,9 +89,28 @@
     [Parameter] public EventCallback OnAction { get; set; }
     [Parameter] public string? ActionLabel { get; set; }
 
-    private record FlowStep(string Label, string? Route, string Info);
+    /// <summary>Optional custom step list. When null, falls back to the
+    /// built-in Order Prints 5-step array (Designs → Products → Order →
+    /// Delivery → Checkout). In-page wizards pass their own array with
+    /// every Route set to null and handle <see cref="OnStepClick"/>.</summary>
+    [Parameter] public IReadOnlyList<FlowStep>? Steps { get; set; }
 
-    private FlowStep[] _steps => new[]
+    /// <summary>Fired when a step button, forward, or back button is
+    /// clicked AND the target step has no Route. Receives the target
+    /// step index. Ignored when Route is non-null — routed navigation
+    /// takes precedence.</summary>
+    [Parameter] public EventCallback<int> OnStepClick { get; set; }
+
+    /// <summary>Public so in-page callers can construct their own step
+    /// arrays. Route == null means "in-page step, fire OnStepClick".</summary>
+    public sealed record FlowStep(string Label, string? Route, string Info);
+
+    private IReadOnlyList<FlowStep> EffectiveSteps => Steps ?? _defaultOrderPrintsSteps;
+
+    // Default = the Order Prints 5-step array, keyed on ItemIdStr. Must be
+    // a property (not a field) so it recomputes when ItemIdStr changes
+    // between renders — the value flows through the route strings.
+    private FlowStep[] _defaultOrderPrintsSteps => new[]
     {
         new FlowStep("Designs", !string.IsNullOrEmpty(ItemIdStr) ? $"/items/{ItemIdStr}/preview" : null,
             "Select the tag design and size."),
@@ -97,23 +124,52 @@
             "Finalize your order and checkout."),
     };
 
-    private string? PrevRoute => CurrentStep > 0 ? _steps[CurrentStep - 1].Route : null;
-    private string? NextRoute => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Route : null;
-    private string PrevLabel => CurrentStep > 0 ? _steps[CurrentStep - 1].Label : "";
-    private string NextLabel => CurrentStep < _steps.Length - 1 ? _steps[CurrentStep + 1].Label : "";
+    private string PrevLabel => CurrentStep > 0 ? EffectiveSteps[CurrentStep - 1].Label : "";
+    private string NextLabel => CurrentStep < EffectiveSteps.Count - 1 ? EffectiveSteps[CurrentStep + 1].Label : "";
+
+    private async Task HandleBack()
+    {
+        if (CurrentStep <= 0) return;
+        var prev = EffectiveSteps[CurrentStep - 1];
+        if (prev.Route is not null)
+        {
+            Navigation.NavigateTo(prev.Route);
+        }
+        else if (OnStepClick.HasDelegate)
+        {
+            await OnStepClick.InvokeAsync(CurrentStep - 1);
+        }
+    }
 
     private async Task HandleNext()
     {
         if (OnNext.HasDelegate)
+        {
             await OnNext.InvokeAsync();
-        else if (NextRoute is not null)
-            Navigation.NavigateTo(NextRoute);
+            return;
+        }
+        if (CurrentStep >= EffectiveSteps.Count - 1) return;
+        var next = EffectiveSteps[CurrentStep + 1];
+        if (next.Route is not null)
+        {
+            Navigation.NavigateTo(next.Route);
+        }
+        else if (OnStepClick.HasDelegate)
+        {
+            await OnStepClick.InvokeAsync(CurrentStep + 1);
+        }
     }
 
-    private void NavigateToStep(int index)
+    private async Task NavigateToStep(int index)
     {
-        var route = _steps[index].Route;
-        if (route is not null)
-            Navigation.NavigateTo(route);
+        var step = EffectiveSteps[index];
+        if (step.Route is not null)
+        {
+            Navigation.NavigateTo(step.Route);
+        }
+        else if (OnStepClick.HasDelegate)
+        {
+            await OnStepClick.InvokeAsync(index);
+        }
     }
 }
