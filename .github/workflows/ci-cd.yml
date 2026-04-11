@@ -106,13 +106,27 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
 
+    # Each step is gated on the webhook secret being present. Until Hetzner
+    # is wired up the secrets are empty, so the steps skip cleanly instead of
+    # calling curl with an empty URL and failing the job. Once the secrets
+    # are populated in the "staging" GitHub Environment, the steps run
+    # unchanged — nothing else needs to change here.
     steps:
       - name: Trigger Dokploy staging — API
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_API_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_STAGING_API_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
       - name: Trigger Dokploy staging — Web
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_WEB_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_STAGING_WEB_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
       - name: Trigger Dokploy staging — Finder
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_STAGING_FINDER_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_STAGING_FINDER_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
 
   # ─── Stage 7b: Deploy to Production (manual workflow_dispatch only) ───
   # Triggered via Actions → "CI/CD" → Run workflow → deploy_prod=true.
@@ -126,8 +140,17 @@ jobs:
 
     steps:
       - name: Trigger Dokploy production — API
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_API_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_PROD_API_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
       - name: Trigger Dokploy production — Web
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_WEB_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_PROD_WEB_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
       - name: Trigger Dokploy production — Finder
-        run: curl -sS -f -X POST "${{ secrets.DOKPLOY_PROD_FINDER_WEBHOOK }}"
+        env:
+          WEBHOOK: ${{ secrets.DOKPLOY_PROD_FINDER_WEBHOOK }}
+        if: env.WEBHOOK != ''
+        run: curl -sS -f -X POST "$WEBHOOK"
