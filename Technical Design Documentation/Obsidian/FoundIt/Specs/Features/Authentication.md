@@ -27,6 +27,8 @@ Authentication lets users create accounts, sign in, and manage their identity. I
 - **Authenticated users** view and update their profile (display name)
 - **Departing users** delete their account, which soft-deletes the record and deactivates all their [[Tags and QR Codes|tags]]
 - **Developers** use the DevAutoLogin configuration to bypass the login page during local development
+- **Operators** (Carl/Anya) set `FOUNDIT_ADMIN_EMAIL` environment variable in Dokploy to promote a registered account to Admin on next deploy/restart
+- **Admin users** access the Admin hub, manage tag variants, and other catalogue data through role-protected pages
 
 ## Business Rules and Logic
 
@@ -43,16 +45,29 @@ Authentication lets users create accounts, sign in, and manage their identity. I
 - Access tokens expire after a configurable period (default 60 minutes)
 - Session tokens are stored in encrypted browser session storage and survive page refreshes but not browser tab closure
 - On circuit reconnect (Blazor Server), the session is restored from browser storage and verified against the `/me` endpoint
+- Two roles exist: **Admin** and **User**
+- Every new registration is automatically assigned the "User" role
+- Admin promotion is done via the `FOUNDIT_ADMIN_EMAIL` environment variable -- set the email, restart the API, the account is promoted. The role persists in the database; the env var can be removed after promotion.
+- Existing users who registered before roles were introduced are self-healed on login: the "User" role is added automatically if missing
+- Admin pages (AdminHub, TagVariants, TagVariantEditor) require the Admin role -- non-admin users cannot access them
+- Catalogue write operations (create/update/delete tag variants) require Admin role; read operations remain public
+- The Admin nav link in the [[Dashboard]] is only visible to users with the Admin role
+- Refresh tokens are persisted server-side with expiry (configurable, default 7 days)
+- On token refresh, the old refresh token is revoked and a new one is issued (rotation)
+- Logout revokes the refresh token server-side
+- Account deletion revokes all refresh tokens
 
 ## Inputs, Outputs, and Validation
 
 [Back to top](#table-of-contents)
 
-- **Register**: email (required, valid format, unique), password (required, min 8 chars), displayName (required), acceptTerms (required, must be true), acceptPrivacy (required, must be true) -- returns access token, refresh token, expiry, and account details
-- **Login**: email (required, valid format), password (required) -- returns access token, refresh token, expiry, and account details
-- **View profile** (`GET /me`): no input -- returns account ID, email, display name, status, free credits remaining, creation date
+- **Register**: email (required, valid format, unique), password (required, min 8 chars), displayName (required), acceptTerms (required, must be true), acceptPrivacy (required, must be true) -- returns access token, refresh token, expiry, and account details (including roles)
+- **Login**: email (required, valid format), password (required) -- returns access token, refresh token, expiry, and account details (including roles)
+- **View profile** (`GET /me`): no input -- returns account ID, email, display name, status, free credits remaining, creation date, and roles
 - **Update profile** (`PATCH /me`): displayName (optional) -- returns updated account details
 - **Delete account** (`DELETE /me`): no input -- soft-deletes account and deactivates all tags, returns 204
+- **Refresh** (`POST /v1/auth/refresh`): refreshToken (required) -- validates and rotates the refresh token, returns new access token, refresh token, and expiry. Returns 401 if the token is invalid or expired.
+- **Logout** (`POST /v1/auth/logout`): refreshToken (required) -- revokes the token server-side. Returns 204.
 
 ## Edge Cases and Error States
 
@@ -86,11 +101,12 @@ Authentication lets users create accounts, sign in, and manage their identity. I
 [Back to top](#table-of-contents)
 
 - ~~There is no **Register.razor** page.~~ **RESOLVED**: `Register.razor` now exists at `src/FoundIt.Web/Components/Pages/Register.razor`.
-- **Refresh token flow** is stubbed -- the endpoint returns 501. Tokens are generated and returned on login/register but are never persisted or validated. Users must re-authenticate when access tokens expire.
+- ~~**Refresh token flow** is stubbed -- the endpoint returns 501. Tokens are generated and returned on login/register but are never persisted or validated. Users must re-authenticate when access tokens expire.~~ **RESOLVED**: Refresh tokens are now persisted, validated, and rotated.
 - **Social login** (Google, Apple, etc.) is scaffolded with DTOs and an endpoint but returns 501. The `AuthProvider` entity exists in the database schema but is never populated.
 - **Provider linking** (connecting a social account to an existing email/password account) is similarly stubbed at 501.
 - **No email verification** -- accounts become active immediately. There is no confirmation email or verified-email flag.
 - **No password reset** -- no forgot-password flow exists. Users who lose their password have no self-service recovery path.
-- **No account lockout** -- repeated failed login attempts are not throttled or locked. ASP.NET Core Identity supports this but it is not configured.
 - The soft-delete query filter may conflict with email uniqueness at the database level: a deleted account's email occupies the unique index, preventing re-registration with the same address (see Edge Cases).
 - `UpdateMe` only supports changing `DisplayName`. Email changes, password changes, and notification preference updates are not available through the API.
+- **No refresh token cleanup** -- old/expired tokens accumulate in the database. A background purge job is needed.
+- **Single admin bootstrap** -- the `FOUNDIT_ADMIN_EMAIL` env var supports one email at a time; promoting multiple admins requires sequential restarts.

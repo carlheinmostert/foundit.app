@@ -68,10 +68,11 @@
     [JSInvokable]
     public async Task OnPlaceSelected(PlaceResult place)
     {
-        Street = place.street;
-        City = place.city;
-        Province = place.province;
-        PostalCode = place.postalCode;
+        Console.WriteLine($"[AddressForm] OnPlaceSelected: street={place.Street}, city={place.City}, province={place.Province}, postal={place.PostalCode}");
+        Street = place.Street ?? "";
+        City = place.City ?? "";
+        Province = place.Province ?? "";
+        PostalCode = place.PostalCode ?? "";
 
         await StreetChanged.InvokeAsync(Street);
         await CityChanged.InvokeAsync(City);
@@ -98,9 +99,9 @@
 
     public class PlaceResult
     {
-        public string street { get; set; } = "";
-        public string city { get; set; } = "";
-        public string province { get; set; } = "";
-        public string postalCode { get; set; } = "";
+        public string? Street { get; set; }
+        public string? City { get; set; }
+        public string? Province { get; set; }
+        public string? PostalCode { get; set; }
     }
 }

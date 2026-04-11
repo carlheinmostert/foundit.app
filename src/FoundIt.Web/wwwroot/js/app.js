@@ -231,3 +231,91 @@ window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 };
+
+// Self-print preference persistence. The page calls savePrefs after every
+// state change with a JSON blob; loadPrefs returns whatever's stored or
+// "" if nothing's saved yet. Per-browser, not per-account - "same household
+// prints the same layout repeatedly" was the use case.
+window.foundly = window.foundly || {};
+window.foundly.selfPrintPrefs = {
+    KEY: 'foundly.selfPrint.prefs.v1',
+    save: function(json) {
+        try { localStorage.setItem(this.KEY, json); } catch (e) { /* quota or private mode */ }
+    },
+    load: function() {
+        try { return localStorage.getItem(this.KEY) || ''; } catch (e) { return ''; }
+    },
+    clear: function() {
+        try { localStorage.removeItem(this.KEY); } catch (e) { }
+    }
+};
+
+// Self-print hero flow: activates print CSS, calls window.print(), and
+// reports back to Blazor via onafterprint so the refund strip can render.
+// Browsers do NOT expose whether the user confirmed or cancelled the OS
+// dialog, so the inline confirm/refund strip is the only honest UX.
+window.foundly = window.foundly || {};
+window.foundly.selfPrint = {
+    _dotNetRef: null,
+    _pending: false,
+
+    trigger: function(dotNetRef, sessionId, watermarkToken) {
+        if (this._pending) return;
+        this._pending = true;
+        this._dotNetRef = dotNetRef;
+
+        // Embed the watermark into any cells that opted into it. Phase 4
+        // will render this visibly; for now it's just wired for traceability.
+        try {
+            const marks = document.querySelectorAll('[data-self-print-watermark]');
+            marks.forEach(function(el) { el.textContent = watermarkToken || ''; });
+        } catch (e) { /* ignore */ }
+
+        document.documentElement.setAttribute('data-self-print', '1');
+        document.documentElement.setAttribute('data-self-print-session', sessionId || '');
+
+        const self = this;
+        const cleanup = function() {
+            window.removeEventListener('afterprint', onAfter);
+            document.documentElement.removeAttribute('data-self-print');
+            document.documentElement.removeAttribute('data-self-print-session');
+            self._pending = false;
+            if (self._dotNetRef) {
+                try {
+                    self._dotNetRef.invokeMethodAsync('OnAfterPrintAsync');
+                } catch (e) { /* dotnet ref may be disposed */ }
+            }
+            self._dotNetRef = null;
+        };
+
+        const onAfter = function() { setTimeout(cleanup, 100); };
+        window.addEventListener('afterprint', onAfter);
+
+        // Give the browser a tick to apply the print CSS before opening the dialog.
+        setTimeout(function() {
+            try {
+                window.print();
+            } catch (e) {
+                cleanup();
+            }
+        }, 50);
+    }
+};
+
+// Admin batch print: same print-isolation CSS as self-print, but no credit
+// flow, no session id, no refund strip. Used by the pre-print batch print
+// page to produce in-house promotional runs.
+window.foundly.adminPrint = {
+    trigger: function() {
+        document.documentElement.setAttribute('data-self-print', '1');
+        const cleanup = function() {
+            window.removeEventListener('afterprint', onAfter);
+            document.documentElement.removeAttribute('data-self-print');
+        };
+        const onAfter = function() { setTimeout(cleanup, 100); };
+        window.addEventListener('afterprint', onAfter);
+        setTimeout(function() {
+            try { window.print(); } catch (e) { cleanup(); }
+        }, 50);
+    }
+};

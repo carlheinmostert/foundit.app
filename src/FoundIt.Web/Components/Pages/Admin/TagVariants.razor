@@ -1,5 +1,5 @@
 @page "/admin/tag-variants"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers
@@ -42,6 +42,13 @@
                             <div class="d-flex justify-space-between align-center">
                                 <div>
                                     <MudText Typo="Typo.h6">@variant.Name</MudText>
+                                    @if (variant.IsSelfPrintEligible)
+                                    {
+                                        <span style="display:inline-flex; align-items:center; gap:4px; font-family:'DM Sans',sans-serif; font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; background:#0d1f3c; color:#7fff4f; margin-top:4px;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:11px; height:11px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                            Self-print
+                                        </span>
+                                    }
                                 </div>
                                 <MudIcon Icon="@(variant.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
                                          Color="@(variant.IsActive ? Color.Success : Color.Error)"

@@ -1,10 +1,49 @@
 using FoundIt.Shared.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Data;
 
 public static class SeedData
 {
+    public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
+    {
+        string[] roles = ["Admin", "User"];
+        foreach (var role in roles)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+        }
+    }
+
+    public static async Task BootstrapAdminAsync(
+        UserManager<Account> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var adminEmail = configuration["AdminBootstrap:Email"]
+            ?? Environment.GetEnvironmentVariable("FOUNDIT_ADMIN_EMAIL");
+
+        if (string.IsNullOrEmpty(adminEmail))
+            return;
+
+        var user = await userManager.FindByEmailAsync(adminEmail);
+        if (user is null)
+        {
+            logger.LogWarning("Admin bootstrap: user {Email} not found. Register first, then restart.", adminEmail);
+            return;
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "Admin"))
+        {
+            await userManager.AddToRoleAsync(user, "Admin");
+            logger.LogInformation("Admin bootstrap: promoted {Email} to Admin role.", adminEmail);
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "User"))
+            await userManager.AddToRoleAsync(user, "User");
+    }
+
     public static async Task SeedCatalogueDataAsync(AppDbContext db)
     {
         if (await EntityFrameworkQueryableExtensions.AnyAsync(db.CreditBundles))
@@ -135,6 +174,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Vinyl Sticker",
             Description = "Durable waterproof vinyl sticker. Perfect for water bottles, laptops, and smooth surfaces.",
+            ImageUrl = "/images/products/vinyl-sticker.svg",
             IsActive = true,
             SortOrder = 1,
             CreatedAt = now,
@@ -146,6 +186,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Iron-On Transfer",
             Description = "Heat-applied transfer for clothing. Survives machine washing.",
+            ImageUrl = "/images/products/iron-on-transfer.svg",
             IsActive = true,
             SortOrder = 2,
             CreatedAt = now,
@@ -157,6 +198,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Sewn-In Woven Label",
             Description = "Professional woven label. Ideal for school uniforms and clothing.",
+            ImageUrl = "/images/products/sewn-in-label.svg",
             IsActive = true,
             SortOrder = 3,
             CreatedAt = now,
@@ -168,6 +210,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Clip-On Tag",
             Description = "Durable clip-on tag. Attaches to bags, backpacks, and zippers.",
+            ImageUrl = "/images/products/clip-on-tag.svg",
             IsActive = true,
             SortOrder = 4,
             CreatedAt = now,
@@ -179,13 +222,13 @@ public static class SeedData
         // -----------------------------------------------------------------
         // Print Templates (sizes)
         // -----------------------------------------------------------------
-        var smallSquare = NewTemplate("Small Square", 20, 20, "Square", false, false, false, 1, now);
-        var mediumSquare = NewTemplate("Medium Square", 40, 40, "Square", true, false, false, 2, now);
-        var largeSquare = NewTemplate("Large Square", 60, 60, "Square", true, true, true, 3, now);
-        var xlSquare = NewTemplate("XL Square", 100, 100, "Square", true, true, true, 4, now);
-        var smallRect = NewTemplate("Small Rectangle", 40, 20, "Rectangle", true, false, false, 5, now);
-        var medRect = NewTemplate("Medium Rectangle", 60, 30, "Rectangle", true, true, false, 6, now);
-        var largeRect = NewTemplate("Large Rectangle", 80, 40, "Rectangle", true, true, true, 7, now);
+        var smallSquare = NewTemplate("Small Square", 20, 20, "Square", 1, now);
+        var mediumSquare = NewTemplate("Medium Square", 40, 40, "Square", 2, now);
+        var largeSquare = NewTemplate("Large Square", 60, 60, "Square", 3, now);
+        var xlSquare = NewTemplate("XL Square", 100, 100, "Square", 4, now);
+        var smallRect = NewTemplate("Small Rectangle", 40, 20, "Rectangle", 5, now);
+        var medRect = NewTemplate("Medium Rectangle", 60, 30, "Rectangle", 6, now);
+        var largeRect = NewTemplate("Large Rectangle", 80, 40, "Rectangle", 7, now);
 
         db.PrintTemplates.AddRange(smallSquare, mediumSquare, largeSquare, xlSquare, smallRect, medRect, largeRect);
 
@@ -310,7 +353,6 @@ public static class SeedData
 
     private static PrintTemplate NewTemplate(
         string name, int widthMm, int heightMm, string shape,
-        bool showBrand, bool showTagline, bool allowName,
         int sortOrder, DateTime now) => new()
     {
         Id = Guid.NewGuid(),

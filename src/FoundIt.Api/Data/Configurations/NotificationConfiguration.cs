@@ -27,6 +27,18 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+        builder.Property(n => n.WhatsAppMessageId)
+            .HasMaxLength(128);
+
+        builder.Property(n => n.WhatsAppStatus)
+            .HasMaxLength(20);
+
+        builder.Property(n => n.WhatsAppError)
+            .HasColumnType("jsonb");
+
         builder.HasIndex(n => new { n.AccountId, n.IsRead });
+
+        builder.HasIndex(n => n.WhatsAppMessageId)
+            .HasFilter("\"WhatsAppMessageId\" IS NOT NULL");
     }
 }

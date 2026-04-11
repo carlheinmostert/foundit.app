@@ -1,6 +1,6 @@
 @page "/admin/tag-variants/new"
 @page "/admin/tag-variants/{Id:guid}"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers
@@ -106,23 +106,30 @@
         @* Variant metadata *@
         <MudPaper Class="pa-4 mb-3" Elevation="1" Style="border-radius: 12px;">
             <MudTextField @bind-Value="_name" Label="Variant Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
-                          Immediate="true" />
+                          Immediate="true" HelperText="Unique name for this tag design, e.g. 'Kiora' or 'Tanga'" />
             <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense"
-                          Immediate="true" />
+                          Immediate="true" HelperText="Optional internal description — not shown to users" />
+            <MudCheckBox T="bool" @bind-Value="_isSelfPrintEligible"
+                         Label="Self-print eligible"
+                         Class="mt-2"
+                         Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px;">
+                Tick this when the design scales cleanly to home-printer paper. The self-print page filters its variant picker on this flag plus the cell shape of the user's chosen sheet.
+            </MudText>
         </MudPaper>
 
         <MudExpansionPanels MultiExpansion="false" Elevation="1" Style="border-radius: 0;">
             @* Layout & Shape *@
             <MudExpansionPanel Text="Layout & Shape" @bind-Expanded="_layoutExpanded">
                 <div class="ctrl-group">
-                    <MudSelect T="string" @bind-Value="_config.Layout" Label="Layout" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <MudSelect T="string" @bind-Value="_config.Layout" Label="Layout" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" HelperText="How zones are arranged — vertical stacks top-to-bottom, horizontal splits left/right">
                         <MudSelectItem Value="@("vertical")">Vertical Stack</MudSelectItem>
                         <MudSelectItem Value="@("horizontal")">Horizontal Split</MudSelectItem>
                         <MudSelectItem Value="@("circular")">Circular</MudSelectItem>
                     </MudSelect>
 
                     <div class="mt-3">
-                        <MudText Typo="Typo.caption" Class="mb-1">Aspect Ratio: @_config.AspectRatio.ToString("F2")</MudText>
+                        <MudText Typo="Typo.caption" Class="mb-1" title="Width divided by height — 1.0 is square, >1 is landscape, <1 is portrait. Must match a print template's aspect ratio to be compatible.">Aspect Ratio: @_config.AspectRatio.ToString("F2")</MudText>
                         <MudSlider T="double" @bind-Value="_config.AspectRatio" Min="0.4" Max="2.5" Step="0.01" Color="Color.Primary" />
                         <div class="d-flex gap-1 flex-wrap mt-1">
                             @foreach (var (label, value) in AspectPresets)
@@ -136,12 +143,12 @@
                     </div>
 
                     <div class="mt-3">
-                        <MudText Typo="Typo.caption" Class="mb-1">Corner Radius: @_config.CornerRadiusPct.ToString("F0")%</MudText>
+                        <MudText Typo="Typo.caption" Class="mb-1" title="How rounded the tag corners are — 0% is sharp corners, 50% would be fully circular">Corner Radius: @_config.CornerRadiusPct.ToString("F0")%</MudText>
                         <MudSlider T="double" @bind-Value="_config.CornerRadiusPct" Min="0" Max="25" Step="1" Color="Color.Primary" />
                     </div>
 
                     <div class="mt-3">
-                        <MudText Typo="Typo.caption" Class="mb-1">Zones</MudText>
+                        <MudText Typo="Typo.caption" Class="mb-1" title="Toggle which content zones appear on the tag — Logo (brand banner), CTA (call-to-action text), Name (owner's name)">Zones</MudText>
                         <div class="d-flex gap-3 flex-wrap">
                             <MudCheckBox T="bool" @bind-Value="_config.Zones.Logo" Label="Logo" Dense="true" />
                             <MudCheckBox T="bool" @bind-Value="_config.Zones.Cta" Label="CTA" Dense="true" />
@@ -151,7 +158,7 @@
 
                     @if (_config.Zones.Cta)
                     {
-                        <MudSelect T="string" @bind-Value="_config.CtaPosition" Label="CTA Position" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-3">
+                        <MudSelect T="string" @bind-Value="_config.CtaPosition" Label="CTA Position" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-3" HelperText="Where the call-to-action text appears relative to other zones">
                             <MudSelectItem Value="@("afterBanner")">After Logo</MudSelectItem>
                             <MudSelectItem Value="@("afterQr")">After QR Code</MudSelectItem>
                             <MudSelectItem Value="@("afterName")">After Name</MudSelectItem>
@@ -214,7 +221,7 @@
             {
                 <MudExpansionPanel Text="Logo Zone">
                     <div class="ctrl-group">
-                        <MudSelect T="string" @bind-Value="_config.Logo.Variant" Label="Logo Variant" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                        <MudSelect T="string" @bind-Value="_config.Logo.Variant" Label="Logo Variant" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" HelperText="Visual style of the Foundly logo in the banner zone">
                             <MudSelectItem Value="@("stacked")">Stacked</MudSelectItem>
                             <MudSelectItem Value="@("inline")">Inline</MudSelectItem>
                             <MudSelectItem Value="@("motif")">Motif</MudSelectItem>
@@ -254,11 +261,11 @@
                         <div style="flex:1;"><MudText Typo="Typo.caption">Right: @_config.QrArea.QrPaddingRightPct.ToString("F0")%</MudText><MudSlider T="double" @bind-Value="_config.QrArea.QrPaddingRightPct" Min="0" Max="20" Step="1" Color="Color.Primary" /></div>
                     </div>
 
-                    <MudCheckBox T="bool" @bind-Value="_config.QrArea.ShowCentreLogo" Label="Centre Logo" Dense="true" Class="mt-2" />
+                    <MudCheckBox T="bool" @bind-Value="_config.QrArea.ShowCentreLogo" Label="Centre Logo" Dense="true" Class="mt-2" title="Overlay a small Foundly logo in the centre of the QR code" />
 
                     @if (_config.QrArea.ShowCentreLogo)
                     {
-                        <MudSelect T="string" @bind-Value="_config.QrArea.CentreLogoVariant" Label="Centre Logo" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                        <MudSelect T="string" @bind-Value="_config.QrArea.CentreLogoVariant" Label="Centre Logo" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2" HelperText="Logo style overlaid on the QR code centre">
                             <MudSelectItem Value="@("stacked")">Stacked</MudSelectItem>
                             <MudSelectItem Value="@("inline")">Inline</MudSelectItem>
                             <MudSelectItem Value="@("motif")">Motif</MudSelectItem>
@@ -279,15 +286,15 @@
             {
                 <MudExpansionPanel Text="Name Zone">
                     <div class="ctrl-group">
-                        <MudTextField @bind-Value="_config.Name.FirstName" Label="First Name" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                        <MudTextField @bind-Value="_config.Name.Surname" Label="Surname" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+                        <MudTextField @bind-Value="_config.Name.FirstName" Label="First Name" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Preview name — replaced with the actual owner's name on printed tags" />
+                        <MudTextField @bind-Value="_config.Name.Surname" Label="Surname" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" HelperText="Preview surname — only shown if 'Show Surname' is enabled" />
                         <div class="d-flex gap-3 mt-2 flex-wrap">
-                            <MudCheckBox T="bool" @bind-Value="_config.Name.ShowSurname" Label="Show Surname" Dense="true" />
-                            <MudCheckBox T="bool" @bind-Value="_config.Name.SurnameBelow" Label="Surname Below" Dense="true" />
-                            <MudCheckBox T="bool" @bind-Value="_config.Name.Bold" Label="Bold" Dense="true" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.ShowSurname" Label="Show Surname" Dense="true" title="Display the owner's surname alongside their first name" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.SurnameBelow" Label="Surname Below" Dense="true" title="Place surname on a separate line below the first name" />
+                            <MudCheckBox T="bool" @bind-Value="_config.Name.Bold" Label="Bold" Dense="true" title="Use bold font weight for the name text" />
                         </div>
 
-                        <MudSelect T="string" @bind-Value="_config.Name.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                        <MudSelect T="string" @bind-Value="_config.Name.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2" HelperText="Typeface for the owner's name on the tag">
                             <MudSelectItem Value="@("DM Sans, sans-serif")">DM Sans</MudSelectItem>
                             <MudSelectItem Value="@("Fraunces, serif")">Fraunces</MudSelectItem>
                             <MudSelectItem Value="@("Georgia, serif")">Georgia</MudSelectItem>
@@ -310,9 +317,9 @@
             {
                 <MudExpansionPanel Text="CTA Zone">
                     <div class="ctrl-group">
-                        <MudTextField @bind-Value="_config.Cta.Text" Label="CTA Text" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField @bind-Value="_config.Cta.Text" Label="CTA Text" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Call-to-action message shown on the tag, e.g. 'Scan me I am lost!'" />
 
-                        <MudSelect T="string" @bind-Value="_config.Cta.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2">
+                        <MudSelect T="string" @bind-Value="_config.Cta.Font" Label="Font" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="mt-2" HelperText="Typeface for the call-to-action text">
                             <MudSelectItem Value="@("DM Sans, sans-serif")">DM Sans</MudSelectItem>
                             <MudSelectItem Value="@("Fraunces, serif")">Fraunces</MudSelectItem>
                         </MudSelect>
@@ -344,6 +351,7 @@
     private TagVariantConfig _config = new();
     private string _name = "";
     private string? _description;
+    private bool _isSelfPrintEligible;
     private bool _wireframe;
     private bool _layoutExpanded;
     private string _previewSvg = "";
@@ -394,7 +402,7 @@
 
     private string GetFullHash()
     {
-        return $"{_name}_{_description}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
+        return $"{_name}_{_description}_{_isSelfPrintEligible}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -437,6 +445,7 @@
                 _name = dto.Name;
                 _description = dto.Description;
                 _config = dto.Config;
+                _isSelfPrintEligible = dto.IsSelfPrintEligible;
                 _lastSavedHash = GetFullHash();
             }
             else
@@ -463,6 +472,7 @@
                 Name = "New Variant",
                 Config = _config,
                 IsActive = true,
+                IsSelfPrintEligible = _isSelfPrintEligible,
                 SortOrder = 0
             };
 
@@ -544,6 +554,7 @@
                 Description = _description,
                 Config = _config,
                 IsActive = true,
+                IsSelfPrintEligible = _isSelfPrintEligible,
                 SortOrder = 0
             };
 
@@ -568,6 +579,7 @@
             Description = _description,
             Config = _config,
             IsActive = true,
+            IsSelfPrintEligible = _isSelfPrintEligible,
             SortOrder = 0
         };
 

@@ -22,6 +22,8 @@ services:
       - ./appsettings.Docker.json:/app/appsettings.Docker.json:ro
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      Jwt__Key: ${JWT_KEY:-dev-signing-key-minimum-32-characters-long!!}
+      FOUNDIT_ADMIN_EMAIL: ${FOUNDIT_ADMIN_EMAIL:-}
     depends_on:
       - postgres
 

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
+using Hangfire;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using Serilog;
@@ -61,6 +62,14 @@ builder.Services.AddIdentity<Account, IdentityRole<Guid>>(options =>
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT signing key is not configured.");
 
+if (!builder.Environment.IsDevelopment())
+{
+    if (jwtKey.Length < 32)
+        throw new InvalidOperationException("Production JWT key must be at least 32 characters.");
+    if (jwtKey.Contains("Dev-Secret-Key") || jwtKey.Contains("dev-signing-key"))
+        throw new InvalidOperationException("Production must not use the default development JWT key. Set Jwt__Key environment variable.");
+}
+
 builder.Services.AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -85,7 +94,11 @@ builder.Services.AddAuthentication(options =>
 // ---------------------------------------------------------------------------
 // Authorization
 // ---------------------------------------------------------------------------
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("RequireUser", policy => policy.RequireRole("User"));
+});
 
 // ---------------------------------------------------------------------------
 // Rate limiting
@@ -173,20 +186,25 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<Account>>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
         await db.Database.MigrateAsync();
+        await SeedData.SeedRolesAsync(roleManager);
         await SeedData.SeedCatalogueDataAsync(db);
 
+        // Seed dev test user if not exists
         if (app.Environment.IsDevelopment())
         {
-            var userManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<FoundIt.Shared.Models.Entities.Account>>();
             if (await userManager.FindByEmailAsync("parent@test.com") is null)
             {
-                var account = new FoundIt.Shared.Models.Entities.Account
+                var account = new Account
                 {
                     UserName = "parent@test.com",
                     Email = "parent@test.com",
                     DisplayName = "Carl Mostert",
-                    FreeCreditsRemaining = 10,
+                    PrintCreditsRemaining = 10,
                     Status = FoundIt.Shared.Models.Enums.AccountStatus.Active,
                     TermsAcceptedAt = DateTime.UtcNow,
                     PrivacyAcceptedAt = DateTime.UtcNow,
@@ -194,11 +212,23 @@ try
                     UpdatedAt = DateTime.UtcNow,
                 };
                 await userManager.CreateAsync(account, "Test1234!");
+                await userManager.AddToRoleAsync(account, "User");
             }
         }
+
+        await SeedData.BootstrapAdminAsync(userManager, builder.Configuration, logger);
     }
 
-    app.UseHttpsRedirection();
+    app.UseForwardedHeaders(new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+    });
+
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHttpsRedirection();
+    }
     app.UseFileStorage();
     app.UseCors("AllowOwnerApp");
     app.UseAuthentication();
@@ -210,6 +240,7 @@ try
         app.MapOpenApi();
     }
 
+    app.UseHangfireDashboard("/hangfire");
     app.MapControllers();
     app.MapHub<NotificationHub>("/hubs/notifications");
 

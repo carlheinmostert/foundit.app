@@ -1,6 +1,9 @@
+using System.Text.Json;
 using FoundIt.Api.Data;
+using FoundIt.Api.Services;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
+using Hangfire;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoundIt.Finder.Pages;
 
 [EnableRateLimiting("finder-page")]
-public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfiguration configuration) : PageModel
+public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfiguration configuration, IBackgroundJobClient backgroundJobs) : PageModel
 {
     public string ApiBaseUrl { get; private set; } = configuration["ApiBaseUrl"] ?? string.Empty;
     // Route parameter
@@ -43,10 +46,13 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
     public IFormFile? FinderPhoto { get; set; }
 
     [BindProperty]
-    public decimal? Latitude { get; set; }
+    public string? Message { get; set; }
 
     [BindProperty]
-    public decimal? Longitude { get; set; }
+    public string? Latitude { get; set; }
+
+    [BindProperty]
+    public string? Longitude { get; set; }
 
     public async Task<IActionResult> OnGetAsync(string opaqueId)
     {
@@ -121,6 +127,10 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             finderPhotoUrl = await SaveFinderPhotoAsync(FinderPhoto);
         }
 
+        decimal? geoLat = decimal.TryParse(Latitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var lat) ? lat : null;
+        decimal? geoLng = decimal.TryParse(Longitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var lng) ? lng : null;
+        logger.LogInformation("Report GPS: Raw Lat={RawLat}, Raw Lng={RawLng}, Parsed Lat={Lat}, Lng={Lng}", Latitude, Longitude, geoLat, geoLng);
+
         var scanEvent = new ScanEvent
         {
             Id = Guid.NewGuid(),
@@ -131,8 +141,9 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
             FinderName = FinderName?.Trim(),
             FinderContact = FinderContact?.Trim(),
             FinderPhotoUrl = finderPhotoUrl,
-            GeoLatitude = Latitude,
-            GeoLongitude = Longitude,
+            Message = Message?.Trim(),
+            GeoLatitude = geoLat,
+            GeoLongitude = geoLng,
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
@@ -141,21 +152,33 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
 
         // Create notification for the owner
         var itemName = tag.Item?.Name ?? "Unknown item";
+        var finderBaseUrl = configuration["FinderBaseUrl"] ?? "https://foundthat.app";
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
-            AccountId = tag.AccountId,
+            AccountId = tag.AccountId!.Value,
             Type = NotificationType.Report,
             Title = $"Found report: {itemName}",
             Body = string.IsNullOrWhiteSpace(FinderName?.Trim())
                 ? $"Someone found your item at: {LocationText.Trim()}"
                 : $"{FinderName.Trim()} found your item at: {LocationText.Trim()}",
+            Data = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                tagId = tag.Id,
+                itemName,
+                finderName = FinderName?.Trim(),
+                location = LocationText.Trim(),
+                message = Message?.Trim(),
+                finderContact = FinderContact?.Trim(),
+                link = $"{finderBaseUrl}/item/{opaqueId}"
+            })),
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
         db.Notifications.Add(notification);
 
         await db.SaveChangesAsync();
+        backgroundJobs.Enqueue<IWhatsAppService>(svc => svc.SendReportAlertAsync(notification.Id));
 
         logger.LogInformation(
             "Report submitted for tag {TagId} from IP {IpAddress}",

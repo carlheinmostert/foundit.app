@@ -26,7 +26,10 @@
                 </div>
             }
         </div>
-        <div class="shape-label">@Config.Variant</div>
+        @if (ShowShapeLabel)
+        {
+            <div class="shape-label">@Config.Variant</div>
+        }
     </div>
 </div>
 
@@ -34,6 +37,15 @@
     [Parameter] public TagVariantConfig Config { get; set; } = new();
     [Parameter] public bool Wireframe { get; set; }
     [Parameter] public int BaseSize { get; set; } = 280;
+
+    // Override the hard-coded preview URL when rendering against a real item.
+    // SelfPrintPage uses this so the printed sheet's QR points to the actual
+    // finder URL for the item being printed instead of the sample URL.
+    [Parameter] public string? QrPayloadOverride { get; set; }
+
+    // Hide the small "shape-label" caption under the tag (used for the preview
+    // gallery). SelfPrintPage suppresses it on the printable sheet.
+    [Parameter] public bool ShowShapeLabel { get; set; } = true;
 
     private static readonly Dictionary<string, (string File, double Width, double Height)> PublishedLogos = new()
     {
@@ -147,11 +159,14 @@
 
     private string GetQrSvg()
     {
-        var key = $"{QrModuleHex}|{QrCodeBgHex}";
+        var payload = string.IsNullOrEmpty(QrPayloadOverride)
+            ? "https://foundthat.app/preview-sample"
+            : QrPayloadOverride;
+        var key = $"{QrModuleHex}|{QrCodeBgHex}|{payload}";
         if (_cachedQrSvg is not null && _cachedQrKey == key)
             return _cachedQrSvg;
         _cachedQrKey = key;
-        _cachedQrSvg = BuildRealQrSvg(QrModuleHex, QrCodeBgHex);
+        _cachedQrSvg = BuildRealQrSvg(payload, QrModuleHex, QrCodeBgHex);
         return _cachedQrSvg;
     }
 
@@ -232,10 +247,10 @@
         </div>
     };
 
-    private static string BuildRealQrSvg(string moduleColour, string bgColour)
+    private static string BuildRealQrSvg(string payload, string moduleColour, string bgColour)
     {
         var qrGenerator = new QRCodeGenerator();
-        var qrCodeData = qrGenerator.CreateQrCode("https://foundthat.app/preview-sample", QRCodeGenerator.ECCLevel.H);
+        var qrCodeData = qrGenerator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.H);
         var svgQrCode = new SvgQRCode(qrCodeData);
         var darkColor = System.Drawing.ColorTranslator.FromHtml(moduleColour);
         var lightColor = System.Drawing.ColorTranslator.FromHtml(bgColour);

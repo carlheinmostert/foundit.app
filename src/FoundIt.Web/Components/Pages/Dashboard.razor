@@ -122,7 +122,7 @@ else
                 </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
                 }
             </div>
         }
@@ -139,7 +139,7 @@ else
     private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
-    private int _creditsRemaining => AuthService.CurrentAccount?.FreeCreditsRemaining ?? 0;
+    private int _creditsRemaining => AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
 
     // Filter state
     private string _selectedStatus = "all";
@@ -319,8 +319,16 @@ else
         }
     }
 
+    private Task HandlePrint(ItemDto item)
+    {
+        Navigation.NavigateTo($"/items/{item.Id}/print");
+        return Task.CompletedTask;
+    }
+
     private Task HandleOrderPrints(ItemDto item)
     {
+        // "Order Prints" is the custom premium path - 5-step flow culminating in
+        // a paid PayFast checkout and physical fulfilment.
         Navigation.NavigateTo($"/items/{item.Id}/preview");
         return Task.CompletedTask;
     }

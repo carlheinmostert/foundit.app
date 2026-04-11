@@ -1,5 +1,5 @@
 @page "/admin"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
 
 @inject NavigationManager Navigation
@@ -149,8 +149,24 @@
                             <MudIcon Icon="@Icons.Material.Filled.CardGiftcard" />
                         </MudAvatar>
                         <div>
-                            <MudText Typo="Typo.h6">Credit Bundles</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">Credit packages for tag activation</MudText>
+                            <MudText Typo="Typo.h6">Print Credit Packs</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Top-up packs sold to users for self-print</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/pre-print-batches"))">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Inventory2" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Pre-print Batches</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Mint bulk unclaimed tags for retail distribution</MudText>
                         </div>
                     </div>
                 </MudCardContent>

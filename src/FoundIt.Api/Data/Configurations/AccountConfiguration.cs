@@ -31,6 +31,12 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.NotificationPrefs)
             .HasColumnType("jsonb");
 
+        builder.Property(a => a.WhatsAppNumber)
+            .HasMaxLength(20);
+
+        builder.Property(a => a.WhatsAppVerifyCode)
+            .HasMaxLength(6);
+
         builder.Property(a => a.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
