@@ -16,7 +16,16 @@
     <span class="breadcrumb-current">Cart</span>
 </div>
 
-<PrintFlowNav CurrentStep="3" />
+@* PrintFlowNav only renders for carts that contain at least one physical
+   print line. Digital-only carts (credit packs) bypass the 5-step flow
+   entirely - delivery + product selection make no sense for credit purchases. *@
+@if (!IsDigitalOnly)
+{
+    <PrintFlowNav ItemIdStr="@(_order?.Items.FirstOrDefault(i => i.ItemId.HasValue)?.ItemId?.ToString())" CurrentStep="4"
+                  CanAdvance="@(!_loading && _order is not null && _order.Items.Count > 0 && !_checkingOut)"
+                  OnAction="InitiateCheckout"
+                  ActionLabel="@(_checkingOut ? "Processing..." : "Checkout")" />
+}
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -25,14 +34,14 @@
             <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
         </div>
     }
-    else if (_orders.Count == 0)
+    else if (_order is null || _order.Items.Count == 0)
     {
         <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="0"
                   Style="border: 2px dashed var(--mud-palette-lines-default); border-radius: 12px;">
             <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Style="opacity: 0.4;" />
             <MudText Typo="Typo.h6" Class="mt-4" Style="opacity: 0.6;">Your cart is empty</MudText>
             <MudText Typo="Typo.body2" Class="mt-1 mb-4" Style="opacity: 0.5;">
-                Select tag designs from an item's QR Designs to add print orders.
+                Pick a design from any item's Order Prints flow, or buy print credits to print at home.
             </MudText>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.ArrowBack"
@@ -43,38 +52,32 @@
     }
     else
     {
-        @foreach (var order in _orders)
+        @* Group items by ItemId for display *@
+        var groups = _order.Items.GroupBy(i => i.ItemId).ToList();
+
+        @foreach (var group in groups)
         {
+            var groupName = group.First().ItemName ?? group.First().CreditBundleName ?? "Item";
+            var groupItems = group.ToList();
+
             <MudPaper Elevation="1" Style="border-radius: 12px; overflow: hidden; margin-bottom: 16px;">
-                @* Order header — item name *@
+                @* Group header — item name *@
                 <div style="padding: 12px 24px; background: var(--navy, #0d1f3c); color: white; display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        @{
-                            var firstItem = order.Items.FirstOrDefault();
-                            var orderLabel = firstItem?.Type == "CreditBundle"
-                                ? "QR Tag Credits"
-                                : firstItem?.ItemName ?? "Item";
-                        }
-                        <span style="font-weight:600; font-size:14px;">@orderLabel</span>
-                        <span style="font-size:11px; color:var(--grey); margin-left:8px;">@order.Items.Count line(s)</span>
+                        <span style="font-weight:600; font-size:14px;">@groupName</span>
+                        <span style="font-size:11px; color:var(--grey); margin-left:8px;">@groupItems.Count line(s)</span>
                     </div>
-                    <button style="background:none; border:none; cursor:pointer; color:var(--grey); font-size:12px;"
-                            @onclick="@(() => RemoveOrder(order.Id))">
-                        Remove
-                    </button>
                 </div>
 
                 @* Line items *@
-                @foreach (var item in order.Items)
+                @foreach (var cartItem in groupItems)
                 {
-                    var cartItem = item;
-                    var ordId = order.Id;
                     <div style="padding: 12px 24px; border-bottom: 1px solid #e8e5e0; display:flex; gap:12px; align-items:center;">
-                        @* Icon *@
+                        @* Product image *@
                         <div style="width:44px; height:44px; flex-shrink:0; background:#f5f3ef; border-radius:8px; display:flex; align-items:center; justify-content:center;">
-                            @if (cartItem.Type == "CreditBundle")
+                            @if (cartItem.CreditBundleId.HasValue)
                             {
-                                <svg viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.5" style="width:20px; height:20px;"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="#0d1f3c" stroke-width="1.5" style="width:22px; height:22px;"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                             }
                             else if (!string.IsNullOrEmpty(cartItem.ProductImageUrl))
                             {
@@ -86,12 +89,12 @@
                             }
                         </div>
 
-                        @* Details *@
+                        @* Details — product focused *@
                         <div style="flex:1; min-width:0;">
-                            @if (cartItem.Type == "CreditBundle")
+                            @if (cartItem.CreditBundleId.HasValue)
                             {
-                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.CreditBundleName ?? "Credit Bundle")</div>
-                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.CreditBundleCredits) credits</div>
+                                <div style="font-weight:600; font-size:13px; color:#0d1f3c;">@(cartItem.CreditBundleName ?? "Print Credit Pack")</div>
+                                <div style="font-size:11px; color:#8a8f9a;">@(cartItem.CreditBundleCredits) print credits</div>
                             }
                             else
                             {
@@ -104,10 +107,10 @@
                         @* Quantity spinner *@
                         <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                             <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
-                                    @onclick="@(() => UpdateCartQuantity(ordId, cartItem.Id, cartItem.Quantity - 1))">−</button>
+                                    @onclick="@(() => UpdateCartQuantity(cartItem.Id, cartItem.Quantity - 1))">−</button>
                             <span style="min-width:24px; text-align:center; font-weight:600; font-size:13px;">@cartItem.Quantity</span>
                             <button style="width:24px; height:24px; border:1px solid #e0ddd8; border-radius:6px; background:white; cursor:pointer; font-size:14px; line-height:1;"
-                                    @onclick="@(() => UpdateCartQuantity(ordId, cartItem.Id, cartItem.Quantity + 1))">+</button>
+                                    @onclick="@(() => UpdateCartQuantity(cartItem.Id, cartItem.Quantity + 1))">+</button>
                         </div>
 
                         @* Unit × Qty = Total *@
@@ -126,7 +129,7 @@
                         @* Delete line item *@
                         <button style="background:none; border:none; cursor:pointer; color:#8a8f9a; padding:4px; flex-shrink:0;"
                                 title="Remove item"
-                                @onclick="@(() => RemoveLineItem(ordId, cartItem.Id))">
+                                @onclick="@(() => RemoveLineItem(cartItem.Id))">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px; height:14px;">
                                 <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                             </svg>
@@ -146,30 +149,38 @@
                 <span style="font-size:13px; color:#8a8f9a;">VAT (15%)</span>
                 <span style="font-size:13px; color:#0d1f3c;">R @CartVat.ToString("N2")</span>
             </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                <span style="font-size:13px; color:#8a8f9a;">Shipping</span>
-                <span style="font-size:13px; color:#8a8f9a;">Calculated at checkout</span>
-            </div>
+            @if (!IsDigitalOnly)
+            {
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">Shipping</span>
+                    <span style="font-size:13px; color:#8a8f9a;">Calculated at checkout</span>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:13px; color:#8a8f9a;">Delivery</span>
+                    <span style="font-size:13px; color:#8a8f9a;">Digital — no shipping</span>
+                </div>
+            }
             <div style="border-top:1px solid #e8e5e0; padding-top:10px; margin-top:6px; display:flex; justify-content:space-between;">
                 <span style="font-weight:700; font-size:16px; color:#0d1f3c;">Total</span>
                 <span style="font-weight:700; font-size:16px; color:#0d1f3c;">R @CartTotal.ToString("N2")</span>
             </div>
+
+            @if (IsDigitalOnly)
+            {
+                <button style="margin-top:16px; width:100%; padding:14px; background:var(--lime); color:var(--navy); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer;"
+                        disabled="@_checkingOut"
+                        @onclick="InitiateCheckout">
+                    @(_checkingOut ? "Processing..." : "Checkout")
+                </button>
+                <div style="text-align:center; font-size:11px; color:#8a8f9a; margin-top:8px;">
+                    Print credits land in your wallet immediately after payment.
+                </div>
+            }
         </MudPaper>
 
-        <div class="d-flex justify-space-between mt-4">
-            <MudButton Variant="Variant.Text"
-                       StartIcon="@Icons.Material.Filled.ArrowBack"
-                       OnClick="@(() => Navigation.NavigateTo("/"))">
-                Continue Shopping
-            </MudButton>
-            <MudButton Variant="Variant.Filled"
-                       Style="background-color: #7fff4f; color: #0d1f3c;"
-                       EndIcon="@Icons.Material.Filled.ArrowForward"
-                       Disabled="@(_orders.Count == 0 || _checkingOut)"
-                       OnClick="InitiateCheckout">
-                @(_checkingOut ? "Processing..." : "Checkout")
-            </MudButton>
-        </div>
     }
 </MudContainer>
 
@@ -177,14 +188,21 @@
     [CascadingParameter(Name = "MainLayout")]
     private MainLayout? Layout { get; set; }
 
-    private List<OrderDto> _orders = [];
+    private OrderDto? _order;
     private bool _loading = true;
     private bool _checkingOut;
 
     private const decimal VatRate = 0.15m;
-    private decimal CartSubtotal => _orders.SelectMany(o => o.Items).Sum(i => i.LineTotal);
+    private decimal CartSubtotal => _order?.Items.Sum(i => i.LineTotal) ?? 0;
     private decimal CartVat => CartSubtotal * VatRate;
     private decimal CartTotal => CartSubtotal + CartVat;
+
+    // Digital-only carts (credit pack purchases) bypass the 5-step custom-print
+    // flow entirely. Mixed carts and custom-only carts keep the full flow.
+    private bool IsDigitalOnly =>
+        _order is not null
+        && _order.Items.Count > 0
+        && _order.Items.All(i => string.Equals(i.Type, "CreditBundle", StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -196,7 +214,7 @@
     {
         try
         {
-            _orders = await Api.GetAsync<List<OrderDto>>("/v1/orders/drafts") ?? [];
+            _order = await Api.GetAsync<OrderDto>("/v1/orders/cart");
         }
         catch (Exception ex)
         {
@@ -204,32 +222,18 @@
         }
     }
 
-    private async Task RemoveOrder(Guid orderId)
+    private async Task UpdateCartQuantity(Guid orderItemId, int newQty)
     {
-        try
-        {
-            await Api.DeleteAsync($"/v1/orders/{orderId}");
-            _orders.RemoveAll(o => o.Id == orderId);
-            if (Layout is not null) await Layout.RefreshCartCountAsync();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to remove order {OrderId}", orderId);
-        }
-    }
-
-    private async Task UpdateCartQuantity(Guid orderId, Guid orderItemId, int newQty)
-    {
-        if (newQty < 1 || newQty > 100) return;
+        if (_order is null || newQty < 1 || newQty > 100) return;
 
         // Update locally first for responsiveness
-        var item = _orders.SelectMany(o => o.Items).FirstOrDefault(i => i.Id == orderItemId);
+        var item = _order.Items.FirstOrDefault(i => i.Id == orderItemId);
         if (item is not null) item.Quantity = newQty;
 
         try
         {
-            await Api.PatchAsync<object, OrderDto>(
-                $"/v1/orders/{orderId}/items/{orderItemId}",
+            _order = await Api.PatchAsync<object, OrderDto>(
+                $"/v1/orders/{_order.Id}/items/{orderItemId}",
                 new { quantity = newQty });
         }
         catch (Exception ex)
@@ -238,45 +242,21 @@
         }
     }
 
-    private async Task InitiateCheckout()
+    private void InitiateCheckout()
     {
-        if (_orders.Count == 0) return;
-        _checkingOut = true;
-
-        try
-        {
-            var result = await Api.PostAsync<object, PayFastCheckoutResult>("/v1/payments/checkout", new { });
-            if (result is not null)
-            {
-                Navigation.NavigateTo($"/payment/redirect?paymentId={result.PaymentId}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Checkout failed");
-        }
-        finally
-        {
-            _checkingOut = false;
-        }
+        if (_order is null || _order.Items.Count == 0) return;
+        Navigation.NavigateTo("/payment/redirect");
     }
 
-    private async Task RemoveLineItem(Guid orderId, Guid orderItemId)
+    private async Task RemoveLineItem(Guid orderItemId)
     {
+        if (_order is null) return;
+
         try
         {
-            await Api.DeleteAsync($"/v1/orders/{orderId}/items/{orderItemId}");
-
-            var order = _orders.FirstOrDefault(o => o.Id == orderId);
-            if (order is not null)
-            {
-                order.Items.RemoveAll(i => i.Id == orderItemId);
-                if (order.Items.Count == 0)
-                {
-                    _orders.Remove(order);
-                    if (Layout is not null) await Layout.RefreshCartCountAsync();
-                }
-            }
+            await Api.DeleteAsync($"/v1/orders/{_order.Id}/items/{orderItemId}");
+            _order.Items.RemoveAll(i => i.Id == orderItemId);
+            if (Layout is not null) await Layout.RefreshCartCountAsync();
         }
         catch (Exception ex)
         {

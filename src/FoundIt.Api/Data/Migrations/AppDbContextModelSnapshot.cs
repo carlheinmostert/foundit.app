@@ -57,9 +57,6 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("FreeCreditsRemaining")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -87,10 +84,16 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("PrintCreditsRemaining")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("PrivacyAcceptedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("SecurityStamp")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ShippingAddress")
                         .HasColumnType("text");
 
                     b.Property<string>("Status")
@@ -488,9 +491,6 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
 
-                    b.Property<bool>("IsInCart")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("PaymentReference")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
@@ -624,6 +624,130 @@ namespace FoundIt.Api.Data.Migrations
                     b.ToTable("payments", (string)null);
                 });
 
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrePrintBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("CellHeightMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(40m);
+
+                    b.Property<decimal>("CellWidthMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(40m);
+
+                    b.Property<int>("ClaimedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Cols")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("CreatedByAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("HorizontalGapMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("LeftMarginMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(8m);
+
+                    b.Property<DateTime?>("ManifestExportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("MintedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<string>("Orientation")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Portrait");
+
+                    b.Property<decimal>("PaperHeightMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(297m);
+
+                    b.Property<decimal>("PaperWidthMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(210m);
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RetailSku")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Rows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(6);
+
+                    b.Property<string>("Shape")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Square");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("TagVariantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TopMarginMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(8m);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("VerticalGapMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(0m);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TagVariantId");
+
+                    b.ToTable("pre_print_batches", (string)null);
+                });
+
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PriceCatalogue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -747,6 +871,54 @@ namespace FoundIt.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("print_products", (string)null);
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("StickerCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WatermarkToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("TagId");
+
+                    b.HasIndex("State", "ReservedAt");
+
+                    b.ToTable("print_sessions", (string)null);
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintTemplate", b =>
@@ -917,10 +1089,13 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AccountId")
+                    b.Property<Guid?>("AccountId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ClaimedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
@@ -935,6 +1110,14 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(21)
                         .HasColumnType("character varying(21)");
+
+                    b.Property<Guid?>("PrePrintBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PrintCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("QrCodeUrl")
                         .HasMaxLength(512)
@@ -955,10 +1138,15 @@ namespace FoundIt.Api.Data.Migrations
                     b.HasIndex("AccountId");
 
                     b.HasIndex("ItemId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ItemId\" IS NOT NULL");
 
                     b.HasIndex("OpaqueId")
                         .IsUnique();
+
+                    b.HasIndex("PrePrintBatchId");
+
+                    b.HasIndex("Status");
 
                     b.ToTable("tags", (string)null);
                 });
@@ -1014,6 +1202,9 @@ namespace FoundIt.Api.Data.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSelfPrintEligible")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -1327,6 +1518,16 @@ namespace FoundIt.Api.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrePrintBatch", b =>
+                {
+                    b.HasOne("FoundIt.Shared.Models.Entities.TagVariant", "TagVariant")
+                        .WithMany()
+                        .HasForeignKey("TagVariantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("TagVariant");
+                });
+
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintOrder", b =>
                 {
                     b.HasOne("FoundIt.Shared.Models.Entities.OrderItem", "OrderItem")
@@ -1342,6 +1543,33 @@ namespace FoundIt.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("OrderItem");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintSession", b =>
+                {
+                    b.HasOne("FoundIt.Shared.Models.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FoundIt.Shared.Models.Entities.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FoundIt.Shared.Models.Entities.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Item");
 
                     b.Navigation("Tag");
                 });
@@ -1400,17 +1628,23 @@ namespace FoundIt.Api.Data.Migrations
                     b.HasOne("FoundIt.Shared.Models.Entities.Account", "Account")
                         .WithMany("Tags")
                         .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("FoundIt.Shared.Models.Entities.Item", "Item")
                         .WithOne("Tag")
                         .HasForeignKey("FoundIt.Shared.Models.Entities.Tag", "ItemId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("FoundIt.Shared.Models.Entities.PrePrintBatch", "PrePrintBatch")
+                        .WithMany("Tags")
+                        .HasForeignKey("PrePrintBatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Account");
 
                     b.Navigation("Item");
+
+                    b.Navigation("PrePrintBatch");
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.TagOrder", b =>
@@ -1546,6 +1780,11 @@ namespace FoundIt.Api.Data.Migrations
                     b.Navigation("PrintOrder");
 
                     b.Navigation("TagOrder");
+                });
+
+            modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrePrintBatch", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("FoundIt.Shared.Models.Entities.PrintProduct", b =>

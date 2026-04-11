@@ -1,0 +1,341 @@
+@page "/settings"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<Settings> Logger
+
+<PageTitle>Settings - FoundIt</PageTitle>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Settings</span>
+    <button class="breadcrumb-close" @onclick="@(() => Navigation.NavigateTo("/"))" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
+</div>
+
+<div class="settings-page">
+
+    @if (_loading)
+    {
+        <div class="loading-center" style="min-height:200px;">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else if (_account is null)
+    {
+        <div style="text-align:center; padding:40px; color:var(--grey);">Could not load account.</div>
+    }
+    else
+    {
+        @* ── Profile Section ── *@
+        <div class="settings-card">
+            <div class="settings-card-header">
+                <h3>Profile</h3>
+            </div>
+            <div class="settings-card-body">
+                <div class="settings-field">
+                    <label>Email</label>
+                    <div class="settings-value">@_account.Email</div>
+                </div>
+                <div class="settings-field">
+                    <label>Display name</label>
+                    <input type="text" @bind="_displayName" @bind:event="oninput" @onblur="SaveProfileAsync"
+                           class="settings-input" />
+                </div>
+                <div class="settings-field">
+                    <label>Phone / WhatsApp</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="country-prefix">+27</span>
+                        <input type="tel" @bind="_phoneLocal" @bind:event="oninput" @onblur="SavePhoneAsync"
+                               placeholder="82 123 4567"
+                               class="settings-input" style="flex:1;" />
+                    </div>
+                    <div class="settings-hint">South African mobile number for delivery notifications.</div>
+                </div>
+            </div>
+        </div>
+
+        @* ── Shipping Address Section ── *@
+        <div class="settings-card">
+            <div class="settings-card-header">
+                <h3>Shipping Address</h3>
+                <p class="settings-subtitle">Default delivery address for print orders.</p>
+            </div>
+            <div class="settings-card-body">
+                <AddressForm @bind-Street="_street"
+                             @bind-City="_city"
+                             @bind-Province="_province"
+                             @bind-PostalCode="_postalCode" />
+
+                <button class="btn-save-address" @onclick="SaveAddressAsync" disabled="@_savingAddress" style="margin-top:16px;">
+                    @(_savingAddress ? "Saving..." : "Save Address")
+                </button>
+            </div>
+        </div>
+
+        @if (_saved)
+        {
+            <div class="settings-toast">Saved</div>
+        }
+    }
+</div>
+
+<style>
+    .settings-page {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .settings-card {
+        background: var(--white);
+        border-radius: 14px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+
+    .settings-card-header {
+        padding: 16px 20px 8px;
+        border-bottom: 1px solid #f0ede8;
+    }
+
+    .settings-card-header h3 {
+        font-family: 'Fraunces', serif;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--navy);
+        margin: 0;
+    }
+
+    .settings-subtitle {
+        font-size: 12px;
+        color: var(--grey);
+        margin: 4px 0 0;
+    }
+
+    .settings-card-body {
+        padding: 16px 20px;
+    }
+
+    .settings-field {
+        margin-bottom: 16px;
+    }
+
+    .settings-field:last-child {
+        margin-bottom: 0;
+    }
+
+    .settings-field > label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--grey);
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .settings-value {
+        font-size: 14px;
+        color: var(--navy);
+        padding: 6px 0;
+    }
+
+    .settings-input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1.5px solid #e0ddd8;
+        border-radius: 8px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 14px;
+        transition: border-color 0.2s;
+    }
+
+    .settings-input:focus {
+        outline: none;
+        border-color: var(--lime);
+    }
+
+    .country-prefix {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--navy);
+        background: #f5f0e8;
+        padding: 8px 12px;
+        border-radius: 8px;
+        white-space: nowrap;
+    }
+
+    .settings-hint {
+        font-size: 11px;
+        color: var(--grey);
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+
+    .btn-save-address {
+        background: var(--lime);
+        color: var(--navy);
+        border: none;
+        border-radius: 8px;
+        padding: 8px 20px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        margin-top: 8px;
+    }
+
+    .btn-save-address:hover { opacity: 0.85; }
+    .btn-save-address:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .settings-toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: var(--navy);
+        color: var(--lime);
+        padding: 8px 20px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+        animation: toast-fade 2s ease-in-out forwards;
+    }
+
+    @@keyframes toast-fade {
+        0% { opacity: 0; transform: translateY(10px); }
+        15% { opacity: 1; transform: translateY(0); }
+        85% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+</style>
+
+@code {
+    private AccountDto? _account;
+    private bool _loading = true;
+    private bool _saved;
+    private bool _savingAddress;
+    private CancellationTokenSource? _toastCts;
+
+    private string _displayName = "";
+    private string _phoneLocal = "";
+    private string _street = "";
+    private string _city = "";
+    private string _province = "";
+    private string _postalCode = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _account = await Api.GetAsync<AccountDto>("/v1/auth/me");
+            if (_account is not null)
+            {
+                _displayName = _account.DisplayName;
+                _phoneLocal = StripPrefix(_account.PhoneNumber);
+                if (!string.IsNullOrWhiteSpace(_account.ShippingAddress))
+                    ParseAddress(_account.ShippingAddress);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load account");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        if (_account is null || _displayName == _account.DisplayName) return;
+        try
+        {
+            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { displayName = _displayName });
+            ShowToast();
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to save profile"); }
+    }
+
+    private async Task SavePhoneAsync()
+    {
+        if (_account is null) return;
+        var full = FormatE164(_phoneLocal);
+        if (full == _account.PhoneNumber) return;
+        try
+        {
+            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { phoneNumber = full });
+            ShowToast();
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to save phone"); }
+    }
+
+    private async Task SaveAddressAsync()
+    {
+        if (_account is null) return;
+        _savingAddress = true;
+        try
+        {
+            var address = BuildAddress();
+            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { shippingAddress = address });
+            ShowToast();
+        }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to save address"); }
+        finally { _savingAddress = false; }
+    }
+
+    private void ParseAddress(string address)
+    {
+        var lines = address.Split('\n', StringSplitOptions.TrimEntries);
+        if (lines.Length >= 1) _street = lines[0];
+        if (lines.Length >= 2) _city = lines[1];
+        if (lines.Length >= 3) _province = lines[2];
+        if (lines.Length >= 4) _postalCode = lines[3];
+    }
+
+    private string BuildAddress() =>
+        string.Join("\n", new[] { _street.Trim(), _city.Trim(), _province.Trim(), _postalCode.Trim() }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private void ShowToast()
+    {
+        _toastCts?.Cancel();
+        _toastCts = new CancellationTokenSource();
+        _saved = true;
+        StateHasChanged();
+        var cts = _toastCts;
+        _ = Task.Delay(2000, cts.Token).ContinueWith(_ =>
+        {
+            if (!cts.IsCancellationRequested) { _saved = false; InvokeAsync(StateHasChanged); }
+        }, TaskScheduler.Default);
+    }
+
+    private static string FormatE164(string? local)
+    {
+        if (string.IsNullOrWhiteSpace(local)) return string.Empty;
+        var digits = new string(local.Where(char.IsDigit).ToArray());
+        if (digits.StartsWith("0")) digits = digits[1..];
+        return string.IsNullOrEmpty(digits) ? string.Empty : $"+27{digits}";
+    }
+
+    private static string StripPrefix(string? e164)
+    {
+        if (string.IsNullOrWhiteSpace(e164)) return string.Empty;
+        return e164.StartsWith("+27") ? e164[3..] : e164;
+    }
+
+    private record AccountDto(
+        Guid Id, string Email, string DisplayName,
+        string? PhoneNumber, string? ShippingAddress,
+        int PrintCreditsRemaining, DateTime CreatedAt);
+}

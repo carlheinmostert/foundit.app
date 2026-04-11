@@ -926,7 +926,7 @@
         if (_item is null) return;
 
         var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Activate this item?\n\nThis will use 1 tag credit to generate a QR tag.\n\nThe credit cannot be refunded.\n\nContinue?");
+            "Activate this item?\n\nA QR tag will be generated for this item. You can then print it as a self-print sheet or order custom tags.\n\nContinue?");
 
         if (!confirm) return;
 

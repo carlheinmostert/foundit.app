@@ -3,7 +3,6 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers
-@using FoundIt.Web.Components.Layout
 @using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
@@ -22,7 +21,7 @@
     </div>
 }
 
-<PageTitle>Print Order - @(_itemName ?? "Item") - FoundIt</PageTitle>
+<PageTitle>Order Prints - Order Summary - @(_itemName ?? "Item") - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
@@ -30,18 +29,24 @@
     <a href="/items/@ItemIdStr" class="breadcrumb-link"
        @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
     <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Print Order</span>
+    <a href="/items/@ItemIdStr/preview" class="breadcrumb-link"
+       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))" @onclick:preventDefault>Order Prints</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <span class="breadcrumb-current">Order Summary</span>
+    <span class="premium-chip">Premium</span>
 </div>
 
 <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
 {
     new("Details", $"/items/{ItemIdStr}"),
     new("Activities", $"/items/{ItemIdStr}/activities"),
+    new("Print", $"/items/{ItemIdStr}/print"),
+    new("Order Prints", $"/items/{ItemIdStr}/preview", IsActive: true),
 })" />
 
 <PrintFlowNav ItemIdStr="@ItemIdStr" CurrentStep="2"
               CanAdvance="@(_order is not null && _order.Items.Count > 0)"
-              NextLabelOverride="Add to Cart"
+              NextLabelOverride="Delivery"
               OnNext="AddToCart" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
@@ -152,9 +157,6 @@
 </MudContainer>
 
 @code {
-    [CascadingParameter(Name = "MainLayout")]
-    private MainLayout? Layout { get; set; }
-
     [Parameter] public string? ItemIdStr { get; set; }
 
     private string? _itemName;
@@ -242,25 +244,10 @@
         }, null, DebounceMs, System.Threading.Timeout.Infinite);
     }
 
-    private async Task AddToCart()
+    private void AddToCart()
     {
         if (_order is null) return;
-
-        try
-        {
-            await Api.PostAsync($"/v1/orders/{_order.Id}/add-to-cart");
-            if (Layout is not null)
-            {
-                await Layout.RefreshCartCountAsync();
-                await Layout.ShowToastAsync("Print order added to cart");
-            }
-            Navigation.NavigateTo("/cart");
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to add to cart");
-            ShowToast("Failed to add to cart", "error");
-        }
+        Navigation.NavigateTo($"/delivery/{ItemIdStr}");
     }
 
     private async Task RemoveItem(Guid orderItemId)

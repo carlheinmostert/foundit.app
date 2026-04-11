@@ -1,10 +1,14 @@
 @page "/payment/success"
-@attribute [Authorize]
 @rendermode InteractiveServer
 
-@inject NavigationManager Navigation
+@using FoundIt.Shared.Models.DTOs.Orders
+@using FoundIt.Web.Components.Layout
 
-<PageTitle>Payment Successful - FoundIt</PageTitle>
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<PaymentSuccess> Logger
+
+<PageTitle>Payment Successful - Foundly</PageTitle>
 
 <div class="breadcrumb-bar">
     <a href="/" class="breadcrumb-link">Home</a>
@@ -23,24 +27,99 @@
         Payment Received!
     </MudText>
 
-    <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
-        Thank you for your order. Your printed tags are being prepared.
-        You'll receive a confirmation email shortly.
-    </MudText>
+    @if (_isDigitalOnly)
+    {
+        <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
+            @if (_creditsAdded > 0)
+            {
+                <text>@_creditsAdded print credits have been added to your wallet.</text>
+            }
+            else
+            {
+                <text>Your print credits have been added to your wallet.</text>
+            }
+        </MudText>
+        <MudText Typo="Typo.body2" Class="mt-1" Style="color:#8a8f9a;">
+            They are ready to use immediately on the Print page of any item.
+        </MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body1" Class="mt-2" Style="color:#8a8f9a;">
+            Thank you for your order. Your printed tags are being prepared.
+            You'll receive a confirmation email shortly.
+        </MudText>
+    }
 
     <div class="d-flex justify-center gap-3 mt-6">
         <MudButton Variant="Variant.Outlined"
                    OnClick="@(() => Navigation.NavigateTo("/"))">
             Back to Items
         </MudButton>
-        <MudButton Variant="Variant.Filled"
-                   Style="background-color: #7fff4f; color: #0d1f3c;"
-                   OnClick="@(() => Navigation.NavigateTo("/orders"))">
-            View Orders
-        </MudButton>
+        @if (_isDigitalOnly)
+        {
+            <MudButton Variant="Variant.Filled"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       OnClick="@(() => Navigation.NavigateTo("/"))">
+                Start Printing
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled"
+                       Style="background-color: #7fff4f; color: #0d1f3c;"
+                       OnClick="@(() => Navigation.NavigateTo("/orders"))">
+                View Orders
+            </MudButton>
+        }
     </div>
 </MudContainer>
 
 @code {
-    [SupplyParameterFromQuery] public string? PaymentId { get; set; }
+    [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
+    [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
+
+    private bool _isDigitalOnly;
+    private int _creditsAdded;
+
+    // Run order detection on the first interactive render so the success page
+    // always paints immediately. PayFast bounces the user back via a POST,
+    // and any synchronous API call in OnInitializedAsync that fails (e.g. the
+    // auth cookie isn't yet attached on the redirect hop) would otherwise
+    // block the entire success page from rendering.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var history = await Api.GetAsync<List<OrderDto>>("/v1/orders/history");
+            var mostRecent = history?
+                .Where(o => string.Equals(o.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(o => o.PaidAt ?? o.CreatedAt)
+                .FirstOrDefault();
+
+            if (mostRecent is not null && mostRecent.Items.Count > 0)
+            {
+                _isDigitalOnly = mostRecent.Items.All(i =>
+                    string.Equals(i.Type, "CreditBundle", StringComparison.OrdinalIgnoreCase));
+
+                if (_isDigitalOnly)
+                {
+                    _creditsAdded = mostRecent.Items
+                        .Where(i => i.CreditBundleCredits.HasValue)
+                        .Sum(i => (i.CreditBundleCredits ?? 0) * i.Quantity);
+                }
+
+                StateHasChanged();
+            }
+
+            // Pull the freshest balance into the header badge regardless of order type.
+            if (Layout is not null) await Layout.RefreshCreditsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load order history on payment success");
+        }
+    }
 }

@@ -9,6 +9,7 @@ namespace FoundIt.Api.Services;
 public sealed class ItemService : IItemService
 {
     private readonly AppDbContext _db;
+    private readonly ITagService _tagService;
 
     private static ItemDto MapToDto(Item i)
     {
@@ -67,9 +68,10 @@ public sealed class ItemService : IItemService
         };
     }
 
-    public ItemService(AppDbContext db)
+    public ItemService(AppDbContext db, ITagService tagService)
     {
         _db = db;
+        _tagService = tagService;
     }
 
     public async Task<List<ItemDto>> GetAllAsync(Guid accountId, ItemListRequest filter)
@@ -147,7 +149,7 @@ public sealed class ItemService : IItemService
         return item is null ? null : MapToDto(item);
     }
 
-    public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request)
+    public async Task<ItemDto> CreateAsync(Guid accountId, CreateItemRequest request, bool skipAutoTag = false)
     {
         var now = DateTime.UtcNow;
 
@@ -191,6 +193,27 @@ public sealed class ItemService : IItemService
 
         _db.Items.Add(item);
         await _db.SaveChangesAsync();
+
+        // Auto-create the SelfPrint tag for this item. Tag creation no longer
+        // costs a credit; the credit is spent later on print events. This means
+        // newly created items skip the legacy Draft -> Active "allocate credit"
+        // step entirely and are immediately printable.
+        //
+        // Pre-print claim flow sets skipAutoTag=true because a pre-print tag
+        // is about to be grafted onto the item instead; the 1:1 filtered
+        // unique index on Tag.ItemId would otherwise reject the claim.
+        if (!skipAutoTag)
+        {
+            try
+            {
+                await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
+            }
+            catch (Exception)
+            {
+                // Item exists; user can re-trigger tag creation manually if needed.
+                // Better to return a usable item than to fail the whole creation.
+            }
+        }
 
         return await GetByIdAsync(accountId, item.Id) ?? throw new InvalidOperationException("Item was created but could not be retrieved.");
     }
@@ -244,6 +267,20 @@ public sealed class ItemService : IItemService
         }
 
         await _db.SaveChangesAsync();
+
+        // Auto-create a SelfPrint tag for each newly created item.
+        foreach (var newId in itemIds)
+        {
+            try
+            {
+                await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = newId });
+            }
+            catch (Exception)
+            {
+                // Skip on failure - item is already created and the user can
+                // retry tag creation manually for the affected item.
+            }
+        }
 
         var bulkItems = await _db.Items
             .Include(i => i.FamilyMember)

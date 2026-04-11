@@ -41,11 +41,11 @@
 | Feature | Status | Planned Spec | GitHub Issue |
 |---------|--------|-------------|--------------|
 | [[Admin Price Catalogue]] | Built | [[Planned/Admin Price Catalogue]] | #29 |
-| [[Credit System and Cart]] | Planned | [[Planned/Credit System and Cart]] | #30 |
-| [[PayFast Payment Integration]] | Planned | [[Planned/PayFast Payment Integration]] | #31 |
-| [[Print Orders and Fulfillment]] | Planned | [[Planned/Print Orders and Fulfillment]] | #32 |
+| [[Credit System and Cart]] | Built | [[Planned/Credit System and Cart]] | #30 |
+| [[PayFast Payment Integration]] | Built | [[Planned/PayFast Payment Integration]] | #31 |
+| [[Print Orders and Fulfillment]] | Partial | [[Planned/Print Orders and Fulfillment]] | #32 |
 
-> Database entities for commerce already exist. Admin catalogue UI and API endpoints are built (PR #50). Print ordering flow, PayFast integration, and fulfillment dashboard remain in progress.
+> Database entities for commerce already exist. Admin catalogue UI and API endpoints are built (PR #50). Single-order cart refactor and PayFast integration are built (PR #52). Admin fulfillment dashboard not yet built.
 
 ---
 
@@ -131,7 +131,7 @@ These are the most significant discrepancies between the design documentation, c
 4. **Category icons in code, not database** — DESIGN.md specifies icon_url column. Code uses inline SVG helper.
 5. **Single-select categories** — Data model is many-to-many but API treats as single-select.
 6. **Tag transfer half-built** — Initiate exists but accept endpoint is missing.
-7. **No credit purchase** — Only 5 free credits exist. Catalogue admin built, payment integration in progress.
+7. **No credit purchase** — ~~Only 5 free credits exist. Catalogue admin built, payment integration in progress.~~ **Resolved (PR #52):** Single-order cart and PayFast integration are built. Credits can now be purchased.
 8. **Finder page uses direct DB** — DESIGN.md implies API-mediated access but finder connects directly.
 9. **Auto-save implemented** — Entity Standard Form Pattern with `@bind-Value:after="Save"` and `_initialized` guard. All admin editors follow this pattern.
 10. **Session persistence fragile** — GitHub issue #5. Blazor prerender causes redirect before circuit establishes.

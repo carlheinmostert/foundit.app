@@ -1,0 +1,156 @@
+@page "/claim/{OpaqueId}"
+@rendermode InteractiveServer
+@inject IApiClient Api
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject ILogger<ClaimTag> Logger
+
+<PageTitle>Claim this tag - Foundly</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+    <div style="text-align:center; margin-bottom:24px;">
+        <MudIcon Icon="@Icons.Material.Filled.QrCode2" Size="Size.Large" Style="color:var(--lime3); font-size:52px;" />
+        <div style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:var(--navy); margin-top:8px;">
+            Claim this tag
+        </div>
+        <div style="font-size:13px; color:#8a8f9a; margin-top:4px;">
+            Scanned code: <code>@OpaqueId</code>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Color="Color.Primary" /></div>
+    }
+    else if (_error is not null)
+    {
+        <MudPaper Elevation="1" Class="pa-5" Style="border-radius:12px; text-align:center;">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
+            <div style="font-family:'Fraunces',serif; font-size:18px; font-weight:700; color:var(--navy); margin-top:8px;">
+                @_error
+            </div>
+            <div style="font-size:13px; color:#8a8f9a; margin-top:6px;">
+                If you think this is a mistake, double-check you scanned a Foundly pre-print tag.
+            </div>
+        </MudPaper>
+    }
+    else if (!_isAuthenticated)
+    {
+        <MudPaper Elevation="1" Class="pa-5" Style="border-radius:12px;">
+            <MudText Typo="Typo.body2" Style="color:#555;">
+                You're about to claim a pre-print tag from
+                @if (_preview is not null)
+                {
+                    <strong>@_preview.BatchName</strong>
+                }
+                else
+                {
+                    <text>Foundly</text>
+                }.
+                Once claimed, this tag resolves to one of your items — the first scan wins.
+            </MudText>
+            <div style="margin-top:16px; font-size:13px; color:#8a8f9a;">
+                Sign in to link this tag to an item, or create a new account first.
+            </div>
+            <div class="d-flex" style="gap:12px; margin-top:20px; flex-wrap:wrap;">
+                <a href="@LoginUrl" class="btn-action primary" style="flex:1; min-width:140px; text-align:center;">Sign in</a>
+                <a href="@RegisterUrl" class="btn-action" style="flex:1; min-width:140px; text-align:center;">Create account</a>
+            </div>
+        </MudPaper>
+    }
+    else
+    {
+        <MudPaper Elevation="1" Class="pa-5" Style="border-radius:12px;">
+            <MudText Typo="Typo.body2" Style="color:#555;">
+                @if (_preview is not null)
+                {
+                    <text>You're about to claim a pre-print tag from <strong>@_preview.BatchName</strong>.</text>
+                }
+                else
+                {
+                    <text>You're about to claim a pre-print tag.</text>
+                }
+                Create a new item to link it to. Every physical sticker in this pack resolves to the same item after claiming — so pick wisely.
+            </MudText>
+            <div class="d-flex justify-end" style="margin-top:20px;">
+                <a href="@NewItemUrl" class="btn-action primary">Create an item for this tag</a>
+            </div>
+        </MudPaper>
+    }
+</MudContainer>
+
+<style>
+    .claim-item-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px solid #e0dcd5;
+        border-radius: 10px;
+        background: #faf9f6;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .claim-item-row:hover { border-color: var(--lime3); background: #fff; }
+    .claim-item-row.selected { border-color: var(--lime3); background: #fff; box-shadow: 0 0 0 2px rgba(127, 255, 79, 0.2); }
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: #f0eee9;
+        color: var(--navy);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid #d0cdc8;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .btn-action:hover:not([disabled]) { background: #fff; border-color: var(--navy); }
+    .btn-action.primary { background: var(--navy); color: var(--lime3); border-color: var(--navy); }
+    .btn-action.primary:hover:not([disabled]) { background: #1a3456; }
+    .btn-action[disabled] { opacity: 0.5; cursor: not-allowed; }
+</style>
+
+@code {
+    [Parameter] public string OpaqueId { get; set; } = string.Empty;
+
+    private bool _loading = true;
+    private bool _isAuthenticated;
+    private string? _error;
+    private ClaimPreviewDto? _preview;
+
+    private string ReturnPath => $"/claim/{OpaqueId}";
+    private string LoginUrl => $"/login?return={Uri.EscapeDataString(ReturnPath)}";
+    private string RegisterUrl => $"/register?return={Uri.EscapeDataString(ReturnPath)}";
+    private string NewItemUrl => $"/items/new?claim={Uri.EscapeDataString(OpaqueId)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _preview = await Api.GetAsync<ClaimPreviewDto>($"/v1/tags/claim/{OpaqueId}/preview");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Claim preview failed for {OpaqueId}", OpaqueId);
+            _error = "This tag is not available for claiming — it may have already been claimed.";
+            _loading = false;
+            return;
+        }
+
+        _isAuthenticated = AuthService.IsAuthenticated;
+        _loading = false;
+    }
+
+    private sealed class ClaimPreviewDto
+    {
+        public string OpaqueId { get; set; } = string.Empty;
+        public string BatchName { get; set; } = string.Empty;
+        public string? TagVariantName { get; set; }
+        public Guid? TagVariantId { get; set; }
+    }
+}
