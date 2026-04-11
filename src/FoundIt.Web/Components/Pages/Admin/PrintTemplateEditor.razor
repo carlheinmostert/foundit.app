@@ -37,21 +37,21 @@
                 </div></div>
             }
             <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
-                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Display name for this size template" />
+                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Display name shown to users when selecting a print size" />
                 <div class="d-flex gap-3">
-                    <MudNumericField @bind-Value="_widthMm" Label="Width (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
-                    <MudNumericField @bind-Value="_heightMm" Label="Height (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
+                    <MudNumericField @bind-Value="_widthMm" Label="Width (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Physical width of the printed tag in millimetres" />
+                    <MudNumericField @bind-Value="_heightMm" Label="Height (mm)" Variant="Variant.Outlined" Min="10" Max="500" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Physical height of the printed tag in millimetres" />
                 </div>
-                <MudSelect T="string" @bind-Value="_shape" @bind-Value:after="Save" Label="Shape" Variant="Variant.Outlined">
+                <MudSelect T="string" @bind-Value="_shape" @bind-Value:after="Save" Label="Shape" Variant="Variant.Outlined" HelperText="Determines which tag variant designs are compatible with this template">
                     <MudSelectItem Value="@("Square")">Square</MudSelectItem>
                     <MudSelectItem Value="@("Rectangle")">Rectangle</MudSelectItem>
                 </MudSelect>
                 <div class="d-flex gap-3">
-                    <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" />
-                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" />
+                    <MudNumericField @bind-Value="_bleedMm" @bind-Value:after="Save" Label="Bleed (mm)" Variant="Variant.Outlined" Min="0" Max="10" HelperText="Extra margin around the design that gets trimmed after printing — prevents white edges" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" HelperText="Controls display order in lists — lower numbers appear first" />
                 </div>
                 <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success"
-                             title="Whether this template is available for selection" />
+                             title="When unchecked, this template is hidden from users and cannot be selected for new orders" />
             </div>
         </MudPaper>
     }

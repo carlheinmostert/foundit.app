@@ -11,6 +11,7 @@ public interface IAuthService
     Task<AuthResult> RegisterAsync(string email, string password, string displayName);
     Task LogoutAsync();
     Task RefreshAccountAsync();
+    Task<bool> TryRefreshTokenAsync();
     string? GetToken();
     bool IsAuthenticated { get; }
     AccountDto? CurrentAccount { get; }

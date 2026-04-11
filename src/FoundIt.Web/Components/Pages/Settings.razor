@@ -49,7 +49,7 @@
                            class="settings-input" />
                 </div>
                 <div class="settings-field">
-                    <label>Phone / WhatsApp</label>
+                    <label>Phone number</label>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="country-prefix">+27</span>
                         <input type="tel" @bind="_phoneLocal" @bind:event="oninput" @onblur="SavePhoneAsync"
@@ -76,6 +76,96 @@
                 <button class="btn-save-address" @onclick="SaveAddressAsync" disabled="@_savingAddress" style="margin-top:16px;">
                     @(_savingAddress ? "Saving..." : "Save Address")
                 </button>
+            </div>
+        </div>
+
+        @* ── WhatsApp Notifications Section ── *@
+        <div class="settings-card">
+            <div class="settings-card-header">
+                <h3>WhatsApp Notifications</h3>
+                <p class="settings-subtitle">Get notified on WhatsApp when someone scans or finds your tagged items.</p>
+            </div>
+            <div class="settings-card-body">
+                <div class="settings-field">
+                    <label>WhatsApp number</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="country-prefix">+27</span>
+                        <input type="tel" @bind="_whatsAppLocal" @bind:event="oninput" @onblur="SaveWhatsAppNumberAsync"
+                               placeholder="82 123 4567"
+                               class="settings-input" style="flex:1;"
+                               disabled="@_account.WhatsAppVerified" />
+                        @if (_account.WhatsAppVerified)
+                        {
+                            <span class="verified-badge">Verified</span>
+                            <button class="btn-change-number" @onclick="ChangeNumber">Change</button>
+                        }
+                    </div>
+                    <div class="settings-hint">South African mobile number. We'll format it automatically.</div>
+                </div>
+
+                @* ── Verification Flow ── *@
+                @if (!string.IsNullOrWhiteSpace(_account.WhatsAppNumber) && !_account.WhatsAppVerified)
+                {
+                    <div class="settings-field verify-section">
+                        @if (!_codeSent)
+                        {
+                            <button class="btn-verify" @onclick="SendVerificationCode" disabled="@_sendingCode">
+                                @if (_sendingCode)
+                                {
+                                    <span>Sending...</span>
+                                }
+                                else
+                                {
+                                    <span>Send verification code to @FormatE164(_whatsAppLocal)</span>
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="verify-input-row">
+                                <label>Enter the 6-digit code sent to your WhatsApp</label>
+                                <div style="display:flex; gap:8px; align-items:center;">
+                                    <input type="text" @bind="_verifyCode" @bind:event="oninput"
+                                           maxlength="6" placeholder="000000"
+                                           class="settings-input code-input" />
+                                    <button class="btn-verify" @onclick="SubmitVerificationCode" disabled="@_verifying">
+                                        @(_verifying ? "Verifying..." : "Verify")
+                                    </button>
+                                </div>
+                                @if (_verifyError is not null)
+                                {
+                                    <div class="verify-error">@_verifyError</div>
+                                }
+                                <button class="btn-resend" @onclick="SendVerificationCode" disabled="@_sendingCode">
+                                    Resend code
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @* ── Opt-in toggle ── *@
+                @if (!string.IsNullOrWhiteSpace(_account.WhatsAppNumber))
+                {
+                    <div class="settings-field">
+                        <label class="settings-toggle-label">
+                            <input type="checkbox" checked="@_whatsAppOptIn"
+                                   @onchange="ToggleOptInAsync"
+                                   style="width:18px; height:18px; accent-color:var(--lime); cursor:pointer;" />
+                            <span>Enable WhatsApp notifications</span>
+                        </label>
+                        <div class="settings-hint">
+                            I agree to receive WhatsApp notifications from Foundly when my tagged items are scanned or found.
+                            You can disable this at any time.
+                        </div>
+                        @if (_account.WhatsAppOptIn && _account.WhatsAppOptInAt.HasValue)
+                        {
+                            <div class="settings-status">
+                                Opted in since @_account.WhatsAppOptInAt.Value.ToString("dd MMM yyyy")
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         </div>
 
@@ -180,6 +270,68 @@
         line-height: 1.4;
     }
 
+    .settings-toggle-label {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        color: var(--navy) !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+    }
+
+    .settings-status {
+        font-size: 11px;
+        color: var(--lime3);
+        font-weight: 600;
+        margin-top: 6px;
+    }
+
+    .verified-badge {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--lime3);
+        background: rgba(127,255,79,0.12);
+        padding: 4px 10px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    .btn-change-number {
+        background: none;
+        border: none;
+        color: var(--grey);
+        font-size: 11px;
+        cursor: pointer;
+        text-decoration: underline;
+        padding: 0;
+    }
+
+    .verify-section {
+        background: #f8f6f2;
+        border-radius: 10px;
+        padding: 14px 16px !important;
+    }
+
+    .btn-verify {
+        background: var(--navy);
+        color: var(--cream);
+        border: none;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-verify:hover { opacity: 0.85; }
+    .btn-verify:disabled { opacity: 0.5; cursor: not-allowed; }
+
     .btn-save-address {
         background: var(--lime);
         color: var(--navy);
@@ -191,11 +343,44 @@
         font-weight: 600;
         cursor: pointer;
         transition: opacity 0.2s;
-        margin-top: 8px;
     }
 
     .btn-save-address:hover { opacity: 0.85; }
     .btn-save-address:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .code-input {
+        width: 120px !important;
+        text-align: center;
+        font-size: 18px !important;
+        font-weight: 700;
+        letter-spacing: 4px;
+    }
+
+    .verify-error {
+        font-size: 12px;
+        color: #ff5555;
+        margin-top: 6px;
+    }
+
+    .btn-resend {
+        background: none;
+        border: none;
+        color: var(--grey);
+        font-size: 11px;
+        cursor: pointer;
+        text-decoration: underline;
+        padding: 0;
+        margin-top: 8px;
+    }
+
+    .verify-input-row label {
+        font-size: 12px !important;
+        color: var(--navy) !important;
+        font-weight: 500 !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        margin-bottom: 8px !important;
+    }
 
     .settings-toast {
         position: fixed;
@@ -226,12 +411,21 @@
     private bool _savingAddress;
     private CancellationTokenSource? _toastCts;
 
-    private string _displayName = "";
-    private string _phoneLocal = "";
-    private string _street = "";
-    private string _city = "";
-    private string _province = "";
-    private string _postalCode = "";
+    private string _displayName = string.Empty;
+    private string _phoneLocal = string.Empty;
+    private string _whatsAppLocal = string.Empty;
+    private bool _whatsAppOptIn;
+    private string _street = string.Empty;
+    private string _city = string.Empty;
+    private string _province = string.Empty;
+    private string _postalCode = string.Empty;
+
+    // Verification state
+    private bool _codeSent;
+    private bool _sendingCode;
+    private bool _verifying;
+    private string _verifyCode = string.Empty;
+    private string? _verifyError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -242,6 +436,8 @@
             {
                 _displayName = _account.DisplayName;
                 _phoneLocal = StripPrefix(_account.PhoneNumber);
+                _whatsAppOptIn = _account.WhatsAppOptIn;
+                _whatsAppLocal = StripPrefix(_account.WhatsAppNumber);
                 if (!string.IsNullOrWhiteSpace(_account.ShippingAddress))
                     ParseAddress(_account.ShippingAddress);
             }
@@ -259,12 +455,16 @@
     private async Task SaveProfileAsync()
     {
         if (_account is null || _displayName == _account.DisplayName) return;
-        try
+
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { DisplayName = _displayName });
+
+        if (result is not null)
         {
-            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { displayName = _displayName });
+            _account = result;
             ShowToast();
         }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to save profile"); }
     }
 
     private async Task SavePhoneAsync()
@@ -272,12 +472,16 @@
         if (_account is null) return;
         var full = FormatE164(_phoneLocal);
         if (full == _account.PhoneNumber) return;
-        try
+
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { PhoneNumber = full });
+
+        if (result is not null)
         {
-            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { phoneNumber = full });
+            _account = result;
             ShowToast();
         }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to save phone"); }
     }
 
     private async Task SaveAddressAsync()
@@ -287,11 +491,137 @@
         try
         {
             var address = BuildAddress();
-            _account = await Api.PatchAsync<object, AccountDto>("/v1/auth/me", new { shippingAddress = address });
+            var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+                "/v1/auth/me",
+                new UpdateAccountRequest { ShippingAddress = address });
+            if (result is not null)
+            {
+                _account = result;
+                ShowToast();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save address");
+        }
+        finally
+        {
+            _savingAddress = false;
+        }
+    }
+
+    private async Task SaveWhatsAppNumberAsync()
+    {
+        if (_account is null) return;
+
+        var fullNumber = FormatE164(_whatsAppLocal);
+        if (fullNumber == _account.WhatsAppNumber) return;
+
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { WhatsAppNumber = fullNumber });
+
+        if (result is not null)
+        {
+            _account = result;
+            _codeSent = false;
+            _verifyCode = string.Empty;
+            _verifyError = null;
             ShowToast();
         }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to save address"); }
-        finally { _savingAddress = false; }
+    }
+
+    private async Task ToggleOptInAsync(ChangeEventArgs e)
+    {
+        if (_account is null) return;
+
+        _whatsAppOptIn = (bool)(e.Value ?? false);
+
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { WhatsAppOptIn = _whatsAppOptIn });
+
+        if (result is not null)
+        {
+            _account = result;
+            ShowToast();
+        }
+    }
+
+    private async Task SendVerificationCode()
+    {
+        _sendingCode = true;
+        _verifyError = null;
+        StateHasChanged();
+
+        try
+        {
+            await Api.PostAsync("/v1/auth/me/whatsapp/send-code");
+            _codeSent = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to send verification code");
+            _verifyError = "Failed to send code. Please try again.";
+        }
+        finally
+        {
+            _sendingCode = false;
+        }
+    }
+
+    private async Task SubmitVerificationCode()
+    {
+        if (_verifyCode.Length != 6) return;
+
+        _verifying = true;
+        _verifyError = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await Api.PostAsync<VerifyWhatsAppRequest, AccountDto>(
+                "/v1/auth/me/whatsapp/verify",
+                new VerifyWhatsAppRequest { Code = _verifyCode });
+
+            if (result is not null)
+            {
+                _account = result;
+                _codeSent = false;
+                _verifyCode = string.Empty;
+                ShowToast();
+            }
+            else
+            {
+                _verifyError = "Invalid or expired code. Please request a new one.";
+            }
+        }
+        catch
+        {
+            _verifyError = "Invalid or expired code. Please request a new one.";
+        }
+        finally
+        {
+            _verifying = false;
+        }
+    }
+
+    private async Task ChangeNumber()
+    {
+        if (_account is null) return;
+        var result = await Api.PatchAsync<UpdateAccountRequest, AccountDto>(
+            "/v1/auth/me",
+            new UpdateAccountRequest { WhatsAppNumber = "", WhatsAppOptIn = false });
+
+        if (result is not null)
+        {
+            _account = result;
+        }
+
+        _whatsAppLocal = string.Empty;
+        _codeSent = false;
+        _verifyCode = string.Empty;
+        _verifyError = null;
     }
 
     private void ParseAddress(string address)
@@ -313,10 +643,15 @@
         _toastCts = new CancellationTokenSource();
         _saved = true;
         StateHasChanged();
+
         var cts = _toastCts;
         _ = Task.Delay(2000, cts.Token).ContinueWith(_ =>
         {
-            if (!cts.IsCancellationRequested) { _saved = false; InvokeAsync(StateHasChanged); }
+            if (!cts.IsCancellationRequested)
+            {
+                _saved = false;
+                InvokeAsync(StateHasChanged);
+            }
         }, TaskScheduler.Default);
     }
 
@@ -333,9 +668,4 @@
         if (string.IsNullOrWhiteSpace(e164)) return string.Empty;
         return e164.StartsWith("+27") ? e164[3..] : e164;
     }
-
-    private record AccountDto(
-        Guid Id, string Email, string DisplayName,
-        string? PhoneNumber, string? ShippingAddress,
-        int PrintCreditsRemaining, DateTime CreatedAt);
 }

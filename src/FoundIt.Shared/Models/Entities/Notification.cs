@@ -14,5 +14,11 @@ public class Notification
     public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; }
 
+    // WhatsApp delivery tracking
+    public string? WhatsAppMessageId { get; set; }
+    public string? WhatsAppStatus { get; set; }
+    public DateTime? WhatsAppStatusAt { get; set; }
+    public string? WhatsAppError { get; set; }
+
     public Account Account { get; set; } = null!;
 }

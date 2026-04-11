@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 namespace FoundIt.Api.Controllers;
 
 [ApiController]
-[AllowAnonymous]
 [Route("v1/tag-variants")]
 public sealed class TagVariantsController(AppDbContext db) : ControllerBase
 {
@@ -20,6 +19,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     };
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAll()
     {
         var variants = await db.TagVariants
@@ -50,6 +50,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetById(Guid id)
     {
         var variant = await db.TagVariants
@@ -63,6 +64,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create([FromBody] SaveTagVariantRequest request)
     {
         var variant = new TagVariant
@@ -85,6 +87,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     }
 
     [HttpPatch("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] SaveTagVariantRequest request)
     {
         var variant = await db.TagVariants.FindAsync(id);
@@ -105,6 +108,7 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
         var variant = await db.TagVariants.FindAsync(id);

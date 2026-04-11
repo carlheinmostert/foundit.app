@@ -1,5 +1,9 @@
+using System.Net.Http.Headers;
 using FoundIt.Api.Options;
 using FoundIt.Api.Services;
+using Hangfire;
+using Hangfire.PostgreSql;
+using Microsoft.Extensions.Options;
 
 namespace FoundIt.Api.Extensions;
 
@@ -15,18 +19,37 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IItemService, ItemService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IPrintCreditService, PrintCreditService>();
         services.AddScoped<IPrePrintBatchService, PrePrintBatchService>();
         services.AddScoped<IScanEventService, ScanEventService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<PrintAssetService>();
-        services.AddSingleton<INotificationQueue, NotificationQueue>();
-        services.AddHostedService<NotificationBackgroundService>();
 
         // PayFast
         services.Configure<PayFastOptions>(configuration.GetSection(PayFastOptions.SectionName));
         services.AddScoped<IPayFastService, PayFastService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
+
+        // Hangfire — durable background job processing
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UsePostgreSqlStorage(opts => opts.UseNpgsqlConnection(connectionString)));
+        services.AddHangfireServer(options => options.WorkerCount = 2);
+
+        // WhatsApp Cloud API
+        services.Configure<WhatsAppOptions>(configuration.GetSection(WhatsAppOptions.SectionName));
+        services.AddHttpClient("WhatsApp", (sp, client) =>
+        {
+            var opts = sp.GetRequiredService<IOptions<WhatsAppOptions>>().Value;
+            client.BaseAddress = new Uri($"{opts.BaseUrl}/{opts.ApiVersion}/{opts.PhoneNumberId}/");
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", opts.AccessToken);
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        });
+        services.AddScoped<IWhatsAppService, WhatsAppService>();
 
         return services;
     }

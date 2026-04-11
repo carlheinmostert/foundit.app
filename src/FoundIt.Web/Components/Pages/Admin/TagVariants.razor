@@ -1,5 +1,5 @@
 @page "/admin/tag-variants"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers

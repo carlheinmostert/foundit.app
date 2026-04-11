@@ -10,6 +10,7 @@ public class AuthService : IAuthService
     private readonly ProtectedSessionStorage _sessionStorage;
     private readonly IConfiguration _config;
     private string? _token;
+    private string? _refreshToken;
 
     public AuthService(HttpClient http, ProtectedSessionStorage sessionStorage, IConfiguration config)
     {
@@ -33,11 +34,13 @@ public class AuthService : IAuthService
         try
         {
             var tokenResult = await _sessionStorage.GetAsync<string>("auth_token");
+            var refreshResult = await _sessionStorage.GetAsync<string>("auth_refresh_token");
             var accountResult = await _sessionStorage.GetAsync<AccountDto>("auth_account");
 
             if (tokenResult.Success && !string.IsNullOrEmpty(tokenResult.Value))
             {
                 _token = tokenResult.Value;
+                _refreshToken = refreshResult.Success ? refreshResult.Value : null;
                 CurrentAccount = accountResult.Success ? accountResult.Value : null;
 
                 // Verify the token is still valid by calling /me
@@ -50,10 +53,20 @@ public class AuthService : IAuthService
                     {
                         CurrentAccount = await response.Content.ReadFromJsonAsync<AccountDto>();
                     }
+                    else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                    {
+                        // Token expired — try refresh
+                        if (!await TryRefreshTokenAsync())
+                        {
+                            _token = null;
+                            _refreshToken = null;
+                            await ClearSessionAsync();
+                        }
+                    }
                     else
                     {
-                        // Token expired
                         _token = null;
+                        _refreshToken = null;
                         await ClearSessionAsync();
                     }
                 }
@@ -103,6 +116,7 @@ public class AuthService : IAuthService
                 return new AuthResult(false, null, "Invalid response from server.", null);
 
             _token = authResponse.AccessToken;
+            _refreshToken = authResponse.RefreshToken;
             CurrentAccount = authResponse.Account;
 
             await SaveSessionAsync();
@@ -141,6 +155,7 @@ public class AuthService : IAuthService
                 return new AuthResult(false, null, "Invalid response from server.", null);
 
             _token = authResponse.AccessToken;
+            _refreshToken = authResponse.RefreshToken;
             CurrentAccount = authResponse.Account;
 
             await SaveSessionAsync();
@@ -156,10 +171,58 @@ public class AuthService : IAuthService
 
     public async Task LogoutAsync()
     {
+        // Revoke the refresh token on the server
+        if (!string.IsNullOrEmpty(_refreshToken))
+        {
+            try
+            {
+                _http.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _token);
+                await _http.PostAsJsonAsync("/v1/auth/logout", new RefreshTokenRequest { RefreshToken = _refreshToken });
+            }
+            catch { /* best effort */ }
+        }
+
         _token = null;
+        _refreshToken = null;
         CurrentAccount = null;
         await ClearSessionAsync();
         OnAuthStateChanged?.Invoke();
+    }
+
+    public async Task<bool> TryRefreshTokenAsync()
+    {
+        if (string.IsNullOrEmpty(_refreshToken))
+            return false;
+
+        try
+        {
+            var request = new RefreshTokenRequest { RefreshToken = _refreshToken };
+            var response = await _http.PostAsJsonAsync("/v1/auth/refresh", request);
+
+            if (!response.IsSuccessStatusCode)
+                return false;
+
+            var authResponse = await response.Content.ReadFromJsonAsync<AuthResponse>();
+            if (authResponse is null)
+                return false;
+
+            _token = authResponse.AccessToken;
+            _refreshToken = authResponse.RefreshToken;
+            CurrentAccount = authResponse.Account;
+
+            _http.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _token);
+
+            await SaveSessionAsync();
+            OnAuthStateChanged?.Invoke();
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task RefreshAccountAsync()
@@ -182,6 +245,8 @@ public class AuthService : IAuthService
         try
         {
             await _sessionStorage.SetAsync("auth_token", _token!);
+            if (_refreshToken is not null)
+                await _sessionStorage.SetAsync("auth_refresh_token", _refreshToken);
             if (CurrentAccount is not null)
                 await _sessionStorage.SetAsync("auth_account", CurrentAccount);
         }
@@ -196,6 +261,7 @@ public class AuthService : IAuthService
         try
         {
             await _sessionStorage.DeleteAsync("auth_token");
+            await _sessionStorage.DeleteAsync("auth_refresh_token");
             await _sessionStorage.DeleteAsync("auth_account");
         }
         catch

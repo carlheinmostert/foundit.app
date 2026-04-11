@@ -1,10 +1,49 @@
 using FoundIt.Shared.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Data;
 
 public static class SeedData
 {
+    public static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager)
+    {
+        string[] roles = ["Admin", "User"];
+        foreach (var role in roles)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+        }
+    }
+
+    public static async Task BootstrapAdminAsync(
+        UserManager<Account> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var adminEmail = configuration["AdminBootstrap:Email"]
+            ?? Environment.GetEnvironmentVariable("FOUNDIT_ADMIN_EMAIL");
+
+        if (string.IsNullOrEmpty(adminEmail))
+            return;
+
+        var user = await userManager.FindByEmailAsync(adminEmail);
+        if (user is null)
+        {
+            logger.LogWarning("Admin bootstrap: user {Email} not found. Register first, then restart.", adminEmail);
+            return;
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "Admin"))
+        {
+            await userManager.AddToRoleAsync(user, "Admin");
+            logger.LogInformation("Admin bootstrap: promoted {Email} to Admin role.", adminEmail);
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "User"))
+            await userManager.AddToRoleAsync(user, "User");
+    }
+
     public static async Task SeedCatalogueDataAsync(AppDbContext db)
     {
         if (await EntityFrameworkQueryableExtensions.AnyAsync(db.CreditBundles))
@@ -135,6 +174,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Vinyl Sticker",
             Description = "Durable waterproof vinyl sticker. Perfect for water bottles, laptops, and smooth surfaces.",
+            ImageUrl = "/images/products/vinyl-sticker.svg",
             IsActive = true,
             SortOrder = 1,
             CreatedAt = now,
@@ -146,6 +186,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Iron-On Transfer",
             Description = "Heat-applied transfer for clothing. Survives machine washing.",
+            ImageUrl = "/images/products/iron-on-transfer.svg",
             IsActive = true,
             SortOrder = 2,
             CreatedAt = now,
@@ -157,6 +198,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Sewn-In Woven Label",
             Description = "Professional woven label. Ideal for school uniforms and clothing.",
+            ImageUrl = "/images/products/sewn-in-label.svg",
             IsActive = true,
             SortOrder = 3,
             CreatedAt = now,
@@ -168,6 +210,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Name = "Clip-On Tag",
             Description = "Durable clip-on tag. Attaches to bags, backpacks, and zippers.",
+            ImageUrl = "/images/products/clip-on-tag.svg",
             IsActive = true,
             SortOrder = 4,
             CreatedAt = now,

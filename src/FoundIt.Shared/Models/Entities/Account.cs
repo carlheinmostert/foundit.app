@@ -13,6 +13,13 @@ public class Account : IdentityUser<Guid>
     public JsonDocument? NotificationPrefs { get; set; }
     public string? ShippingAddress { get; set; }
     public int PrintCreditsRemaining { get; set; } = 5;
+    public string? WhatsAppNumber { get; set; }
+    public bool WhatsAppVerified { get; set; }
+    public DateTime? WhatsAppVerifiedAt { get; set; }
+    public string? WhatsAppVerifyCode { get; set; }
+    public DateTime? WhatsAppVerifyCodeExpiresAt { get; set; }
+    public bool WhatsAppOptIn { get; set; }
+    public DateTime? WhatsAppOptInAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

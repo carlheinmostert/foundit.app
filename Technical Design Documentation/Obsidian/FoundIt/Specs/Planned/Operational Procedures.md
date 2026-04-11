@@ -87,6 +87,55 @@ When a deploy includes EF Core migrations:
 3. If migration fails, the API will fail to start. Follow the Rollback Procedure above.
 4. **Never** run migrations manually unless the automatic approach has failed.
 
+## Admin User Management
+
+### Promoting a user to Admin
+
+The system uses role-based access control with two roles: **Admin** and **User**. Every registered account gets the User role automatically. Admin promotion is done via environment variable.
+
+**Via Dokploy UI (preferred)**:
+
+1. The user must first register a normal account via the FoundIt dashboard.
+2. Open the Dokploy dashboard.
+3. Navigate to the **foundit-api** service.
+4. Go to the **Environment** tab.
+5. Add or update: `FOUNDIT_ADMIN_EMAIL=user@example.com`
+6. Save and redeploy the service.
+7. Check logs to confirm: look for `Admin bootstrap: promoted user@example.com to Admin role.`
+8. The role persists in the database — you can optionally remove the env var after promotion.
+
+**Via SSH (fallback)**:
+
+1. SSH into the VPS: `ssh root@<vps-ip>`
+2. Set the env var on the API container and restart it.
+3. Verify in logs: `docker logs --tail=10 <api-container> | grep "Admin bootstrap"`
+
+### Promoting additional admins
+
+The env var supports one email at a time. To promote multiple users:
+
+1. Set `FOUNDIT_ADMIN_EMAIL` to the first email, redeploy.
+2. Change it to the second email, redeploy.
+3. Repeat as needed. Each promotion is permanent — previous admins keep their role.
+
+### What Admin role controls
+
+- Access to the Admin hub (`/admin`) in the dashboard
+- Ability to create, update, and delete tag variants via the API
+- The Admin nav link visibility in the user dropdown menu
+- Future admin-only features will use the same role
+
+### Production environment variables for auth
+
+These should be configured in Dokploy for the **foundit-api** service:
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `Jwt__Key` | JWT signing key (min 32 chars, must not be the dev default) | Generate with `openssl rand -base64 48` |
+| `FOUNDIT_ADMIN_EMAIL` | Email of user to promote to Admin on startup | `carl@example.com` |
+
+**Important**: The API will refuse to start in non-Development environments if the JWT key is the default dev key or shorter than 32 characters.
+
 ## Secrets Management
 
 ### Adding a new secret (e.g., WhatsApp API key)
@@ -145,6 +194,7 @@ If locked out:
 - [[Deployment Pipeline]] — the CI/CD pipeline automates the standard deploy flow via Dokploy. Rollback and emergency procedures use the Dokploy UI, with SSH as a fallback.
 - [[Security Hardening]] — secrets management procedures must follow security best practices. Dokploy's environment variable UI keeps secrets out of source control.
 - [[Branch Strategy]] — all fixes should go through feature branches and PRs, even hotfixes.
+- [[Authentication]] — admin promotion and JWT key requirements are documented in the Admin User Management section above.
 
 ## Open Questions
 

@@ -9,5 +9,10 @@ public sealed class AccountDto
     public string? PhoneNumber { get; init; }
     public string? ShippingAddress { get; init; }
     public int PrintCreditsRemaining { get; set; }
+    public string? WhatsAppNumber { get; init; }
+    public bool WhatsAppVerified { get; init; }
+    public DateTime? WhatsAppVerifiedAt { get; init; }
+    public bool WhatsAppOptIn { get; init; }
+    public DateTime? WhatsAppOptInAt { get; init; }
     public DateTime CreatedAt { get; init; }
 }

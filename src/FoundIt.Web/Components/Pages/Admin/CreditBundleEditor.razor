@@ -37,11 +37,11 @@
                 </div></div>
             }
             <div style="padding:24px; display:flex; flex-direction:column; gap:12px;">
-                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" />
-                <MudNumericField @bind-Value="_credits" @bind-Value:after="Save" Label="Credits" Variant="Variant.Outlined" Min="1" Max="100" />
+                <MudTextField @bind-Value="_name" Label="Name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" HelperText="Display name shown on the store, e.g. '5-Pack' or 'Family Bundle'" />
+                <MudNumericField @bind-Value="_credits" @bind-Value:after="Save" Label="Credits" Variant="Variant.Outlined" Min="1" Max="100" HelperText="Number of tag activations the buyer receives — each credit activates one item" />
                 <div class="d-flex gap-3">
-                    <MudNumericField @bind-Value="_price" @bind-Value:after="Save" Label="Price (ZAR)" Variant="Variant.Outlined" Min="0m" Format="N2" />
-                    <MudSelect T="string" @bind-Value="_currency" @bind-Value:after="Save" Label="Currency" Variant="Variant.Outlined">
+                    <MudNumericField @bind-Value="_price" @bind-Value:after="Save" Label="Price (ZAR)" Variant="Variant.Outlined" Min="0m" Format="N2" HelperText="Selling price excluding VAT" />
+                    <MudSelect T="string" @bind-Value="_currency" @bind-Value:after="Save" Label="Currency" Variant="Variant.Outlined" HelperText="Currency for this bundle's price">
                         <MudSelectItem Value="@("ZAR")">ZAR</MudSelectItem>
                         <MudSelectItem Value="@("USD")">USD</MudSelectItem>
                         <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
@@ -49,8 +49,8 @@
                     </MudSelect>
                 </div>
                 <div class="d-flex gap-4 align-center">
-                    <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success" />
-                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" />
+                    <MudCheckBox T="bool" @bind-Value="_isActive" @bind-Value:after="Save" Label="Active" Color="Color.Success" title="When unchecked, this bundle is hidden from the store" />
+                    <MudNumericField @bind-Value="_sortOrder" @bind-Value:after="Save" Label="Sort Order" Variant="Variant.Outlined" Min="0" Style="max-width:120px;" HelperText="Display order" />
                 </div>
             </div>
         </MudPaper>
