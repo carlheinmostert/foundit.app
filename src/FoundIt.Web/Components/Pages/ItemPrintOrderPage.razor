@@ -23,18 +23,9 @@
 
 <PageTitle>Order Prints - Order Summary - @(_itemName ?? "Item") - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/items/@ItemIdStr" class="breadcrumb-link"
-       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/items/@ItemIdStr/preview" class="breadcrumb-link"
-       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}/preview"))" @onclick:preventDefault>Order Prints</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Order Summary</span>
+<Breadcrumb Segments="Crumbs">
     <span class="premium-chip">Premium</span>
-</div>
+</Breadcrumb>
 
 <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
 {
@@ -158,6 +149,14 @@
 
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new("Order Prints", $"/items/{ItemIdStr}/preview"),
+        new("Order Summary"),
+    };
 
     private string? _itemName;
     private OrderDto? _order;

@@ -9,16 +9,11 @@
 @inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 @using FoundIt.Shared.Models
 @using FoundIt.Shared.Models.DTOs.Admin
+@using FoundIt.Web.Components.Shared
 
 <PageTitle>Print batch - Admin - Foundly</PageTitle>
 
-<div class="breadcrumb-bar no-print">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/pre-print-batches" class="breadcrumb-link">Pre-print batches</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="@($"/admin/pre-print-batches/{Id}")" class="breadcrumb-link">@(_batch?.Name ?? "Batch")</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Print</span>
-</div>
+<Breadcrumb Segments="Crumbs" CssClass="no-print" />
 
 @if (_loading)
 {
@@ -156,6 +151,15 @@ else if (_batch is not null)
 
 @code {
     [Parameter] public Guid Id { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Pre-print batches", "/admin/pre-print-batches"),
+        new(_batch?.Name ?? "Batch", $"/admin/pre-print-batches/{Id}"),
+        new("Print"),
+    };
 
     private bool _loading = true;
     private string? _error;

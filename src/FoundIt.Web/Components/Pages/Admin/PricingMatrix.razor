@@ -1,17 +1,14 @@
 @page "/admin/pricing"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject ILogger<PricingMatrix> Logger
 
 @if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
 
 <PageTitle>Pricing Matrix - Admin - FoundIt</PageTitle>
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Pricing Matrix</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
@@ -70,6 +67,13 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Pricing Matrix"),
+    };
+
     private List<PrintProductDto> _products = [];
     private List<PrintTemplateAdminDto> _templates = [];
     private List<ProductTemplateDto> _pricings = [];

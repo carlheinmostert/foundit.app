@@ -11,6 +11,41 @@
     --grey: #8a8f9a;
     --red: #ff5555;
     --reward-gold: #FFC700;
+    --font-dotmatrix: 'FoundlyDotMatrix', ui-monospace, monospace;
+}
+
+/* ===== Foundly Dot Matrix — custom display face =====
+ * Display face only — unreadable below ~16px. Matches the brand logo
+ * text. See Brand/BMS/Logo Generator Working Folder/font/README.md for
+ * the glyph map and build pipeline. Internal-use only, no trademark
+ * clearance yet — do not ship to a public CDN. */
+@font-face {
+    font-family: 'FoundlyDotMatrix';
+    src: url('/fonts/foundly-dot-matrix.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+.font-dotmatrix {
+    font-family: var(--font-dotmatrix);
+    letter-spacing: 0.04em;
+}
+
+/* ===== Dot-matrix display applications =====
+ * Places where numeric readouts and short section labels benefit from the
+ * display face. Kept as a dedicated block so it's trivial to revert or
+ * expand. Anything applied here is necessarily >=14px — the font is
+ * unreadable below about 16px. See /brand-fonts for the reference page. */
+.btn-notification .notif-badge,
+.card-reward,
+.card-badges-right .card-reward,
+.breadcrumb-bar,
+.flow-step-num,
+.credits-badge,
+.bf-bundle-price {
+    font-family: var(--font-dotmatrix);
+    letter-spacing: 0.04em;
 }
 
 /* ===== Tooltips (JS-powered, position:fixed) ===== */
@@ -302,6 +337,24 @@ h1:focus { outline: none; }
 }
 .breadcrumb-link:hover { text-decoration: underline; }
 
+.breadcrumb-close {
+    margin-left: 8px;
+    background: none;
+    border: 1px solid #e8e5e0;
+    border-radius: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
+    color: var(--grey);
+    display: flex;
+    align-items: center;
+    transition: background 0.2s, color 0.2s;
+    flex-shrink: 0;
+}
+.breadcrumb-close:hover {
+    background: #f5f3ef;
+    color: var(--navy);
+}
+
 .breadcrumb-sep {
     color: var(--grey);
     font-size: 24px;
@@ -312,11 +365,69 @@ h1:focus { outline: none; }
     font-weight: 600;
 }
 
+/* Premium chip — surfaces "this is the paid custom-print premium tier" in
+ * the breadcrumb area of the Order Prints (5-step custom) flow pages.
+ * Cream pill with navy text + a subtle navy outline. */
+.premium-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    background: var(--cream, #f5f0e8);
+    color: var(--navy, #0d1f3c);
+    border: 1px solid rgba(13, 31, 60, 0.2);
+    margin-left: 10px;
+    line-height: 1.2;
+}
+
+/* Premium hero strap on the Order Prints entry page (ItemTagPreview).
+ * Cream banner with a lime accent rule on the left edge - Foundly's
+ * "this is the premium experience" visual signature. */
+.premium-strap {
+    display: flex;
+    align-items: stretch;
+    background: var(--cream, #f5f0e8);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(13, 31, 60, 0.05);
+}
+.premium-strap .premium-strap-accent {
+    width: 6px;
+    background: var(--lime, #7fff4f);
+    flex-shrink: 0;
+}
+.premium-strap .premium-strap-body {
+    padding: 16px 20px;
+    flex: 1;
+}
+.premium-strap .premium-strap-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--navy, #0d1f3c);
+    line-height: 1.3;
+    margin-bottom: 4px;
+}
+.premium-strap .premium-strap-sub {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: rgba(13, 31, 60, 0.7);
+    line-height: 1.4;
+}
+
 /* ===== PRINT FLOW NAV ===== */
 .print-flow-nav {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 12px;
     padding: 12px 24px;
     background: var(--white);
     border-bottom: 1px solid #e8e5e0;
@@ -863,6 +974,78 @@ h1:focus { outline: none; }
     opacity: 0.7;
 }
 
+/* Iconic filter chips (status row + category row): icon + dot-matrix count,
+ * no text label. The icons replace label words so the count can live in the
+ * dot-matrix face without sharing a baseline with a DM Sans sibling (rule 9
+ * of the dot-matrix spec). Height is locked at 44px so every chip clears the
+ * mobile tap target minimum (Apple HIG / WCAG 2.1). The chip's hover/active
+ * highlighter effect comes from the base .filter-chip rules above —
+ * everything here is additive. */
+.filter-chip.status {
+    padding: 10px 12px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1;
+}
+
+.filter-chip.status svg {
+    width: 24px;
+    height: 24px;
+    stroke: var(--navy);
+    fill: none;
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+
+/* Lime interior on the primary shape of every iconic filter chip. Each icon
+ * SVG marks its main body with class="icon-fill" (the bell silhouette, grid
+ * rects, pin teardrop, watch face, backpack body, etc) — decorative strokes
+ * like tick marks, music staff lines, and watch hands stay hollow so they
+ * don't fill as weird triangles. Controlled in one place so we can retune
+ * the accent colour globally. */
+.filter-chip.status svg .icon-fill {
+    fill: var(--lime);
+}
+
+/* Family member avatar picker — a grid of iconic chips that reuses the same
+ * `.filter-chip.status` visual contract. Each chip is one avatar; clicking
+ * sets FamilyMember.IconKey. */
+.avatar-picker {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.avatar-picker .avatar-picker-btn {
+    padding: 10px;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.filter-chip.status.active svg,
+.filter-chip.status.attention svg {
+    opacity: 1;
+}
+
+.filter-chip.status .chip-count {
+    font-family: var(--font-dotmatrix);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-left: 0;
+    opacity: 1;
+    /* Dot Matrix glyphs sit high inside their em box (the font's ascender
+     * metric makes the baseline low), so `align-items: center` on the flex
+     * parent leaves them visually top-aligned next to the 24x24 icon.
+     * Nudge down ~3px to put the cap-line on the icon's geometric centre.
+     * Transform-based so it doesn't affect chip layout or hit area. */
+    transform: translateY(3px);
+}
+
 .filter-chip .chip-dot {
     display: inline-block;
     width: 7px;
@@ -873,56 +1056,22 @@ h1:focus { outline: none; }
     vertical-align: middle;
 }
 
-/* Category icon filter buttons */
-.category-filter-icons {
-    display: flex;
-    gap: 5px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-.cat-icon-btn {
-    width: 56px;
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid transparent;
-    border-radius: 10px;
-    background: var(--cream);
-    cursor: pointer;
-    padding: 4px;
-    transition: border-color 0.15s, background 0.15s;
-}
-
-.cat-icon-btn:hover {
-    border-color: var(--lime3);
-}
-
-.cat-icon-btn:hover .cat-icon-svg svg {
-    filter: url(#hl);
-}
-
-.cat-icon-btn.active {
-    background: var(--cream);
-    border-color: var(--lime3);
-}
-
-.cat-icon-btn.active .cat-icon-svg svg {
-    filter: url(#hl);
-}
-
+/* Standalone category icon wrapper — used in the admin category list row
+ * (Admin/Categories.razor). The dashboard category filter row has been
+ * consolidated onto `.filter-chip.status` so the chip/tile/button wrappers
+ * for the filter row are gone; this rule just styles the icon itself as a
+ * 32x32 swatch for admin contexts. */
 .cat-icon-svg {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
 }
 
 .cat-icon-svg svg {
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
     overflow: visible;
 }
 
@@ -935,24 +1084,6 @@ h1:focus { outline: none; }
 /* ===== CONTENT ===== */
 .content {
     padding: 10px 24px;
-    position: relative;
-    min-height: calc(100vh - 160px);
-    display: flex;
-    flex-direction: column;
-}
-
-.content::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: url('brand/logo.svg') center / 24% no-repeat;
-    opacity: 0.22;
-    filter: grayscale(1) brightness(0.3);
-    pointer-events: none;
-    z-index: 0;
 }
 
 /* ===== ITEM CARDS GRID ===== */
@@ -960,8 +1091,6 @@ h1:focus { outline: none; }
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 16px;
-    position: relative;
-    z-index: 1;
 }
 
 .item-card-ghost {
@@ -1003,19 +1132,58 @@ h1:focus { outline: none; }
     border: 1px solid #e0ddd8;
     box-shadow: 0 2px 10px rgba(13, 31, 60, 0.10);
     cursor: pointer;
-    transition: box-shadow 0.25s ease, transform 0.25s ease;
+    transition: box-shadow 0.25s ease;
     text-decoration: none;
     color: inherit;
     display: block;
+    position: relative;
+    isolation: isolate;
 }
 
+/* Rough chalk-highlighter on hover — same pattern as the filter chips:
+ * a thin translucent lime strip behind the card title (the L1 category
+ * label), rotated and passed through the `#hl` SVG filter for the rough
+ * marker-pen edges. NOT a full-card wash — just the headline, matching
+ * how the filter chip highlight sits behind the chip's label text. */
 .item-card:hover {
     box-shadow: 0 8px 28px rgba(13, 31, 60, 0.18);
-    transform: translateY(-3px) scale(1.03);
 }
 
-.item-card:hover .card-icon svg {
+.item-card .card-title {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    padding: 0 6px;
+}
+
+.item-card .card-title::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 20%;
+    height: 70%;
+    background: rgba(127, 255, 79, 0.55);
+    border-radius: 2px 4px 3px 2px;
+    transform: rotate(-2deg);
     filter: url(#hl);
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.item-card:hover .card-title::before {
+    opacity: 1;
+}
+
+/* Lime interior on the primary shape of category icons inside item cards
+ * and the item detail hero — matches the filter-chip icon treatment. The
+ * shape class comes from CategoryIcons.cs and is marked on the main body
+ * of each icon. */
+.card-icon svg .icon-fill,
+.hero-icon svg .icon-fill {
+    fill: var(--lime);
 }
 
 .item-card.lost {
@@ -1074,8 +1242,8 @@ h1:focus { outline: none; }
 }
 
 .card-icon {
-    width: 90px;
-    min-width: 90px;
+    width: 64px;
+    min-width: 64px;
     height: 130px;
     display: flex;
     align-items: center;
@@ -1086,8 +1254,8 @@ h1:focus { outline: none; }
 }
 
 .card-icon svg {
-    width: 104px;
-    height: 104px;
+    width: 52px;
+    height: 52px;
     flex-shrink: 0;
     display: block;
     margin: 0 auto;
@@ -1104,12 +1272,17 @@ h1:focus { outline: none; }
     overflow: hidden;
 }
 
-/* Icon style: card typography — swap these when changing icon styles */
+/* Icon style: card typography. Dot-matrix display face for the L1 category
+ * label on item cards — swapped from Caveat 2026-04-11 because the
+ * handwritten look was fighting the rest of the dashboard's dot-matrix
+ * treatment (header badges, chip counts, reward pill). */
 .card-title {
-    font-family: 'Caveat', cursive;
-    font-size: 22px;
+    font-family: var(--font-dotmatrix);
+    font-size: 18px;
     font-weight: 700;
+    letter-spacing: 0.04em;
     color: #2a2a2a;
+    text-transform: uppercase;
 }
 
 .card-subtitle {
@@ -1152,18 +1325,14 @@ h1:focus { outline: none; }
 
 .card-reward {
     position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 8px;
+    right: 8px;
     background: var(--reward-gold);
     color: var(--navy);
     font-size: 11px;
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 6px;
-    line-height: 1;
-    display: flex;
-    align-items: center;
 }
 
 /* .card-unread removed — integrated into scan overlay lime state */
@@ -1253,8 +1422,6 @@ h1:focus { outline: none; }
     text-align: center;
     padding: 60px 20px;
     color: var(--grey);
-    position: relative;
-    z-index: 1;
 }
 
 .empty-state-logo {
@@ -1435,10 +1602,12 @@ h1:focus { outline: none; }
 }
 
 .hero-title {
-    font-family: 'Caveat', cursive;
-    font-size: 32px;
-    font-weight: 700;
+    font-family: var(--font-dotmatrix);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
     color: #2a2a2a;
+    text-transform: uppercase;
 }
 
 .hero-subtitle {
@@ -2498,34 +2667,6 @@ h1:focus { outline: none; }
 .modal-toast.error .modal-toast-icon { color: var(--white); }
 .modal-toast.warning { background: var(--gold); color: var(--navy); }
 .modal-toast.warning .modal-toast-icon { color: var(--navy); }
-
-/* Global toast — slides down from header */
-.global-toast {
-    position: fixed;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--lime);
-    color: var(--navy);
-    padding: 10px 28px;
-    border-radius: 12px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    z-index: 9999;
-    animation: globalToastSlide 0.3s ease-out;
-}
-.global-toast .global-toast-icon { color: var(--navy); font-size: 15px; }
-.global-toast.error { background: var(--red); color: var(--white); }
-.global-toast.error .global-toast-icon { color: var(--white); }
-@keyframes globalToastSlide {
-    from { transform: translateX(-50%) translateY(-20px); opacity: 0; }
-    to { transform: translateX(-50%) translateY(0); opacity: 1; }
-}
 .modal-toast.info .modal-toast-icon { color: var(--navy); }
 
 .modal-toast-icon { font-size: 16px; }
@@ -2825,15 +2966,15 @@ h1:focus { outline: none; }
     .filters-bar { flex-direction: column; align-items: flex-start; gap: 8px; }
     .filter-divider { display: none; }
 
-    /* Category filter icons: horizontal scroll on tablet */
-    .category-filter-icons {
+    /* Iconic filter chips: horizontal scroll on tablet so long category rows
+     * don't wrap and eat vertical space. The 44x44 tap target is preserved. */
+    .filter-chips {
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         padding-bottom: 4px;
     }
-    .cat-icon-btn { width: 48px; height: 48px; flex-shrink: 0; }
-    .cat-icon-svg, .cat-icon-svg svg { width: 38px; height: 38px; }
+    .filter-chip.status { flex-shrink: 0; }
 
     /* Items grid: 2 columns */
     .items-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -2941,9 +3082,6 @@ h1:focus { outline: none; }
     /* Toolbar */
     .toolbar { top: 60px; padding: 8px 10px; }
 
-    /* Category filter icons: smaller */
-    .cat-icon-btn { width: 42px; height: 42px; }
-    .cat-icon-svg, .cat-icon-svg svg { width: 32px; height: 32px; }
 
     /* Items grid: single column */
     .items-grid { grid-template-columns: 1fr; }
@@ -2994,3 +3132,73 @@ h1:focus { outline: none; }
 .mud-snackbar-provider {
     z-index: 10001 !important;
 }
+
+/* Dashboard watermark */
+.content.has-watermark { position: relative; }
+.content.has-watermark::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: url('brand/logo.svg') center / 24% no-repeat;
+    opacity: 0.22;
+    filter: grayscale(1) brightness(0.3);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Card action split — two buttons (Print + Order Prints) side by side */
+.card-action-split { display: flex; gap: 6px; }
+.card-action-split > button { flex: 1; min-width: 0; }
+.card-action-split .btn-self-print,
+.card-action-split .btn-order-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.2); }
+
+/* Card badges + Mark as Found */
+.card-badges-right { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 1; }
+.card-badges-right .card-status,
+.card-badges-right .card-reward { position: static; }
+.btn-mark-found { display: block; width: 100%; padding: 8px; background: var(--lime); color: var(--navy); border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+.btn-mark-found:hover { opacity: 0.85; }
+
+/* Order History */
+.order-history-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.order-history-header h3 { font-family: 'Fraunces', serif; font-size: 18px; color: var(--navy); margin: 0; }
+.order-history-count { font-size: 12px; background: var(--cream); padding: 2px 8px; border-radius: 10px; color: var(--grey); }
+.order-timeline { padding-bottom: 20px; max-height: calc(100vh - 200px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.15) transparent; }
+.order-timeline::-webkit-scrollbar { width: 4px; }
+.order-timeline::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 2px; }
+.order-timeline-item { display: flex; gap: 16px; }
+.order-timeline-track { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 36px; }
+.order-timeline-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.order-timeline-dot svg { width: 16px; height: 16px; }
+.order-timeline-dot.paid { background: var(--lime); color: var(--navy); }
+.order-timeline-dot.failed { background: #fff0f0; color: var(--red); }
+.order-timeline-dot.pending { background: #fff8e0; color: #b8920e; }
+.order-timeline-line { width: 2px; flex: 1; background: #e8e5e0; min-height: 16px; }
+.order-timeline-item:last-child .order-timeline-line { display: none; }
+.order-timeline-content { flex: 1; min-width: 0; padding-bottom: 20px; }
+.order-timeline-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.order-timeline-meta { display: flex; align-items: center; gap: 8px; }
+.order-status-badge { padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; color: var(--navy); }
+.order-status-badge.paid { background: var(--lime); }
+.order-status-badge.failed { background: #ffe0e0; color: var(--red); }
+.order-status-badge.pending { background: #fff3cd; color: #856404; }
+.order-date { font-size: 11px; color: var(--grey); }
+.order-total { font-weight: 700; font-size: 15px; color: var(--navy); }
+.order-invoice-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.order-invoice-number { font-size: 11px; color: var(--grey); font-family: 'DM Sans', monospace; }
+.order-invoice-download { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--navy); background: var(--lime); padding: 3px 10px; border-radius: 8px; text-decoration: none; transition: opacity 0.2s; }
+.order-invoice-download:hover { opacity: 0.8; }
+.order-line-items { margin-top: 10px; border: 1px solid #f0ede8; border-radius: 10px; overflow: hidden; }
+.order-line-item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f0ede8; }
+.order-line-item:last-child { border-bottom: none; }
+.order-line-icon { width: 30px; height: 30px; flex-shrink: 0; background: #f5f3ef; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--grey); }
+.order-line-icon svg { width: 16px; height: 16px; }
+.order-line-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.order-line-name { font-weight: 600; font-size: 12px; color: var(--navy); }
+.order-line-sub { font-size: 10px; color: var(--grey); }
+.order-line-price { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; }
+.order-line-total { font-weight: 600; font-size: 12px; color: var(--navy); }
+.order-line-unit { font-size: 10px; color: var(--grey); }

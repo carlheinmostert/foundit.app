@@ -1,19 +1,14 @@
 @page "/admin/print-products"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<PrintProducts> Logger
 
 <PageTitle>Print Products - Admin - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Print Products</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
@@ -60,6 +55,13 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Print Products"),
+    };
+
     private List<PrintProductDto> _items = [];
     private bool _loading = true;
 

@@ -1,6 +1,7 @@
 @page "/items/new"
 @page "/items/{ItemIdStr}"
 @attribute [Authorize]
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<ItemPage> Logger
@@ -10,10 +11,7 @@
 
 <PageTitle>@(_itemName ?? "Item") - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link" @onclick="HandleGoHome" @onclick:preventDefault="true">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_itemName ?? (IsNewMode ? "New Item" : "Item"))</span>
+<Breadcrumb Segments="Crumbs">
     @if (_itemStatus is not null)
     {
         <span class="item-modal-status @StatusBadgeCss">@_itemStatus</span>
@@ -23,7 +21,7 @@
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
     </button>
-</div>
+</Breadcrumb>
 
 <div class="content">
     @if (_loading)
@@ -47,6 +45,12 @@
 
     [SupplyParameterFromQuery(Name = "claim")]
     public string? ClaimOpaqueId { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new(_itemName ?? (IsNewMode ? "New Item" : "Item")),
+    };
 
     private ItemForm? _itemForm;
     private Guid? _itemId;

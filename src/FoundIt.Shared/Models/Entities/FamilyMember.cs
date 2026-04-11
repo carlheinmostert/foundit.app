@@ -8,6 +8,9 @@ public class FamilyMember
     public string? Surname { get; set; }
     public string? DisplayName { get; set; }
     public string? Relationship { get; set; }
+    /// <summary>Key into FamilyMemberIcons for the avatar shown on filter
+    /// chips and item cards. Null falls back to the generic person glyph.</summary>
+    public string? IconKey { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

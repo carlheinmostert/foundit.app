@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Shared
+
 @inject IApiClient Api
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
@@ -9,11 +11,7 @@
 
 <PageTitle>Order History - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Orders</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     <div class="order-history-header">
@@ -140,6 +138,12 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Orders"),
+    };
+
     private List<OrderDto> _orders = [];
     private bool _loading = true;
 

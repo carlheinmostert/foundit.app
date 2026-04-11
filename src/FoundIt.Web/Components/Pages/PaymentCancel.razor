@@ -2,17 +2,14 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
 
 <PageTitle>Payment Cancelled - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Payment Cancelled</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-12" Style="text-align:center;">
     <div style="width:80px; height:80px; border-radius:50%; background:#fff0f0; display:flex; align-items:center; justify-content:center; margin:0 auto;">
@@ -43,6 +40,12 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Payment Cancelled"),
+    };
+
     [CascadingParameter(Name = "MainLayout")]
     private MainLayout? Layout { get; set; }
 

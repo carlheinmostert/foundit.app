@@ -20,6 +20,7 @@ public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberSer
                 Surname = fm.Surname,
                 DisplayName = fm.Surname != null ? fm.Name + " " + fm.Surname : fm.Name,
                 Relationship = fm.Relationship,
+                IconKey = fm.IconKey,
                 ItemCount = fm.Items.Count,
                 CreatedAt = fm.CreatedAt,
                 UpdatedAt = fm.UpdatedAt,
@@ -40,6 +41,7 @@ public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberSer
                 Surname = fm.Surname,
                 DisplayName = fm.Surname != null ? fm.Name + " " + fm.Surname : fm.Name,
                 Relationship = fm.Relationship,
+                IconKey = fm.IconKey,
                 ItemCount = fm.Items.Count,
                 CreatedAt = fm.CreatedAt,
                 UpdatedAt = fm.UpdatedAt,
@@ -59,6 +61,7 @@ public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberSer
             Surname = request.Surname,
             DisplayName = request.Surname is not null ? $"{request.Name} {request.Surname}" : request.Name,
             Relationship = request.Relationship,
+            IconKey = request.IconKey,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -84,6 +87,9 @@ public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberSer
 
         if (request.Relationship is not null)
             member.Relationship = request.Relationship;
+
+        if (request.IconKey is not null)
+            member.IconKey = request.IconKey;
 
         // Auto-update DisplayName
         member.DisplayName = member.Surname is not null ? $"{member.Name} {member.Surname}" : member.Name;
@@ -127,6 +133,7 @@ public sealed class FamilyMemberService(Data.AppDbContext db) : IFamilyMemberSer
         Surname = fm.Surname,
         DisplayName = fm.Surname is not null ? $"{fm.Name} {fm.Surname}" : fm.Name,
         Relationship = fm.Relationship,
+        IconKey = fm.IconKey,
         ItemCount = itemCount,
         CreatedAt = fm.CreatedAt,
         UpdatedAt = fm.UpdatedAt,

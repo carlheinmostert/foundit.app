@@ -6,13 +6,10 @@
 @inject ILogger<PrePrintBatches> Logger
 
 @using FoundIt.Shared.Models.DTOs.Admin
+@using FoundIt.Web.Components.Shared
 
 <PageTitle>Pre-print batches - Admin - Foundly</PageTitle>
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Pre-print batches</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
     <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
@@ -91,6 +88,13 @@
 </style>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Pre-print batches"),
+    };
+
     private List<PrePrintBatchDto> _items = [];
     private bool _loading = true;
 

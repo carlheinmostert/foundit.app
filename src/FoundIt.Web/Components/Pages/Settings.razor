@@ -2,22 +2,21 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Shared
+
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<Settings> Logger
 
 <PageTitle>Settings - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Settings</span>
+<Breadcrumb Segments="_crumbs">
     <button class="breadcrumb-close" @onclick="@(() => Navigation.NavigateTo("/"))" title="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
     </button>
-</div>
+</Breadcrumb>
 
 <div class="settings-page">
 
@@ -405,6 +404,12 @@
 </style>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Settings"),
+    };
+
     private AccountDto? _account;
     private bool _loading = true;
     private bool _saved;

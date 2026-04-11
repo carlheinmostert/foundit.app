@@ -2,15 +2,13 @@
 @attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Shared
+
 @inject NavigationManager Navigation
 
 <PageTitle>Admin - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Admin</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
 
@@ -174,3 +172,11 @@
         </MudItem>
     </MudGrid>
 </MudContainer>
+
+@code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin"),
+    };
+}

@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -10,11 +11,7 @@
 
 <PageTitle>Cart - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Cart</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 @* PrintFlowNav only renders for carts that contain at least one physical
    print line. Digital-only carts (credit packs) bypass the 5-step flow
@@ -187,6 +184,12 @@
 @code {
     [CascadingParameter(Name = "MainLayout")]
     private MainLayout? Layout { get; set; }
+
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Cart"),
+    };
 
     private OrderDto? _order;
     private bool _loading = true;

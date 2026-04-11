@@ -2,6 +2,7 @@
 @page "/admin/print-products/{Id:guid}"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<PrintProductEditor> Logger
@@ -18,15 +19,7 @@
 
 <PageTitle>@(_name.Length > 0 ? _name : "Print Product") - Admin - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/print-products" class="breadcrumb-link">Print Products</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Product")</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -75,6 +68,15 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Print Products", "/admin/print-products"),
+        new(_name.Length > 0 ? _name : "New Product"),
+    };
+
     private Guid? _entityId;
     private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDeleteConfirm;
     private string _name = "", _description = "", _imageUrl = "";

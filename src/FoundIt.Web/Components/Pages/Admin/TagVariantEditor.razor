@@ -4,6 +4,7 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -24,15 +25,7 @@
 
 <PageTitle>@(_name.Length > 0 ? _name : "Tag Variant") - Admin - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/tag-variants" class="breadcrumb-link" @onclick="HandleGoBack" @onclick:preventDefault>Tag Variants</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Variant")</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
     @* Action Bar *@
@@ -341,6 +334,14 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Tag Variants", "/admin/tag-variants"),
+        new(_name.Length > 0 ? _name : "New Variant"),
+    };
 
     private Guid? _variantId;
     private bool _isNew;

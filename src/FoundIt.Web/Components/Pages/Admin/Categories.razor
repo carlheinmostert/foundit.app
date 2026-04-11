@@ -4,15 +4,12 @@
 @inject IApiClient Api
 @inject ILogger<Categories> Logger
 @using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
 
 @if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
 
 <PageTitle>Categories - Admin - FoundIt</PageTitle>
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Categories</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
@@ -85,6 +82,13 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Categories"),
+    };
+
     private List<CategoryAdminDto> _allCategories = [];
     private List<CategoryAdminDto> _l1Categories => _allCategories.Where(c => c.ParentId == null).OrderBy(c => c.Name).ToList();
     private HashSet<Guid> _expanded = [];

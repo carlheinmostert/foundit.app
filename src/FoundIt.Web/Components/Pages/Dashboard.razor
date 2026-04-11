@@ -21,7 +21,10 @@ else
     @* Sticky Toolbar: Filters *@
     <div class="toolbar">
         <div class="filters-bar">
-            @* Status filters *@
+            @* Status filters. Labels are replaced with icons so the dot-matrix
+               count can stay in its own font without clashing with a sibling
+               label's baseline. Every chip carries a `title` for the native
+               tooltip so the icon meaning is still discoverable. *@
             <div class="filter-group">
                 <span class="filter-label">Status:</span>
                 <div class="filter-chips">
@@ -29,14 +32,26 @@ else
                     {
                         var key = filter.Key;
                         var def = filter.Value;
-                        var chipClass = "filter-chip";
+                        var chipClass = "filter-chip status";
                         if (key == "attention" && _selectedStatus == "attention")
                             chipClass += " attention";
                         else if (_selectedStatus == key && key != "attention")
                             chipClass += " active";
 
-                        <button class="@chipClass" @onclick="@(() => SetStatusFilter(key))">
-                            @def.Label<span class="chip-count">@def.Count</span>
+                        <button class="@chipClass" title="@def.Label" @onclick="@(() => SetStatusFilter(key))">
+                            @switch (key)
+                            {
+                                case "attention":
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="icon-fill" d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                                    break;
+                                case "all":
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect class="icon-fill" x="3" y="3" width="7" height="7"/><rect class="icon-fill" x="14" y="3" width="7" height="7"/><rect class="icon-fill" x="14" y="14" width="7" height="7"/><rect class="icon-fill" x="3" y="14" width="7" height="7"/></svg>
+                                    break;
+                                case "lost":
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="icon-fill" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    break;
+                            }
+                            <span class="chip-count">@def.Count</span>
                             @if (key == "attention" && def.Count > 0)
                             {
                                 <span class="chip-dot"></span>
@@ -46,53 +61,63 @@ else
                 </div>
             </div>
 
-            @* Family member filters *@
-            @if (_familyMembers.Count > 0)
-            {
-                <div class="filter-divider"></div>
-                <div class="filter-group">
-                    <span class="filter-label">Family:</span>
-                    <div class="filter-chips">
-                        <button class="filter-chip @(_selectedFamilyMemberId is null ? "active" : "")"
-                                @onclick="@(() => SetFamilyMemberFilter(null))">All</button>
-                        @foreach (var member in _familyMembers)
-                        {
-                            var isSelected = _selectedFamilyMemberId == member.Id;
-                            <button class="filter-chip @(isSelected ? "active" : "")"
-                                    @onclick="@(() => SetFamilyMemberFilter(member.Id))">
-                                @member.DisplayName
-                                @if (member.ItemCount > 0)
-                                {
-                                    <span class="chip-count">@member.ItemCount</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @* Category filters (L1 system categories as icon tiles) *@
+            @* Category filters (L1 system categories as icon chips) — middle slot *@
             @if (_systemCategories.Count > 0)
             {
                 <div class="filter-divider"></div>
                 <div class="filter-group">
                     <span class="filter-label">Category:</span>
-                    <div class="category-filter-icons">
-                        <button class="cat-icon-btn @(_selectedCategoryId is null ? "active" : "")"
-                                @onclick="@(() => SetCategoryFilter(null))"
-                                data-tooltip="All categories">
-                            <span class="cat-icon-svg">@((MarkupString)CategorySelector.AllIcon)</span>
+                    <div class="filter-chips">
+                        @{
+                            var allCatsTotal = _items.Count;
+                        }
+                        <button class="filter-chip status @(_selectedCategoryId is null ? "active" : "")"
+                                title="All categories"
+                                @onclick="@(() => SetCategoryFilter(null))">
+                            @((MarkupString)CategorySelector.AllIcon)
+                            <span class="chip-count">@allCatsTotal</span>
                         </button>
                         @foreach (var cat in _systemCategories)
                         {
                             var catId = cat.Id;
                             var isSelected = _selectedCategoryId == catId;
                             var count = CountItemsInCategory(cat);
-                            var tooltip = count > 0 ? $"{cat.Name} ({count})" : cat.Name;
-                            <button class="cat-icon-btn @(isSelected ? "active" : "")"
-                                    @onclick="@(() => SetCategoryFilter(catId))"
-                                    data-tooltip="@tooltip">
-                                <span class="cat-icon-svg">@((MarkupString)CategorySelector.GetIcon(cat.Name))</span>
+                            <button class="filter-chip status @(isSelected ? "active" : "")"
+                                    title="@cat.Name"
+                                    @onclick="@(() => SetCategoryFilter(catId))">
+                                @((MarkupString)CategorySelector.GetIcon(cat.Name))
+                                <span class="chip-count">@count</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            @* Family member filters — last slot. Iconic chips using the
+               monoline avatar each member picks in their edit form. *@
+            @if (_familyMembers.Count > 0)
+            {
+                <div class="filter-divider"></div>
+                <div class="filter-group">
+                    <span class="filter-label">Family:</span>
+                    <div class="filter-chips">
+                        @{
+                            var allFamilyTotal = _items.Count;
+                        }
+                        <button class="filter-chip status @(_selectedFamilyMemberId is null ? "active" : "")"
+                                title="All family members"
+                                @onclick="@(() => SetFamilyMemberFilter(null))">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle class="icon-fill" cx="9" cy="8" r="3"/><circle class="icon-fill" cx="16" cy="9" r="2.5"/><path d="M3 20v-1a5 5 0 0110 0v1"/><path d="M13 20v-1a4 4 0 018 0v1"/></svg>
+                            <span class="chip-count">@allFamilyTotal</span>
+                        </button>
+                        @foreach (var member in _familyMembers)
+                        {
+                            var isSelected = _selectedFamilyMemberId == member.Id;
+                            <button class="filter-chip status @(isSelected ? "active" : "")"
+                                    title="@member.DisplayName"
+                                    @onclick="@(() => SetFamilyMemberFilter(member.Id))">
+                                @((MarkupString)FamilyMemberIcons.GetIcon(member.IconKey))
+                                <span class="chip-count">@member.ItemCount</span>
                             </button>
                         }
                     </div>
@@ -147,14 +172,17 @@ else
     private Guid? _selectedCategoryId;
 
 
-    // Status filter definitions
+    // Status filter definitions. "Active" and "Draft" were removed 2026-04-11:
+    // every item auto-flips to Active the moment it's created (tag is attached
+    // in the same unit of work), so "Active" == "All" minus "Lost" — redundant.
+    // "Draft" is a transient state items never measurably sit in — also dead
+    // filter. Order is All → Attention → Lost so the default landing view is
+    // the most common one.
     private Dictionary<string, StatusFilterDef> _statusFilters = new()
     {
+        ["all"] = new("All Items", Color.Primary, 0),
         ["attention"] = new("Attention", Color.Warning, 0),
-        ["all"] = new("All", Color.Primary, 0),
-        ["active"] = new("Active", Color.Success, 0),
         ["lost"] = new("Lost", Color.Error, 0),
-        ["draft"] = new("Draft", Color.Default, 0),
     };
 
     private List<ItemDto> FilteredItems
@@ -169,9 +197,7 @@ else
                 "attention" => filtered.Where(i =>
                     i.UnreadScanCount > 0 ||
                     i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase)),
-                "active" => filtered.Where(i => i.Status.Equals("Active", StringComparison.OrdinalIgnoreCase)),
                 "lost" => filtered.Where(i => i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase)),
-                "draft" => filtered.Where(i => i.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase)),
                 _ => filtered // "all"
             };
 
@@ -242,24 +268,16 @@ else
 
     private void UpdateFilterCounts()
     {
+        _statusFilters["all"] = _statusFilters["all"] with { Count = _items.Count };
         _statusFilters["attention"] = _statusFilters["attention"] with
         {
             Count = _items.Count(i =>
                 i.UnreadScanCount > 0 ||
                 i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase))
         };
-        _statusFilters["all"] = _statusFilters["all"] with { Count = _items.Count };
-        _statusFilters["active"] = _statusFilters["active"] with
-        {
-            Count = _items.Count(i => i.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
-        };
         _statusFilters["lost"] = _statusFilters["lost"] with
         {
             Count = _items.Count(i => i.Status.Equals("Lost", StringComparison.OrdinalIgnoreCase))
-        };
-        _statusFilters["draft"] = _statusFilters["draft"] with
-        {
-            Count = _items.Count(i => i.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
         };
 
         // Reset to "all" if attention count drops to zero while attention is selected

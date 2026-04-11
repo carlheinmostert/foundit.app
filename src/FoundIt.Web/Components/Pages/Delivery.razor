@@ -4,6 +4,7 @@
 @rendermode InteractiveServer
 
 @using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -11,11 +12,7 @@
 
 <PageTitle>Delivery Address - FoundIt</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Delivery</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <PrintFlowNav ItemIdStr="@ItemId" CurrentStep="3"
               CanAdvance="@(!string.IsNullOrWhiteSpace(_street))"
@@ -84,6 +81,12 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Delivery"),
+    };
+
     [Parameter] public string? ItemId { get; set; }
 
     private bool _loading = true;

@@ -1,6 +1,10 @@
-@* Breadcrumb navigation bar *@
+@* Breadcrumb navigation bar — the only place in the app that renders a
+   breadcrumb. Every page that wants navigation crumbs must use this
+   component, not inline `.breadcrumb-bar` markup. Dot-matrix font, sticky
+   positioning, and any other cross-cutting concern belong here and nowhere
+   else. *@
 
-<div class="breadcrumb-bar">
+<div class="breadcrumb-bar @CssClass">
     @for (var i = 0; i < Segments.Count; i++)
     {
         var segment = Segments[i];
@@ -20,10 +24,26 @@
             <a href="@segment.Href" class="breadcrumb-link">@segment.Label</a>
         }
     }
+
+    @* Optional trailing slot for close buttons, premium chips, step
+       indicators, etc. Renders after the last segment and inside the bar
+       so it inherits the breadcrumb styling context. *@
+    @ChildContent
 </div>
 
 @code {
     [Parameter] public List<BreadcrumbSegment> Segments { get; set; } = [];
+
+    /// <summary>Optional content rendered after the last segment (close
+    /// button, premium chip, etc). Keeps decorations inside the single
+    /// `.breadcrumb-bar` container so layout stays consistent.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS class applied alongside `.breadcrumb-bar` — rare
+    /// one-off modifiers like `no-print` on admin batch print pages.
+    /// Prefer not using this unless you really need media-query or layout
+    /// overrides that the base bar doesn't provide.</summary>
+    [Parameter] public string? CssClass { get; set; }
 
     public record BreadcrumbSegment(string Label, string? Href = null);
 }

@@ -19,6 +19,9 @@ public class FamilyMemberConfiguration : IEntityTypeConfiguration<FamilyMember>
         builder.Property(fm => fm.DisplayName)
             .HasMaxLength(100);
 
+        builder.Property(fm => fm.IconKey)
+            .HasMaxLength(32);
+
         builder.Property(fm => fm.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 

@@ -2,20 +2,15 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Shared
+
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<ItemActivitiesPage> Logger
 
 <PageTitle>Activities - @(_itemName ?? "Item") - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/items/@ItemIdStr" class="breadcrumb-link"
-       @onclick="@(() => Navigation.NavigateTo($"/items/{ItemIdStr}"))" @onclick:preventDefault>@(_itemName ?? "Item")</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Activities</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
 {
@@ -388,6 +383,13 @@
 
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new(_itemName ?? "Item", $"/items/{ItemIdStr}"),
+        new("Activities"),
+    };
 
     private List<ScanEventDto> _scanEvents = [];
     private string? _itemName;

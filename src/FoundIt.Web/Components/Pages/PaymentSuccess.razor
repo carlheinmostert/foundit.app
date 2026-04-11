@@ -3,6 +3,7 @@
 
 @using FoundIt.Shared.Models.DTOs.Orders
 @using FoundIt.Web.Components.Layout
+@using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
 @inject NavigationManager Navigation
@@ -10,11 +11,7 @@
 
 <PageTitle>Payment Successful - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Payment Successful</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-12" Style="text-align:center;">
     <div style="width:80px; height:80px; border-radius:50%; background:#7fff4f; display:flex; align-items:center; justify-content:center; margin:0 auto;">
@@ -76,6 +73,12 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Payment Successful"),
+    };
+
     [SupplyParameterFromQuery(Name = "payment_id")] public string? PaymentId { get; set; }
     [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }
 

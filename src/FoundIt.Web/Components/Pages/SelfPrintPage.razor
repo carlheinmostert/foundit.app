@@ -19,13 +19,7 @@
 
 <PageTitle>Print @(_item?.Name ?? "tags") - Foundly</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="@($"/items/{ItemIdStr}")" class="breadcrumb-link">@(_item?.Name ?? "Item")</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Print</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <div class="content" style="max-width:1100px; margin:0 auto; padding:24px;">
     @if (_loading)
@@ -360,6 +354,13 @@
 
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new(_item?.Name ?? "Item", $"/items/{ItemIdStr}"),
+        new("Print"),
+    };
 
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [CascadingParameter(Name = "MainLayout")] private MainLayout? Layout { get; set; }

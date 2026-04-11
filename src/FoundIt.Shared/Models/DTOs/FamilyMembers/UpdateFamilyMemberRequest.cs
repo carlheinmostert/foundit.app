@@ -12,4 +12,7 @@ public sealed class UpdateFamilyMemberRequest
 
     [MaxLength(50)]
     public string? Relationship { get; init; }
+
+    [MaxLength(32)]
+    public string? IconKey { get; init; }
 }

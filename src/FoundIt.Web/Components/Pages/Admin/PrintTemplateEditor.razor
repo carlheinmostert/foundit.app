@@ -2,6 +2,7 @@
 @page "/admin/print-templates/{Id:guid}"
 @attribute [Authorize]
 @rendermode InteractiveServer
+@using FoundIt.Web.Components.Shared
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<PrintTemplateEditor> Logger
@@ -11,12 +12,7 @@
 @if (_toastVisible) { <div class="modal-toast @_toastSeverity"><span class="modal-toast-icon">@(_toastSeverity == "success" ? "✓" : "✕")</span> @_toastMessage</div> }
 
 <PageTitle>@(_name.Length > 0 ? _name : "Print Template") - Admin - FoundIt</PageTitle>
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/print-templates" class="breadcrumb-link">Print Templates</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New Template")</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading) { <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div> }
@@ -59,6 +55,15 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Print Templates", "/admin/print-templates"),
+        new(_name.Length > 0 ? _name : "New Template"),
+    };
+
     private Guid? _entityId; private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete;
     private string _name = "", _shape = "Square";
     private int _widthMm = 40, _heightMm = 40, _bleedMm = 2, _sortOrder;

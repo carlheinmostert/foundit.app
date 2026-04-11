@@ -3,6 +3,9 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<FamilyMemberPage> Logger
@@ -21,13 +24,7 @@
     </div>
 }
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/family" class="breadcrumb-link" @onclick="HandleGoBack" @onclick:preventDefault>Family</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_name ?? (IsNewMode ? "New Member" : "Member"))</span>
-</div>
+<Breadcrumb Segments="Crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
@@ -109,6 +106,26 @@
                     </select>
                 </div>
 
+                @* Avatar picker — monoline person icons stored as a key on
+                   FamilyMember.IconKey. Same glyph appears on dashboard
+                   filter chips and anywhere else the person is represented. *@
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Avatar</label>
+                    <div class="avatar-picker">
+                        @foreach (var entry in FamilyMemberIcons.Icons)
+                        {
+                            var key = entry.Key;
+                            var isSelected = string.Equals(_editIconKey, key, StringComparison.OrdinalIgnoreCase);
+                            <button type="button"
+                                    class="avatar-picker-btn filter-chip status @(isSelected ? "active" : "")"
+                                    title="@entry.Value.Label"
+                                    @onclick="@(() => OnIconKeyChanged(key))">
+                                @((MarkupString)entry.Value.Svg)
+                            </button>
+                        }
+                    </div>
+                </div>
+
                 @if (_itemCount > 0)
                 {
                     <div style="font-size:12px; color:var(--grey); margin-top:4px;">
@@ -123,6 +140,13 @@
 @code {
     [Parameter] public string? MemberIdStr { get; set; }
 
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Family", "/family"),
+        new(_name ?? (IsNewMode ? "New Member" : "Member")),
+    };
+
     private Guid? _memberId;
     private bool _loading = true;
     private bool _isNew;
@@ -134,6 +158,7 @@
     private string _editName = "";
     private string _editSurname = "";
     private string _editRelationship = "";
+    private string? _editIconKey;
     private string? _name;
     private int _itemCount;
 
@@ -211,6 +236,7 @@
             _editName = member.Name;
             _editSurname = member.Surname ?? "";
             _editRelationship = member.Relationship ?? "";
+            _editIconKey = member.IconKey;
             _name = member.DisplayName;
             _itemCount = member.ItemCount;
         }
@@ -256,6 +282,13 @@
         await AutoSaveFields();
     }
 
+    private async Task OnIconKeyChanged(string key)
+    {
+        _editIconKey = key;
+        _hasUserEdits = true;
+        await AutoSaveFields();
+    }
+
     private async Task AutoSaveFields()
     {
         if (_memberId is null || string.IsNullOrWhiteSpace(_editName)) return;
@@ -266,7 +299,8 @@
             {
                 Name = _editName.Trim(),
                 Surname = string.IsNullOrWhiteSpace(_editSurname) ? null : _editSurname.Trim(),
-                Relationship = string.IsNullOrWhiteSpace(_editRelationship) ? null : _editRelationship
+                Relationship = string.IsNullOrWhiteSpace(_editRelationship) ? null : _editRelationship,
+                IconKey = _editIconKey,
             };
 
             await Api.PatchAsync<UpdateFamilyMemberRequest, FamilyMemberDto>($"v1/family-members/{_memberId}", request);

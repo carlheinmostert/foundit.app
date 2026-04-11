@@ -1,0 +1,212 @@
+@page "/brand-fonts"
+@layout MainLayout
+
+@* Unlisted preview page for the Foundly Dot Matrix custom face. Not linked
+   from nav. Static SSR — no @rendermode. Shows the full character set, a
+   size ladder for brand strings, a side-by-side comparison against the
+   logo SVG, and the font dropped into real UI contexts so Carl can pick
+   where to actually use it. *@
+
+<PageTitle>Brand Fonts — Foundly Dot Matrix</PageTitle>
+
+<div class="bf-page">
+    <header class="bf-header">
+        <h1>Foundly Dot Matrix</h1>
+        <p class="bf-sub">
+            Display-only face (unreadable below ~16px). 78 glyphs — A&ndash;Z, a&ndash;z, 0&ndash;9,
+            <code>. , ! ? ' &quot; - + : ; ( ) &amp; / |</code>, space.
+            PostScript name <code>FoundlyDotMatrix-Regular</code>. Served from
+            <code>/fonts/foundly-dot-matrix.woff2</code> via the single
+            <code>@@font-face</code> in <code>app.css</code>.
+        </p>
+    </header>
+
+    <section class="bf-section">
+        <h2>Character set at 48px</h2>
+        <div class="bf-grid font-dotmatrix">
+            <div class="bf-row">ABCDEFGHIJKLMNOPQRSTUVWXYZ</div>
+            <div class="bf-row">abcdefghijklmnopqrstuvwxyz</div>
+            <div class="bf-row">0123456789</div>
+            <div class="bf-row">. , ! ? &apos; &quot; - + : ; ( ) &amp; / |</div>
+        </div>
+    </section>
+
+    <section class="bf-section">
+        <h2>Brand strings — size ladder</h2>
+        <div class="bf-ladder font-dotmatrix">
+            @foreach (var px in new[] { 16, 24, 32, 48, 72, 96, 144 })
+            {
+                <div class="bf-ladder-row">
+                    <span class="bf-ladder-label">@(px)px</span>
+                    <div style="font-size:@(px)px; line-height:1.1;">FOUNDLY.APP</div>
+                    <div style="font-size:@(px)px; line-height:1.1;">Scan. Reunite. Repeat.</div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="bf-section">
+        <h2>Side-by-side with <code>/brand/logo.svg</code></h2>
+        <p class="bf-note">
+            Match the SVG logotype height by eye. The dot-matrix font was designed to sit
+            alongside the logo, so glyph stroke weight should read as consistent at the same pixel size.
+        </p>
+        @foreach (var px in new[] { 48, 96, 144 })
+        {
+            <div class="bf-compare">
+                <img src="/brand/logo.svg" alt="Foundly logo" style="height:@(px)px; width:auto;" />
+                <div class="font-dotmatrix" style="font-size:@(px)px; line-height:1; color:var(--navy);">FOUNDLY</div>
+            </div>
+        }
+    </section>
+
+    <section class="bf-section">
+        <h2>In-context samples</h2>
+
+        <h3>Heading</h3>
+        <div class="bf-card">
+            <h1 class="font-dotmatrix" style="font-size:48px; color:var(--navy); margin:0;">Dashboard</h1>
+        </div>
+
+        <h3>Button</h3>
+        <div class="bf-card">
+            <button type="button" class="font-dotmatrix"
+                    style="background:var(--navy); color:var(--lime); border:none; padding:14px 24px; font-size:18px; border-radius:10px; cursor:pointer;">
+                CHECKOUT
+            </button>
+        </div>
+
+        <h3>Label / eyebrow</h3>
+        <div class="bf-card">
+            <div class="font-dotmatrix" style="font-size:14px; color:var(--grey); text-transform:uppercase;">
+                Category
+            </div>
+            <div style="font-family:'Fraunces', serif; font-size:22px; color:var(--navy); font-weight:700;">
+                Lunchware
+            </div>
+        </div>
+
+        <h3>Stat badge</h3>
+        <div class="bf-card" style="display:flex; gap:24px;">
+            <div style="text-align:center;">
+                <div class="font-dotmatrix" style="font-size:56px; color:var(--navy); line-height:1;">247</div>
+                <div class="font-dotmatrix" style="font-size:12px; color:var(--grey); text-transform:uppercase; margin-top:6px;">scans</div>
+            </div>
+            <div style="text-align:center;">
+                <div class="font-dotmatrix" style="font-size:56px; color:var(--lime3); line-height:1;">18</div>
+                <div class="font-dotmatrix" style="font-size:12px; color:var(--grey); text-transform:uppercase; margin-top:6px;">reunited</div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<style>
+    .bf-page {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+        font-family: 'DM Sans', sans-serif;
+        color: var(--navy);
+    }
+
+    .bf-header h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 36px;
+        margin: 0 0 8px;
+    }
+
+    .bf-sub {
+        color: var(--grey);
+        font-size: 14px;
+        line-height: 1.55;
+        max-width: 680px;
+    }
+
+    .bf-sub code {
+        background: var(--cream);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 12px;
+    }
+
+    .bf-section {
+        margin-top: 48px;
+    }
+
+    .bf-section h2 {
+        font-family: 'Fraunces', serif;
+        font-size: 22px;
+        margin: 0 0 16px;
+    }
+
+    .bf-section h3 {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--grey);
+        margin: 24px 0 8px;
+    }
+
+    .bf-note {
+        color: var(--grey);
+        font-size: 13px;
+        max-width: 680px;
+        margin: 0 0 16px;
+    }
+
+    .bf-grid .bf-row {
+        font-size: 48px;
+        line-height: 1.25;
+        color: var(--navy);
+        word-break: break-all;
+    }
+
+    .bf-ladder {
+        background: var(--cream);
+        border-radius: 12px;
+        padding: 24px;
+    }
+
+    .bf-ladder-row {
+        display: grid;
+        grid-template-columns: 64px 1fr 1fr;
+        align-items: end;
+        gap: 24px;
+        padding: 12px 0;
+        border-bottom: 1px dashed #d6d0c4;
+        color: var(--navy);
+    }
+
+    .bf-ladder-row:last-child {
+        border-bottom: none;
+    }
+
+    .bf-ladder-label {
+        font-family: 'DM Sans', sans-serif;
+        font-size: 11px;
+        color: var(--grey);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .bf-compare {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 0;
+        border-bottom: 1px dashed #e0ddd8;
+    }
+
+    .bf-compare:last-child {
+        border-bottom: none;
+    }
+
+    .bf-card {
+        background: var(--white);
+        border: 1px solid #e8e5e0;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 8px;
+    }
+</style>

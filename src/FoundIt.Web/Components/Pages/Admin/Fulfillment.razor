@@ -2,6 +2,8 @@
 @attribute [Authorize]
 @rendermode InteractiveServer
 
+@using FoundIt.Web.Components.Shared
+
 @inject IApiClient Api
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
@@ -9,13 +11,7 @@
 
 <PageTitle>Fulfillment - Admin</PageTitle>
 
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a>
-    <span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">Fulfillment</span>
-</div>
+<Breadcrumb Segments="_crumbs" />
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
     <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif; color:#0d1f3c; margin-bottom:8px;">
@@ -36,7 +32,7 @@
                 @s
                 @if (_counts.TryGetValue(s, out var c))
                 {
-                    <span style="margin-left:4px; opacity:0.6;">(@c)</span>
+                    <span style="margin-left:6px; opacity:0.65; font-size:14px;">(@c)</span>
                 }
             </button>
         }
@@ -214,6 +210,13 @@
 </MudContainer>
 
 @code {
+    private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Fulfillment"),
+    };
+
     private List<FulfillmentOrderDto> _orders = [];
     private List<FulfillmentOrderDto> _filtered = [];
     private Dictionary<string, int> _counts = new();

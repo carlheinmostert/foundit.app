@@ -24,16 +24,12 @@
 }
 
 <PageTitle>@(_name.Length > 0 ? _name : "Pre-print batch") - Admin - Foundly</PageTitle>
-<div class="breadcrumb-bar">
-    <a href="/" class="breadcrumb-link">Home</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin" class="breadcrumb-link">Admin</a><span class="breadcrumb-sep">&raquo;</span>
-    <a href="/admin/pre-print-batches" class="breadcrumb-link">Pre-print batches</a><span class="breadcrumb-sep">&raquo;</span>
-    <span class="breadcrumb-current">@(_name.Length > 0 ? _name : "New batch")</span>
+<Breadcrumb Segments="Crumbs">
     @if (_status is not null)
     {
         <span class="batch-status batch-status-@_status.ToLowerInvariant()" style="margin-left:10px;">@_status</span>
     }
-</div>
+</Breadcrumb>
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
     @if (_loading)
@@ -237,6 +233,15 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+
+    private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
+    {
+        new("Home", "/"),
+        new("Admin", "/admin"),
+        new("Pre-print batches", "/admin/pre-print-batches"),
+        new(_name.Length > 0 ? _name : "New batch"),
+    };
+
     private Guid? _entityId;
     private bool _loading = true, _initialized, _isNew, _deleted, _hasEdits, _showDelete, _minting;
     private string _name = "";
