@@ -6,6 +6,7 @@ using FoundIt.Api.Tests.Infrastructure;
 
 namespace FoundIt.Api.Tests;
 
+[Collection("Database")]
 public class AuthTests : TestBase
 {
     public AuthTests(FoundItWebFactory factory) : base(factory) { }

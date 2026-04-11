@@ -15,6 +15,7 @@ namespace FoundIt.Api.Tests.Infrastructure;
 /// These catch the class of bugs we hit with the LockedAt ghost property,
 /// PendingModelChangesWarning, and zombie processes serving old DLLs.
 /// </summary>
+[Collection("Database")]
 public class DatabaseInfrastructureTests : TestBase
 {
     public DatabaseInfrastructureTests(FoundItWebFactory factory) : base(factory) { }
