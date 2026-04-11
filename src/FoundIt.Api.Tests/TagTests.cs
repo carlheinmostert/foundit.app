@@ -11,34 +11,23 @@ public class TagTests : TestBase
     public TagTests(FoundItWebFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task CreateTag_UsesCredit_ReturnsCreated()
+    public async Task CreateItem_AutoCreatesTag_ReturnsTagIdAndActivatesItem()
     {
         var authedClient = await Factory.CreateAuthenticatedClientAsync(
             email: "tag-create@example.com");
 
-        // Create an item first
         var itemResponse = await authedClient.PostAsJsonAsync("/v1/items", new
         {
             name = "Tag Test Item"
         });
+
+        itemResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var itemId = item.GetProperty("id").GetString();
-
-        // Create tag for the item
-        var tagResponse = await authedClient.PostAsJsonAsync("/v1/tags", new
-        {
-            itemId
-        });
-
-        tagResponse.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var tag = await tagResponse.Content.ReadFromJsonAsync<JsonElement>();
-        tag.GetProperty("id").GetString().Should().NotBeNullOrWhiteSpace();
-
-        // Verify credits were decremented
-        var meResponse = await authedClient.GetAsync("/v1/auth/me");
-        var me = await meResponse.Content.ReadFromJsonAsync<JsonElement>();
-        me.GetProperty("freeCreditsRemaining").GetInt32().Should().BeLessThan(5);
+        item.GetProperty("tagId").GetString().Should().NotBeNullOrWhiteSpace(
+            "items now auto-create a tag in the same unit of work");
+        item.GetProperty("status").GetString().Should().Be("Active",
+            "auto-tag creation flips the item from Draft to Active");
     }
 
     [Fact]
@@ -98,11 +87,7 @@ public class TagTests : TestBase
             name = "QR Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var itemId = item.GetProperty("id").GetString();
-
-        var tagResponse = await authedClient.PostAsJsonAsync("/v1/tags", new { itemId });
-        var tag = await tagResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var tagId = tag.GetProperty("id").GetString();
+        var tagId = item.GetProperty("tagId").GetString();
 
         var qrResponse = await authedClient.GetAsync($"/v1/tags/{tagId}/qr");
         qrResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -124,11 +109,7 @@ public class TagTests : TestBase
             name = "Transfer Item"
         });
         var item = await itemResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var itemId = item.GetProperty("id").GetString();
-
-        var tagResponse = await authedClient.PostAsJsonAsync("/v1/tags", new { itemId });
-        var tag = await tagResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var tagId = tag.GetProperty("id").GetString();
+        var tagId = item.GetProperty("tagId").GetString();
 
         var transferResponse = await authedClient.PostAsJsonAsync(
             $"/v1/tags/{tagId}/transfer",
