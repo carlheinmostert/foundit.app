@@ -463,6 +463,33 @@
     }
 </div>
 
+@* Hidden print container — clean (unwatermarked) SVGs that only @media print
+   reveals. On screen this is display:none so screenshots and save-as capture
+   only the watermarked previews above. The self-print-printable class hooks
+   into the existing print CSS that hides everything else on the page. *@
+@if (_activeVariant is not null && _activeLayout is not null)
+{
+    <div class="self-print-printable" style="display:none;">
+        <div class="self-print-preview">
+            <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
+                @{
+                    var cleanSvg = ActiveVariantSvgClean();
+                    if (!string.IsNullOrEmpty(cleanSvg))
+                    {
+                        var cleanMarkup = (MarkupString)cleanSvg;
+                        @for (var i = 0; i < StickersPerSheet; i++)
+                        {
+                            <div class="self-print-cell">
+                                @cleanMarkup
+                            </div>
+                        }
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter] public string? ItemIdStr { get; set; }
 
@@ -570,7 +597,8 @@
     };
 
     // SVG for the currently-active variant at the currently-active cell size.
-    // Used in the sheet render loop, embedded N times via MarkupString.
+    // On-screen previews get watermarked; the hidden print container uses
+    // ActiveVariantSvgClean() below.
     private string ActiveVariantSvg()
     {
         if (_activeVariant is null || _activeLayout is null) return string.Empty;
@@ -580,11 +608,37 @@
                 _activeVariant.Config,
                 (double)_activeLayout.CellWidthMm,
                 (double)_activeLayout.CellHeightMm,
-                ItemOverrides);
+                ItemOverrides,
+                watermark: true);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to render active variant SVG");
+            return string.Empty;
+        }
+    }
+
+    // Clean (unwatermarked) SVG for the hidden print container. Includes an
+    // optional trace ID when a print session is active so physical prints and
+    // PDFs carry a subtle traceability stamp.
+    private string? _activeTraceId;
+
+    private string ActiveVariantSvgClean()
+    {
+        if (_activeVariant is null || _activeLayout is null) return string.Empty;
+        try
+        {
+            return VariantSvg.Render(
+                _activeVariant.Config,
+                (double)_activeLayout.CellWidthMm,
+                (double)_activeLayout.CellHeightMm,
+                ItemOverrides,
+                watermark: false,
+                traceId: _activeTraceId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to render clean variant SVG");
             return string.Empty;
         }
     }
@@ -601,7 +655,7 @@
             // Chips don't care about item-specific overrides — they're design
             // swatches, not personalised previews. Passing null keeps the
             // cache key stable across items.
-            return VariantSvg.Render(variant.Config, ChipThumbMm, ChipThumbMm, overrides: null);
+            return VariantSvg.Render(variant.Config, ChipThumbMm, ChipThumbMm, overrides: null, watermark: false);
         }
         catch (Exception ex)
         {
@@ -1449,6 +1503,7 @@
             }
 
             _activeSessionId = session.Id;
+            _activeTraceId = session.WatermarkToken;
             _creditsRemaining = session.BalanceAfter;
             StateHasChanged();
 
@@ -1487,6 +1542,7 @@
             await Api.PostAsync($"/v1/print-sessions/{_activeSessionId}/confirm");
             _refundStripVisible = false;
             _activeSessionId = null;
+            _activeTraceId = null;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits consumed. Happy labelling!", "success");
         }
@@ -1511,6 +1567,7 @@
             _creditsRemaining += StickersPerSheet;
             _refundStripVisible = false;
             _activeSessionId = null;
+            _activeTraceId = null;
             if (Layout is not null) await Layout.RefreshCreditsAsync();
             Layout?.ShowToastAsync("Credits refunded.", "success");
         }

@@ -32,7 +32,14 @@ public sealed class PrintSessionsController : ControllerBase
         if (request.StickerCount <= 0)
             return BadRequest(new { message = "stickerCount must be positive." });
 
-        // Item must belong to the caller and have an associated tag.
+        // Both the item AND its tag must belong to the caller.
+        var itemOwned = await _db.Items
+            .AsNoTracking()
+            .AnyAsync(i => i.Id == request.ItemId && i.AccountId == accountId.Value, ct);
+
+        if (!itemOwned)
+            return NotFound(new { message = "Item not found." });
+
         var tag = await _db.Tags
             .AsNoTracking()
             .Where(t => t.ItemId == request.ItemId && t.AccountId == accountId.Value)
