@@ -21,6 +21,27 @@
 
 <Breadcrumb Segments="Crumbs" />
 
+<div class="toolbar-dock">
+    <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+    {
+        new("Details", $"/items/{ItemIdStr}"),
+        new("Activities", $"/items/{ItemIdStr}/activities"),
+        new("Print", $"/items/{ItemIdStr}/print", IsActive: true),
+        new("Order Prints", $"/items/{ItemIdStr}/preview"),
+    })" />
+
+    @if (!_loading && _item is not null && !string.IsNullOrEmpty(_item.TagOpaqueId) && _item.TagId is not null)
+    {
+        <PrintFlowNav Steps="_wizardSteps"
+                      CurrentStep="@((int)_wizardStep)"
+                      CanAdvance="CanAdvanceFromCurrentStep"
+                      OnStepClick="HandleStepClick"
+                      OnNext="HandleWizardNext"
+                      OnAction="PrintAsync"
+                      ActionLabel="@PrintButtonLabel" />
+    }
+</div>
+
 @* Post-print refund strip — sticky top banner above the wizard. Transient;
    user can ignore it and reprint or navigate away. Does not reflow the
    step content below. *@
@@ -54,14 +75,6 @@
     }
     else
     {
-        <PrintFlowNav Steps="_wizardSteps"
-                      CurrentStep="@((int)_wizardStep)"
-                      CanAdvance="CanAdvanceFromCurrentStep"
-                      OnStepClick="HandleStepClick"
-                      OnNext="HandleWizardNext"
-                      OnAction="PrintAsync"
-                      ActionLabel="@PrintButtonLabel" />
-
         <div class="sp-wizard">
             @switch (_wizardStep)
             {

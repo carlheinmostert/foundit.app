@@ -33,6 +33,66 @@
     </div>
 }
 
+@if (_item is not null)
+{
+    <div class="toolbar-dock">
+    @* Relationship Navigator — locked to top, outside the form card *@
+    <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
+    {
+        new("Details", $"/items/{ItemId}", IsActive: true),
+        new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
+        new("Print", $"/items/{ItemId}/print"),
+        new("Order Prints", $"/items/{ItemId}/preview", _variantCount),
+    })" />
+
+    @* Action toolbar *@
+    <div class="item-modal-actions">
+        @if (IsLost)
+        {
+            <button class="btn-action is-lost" @onclick="MarkAsFound">
+                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                Mark as Found
+            </button>
+        }
+        else if (IsActive)
+        {
+            <button class="btn-action danger" @onclick="MarkAsLost">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Mark as Lost
+            </button>
+        }
+
+        <button class="btn-action" @onclick="TogglePin">
+            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
+            @(_item.IsPinned ? "Pinned" : "Pin")
+        </button>
+
+        <button class="btn-action">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            Reassign
+        </button>
+
+        <button class="btn-action">
+            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            Transfer
+        </button>
+
+        @if (IsDraft && !_item.TagId.HasValue)
+        {
+            <button class="btn-action" @onclick="AllocateQrTagFromModal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
+                Allocate Tag
+            </button>
+        }
+
+        <button class="btn-action danger" @onclick="DeleteItem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            Delete
+        </button>
+    </div>
+    </div>
+}
+
 <div class="item-form-card">
 
             @* ── Body ── *@
@@ -45,88 +105,6 @@
                 }
                 else if (_item is not null)
                 {
-                    @* ════════ VIEW/EDIT MODE ════════ *@
-
-                    @* Hero Photo *@
-                    <div class="item-modal-hero">
-                        @if (_enableUserPhotos && _item.Photos.Count > 0)
-                        {
-                            <img src="@ApiPhotoUrl(_item.Photos[0].Url)" alt="@_item.DisplayDescription()" />
-                        }
-                        else
-                        {
-                            <div class="hero-inner">
-                                <div class="hero-icon">
-                                    @((MarkupString)CategoryIcons.GetIcon(_item.ParentCategoryName ?? _item.CategoryName ?? "My Stuff"))
-                                </div>
-                                <div class="hero-detail">
-                                    <div class="hero-title">@HeroL1Display</div>
-                                    <div class="hero-subtitle">@_item.DisplayDescription()</div>
-                                </div>
-                            </div>
-                        }
-
-                        @if (_item.RewardAmount.HasValue && _item.RewardAmount > 0)
-                        {
-                            <div class="hero-reward">@CurrencySymbol @_item.RewardAmount.Value.ToString("N0")</div>
-                        }
-                    </div>
-
-                    @* Action buttons — immediately below photo *@
-                    <div class="item-modal-actions">
-                        @if (IsLost)
-                        {
-                            <button class="btn-action is-lost" @onclick="MarkAsFound">
-                                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                                Mark as Found
-                            </button>
-                        }
-                        else if (IsActive)
-                        {
-                            <button class="btn-action danger" @onclick="MarkAsLost">
-                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                Mark as Lost
-                            </button>
-                        }
-
-                        <button class="btn-action" @onclick="TogglePin">
-                            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
-                            @(_item.IsPinned ? "Pinned" : "Pin")
-                        </button>
-
-                        <button class="btn-action">
-                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                            Reassign
-                        </button>
-
-                        <button class="btn-action">
-                            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                            Transfer
-                        </button>
-
-                        @if (IsDraft && !_item.TagId.HasValue)
-                        {
-                            <button class="btn-action" @onclick="AllocateQrTagFromModal">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/></svg>
-                                Allocate Tag
-                            </button>
-                        }
-
-                        <button class="btn-action danger" @onclick="DeleteItem">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-                            Delete
-                        </button>
-                    </div>
-
-                    @* Relationship Navigator — every active item gets both
-                       Print (self-print) and Order Prints (custom premium) tabs. *@
-                    <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
-                    {
-                        new("Details", $"/items/{ItemId}", IsActive: true),
-                        new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
-                        new("Print", $"/items/{ItemId}/print"),
-                        new("Order Prints", $"/items/{ItemId}/preview", _variantCount),
-                    })" />
 
                     @* Delete confirmation *@
                     @if (_showDeleteConfirm)
@@ -232,10 +210,12 @@
                                   placeholder="@DescriptionFallback"
                                   @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
 
-                        <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-                            <input type="checkbox" checked="@_editShowNameOnFinder"
-                                   @onchange="e => TogglePrivacy(false, (bool)e.Value!)"
-                                   style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                        <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                            <label class="ios-toggle">
+                                <input type="checkbox" checked="@_editShowNameOnFinder"
+                                       @onchange="e => TogglePrivacy(false, (bool)e.Value!)" />
+                                <span class="ios-toggle-slider"></span>
+                            </label>
                             <span style="font-size:12px; color:var(--navy);">Show name to finders</span>
                             <span style="font-size:9px; color:var(--grey);">when QR is scanned</span>
                         </div>
@@ -284,19 +264,23 @@
                     <div class="item-modal-section">
                         <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">QR Tag</div>
 
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                            <input type="checkbox" checked="@_editShowNameOnTag"
-                                   @onchange="e => TogglePrivacy(true, (bool)e.Value!)"
-                                   style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                            <label class="ios-toggle">
+                                <input type="checkbox" checked="@_editShowNameOnTag"
+                                       @onchange="e => TogglePrivacy(true, (bool)e.Value!)" />
+                                <span class="ios-toggle-slider"></span>
+                            </label>
                             <span style="font-size:12px; color:var(--navy);">Show name on QR tag</span>
                             <span style="font-size:9px; color:var(--grey);">printed labels</span>
                         </div>
                         @if (_editShowNameOnTag)
                         {
-                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; margin-left:24px;">
-                                <input type="checkbox" checked="@_editShowSurnameOnTag"
-                                       @onchange="e => { _editShowSurnameOnTag = (bool)e.Value!; _ = TogglePrivacy(true, _editShowNameOnTag); }"
-                                       style="width:16px; height:16px; accent-color:var(--lime); cursor:pointer; flex-shrink:0;" />
+                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; margin-left:46px;">
+                                <label class="ios-toggle">
+                                    <input type="checkbox" checked="@_editShowSurnameOnTag"
+                                           @onchange="e => { _editShowSurnameOnTag = (bool)e.Value!; _ = TogglePrivacy(true, _editShowNameOnTag); }" />
+                                    <span class="ios-toggle-slider"></span>
+                                </label>
                                 <span style="font-size:12px; color:var(--navy);">Show surname on QR tag</span>
                             </div>
                         }

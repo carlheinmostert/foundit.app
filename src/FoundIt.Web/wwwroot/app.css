@@ -363,6 +363,36 @@ h1:focus { outline: none; }
     color: var(--navy);
 }
 
+/* Toolbar dock — sticks right below the breadcrumb bar. Contains the
+ * RelationshipNav + action toolbar (or PrintFlowNav). One sticky element
+ * with a known top offset avoids fragile per-bar top calculations. */
+/* Toolbar dock — sticks right below the breadcrumb bar. Contains the
+ * RelationshipNav + action toolbar (or PrintFlowNav). */
+.toolbar-dock {
+    position: sticky;
+    top: 159px; /* header ~95px + breadcrumb ~64px */
+    z-index: 25;
+    background: var(--white);
+}
+/* When toolbar-dock is inside .content, counteract the content padding */
+.content > .toolbar-dock {
+    margin: -10px -24px 0;
+}
+
+.breadcrumb-category-icon {
+    display: inline-flex;
+    align-items: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 8px;
+    vertical-align: middle;
+    opacity: 0.5;
+}
+.breadcrumb-category-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
 .breadcrumb-sep {
     color: var(--grey);
     font-size: 24px;
@@ -878,6 +908,7 @@ h1:focus { outline: none; }
 /* ===== RELATIONSHIP NAVIGATOR ===== */
 .relationship-nav {
     display: flex;
+    align-items: stretch;
     gap: 0;
     padding: 0 24px;
     border-bottom: 1px solid #e8e5e0;
@@ -889,6 +920,8 @@ h1:focus { outline: none; }
     padding: 10px 16px;
     font-family: 'DM Sans', sans-serif;
     font-size: 13px;
+    display: inline-flex;
+    align-items: center;
     font-weight: 600;
     color: var(--grey);
     background: none;
@@ -904,7 +937,24 @@ h1:focus { outline: none; }
 
 .rel-nav-item.active {
     color: var(--navy);
-    border-bottom-color: var(--lime);
+    font-weight: 700;
+    border-bottom-color: transparent;
+    position: relative;
+    isolation: isolate;
+}
+.rel-nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 25%;
+    height: 60%;
+    background: rgba(127, 255, 79, 0.55);
+    border-radius: 2px 4px 3px 2px;
+    transform: rotate(-1deg);
+    filter: url(#hl);
+    z-index: -1;
+    pointer-events: none;
 }
 
 .rel-badge {
@@ -927,11 +977,52 @@ h1:focus { outline: none; }
     max-width: 600px;
     margin: 24px auto;
     padding: 0;
-    background: var(--white);
-    border: 1px solid #e8e5e0;
-    border-radius: 14px;
-    box-shadow: 0 2px 12px rgba(13, 31, 60, 0.06);
-    overflow: hidden;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+/* ===== iOS TOGGLE SWITCH ===== */
+.ios-toggle {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+}
+.ios-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+.ios-toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: #d0cdc8;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.25s;
+}
+.ios-toggle-slider::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform 0.25s;
+}
+.ios-toggle input:checked + .ios-toggle-slider {
+    background: var(--lime, #7fff4f);
+}
+.ios-toggle input:checked + .ios-toggle-slider::before {
+    transform: translateX(16px);
 }
 
 /* ===== STICKY TOOLBAR / FILTERS ===== */
@@ -2751,6 +2842,7 @@ h1:focus { outline: none; }
     flex-wrap: wrap;
     gap: 8px;
     border-bottom: 1px solid #e8e5e0;
+    background: var(--white, #fff);
 }
 
 .item-modal-section {

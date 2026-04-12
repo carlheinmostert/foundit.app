@@ -269,35 +269,24 @@ function iconScanType(cx, cy, r, color) {
 
 function iconHandshake(cx, cy, r, color) {
   const s = r;
-  const sw = r * 0.1;
+  const sw = r * 0.11;
   let d = '';
-  // Open palm — curved fingers pointing up
-  const palmY = cy + s * 0.15;
-  const palmW = s * 0.7, palmH = s * 0.25;
-  // Palm base (curved)
-  d += `<path d="M${(cx-palmW).toFixed(1)} ${palmY.toFixed(1)} Q${cx} ${(palmY+palmH*1.8).toFixed(1)} ${(cx+palmW).toFixed(1)} ${palmY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.3).toFixed(1)}" stroke-linecap="round"/>`;
-  // Fingers — 4 short lines fanning up from palm
-  const fingers = [-0.55, -0.2, 0.15, 0.5];
-  const fingerLen = s * 0.3;
-  for (const fx of fingers) {
-    const bx = cx + palmW * fx;
-    const by = palmY - s * 0.02;
-    const angle = -Math.PI/2 + fx * 0.25;
-    const tx = bx + Math.cos(angle) * fingerLen;
-    const ty = by + Math.sin(angle) * fingerLen;
-    d += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
-  }
-  // Thumb — angled out left
-  const thumbBx = cx - palmW * 0.75, thumbBy = palmY + s * 0.05;
-  d += `<line x1="${thumbBx.toFixed(1)}" y1="${thumbBy.toFixed(1)}" x2="${(thumbBx - s*0.2).toFixed(1)}" y2="${(thumbBy - s*0.2).toFixed(1)}" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
-  // Box sitting on the palm
-  const boxW = s * 0.65, boxH = s * 0.5;
-  const boxX = cx - boxW/2, boxY = palmY - boxH - s*0.35;
-  d += `<rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" rx="${(s*0.06).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.3).toFixed(1)}"/>`;
-  // Box tape/seal line
-  d += `<line x1="${cx.toFixed(1)}" y1="${boxY.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(boxY+boxH).toFixed(1)}" stroke="${color}" stroke-width="${(sw*0.8).toFixed(1)}" opacity="0.5"/>`;
-  // Box flap — V shape on top
-  d += `<path d="M${boxX.toFixed(1)} ${boxY.toFixed(1)} L${cx.toFixed(1)} ${(boxY - boxH*0.22).toFixed(1)} L${(boxX+boxW).toFixed(1)} ${boxY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.1).toFixed(1)}" stroke-linejoin="round"/>`;
+  // Two people — simple head + body silhouettes
+  const gap = s * 0.55; // half-distance between figures
+  // Left person
+  const lx = cx - gap;
+  d += `<circle cx="${lx.toFixed(1)}" cy="${(cy - s*0.35).toFixed(1)}" r="${(s*0.2).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}"/>`;
+  d += `<path d="M${(lx - s*0.28).toFixed(1)} ${(cy + s*0.35).toFixed(1)} Q${(lx - s*0.28).toFixed(1)} ${(cy - s*0.05).toFixed(1)} ${lx.toFixed(1)} ${(cy - s*0.05).toFixed(1)} Q${(lx + s*0.28).toFixed(1)} ${(cy - s*0.05).toFixed(1)} ${(lx + s*0.28).toFixed(1)} ${(cy + s*0.35).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
+  // Right person
+  const rx = cx + gap;
+  d += `<circle cx="${rx.toFixed(1)}" cy="${(cy - s*0.35).toFixed(1)}" r="${(s*0.2).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}"/>`;
+  d += `<path d="M${(rx - s*0.28).toFixed(1)} ${(cy + s*0.35).toFixed(1)} Q${(rx - s*0.28).toFixed(1)} ${(cy - s*0.05).toFixed(1)} ${rx.toFixed(1)} ${(cy - s*0.05).toFixed(1)} Q${(rx + s*0.28).toFixed(1)} ${(cy - s*0.05).toFixed(1)} ${(rx + s*0.28).toFixed(1)} ${(cy + s*0.35).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
+  // Connecting arc between them (reunion)
+  const arcY = cy + s * 0.55;
+  d += `<path d="M${(lx + s*0.15).toFixed(1)} ${(cy + s*0.3).toFixed(1)} Q${cx.toFixed(1)} ${(arcY + s*0.15).toFixed(1)} ${(rx - s*0.15).toFixed(1)} ${(cy + s*0.3).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1).toFixed(1)}" stroke-linecap="round" stroke-dasharray="3 3"/>`;
+  // Small heart above the arc centre
+  const hx = cx, hy = cy + s * 0.5, hs = s * 0.12;
+  d += `<path d="M${hx} ${(hy+hs*0.8).toFixed(1)} C${(hx-hs*0.1).toFixed(1)} ${(hy+hs*0.4).toFixed(1)} ${(hx-hs).toFixed(1)} ${(hy+hs*0.1).toFixed(1)} ${(hx-hs).toFixed(1)} ${(hy-hs*0.2).toFixed(1)} C${(hx-hs).toFixed(1)} ${(hy-hs*0.7).toFixed(1)} ${hx} ${(hy-hs*0.7).toFixed(1)} ${hx} ${(hy-hs*0.1).toFixed(1)} C${hx} ${(hy-hs*0.7).toFixed(1)} ${(hx+hs).toFixed(1)} ${(hy-hs*0.7).toFixed(1)} ${(hx+hs).toFixed(1)} ${(hy-hs*0.2).toFixed(1)} C${(hx+hs).toFixed(1)} ${(hy+hs*0.1).toFixed(1)} ${(hx+hs*0.1).toFixed(1)} ${(hy+hs*0.4).toFixed(1)} ${hx} ${(hy+hs*0.8).toFixed(1)}Z" fill="${color}"/>`;
   return d;
 }
 
