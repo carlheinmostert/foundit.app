@@ -1,0 +1,43 @@
+{
+  "variant": "re-store",
+  "version": 1,
+  "colors": {
+    "bg": "#0d1f3c",
+    "module": "#ff5f00",
+    "ring": "#ffffff",
+    "tick": "#ff5f00",
+    "tagline": "#ffffff"
+  },
+  "text": {
+    "brandName": "RE.STORE",
+    "tagline": "LOST|FOUND|RETURNED"
+  },
+  "urls": [
+    "https://re.store",
+    "https://re.store/item/abc123demo"
+  ],
+  "motif": {
+    "type": "map-pin",
+    "sizeRatio": 0.24,
+    "dotRadiusRatio": 0.04,
+    "ringGapMultiplier": 2.5,
+    "pinScale": 1.0,
+    "pinDotMultiplier": 1.15,
+    "pinDotSpacing": 2.8
+  },
+  "qr": {
+    "errorCorrection": "H",
+    "margin": 2,
+    "moduleCornerRadius": 0.15
+  },
+  "sizes": [400, 280, 180],
+  "inlineLayouts": [
+    { "height": 80, "label": "XL — Hero" },
+    { "height": 56, "label": "Large — Header" },
+    { "height": 40, "label": "Medium — Nav" }
+  ],
+  "poweredBy": {
+    "text": "POWERED BY",
+    "enabled": true
+  }
+}

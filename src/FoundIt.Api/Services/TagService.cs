@@ -10,6 +10,10 @@ namespace FoundIt.Api.Services;
 
 public sealed class TagService : ITagService
 {
+    // 53-char unambiguous alphabet – excludes 0/O, 1/l/I to avoid visual confusion on printed labels
+    private const string OpaqueIdAlphabet = "2345679ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz";
+    private const int OpaqueIdLength = 7;
+
     private readonly AppDbContext _db;
     private readonly IFileStorageService _fileStorage;
     private readonly string _finderBaseUrl;
@@ -42,7 +46,7 @@ public sealed class TagService : ITagService
 
         try
         {
-            var opaqueId = await NanoidDotNet.Nanoid.GenerateAsync(size: 21);
+            var opaqueId = await NanoidDotNet.Nanoid.GenerateAsync(alphabet: OpaqueIdAlphabet, size: OpaqueIdLength);
             var now = DateTime.UtcNow;
 
             var tag = new Tag
@@ -223,12 +227,12 @@ public sealed class TagService : ITagService
             var now = DateTime.UtcNow;
             var tags = new List<Tag>(quantity);
 
-            // Generate opaque IDs up front; nanoid 21-char collisions are astronomical
-            // but do a bulk uniqueness check against existing Tags to be safe.
+            // Generate opaque IDs up front with collision check against existing Tags.
+            // 7-char IDs from a 53-char alphabet give ~1.17 billion combinations.
             var opaqueIds = new HashSet<string>();
             while (opaqueIds.Count < quantity)
             {
-                opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(size: 21));
+                opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(alphabet: OpaqueIdAlphabet, size: OpaqueIdLength));
             }
 
             var existing = await _db.Tags
@@ -241,7 +245,7 @@ public sealed class TagService : ITagService
                 opaqueIds.Remove(collided);
                 while (opaqueIds.Count < quantity)
                 {
-                    opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(size: 21));
+                    opaqueIds.Add(await NanoidDotNet.Nanoid.GenerateAsync(alphabet: OpaqueIdAlphabet, size: OpaqueIdLength));
                 }
             }
 

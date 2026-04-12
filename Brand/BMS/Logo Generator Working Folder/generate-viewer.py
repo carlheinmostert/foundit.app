@@ -34,6 +34,10 @@ with open(json_path, 'r') as f:
 
 config_json = json.dumps(config, indent=2)
 
+motif_type = config.get("motif", {}).get("type", "checkmark")
+motif_title = "Target Motif" if motif_type == "map-pin" else "Checkmark Motif"
+motif_desc = "target" if motif_type == "map-pin" else "checkmark"
+
 # The HTML template with the embedded config
 html = f'''<!DOCTYPE html>
 <html lang="en">
@@ -139,7 +143,7 @@ html = f'''<!DOCTYPE html>
 <div class="slider-row"><label>Size</label><input type="range" id="textOnlySlider" min="20" max="200" value="80"><span class="size-val" id="textOnlySize">80px</span></div>
 <div class="dl-row"><button class="dl-btn" id="textOnlyDl" style="border-color:{config['colors']['module']};color:{config['colors']['module']}">Download SVG</button></div>
 
-<div class="section-header"><h2>Checkmark Motif</h2><p>Ring + checkmark circle — standalone brand mark</p></div>
+<div class="section-header"><h2>{motif_title}</h2><p>Ring + {motif_desc} — standalone brand mark</p></div>
 <div style="display:flex;justify-content:center;"><div class="inline-preview" id="motifPreview" style="background:var(--navy);padding:16px;display:inline-flex;"></div></div>
 <div class="slider-row"><label>Size</label><input type="range" id="motifSlider" min="40" max="400" value="200"><span class="size-val" id="motifSize">200px</span></div>
 <div class="dl-row"><button class="dl-btn" id="motifDl" style="border-color:{config['colors']['module']};color:{config['colors']['module']}">Download SVG</button></div>
@@ -191,15 +195,19 @@ let currentUrlIndex = 0;
 
 function dot(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); }
 
-function drawRingCheck(ctx, cx, cy, size, dotR) {
+function drawRing(ctx, cx, cy, size, dotR) {
     const logoR = size/2 - dotR;
     const gap = dotR * CONFIG.motif.ringGapMultiplier;
     const n = Math.max(8, Math.round(2*Math.PI*logoR / gap));
     ctx.fillStyle = C.ring;
     for (let i=0; i<n; i++) { const a=(i/n)*Math.PI*2-Math.PI/2; dot(ctx, cx+Math.cos(a)*logoR, cy+Math.sin(a)*logoR, dotR); }
-    const s = logoR * CONFIG.motif.checkmarkScale;
+    return logoR;
+}
+
+function drawCheckmarkInner(ctx, cx, cy, logoR, dotR) {
+    const s = logoR * (CONFIG.motif.checkmarkScale||0.75);
     const p1={x:cx-s*0.55,y:cy+s*0.1}, p2={x:cx-s*0.05,y:cy+s*0.5}, p3={x:cx+s*0.65,y:cy-s*0.5};
-    const cdr=Math.max(dotR*CONFIG.motif.checkmarkDotMultiplier,dotR+0.5), sp=cdr*CONFIG.motif.checkmarkSpacing;
+    const cdr=Math.max(dotR*(CONFIG.motif.checkmarkDotMultiplier||1.15),dotR+0.5), sp=cdr*(CONFIG.motif.checkmarkSpacing||2.2);
     ctx.fillStyle = C.tick;
     const len1=Math.sqrt((p2.x-p1.x)**2+(p2.y-p1.y)**2);
     const len2=Math.sqrt((p3.x-p2.x)**2+(p3.y-p2.y)**2);
@@ -211,6 +219,33 @@ function drawRingCheck(ctx, cx, cy, size, dotR) {
         else{const t=(d-len1)/len2;px=p2.x+(p3.x-p2.x)*t;py=p2.y+(p3.y-p2.y)*t;}
         dot(ctx,px,py,cdr);
     }
+}
+
+function drawMapPinInner(ctx, cx, cy, logoR, dotR) {
+    // 3 inner dot-circles at equal radial spacing from the outer ring
+    // Outer ring (white) is at logoR; inner rings at 3/4, 2/4, 1/4
+    const gap = dotR * CONFIG.motif.ringGapMultiplier;
+    const step = logoR / 4;
+    const rings = [
+        { r: step * 3, color: C.tick },
+        { r: step * 2, color: C.ring },
+        { r: step * 1, color: C.tick }
+    ];
+    for (const ring of rings) {
+        const n = Math.max(6, Math.round(2 * Math.PI * ring.r / gap));
+        ctx.fillStyle = ring.color;
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+            dot(ctx, cx + Math.cos(a) * ring.r, cy + Math.sin(a) * ring.r, dotR);
+        }
+    }
+}
+
+function drawRingCheck(ctx, cx, cy, size, dotR) {
+    const logoR = drawRing(ctx, cx, cy, size, dotR);
+    const mtype = (CONFIG.motif.type||'checkmark');
+    if(mtype === 'map-pin') { drawMapPinInner(ctx, cx, cy, logoR, dotR); }
+    else { drawCheckmarkInner(ctx, cx, cy, logoR, dotR); }
 }
 
 // ── Pure Vector SVG Builders ──
@@ -233,7 +268,7 @@ function svgDotText(text, dotSize, color, hPad) {
     return {svg:circles, width:w, height:h};
 }
 
-function svgRingCheck(cx, cy, size, dotR) {
+function svgRing(cx, cy, size, dotR) {
     const logoR = size/2 - dotR;
     const gap = dotR * CONFIG.motif.ringGapMultiplier;
     const n = Math.max(8, Math.round(2*Math.PI*logoR / gap));
@@ -242,9 +277,14 @@ function svgRingCheck(cx, cy, size, dotR) {
         const a=(i/n)*Math.PI*2-Math.PI/2;
         els+=`<circle cx="${(cx+Math.cos(a)*logoR).toFixed(2)}" cy="${(cy+Math.sin(a)*logoR).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${C.ring}"/>`;
     }
-    const s = logoR * CONFIG.motif.checkmarkScale;
+    return {els, logoR};
+}
+
+function svgCheckmarkInner(cx, cy, logoR, dotR) {
+    const s = logoR * (CONFIG.motif.checkmarkScale||0.75);
     const p1={x:cx-s*0.55,y:cy+s*0.1}, p2={x:cx-s*0.05,y:cy+s*0.5}, p3={x:cx+s*0.65,y:cy-s*0.5};
-    const cdr=Math.max(dotR*CONFIG.motif.checkmarkDotMultiplier,dotR+0.5), sp=cdr*CONFIG.motif.checkmarkSpacing;
+    const cdr=Math.max(dotR*(CONFIG.motif.checkmarkDotMultiplier||1.15),dotR+0.5), sp=cdr*(CONFIG.motif.checkmarkSpacing||2.2);
+    let els='';
     const len1=Math.sqrt((p2.x-p1.x)**2+(p2.y-p1.y)**2);
     const len2=Math.sqrt((p3.x-p2.x)**2+(p3.y-p2.y)**2);
     const totalLen=len1+len2;
@@ -256,6 +296,34 @@ function svgRingCheck(cx, cy, size, dotR) {
         els+=`<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${cdr.toFixed(2)}" fill="${C.tick}"/>`;
     }
     return els;
+}
+
+function svgMapPinInner(cx, cy, logoR, dotR) {
+    const gap = dotR * CONFIG.motif.ringGapMultiplier;
+    const step = logoR / 4;
+    const rings = [
+        { r: step * 3, color: C.tick },
+        { r: step * 2, color: C.ring },
+        { r: step * 1, color: C.tick }
+    ];
+    let els = '';
+    for (const ring of rings) {
+        const n = Math.max(6, Math.round(2 * Math.PI * ring.r / gap));
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+            els += `<circle cx="${(cx + Math.cos(a) * ring.r).toFixed(2)}" cy="${(cy + Math.sin(a) * ring.r).toFixed(2)}" r="${dotR.toFixed(2)}" fill="${ring.color}"/>`;
+        }
+    }
+    return els;
+}
+
+function svgRingCheck(cx, cy, size, dotR) {
+    const ring = svgRing(cx, cy, size, dotR);
+    const mtype = (CONFIG.motif.type||'checkmark');
+    let inner;
+    if(mtype === 'map-pin') { inner = svgMapPinInner(cx, cy, ring.logoR, dotR); }
+    else { inner = svgCheckmarkInner(cx, cy, ring.logoR, dotR); }
+    return ring.els + inner;
 }
 
 function svgQR(qr, sizePx) {
@@ -522,7 +590,7 @@ function exportTextOnlySVG() {
     downloadSVG(content, totalW, totalH, 'logo-textonly.svg');
 }
 
-// ── Checkmark Motif: ring + checkmark circle ──
+// ── Motif: ring + inner symbol ──
 function renderMotif(px) {
     const area = document.getElementById('motifPreview');
     area.innerHTML = '';

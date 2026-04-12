@@ -1185,8 +1185,8 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.Property<string>("OpaqueId")
                         .IsRequired()
-                        .HasMaxLength(21)
-                        .HasColumnType("character varying(21)");
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
 
                     b.Property<Guid?>("PrePrintBatchId")
                         .HasColumnType("uuid");

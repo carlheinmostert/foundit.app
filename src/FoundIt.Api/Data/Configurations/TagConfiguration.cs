@@ -15,7 +15,7 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
 
         builder.Property(t => t.OpaqueId)
             .IsRequired()
-            .HasMaxLength(21);
+            .HasMaxLength(7);
 
         builder.Property(t => t.Status)
             .IsRequired()
