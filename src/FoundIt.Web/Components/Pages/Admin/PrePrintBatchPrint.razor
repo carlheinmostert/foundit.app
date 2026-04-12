@@ -62,7 +62,8 @@ else if (_batch is not null)
                                 _variant.Config,
                                 (double)_batch!.CellWidthMm,
                                 (double)_batch!.CellHeightMm,
-                                new TagVariantOverrides { QrPayload = tagUrl }))
+                                new TagVariantOverrides { QrPayload = tagUrl },
+                                watermark: false))
                         </div>
                     }
                 </div>

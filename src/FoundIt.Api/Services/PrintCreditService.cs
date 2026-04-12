@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using FoundIt.Api.Data;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
@@ -153,14 +155,37 @@ public sealed class PrintCreditService : IPrintCreditService
                 .SetProperty(a => a.UpdatedAt, DateTime.UtcNow), cancellationToken);
     }
 
-    // Watermark token generation is intentionally mothballed. The original
-    // intent was a tamper-proof per-print mark rendered into the printable
-    // sheet so leaked physical copies could be traced back to a PrintSession.
-    // The visible render was removed during Phase 4 testing because users
-    // found it distracting, and the unkeyed SHA-256 it used was not actually
-    // tamper-proof anyway. The PrintSession row itself (account/item/time)
-    // is enough audit data for everything we need today. Restoring proper
-    // HMAC-keyed watermarking is tracked in a GitHub TODO.
+    public async Task<int> ExpireStaleReservationsAsync(CancellationToken cancellationToken = default)
+    {
+        var cutoff = DateTime.UtcNow.AddMinutes(-5);
+
+        var staleSessions = await _db.PrintSessions
+            .Where(s => s.State == PrintSessionState.Reserved && s.ReservedAt < cutoff)
+            .ToListAsync(cancellationToken);
+
+        if (staleSessions.Count == 0)
+            return 0;
+
+        foreach (var session in staleSessions)
+        {
+            session.State = PrintSessionState.Expired;
+            session.ConfirmedAt = DateTime.UtcNow;
+
+            await _db.Users
+                .Where(a => a.Id == session.AccountId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.PrintCreditsRemaining, a => a.PrintCreditsRemaining + session.StickerCount)
+                    .SetProperty(a => a.UpdatedAt, DateTime.UtcNow), cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return staleSessions.Count;
+    }
+
     private static string GenerateWatermarkToken(Guid accountId, Guid itemId, DateTime timestamp)
-        => string.Empty;
+    {
+        var input = $"{accountId}:{itemId}:{timestamp:O}";
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+        return Convert.ToHexString(hash)[..12];
+    }
 }

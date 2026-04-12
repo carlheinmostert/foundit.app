@@ -9,4 +9,5 @@ public interface IPrintCreditService
     Task<bool> ConfirmAsync(Guid sessionId, Guid accountId, CancellationToken cancellationToken = default);
     Task<bool> RefundAsync(Guid sessionId, Guid accountId, CancellationToken cancellationToken = default);
     Task GrantAsync(Guid accountId, int credits, CancellationToken cancellationToken = default);
+    Task<int> ExpireStaleReservationsAsync(CancellationToken cancellationToken = default);
 }

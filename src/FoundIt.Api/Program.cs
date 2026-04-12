@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
+using FoundIt.Api.Jobs;
 using Hangfire;
 using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
@@ -241,6 +242,12 @@ try
     }
 
     app.UseHangfireDashboard("/hangfire");
+
+    RecurringJob.AddOrUpdate<ExpireStaleReservationsJob>(
+        "expire-stale-print-reservations",
+        job => job.ExecuteAsync(CancellationToken.None),
+        "*/2 * * * *");
+
     app.MapControllers();
     app.MapHub<NotificationHub>("/hubs/notifications");
 
