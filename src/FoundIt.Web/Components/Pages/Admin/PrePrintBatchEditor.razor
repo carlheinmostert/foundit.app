@@ -31,37 +31,14 @@
     }
 </Breadcrumb>
 
-<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
     }
     else if (_entityId.HasValue)
     {
-    <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
-    <div style="flex:0 1 25%; min-width:300px;">
         <MudPaper Elevation="1" Style="border-radius:12px;">
-            <div class="item-modal-actions">
-                @if (_status == "Draft")
-                {
-                    <button class="btn-action danger" @onclick="@(() => _showDelete = true)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-                        Delete
-                    </button>
-                }
-            </div>
-            @if (_showDelete)
-            {
-                <div style="padding:0 24px 16px;">
-                    <div style="background:#fff0f0;border:2px solid var(--red);border-radius:12px;padding:16px;">
-                        <div style="font-weight:600;color:var(--red);margin-bottom:8px;">Delete this draft batch?</div>
-                        <div style="display:flex;gap:8px;">
-                            <button @onclick="ConfirmDelete" style="flex:1;padding:10px;background:var(--red);color:white;border:none;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Yes, Delete</button>
-                            <button @onclick="@(() => _showDelete = false)" style="flex:1;padding:10px;background:var(--cream);color:var(--navy);border:2px solid #e0ddd8;border-radius:8px;font-family:'DM Sans';font-weight:600;cursor:pointer;">Cancel</button>
-                        </div>
-                    </div>
-                </div>
-            }
             <div style="padding:24px; display:flex; flex-direction:column; gap:14px;">
                 <MudTextField @bind-Value="_name" Label="Batch name" Variant="Variant.Outlined" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
                 <MudTextField @bind-Value="_notes" Label="Notes (internal)" Variant="Variant.Outlined" Lines="2" Immediate="true" DebounceInterval="1500" OnDebounceIntervalElapsed="Save" Disabled="@(_status != "Draft")" />
@@ -75,72 +52,15 @@
                         <MudSelectItem T="Guid?" Value="@((Guid?)v.Id)">@v.Name</MudSelectItem>
                     }
                 </MudSelect>
-            </div>
 
-            <div style="padding:0 24px 24px;">
-                <div style="font-family:'Fraunces',serif; font-size:15px; font-weight:700; color:var(--navy); margin-bottom:6px;">Print recipe</div>
-                <div style="font-size:11px; color:#8a8f9a; margin-bottom:14px; line-height:1.4;">
-                    How the batch lays out on physical media for the printer. Same shape as the self-print sheet builder.
-                </div>
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:6px;">Sticker shape</div>
-                <div class="self-print-custom-shape-toggle" style="margin-bottom:14px;">
-                    @foreach (var s in new[] { "Square", "Rectangle", "Circle" })
-                    {
-                        var shape = s;
-                        <button type="button"
-                                class="shape-pill @(_shape == shape ? "active" : "")"
-                                @onclick="@(() => SetShape(shape))"
-                                disabled="@(_status != "Draft")">@shape</button>
-                    }
-                </div>
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:6px;">Paper orientation</div>
-                <div class="self-print-layout-picker" style="margin-bottom:14px;">
-                    @foreach (var o in new[] { "Portrait", "Landscape" })
-                    {
-                        var orientation = o;
-                        <button type="button"
-                                class="layout-chip @(_orientation == orientation ? "active" : "")"
-                                @onclick="@(() => SetOrientation(orientation))"
-                                disabled="@(_status != "Draft")">@orientation</button>
-                    }
-                </div>
-
-                @* Width and height are always editable independently. The Shape pill above
-                   is just a hint for the variant rendering (Square / Circle clamps width=height
-                   when toggled, Rectangle leaves them free). *@
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker width — @_cellWidthMm.ToString("F0") mm</div>
-                <input type="range" class="self-print-mode-slider" min="5" max="200" step="1" value="@((int)_cellWidthMm)" @oninput="OnCellWidthInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Sticker height — @_cellHeightMm.ToString("F0") mm</div>
-                <input type="range" class="self-print-mode-slider" min="5" max="290" step="1" value="@((int)_cellHeightMm)" @oninput="OnCellHeightInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Columns — @_cols</div>
-                <input type="range" class="self-print-mode-slider" min="1" max="12" step="1" value="@_cols" @oninput="OnColsInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Rows — @_rows</div>
-                <input type="range" class="self-print-mode-slider" min="1" max="20" step="1" value="@_rows" @oninput="OnRowsInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin:14px 0 4px;">Top margin — @_topMm.ToString("F1") mm</div>
-                <input type="range" class="self-print-mode-slider" min="0" max="50" step="0.5" value="@_topMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnTopInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Left margin — @_leftMm.ToString("F1") mm</div>
-                <input type="range" class="self-print-mode-slider" min="0" max="50" step="0.5" value="@_leftMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnLeftInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Horizontal gap — @_hGapMm.ToString("F1") mm</div>
-                <input type="range" class="self-print-mode-slider" min="0" max="30" step="0.5" value="@_hGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnHGapInput" disabled="@(_status != "Draft")" />
-
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Vertical gap — @_vGapMm.ToString("F1") mm</div>
-                <input type="range" class="self-print-mode-slider" min="0" max="30" step="0.5" value="@_vGapMm.ToString(System.Globalization.CultureInfo.InvariantCulture)" @oninput="OnVGapInput" disabled="@(_status != "Draft")" />
-
-                <div class="self-print-sheet-readout" style="margin-top:14px;">
-                    <div class="self-print-custom-summary">
-                        <strong>@(_cols * _rows) tags per sheet</strong> ·
-                        <strong>@SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "")</strong> for @_quantity tags
-                        · @_orientation A4
+                @* Tag variant preview *@
+                @if (ActiveVariant is not null)
+                {
+                    <div style="display:flex; justify-content:center; padding:16px; background:var(--cream); border-radius:10px;">
+                        <img src="@VariantPreviewDataUri()" alt="Tag variant preview"
+                             style="width:140px; height:140px; object-fit:contain;" />
                     </div>
-                </div>
+                }
             </div>
 
             @if (_status == "Draft")
@@ -161,6 +81,7 @@
             {
                 <div style="padding:0 24px 24px;">
                     <div style="background:var(--cream);padding:14px 16px;border-radius:10px;border:1px solid #e0ddd8;">
+                        <div style="font-family:monospace; font-size:11px; color:#8a8f9a; margin-bottom:4px;">Batch # @_entityId.Value.ToString()[..8].ToUpperInvariant()</div>
                         <div style="font-weight:700;font-size:13px;color:var(--navy);">@_quantity tags minted · @_claimedCount claimed</div>
                         @if (_mintedAt is not null)
                         {
@@ -172,63 +93,10 @@
                         }
                     </div>
 
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4"
-                               Style="background:var(--navy);color:var(--lime3);"
-                               StartIcon="@Icons.Material.Filled.Print"
-                               OnClick="@(() => Navigation.NavigateTo($"/admin/pre-print-batches/{_entityId}/print"))">
-                        Print sheets in-browser
-                    </MudButton>
-                    <div style="font-size:11px; color:#8a8f9a; margin-top:6px; text-align:center;">
-                        Opens the print view: one sheet per tag, tiled with @CopiesPerSheet copies each. Use this for in-house promotional runs.
-                    </div>
-
-                    <MudButton Variant="Variant.Outlined" FullWidth="true" Class="mt-3"
-                               StartIcon="@Icons.Material.Filled.Download"
-                               OnClick="DownloadManifest">
-                        Download manifest CSV
-                    </MudButton>
-                    <div style="font-size:11px; color:#8a8f9a; margin-top:6px; text-align:center;">
-                        CSV for handing off to an external physical printer. Columns: index, opaqueId, qrUrl, shortCode, batchName.
-                    </div>
                 </div>
             }
-        </MudPaper>
-    </div>
 
-    @* Preview panel: shows the first sheet of the print run, tiled with the
-       chosen tag variant scaled to the cell dimensions. Same machinery as
-       the SelfPrintPage preview. *@
-    <div style="flex:1 1 auto; min-width:320px;">
-        <div style="font-family:'Fraunces',serif; font-size:14px; font-weight:700; color:var(--navy); margin-bottom:8px;">
-            Sheet preview
-        </div>
-        <div style="font-size:11px; color:#8a8f9a; margin-bottom:12px; line-height:1.4;">
-            @CopiesPerSheet copies per sheet · @_quantity unique tag@(_quantity != 1 ? "s" : "") · @SheetsPerRun sheet@(SheetsPerRun != 1 ? "s" : "") total (@(_quantity * CopiesPerSheet) stickers)
-            @if (ActiveVariant is null)
-            {
-                <text> · pick a tag variant to render the design</text>
-            }
-        </div>
-        <div class="self-print-preview">
-            <div class="self-print-sheet plain-mode" style="@SheetCssVars">
-                @if (ActiveVariant is not null)
-                {
-                    @for (var i = 0; i < CellsOnFirstSheet; i++)
-                    {
-                        <div class="self-print-cell">
-                            @((MarkupString)VariantSvg.Render(
-                                ActiveVariant.Config,
-                                (double)_cellWidthMm,
-                                (double)_cellHeightMm,
-                                new TagVariantOverrides { QrPayload = FinderUrl },
-                                watermark: false))
-                        </div>
-                    }
-                }
-            </div>
-        </div>
-    </div>
-    </div>
+        </MudPaper>
     }
 </MudContainer>
 
@@ -255,60 +123,17 @@
     private DateTime? _mintedAt;
     private DateTime? _manifestExportedAt;
 
-    // Print recipe state
-    private string _shape = "Square";
-    private string _orientation = "Portrait";
-    private decimal _paperWidthMm = 210m;
-    private decimal _paperHeightMm = 297m;
-    private int _cols = 4;
-    private int _rows = 6;
-    private decimal _cellWidthMm = 40m;
-    private decimal _cellHeightMm = 40m;
-    private decimal _topMm = 8m;
-    private decimal _leftMm = 8m;
-    private decimal _hGapMm;
-    private decimal _vGapMm;
-    private int SheetsPerRun => Math.Max(1, _quantity);
-    private int CopiesPerSheet => Math.Max(1, _cols * _rows);
+    private string VariantPreviewDataUri()
+    {
+        if (ActiveVariant is null) return "";
+        var svg = VariantSvg.Render(ActiveVariant.Config, 40, 40);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
+        return $"data:image/svg+xml;base64,{base64}";
+    }
 
-    // Preview support
     private TagVariantDto? ActiveVariant => _tagVariantId.HasValue
         ? _tagVariants.FirstOrDefault(v => v.Id == _tagVariantId.Value)
         : null;
-
-    private int CellsOnFirstSheet => CopiesPerSheet;
-
-    private string SheetCssVars
-    {
-        get
-        {
-            var ci = System.Globalization.CultureInfo.InvariantCulture;
-            var w = _paperWidthMm.ToString(ci);
-            var h = _paperHeightMm.ToString(ci);
-            return $"width:{w}mm !important;height:{h}mm !important;"
-                + $"--sp-sheet-w:{w}mm;"
-                + $"--sp-sheet-h:{h}mm;"
-                + $"--sp-cell-w:{_cellWidthMm.ToString(ci)}mm;"
-                + $"--sp-cell-h:{_cellHeightMm.ToString(ci)}mm;"
-                + $"--sp-cols:{_cols};"
-                + $"--sp-top:{_topMm.ToString(ci)}mm;"
-                + $"--sp-left:{_leftMm.ToString(ci)}mm;"
-                + $"--sp-hgap:{_hGapMm.ToString(ci)}mm;"
-                + $"--sp-vgap:{_vGapMm.ToString(ci)}mm;";
-        }
-    }
-
-    private string FinderUrl
-    {
-        get
-        {
-            var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
-            // For preview purposes, point at a sample finder slug — the actual
-            // OpaqueIds are minted at Mint time, one per Tag row, and the
-            // physical printer reads them from the manifest CSV.
-            return $"{finderBase}/item/PREVIEW";
-        }
-    }
 
     private List<TagVariantDto> _tagVariants = [];
 
@@ -381,18 +206,6 @@
         _status = dto.Status;
         _mintedAt = dto.MintedAt;
         _manifestExportedAt = dto.ManifestExportedAt;
-        _shape = dto.Shape;
-        _orientation = dto.Orientation;
-        _paperWidthMm = dto.PaperWidthMm;
-        _paperHeightMm = dto.PaperHeightMm;
-        _cols = dto.Cols;
-        _rows = dto.Rows;
-        _cellWidthMm = dto.CellWidthMm;
-        _cellHeightMm = dto.CellHeightMm;
-        _topMm = dto.TopMarginMm;
-        _leftMm = dto.LeftMarginMm;
-        _hGapMm = dto.HorizontalGapMm;
-        _vGapMm = dto.VerticalGapMm;
         _loading = false;
     }
 
@@ -403,10 +216,6 @@
         _hasEdits = true;
         try
         {
-            // Recalculate paper dims from orientation in case the user just toggled it.
-            _paperWidthMm = _orientation == "Landscape" ? 297m : 210m;
-            _paperHeightMm = _orientation == "Landscape" ? 210m : 297m;
-
             await Api.PatchAsync<SavePrePrintBatchRequest, PrePrintBatchDto>(
                 $"/v1/admin/pre-print-batches/{_entityId}",
                 new SavePrePrintBatchRequest
@@ -416,18 +225,6 @@
                     Quantity = _quantity,
                     RetailSku = _retailSku,
                     TagVariantId = _tagVariantId,
-                    Shape = _shape,
-                    Orientation = _orientation,
-                    PaperWidthMm = _paperWidthMm,
-                    PaperHeightMm = _paperHeightMm,
-                    Cols = _cols,
-                    Rows = _rows,
-                    CellWidthMm = _cellWidthMm,
-                    CellHeightMm = _cellHeightMm,
-                    TopMarginMm = _topMm,
-                    LeftMarginMm = _leftMm,
-                    HorizontalGapMm = _hGapMm,
-                    VerticalGapMm = _vGapMm,
                 });
             ShowToast("Saved");
         }
@@ -438,67 +235,6 @@
         }
     }
 
-    // ── Print recipe input handlers ───────────────────────────────────────
-
-    private void SetShape(string s)
-    {
-        _shape = s;
-        // Square / Circle keeps the cell as a 1:1 bounding box. Use the
-        // smaller existing dimension as the side so we don't blow past A4.
-        if (s == "Square" || s == "Circle")
-        {
-            var side = Math.Min(_cellWidthMm, _cellHeightMm);
-            _cellWidthMm = side;
-            _cellHeightMm = side;
-        }
-        _ = Save();
-    }
-    private void SetOrientation(string o) { _orientation = o; _ = Save(); }
-
-    private void OnCellWidthInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        {
-            _cellWidthMm = Math.Clamp(v, 5m, 200m);
-            // Square / Circle: keep height locked to width.
-            if (_shape == "Square" || _shape == "Circle") _cellHeightMm = _cellWidthMm;
-            _ = Save();
-        }
-    }
-    private void OnCellHeightInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        {
-            _cellHeightMm = Math.Clamp(v, 5m, 290m);
-            if (_shape == "Square" || _shape == "Circle") _cellWidthMm = _cellHeightMm;
-            _ = Save();
-        }
-    }
-    private void OnColsInput(ChangeEventArgs e)
-    { if (int.TryParse(e.Value?.ToString(), out var v)) { _cols = Math.Clamp(v, 1, 12); _ = Save(); } }
-    private void OnRowsInput(ChangeEventArgs e)
-    { if (int.TryParse(e.Value?.ToString(), out var v)) { _rows = Math.Clamp(v, 1, 20); _ = Save(); } }
-    private void OnTopInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _topMm = Math.Clamp(v, 0m, 50m); _ = Save(); }
-    }
-    private void OnLeftInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _leftMm = Math.Clamp(v, 0m, 50m); _ = Save(); }
-    }
-    private void OnHGapInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _hGapMm = Math.Clamp(v, 0m, 30m); _ = Save(); }
-    }
-    private void OnVGapInput(ChangeEventArgs e)
-    {
-        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-        { _vGapMm = Math.Clamp(v, 0m, 30m); _ = Save(); }
-    }
-
     private async Task MintBatch()
     {
         if (!_entityId.HasValue || _minting) return;
@@ -506,7 +242,6 @@
         StateHasChanged();
         try
         {
-            // Make sure the latest edits are saved before we lock the batch.
             await Save();
             var result = await Api.PostAsync<object, MintResponse>($"/v1/admin/pre-print-batches/{_entityId}/mint", new { });
             if (result is not null)
@@ -531,24 +266,6 @@
         }
     }
 
-    private async Task DownloadManifest()
-    {
-        if (!_entityId.HasValue) return;
-        try
-        {
-            var bytes = await Api.GetBytesAsync($"/v1/admin/pre-print-batches/{_entityId}/manifest.csv");
-            if (bytes is null) { ShowToast("Manifest download failed", "error"); return; }
-            var base64 = Convert.ToBase64String(bytes);
-            await JS.InvokeVoidAsync("downloadFileFromBase64", base64, $"pre-print-manifest-{_entityId}.csv", "text/csv");
-            await LoadBatch();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Manifest download failed for batch {Id}", _entityId);
-            ShowToast("Manifest download failed", "error");
-        }
-    }
-
     private async Task ConfirmDelete()
     {
         if (!_entityId.HasValue) return;
@@ -560,7 +277,6 @@
 
     private void OnLocationChanged(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        // Orphan cleanup: a "new" batch that was never edited beyond the auto-save default gets deleted.
         if (!_isNew || _deleted || !_entityId.HasValue || _hasEdits) return;
         var id = _entityId.Value;
         _ = Task.Run(async () => { try { await Api.DeleteAsync($"/v1/admin/pre-print-batches/{id}"); } catch { } });

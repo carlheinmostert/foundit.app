@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoundIt — Dev Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1f3c;
+    --lime: #7fff4f;
+    --cream: #f5f0e8;
+    --white: #ffffff;
+    --grey: #8a8f9a;
+    --border: #e8e5e0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --mono: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--navy);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ──────────────────────────────────── */
+  .header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 32px 24px;
+    text-align: center;
+  }
+  .header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 4px;
+  }
+  .header .subtitle {
+    font-size: 14px;
+    color: var(--grey);
+    margin-bottom: 12px;
+  }
+  .header .updated-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--navy);
+    background: var(--lime);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── Timeline Container ──────────────────────── */
+  .timeline {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+  }
+
+  /* The vertical line */
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 37px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+
+  /* ── Timeline Entry ──────────────────────────── */
+  .timeline-entry {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 0;
+    padding-left: 10px;
+  }
+
+  /* Connector segment between entries */
+  .timeline-connector {
+    position: absolute;
+    left: 37px;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    z-index: 0;
+  }
+  .timeline-connector.completed {
+    background: var(--lime);
+  }
+
+  /* ── Date Circle ─────────────────────────────── */
+  .timeline-circle {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    z-index: 2;
+    margin-top: 18px;
+    border: 2px solid #d0cdc8;
+    background: var(--white);
+    color: var(--grey);
+  }
+
+  .timeline-circle.active {
+    border-color: var(--navy);
+    background: var(--lime);
+    color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(13, 31, 60, 0.15);
+  }
+
+  .timeline-circle.completed {
+    border-color: var(--lime);
+    background: var(--lime);
+    color: var(--navy);
+  }
+
+  .timeline-circle .checkmark {
+    width: 14px;
+    height: 14px;
+    stroke: var(--navy);
+    stroke-width: 2.5;
+    fill: none;
+  }
+
+  /* Map pin — floats above the active circle */
+  .timeline-pin {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 20px;
+    color: var(--navy);
+  }
+  .timeline-pin .icon-fill {
+    fill: var(--lime);
+  }
+
+  /* ── Content Card ────────────────────────────── */
+  .timeline-card {
+    flex: 1;
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    margin-top: 4px;
+    margin-bottom: 24px;
+  }
+
+  .timeline-date {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+
+  .timeline-summary {
+    font-size: 14px;
+    color: var(--grey);
+    margin-bottom: 12px;
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .timeline-themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .theme-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--lime);
+    color: var(--navy);
+    white-space: nowrap;
+  }
+  .theme-pill.secondary {
+    background: #eae7e1;
+    color: var(--navy);
+  }
+
+  .toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .toggle-btn:hover {
+    background: #f5f3ef;
+    border-color: #d0cdc8;
+  }
+  .toggle-btn .arrow {
+    transition: transform 0.2s;
+    font-size: 10px;
+  }
+  .toggle-btn.expanded .arrow {
+    transform: rotate(180deg);
+  }
+
+  /* ── Expanded Detail ─────────────────────────── */
+  .timeline-detail {
+    display: none;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .timeline-detail.open {
+    display: block;
+  }
+
+  .timeline-detail h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--navy);
+    margin: 18px 0 8px;
+  }
+  .timeline-detail h2:first-child {
+    margin-top: 0;
+  }
+
+  .timeline-detail ul {
+    padding-left: 20px;
+    margin-bottom: 8px;
+  }
+  .timeline-detail li {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #2a3a52;
+    margin-bottom: 6px;
+  }
+
+  .timeline-detail hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0 16px;
+  }
+
+  .timeline-detail table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .timeline-detail th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--grey);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .timeline-detail td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #f0ede8;
+    color: #2a3a52;
+  }
+  .timeline-detail td code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: #f5f3ef;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* ── Commit count badge ──────────────────────── */
+  .commit-count {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+    background: #eae7e1;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* ── Responsive ──────────────────────────────── */
+  @media (max-width: 600px) {
+    .header { padding: 24px 16px 18px; }
+    .header h1 { font-size: 22px; }
+    .timeline { padding: 24px 12px 60px; }
+    .timeline::before { left: 25px; }
+    .timeline-connector { left: 25px; }
+    .timeline-entry { padding-left: 0; gap: 12px; }
+    .timeline-card { padding: 16px; }
+    .timeline-date { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>FoundIt — Dev Timeline</h1>
+  <p class="subtitle">Daily development summaries</p>
+  <span class="updated-badge">Last updated: 12 April 2026</span>
+</div>
+
+<div class="timeline">
+
+  <!-- ═══════════════ 12 April 2026 (Active) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle active">
+      <svg class="timeline-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="icon-fill" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      12
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Saturday, 12 April 2026 <span class="commit-count">4 commits</span></h2>
+      <p class="timeline-summary">Strategy and hardening day: order-prints launch documentation was drafted, tag IDs were shortened for printable labels, and self-print previews gained watermark protection to prevent casual copying.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">Documentation</span>
+        <span class="theme-pill secondary">Brand &amp; Design</span>
+      </div>
+      <button class="toggle-btn expanded" onclick="toggleDetail('2026-04-12', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-12" class="timeline-detail open">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>Tag <code>OpaqueId</code> was shortened from 21 characters to 7, using a 53-character unambiguous alphabet (excludes easily confused characters like 0/O, 1/l/I). This makes URLs short enough to print as readable text on clothing care-tag labels. All existing dev tags were regenerated via migration.</li>
+          <li>Self-print previews are now watermarked: on-screen SVG stickers display a diagonal "PREVIEW" overlay baked into the SVG markup. A hidden print container with clean (unwatermarked) SVGs is revealed only during <code>@media print</code>, so physical output is unaffected.</li>
+          <li>Print session expiry was implemented: a Hangfire job runs every 2 minutes to expire stale Reserved sessions after 5 minutes, preventing credit lock-up if a user abandons the print flow. A new <code>PrintSessionState.Expired</code> status distinguishes these from user-initiated refunds for analytics.</li>
+          <li>Print session reservation now includes an ownership check (<code>Item.AccountId</code>) to prevent cross-account reserve attempts.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Order-prints launch strategy docs were drafted: a label house quote request for custom die-cut waterproof polypropylene sticker sheets (A5, 12-up and 24-up, 35mm squares), and a contribution summary for partnership discussions.</li>
+          <li>Additional strategy docs: MVP order-prints launch plan (two sticker SKUs, equipment list, action items), clothing label supplier research, and domain research (re.store, recla.im, exhaustive TLD hack analysis).</li>
+        </ul>
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>QR tag design viewer was created for the <code>re.store</code> brand candidate, including updated <code>qr-config.json</code> and workshop viewer with the new brand treatment.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>b67de6c</code></td><td>Add order-prints launch strategy docs</td></tr>
+            <tr><td><code>e8a6c43</code></td><td>Shorten tag OpaqueIds to 7 chars; add order-prints strategy docs</td></tr>
+            <tr><td><code>381486b</code></td><td>Print credit protection: watermarked previews, clean print container, session expiry</td></tr>
+            <tr><td><code>c587ed4</code></td><td>Merge pull request #60 from carlheinmostert/feature/print-credit-protection</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 11 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Friday, 11 April 2026 <span class="commit-count">12 commits</span></h2>
+      <p class="timeline-summary">A landmark day: the entire tag system was rebuilt around a three-tier model (self-print, pre-print, custom), WhatsApp notifications went live, the CI/CD pipeline was deployed to Hetzner, and the dashboard received a major visual overhaul.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">UI &amp; UX</span>
+        <span class="theme-pill">Infrastructure &amp; CI/CD</span>
+        <span class="theme-pill secondary">Testing</span>
+        <span class="theme-pill secondary">Integrations</span>
+        <span class="theme-pill secondary">Refactoring</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-11', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-11" class="timeline-detail">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>The tag system was fundamentally refactored into a three-tier model — self-print, pre-print, and custom — replacing the previous flat approach. This introduced new entities (<code>PrePrintBatch</code>, <code>PrintSession</code>), a reserve-then-confirm credit flow for self-printing, and atomic claim transitions for pre-print tags. The full journey went through seven phases: data model, credit rename, self-print hero flow, UX polish, auto-tag-on-create, dual print buttons, and finally dropping <code>Tag.Mode</code> entirely since the tier is determined by context rather than a denormalised column.</li>
+          <li><code>Item.Name</code> was deprecated — items no longer require a separate name field, simplifying the creation flow.</li>
+        </ul>
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>The dashboard received a visual overhaul: dot-matrix font (<code>FoundlyDotMatrix</code>) applied to headings and stat numbers, category icons replaced text labels with iconic chips, and a new breadcrumb component was introduced for consistent in-page navigation.</li>
+          <li><code>PrintFlowNav</code> was parameterised to support both routed navigation (the 5-step Order Prints flow) and in-page callback mode, so the self-print wizard can reuse the same step indicator without duplicating the component.</li>
+          <li>The self-print wizard was rewritten end-to-end: A4 preview with 21 stickers per sheet, browser-native <code>window.print()</code> with <code>onafterprint</code> reconciliation, inline refund strip, and live credit balance updates in the header.</li>
+          <li>Both "Print" and "Order Prints" buttons are now shown on every active item card — users choose their delivery method per print run rather than being locked by tag mode.</li>
+        </ul>
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>A two-box Hetzner/Dokploy deployment pipeline was configured with a first-timer walkthrough guide. The pipeline builds Docker images, pushes to the registry, and deploys via Dokploy webhooks.</li>
+          <li>Dokploy deploy steps were gated behind a secret-presence check so CI doesn't fail when webhook secrets aren't populated yet, and the gate was documented in the CI/CD specs.</li>
+        </ul>
+
+        <h2>Testing</h2>
+        <ul>
+          <li>Test infrastructure was consolidated: all integration tests now share a single Testcontainers PostgreSQL instance via <code>ICollectionFixture</code>, cutting test suite startup time and resource usage.</li>
+          <li>CI was fixed for the post-refactor state: the WhatsApp migration was made idempotent and <code>TagTests</code> were updated to reflect the auto-tag-on-create behaviour.</li>
+        </ul>
+
+        <h2>Integrations</h2>
+        <ul>
+          <li>WhatsApp integration went live: when a tag is scanned by a finder, the owner receives a WhatsApp notification with location details. Report submissions also trigger alerts. Verification flow included for number confirmation.</li>
+        </ul>
+
+        <h2>Refactoring</h2>
+        <ul>
+          <li>The duplicated tag variant renderer (a Razor copy that had drifted from the service-layer original) was deleted. All callers now use the single <code>TagVariantSvgRenderer</code> service, eliminating a source of rendering inconsistencies.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>8b49600</code></td><td>Three-tier tag refactor: self-print, pre-print, custom (#54)</td></tr>
+            <tr><td><code>a6d316d</code></td><td>UI enhancements: credits store, cart badge, domain diagram interactivity (#55)</td></tr>
+            <tr><td><code>df6dcda</code></td><td>WhatsApp integration: scan/report alerts and verification (#56)</td></tr>
+            <tr><td><code>c5cff10</code></td><td>CI/CD pipeline: two-box Hetzner/Dokploy deploy + first-timer walkthrough (#59)</td></tr>
+            <tr><td><code>870cdb7</code></td><td>Fix CI: idempotent WhatsApp migration + TagTests post-auto-tag refactor</td></tr>
+            <tr><td><code>b817c11</code></td><td>Share one Testcontainers Postgres across all tests via ICollectionFixture</td></tr>
+            <tr><td><code>88f532a</code></td><td>Skip Dokploy deploy steps until webhook secrets are populated</td></tr>
+            <tr><td><code>b4e223e</code></td><td>Document the Dokploy secret-presence gate in CI/CD specs</td></tr>
+            <tr><td><code>173710c</code></td><td>One tag variant renderer, every caller — delete the Razor duplicate</td></tr>
+            <tr><td><code>a97cd1f</code></td><td>Dashboard icon + font overhaul — dot-matrix rollout, iconic chips, breadcrumb component</td></tr>
+            <tr><td><code>6d2be04</code></td><td>Parameterise PrintFlowNav so in-page wizards can reuse it</td></tr>
+            <tr><td><code>9032bd9</code></td><td>Deprecate Item.Name; self-print wizard rewrite; UX polish</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 10 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Thursday, 10 April 2026 <span class="commit-count">4 commits</span></h2>
+      <p class="timeline-summary">Admin fulfilment tooling and address autocomplete were added, a contextual guidance design doc was drafted, and the gitignore was tightened up.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">Integrations</span>
+        <span class="theme-pill secondary">Documentation</span>
+        <span class="theme-pill secondary">Infrastructure &amp; CI/CD</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-10', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-10" class="timeline-detail">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>An admin print order fulfilment page was added, giving the operations side a dedicated interface for processing and dispatching physical print orders.</li>
+        </ul>
+
+        <h2>Integrations</h2>
+        <ul>
+          <li>Address autocomplete was migrated from the legacy Google Places API to the new version, ensuring the address entry flow stays functional as Google sunsets the old endpoints.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>A contextual guidance design doc was created, laying out the approach for an in-app system that guides new users through key workflows with contextual hints and progress indicators.</li>
+        </ul>
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>The <code>.gitignore</code> was updated to exclude Claude worktrees, user slash commands, and expense documents — keeping the repository clean of tooling artifacts and sensitive financial files.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>0e4909a</code></td><td>Add admin print order fulfilment page</td></tr>
+            <tr><td><code>500aab7</code></td><td>Migrate address autocomplete to new Google Places API</td></tr>
+            <tr><td><code>de53d92</code></td><td>Add contextual guidance design doc</td></tr>
+            <tr><td><code>ba0d23a</code></td><td>Ignore Claude worktrees, user slash commands, and expense docs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 9 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Wednesday, 9 April 2026 <span class="commit-count">4 commits</span></h2>
+      <p class="timeline-summary">The cart was refactored from a multi-order model to a single active order in a six-phase worktree branch, and PayFast integration was restored after the restructure.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">Documentation</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-09', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-09" class="timeline-detail">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>The order model was refactored from allowing multiple concurrent orders to enforcing a single active order per user. This was a six-phase effort covering entity changes, controller updates, service logic, UI wiring, migration, and cleanup — all done in a dedicated worktree branch and merged as PR #52.</li>
+          <li>PayFast integration was restored after the single-order refactor, ensuring the payment flow works correctly against the new simplified order structure.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Design docs were updated to reflect the single-order cart model and the restored PayFast integration, keeping the architecture documentation in sync with the codebase.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>54a1ea7</code></td><td>WIP: Single-order cart refactor — Phase 1-2 (entity + controller)</td></tr>
+            <tr><td><code>3e8d48c</code></td><td>Single-order cart refactor (Phases 3-6) + PayFast integration restoration</td></tr>
+            <tr><td><code>0c355e9</code></td><td>Merge pull request #52 from carlheinmostert/worktree-payfast-integration</td></tr>
+            <tr><td><code>981c49c</code></td><td>Update design docs for single-order cart refactor + PayFast integration</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 8 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Tuesday, 8 April 2026 <span class="commit-count">8 commits</span></h2>
+      <p class="timeline-summary">Consolidation day: three feature branches were merged into main (catalogue management, CI/CD diagram update, UX fixes), admin pages gained contextual descriptions, and specs were brought up to date.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">UI &amp; UX</span>
+        <span class="theme-pill">Infrastructure &amp; CI/CD</span>
+        <span class="theme-pill secondary">Documentation</span>
+        <span class="theme-pill secondary">Refactoring</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-08', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-08" class="timeline-detail">
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>Admin pages received context descriptions — explanatory text at the top of each page so users understand the purpose and scope of each admin section before interacting with it.</li>
+          <li>The Tag Variants admin page got its own dedicated context description.</li>
+        </ul>
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>The CI/CD pipeline diagram in the design models viewer was updated to reflect the newly added staging and production environments.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>The spec index and Admin Price Catalogue spec were updated to reflect the current state of the catalogue management feature after its merge.</li>
+        </ul>
+
+        <h2>Refactoring</h2>
+        <ul>
+          <li>Pricing culture was fixed across admin pages — South Africa uses comma decimals, so <code>InvariantCulture</code> was applied to all numeric formatting that renders into HTML attributes or API payloads.</li>
+          <li>Three feature branches were merged in sequence: catalogue management (PR #50), design models CI/CD update (PR #51), and UX fixes (PR #49), with a merge conflict resolution for <code>design-models.html</code> along the way.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>0bed80d</code></td><td>Add admin context descriptions, fix icons and pricing culture</td></tr>
+            <tr><td><code>bf1eb7c</code></td><td>Add context description to Tag Variants admin page</td></tr>
+            <tr><td><code>0064ee8</code></td><td>Merge pull request #50 from carlheinmostert/feature/catalogue-management</td></tr>
+            <tr><td><code>4080ff9</code></td><td>Update CI/CD pipeline diagram with staging/production environments</td></tr>
+            <tr><td><code>89e7158</code></td><td>Merge pull request #51 from carlheinmostert/feature/design-models-cicd-update</td></tr>
+            <tr><td><code>ae36b31</code></td><td>Resolve merge conflicts with main (design-models.html)</td></tr>
+            <tr><td><code>afe6b79</code></td><td>Merge pull request #49 from carlheinmostert/feature/ux-fixes</td></tr>
+            <tr><td><code>b3c6c15</code></td><td>Update spec index and Admin Price Catalogue spec</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 7 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Monday, 7 April 2026 <span class="commit-count">25 commits</span></h2>
+      <p class="timeline-summary">Feature-packed day: PayFast payment integration landed, CI/CD gained Docker builds with staging and production environments, a complete catalogue admin UI was built (and iteratively debugged), and the interactive QR scan simulator brought end-to-end finder testing into the browser.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">UI &amp; UX</span>
+        <span class="theme-pill">Infrastructure &amp; CI/CD</span>
+        <span class="theme-pill secondary">Documentation</span>
+        <span class="theme-pill secondary">Refactoring</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-07', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-07" class="timeline-detail">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>PayFast payment integration was added as the South African payment gateway for the commerce flow, merged via PR #47.</li>
+          <li>A dev test user is now seeded on startup if it doesn't exist, removing the manual setup step for fresh environments.</li>
+        </ul>
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>Print Preview was renamed to QR Designs with inline category icons and general UX polish across the tag design pages.</li>
+          <li>The category selector received a clear button, proportionally sized icons, and a fix for dismissal behaviour when switching filters.</li>
+          <li>The item form card was narrowed and a CTA label was added to guide users toward the next action.</li>
+          <li>A complete catalogue admin UI was built for managing products, pricing, and variants — then went through three rounds of bug fixes addressing persistence, dropdown rendering, and the create-then-save flow.</li>
+          <li>An interactive QR scan simulator was added so the finder flow can be tested without a physical tag. It navigates to the Activities tab after scan, uses an anchor tag instead of <code>window.open</code> to avoid popup blockers, and displays an iPhone + QR code motif.</li>
+          <li>The disabled forward button in the print flow nav was made more visually distinct.</li>
+        </ul>
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>The domain was renamed from foundly to foundthat.app, with the Test the Tag URL updated and a CI workflow added.</li>
+          <li>Docker build, GHCR push, and Dokploy deploy stages were added to the CI/CD pipeline.</li>
+          <li>Staging and production deployment environments were configured and merged via PR #48.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>The Credit System story walkthrough was added to the interactive design models viewer.</li>
+          <li>The unified Design Models viewer was consolidated with responsive layout improvements.</li>
+        </ul>
+
+        <h2>Refactoring</h2>
+        <ul>
+          <li>Horizontal scroll bugs were fixed across the app by replacing <code>100vw</code> with overflow containment — a recurring issue that was resolved once in the layout root.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>b784215</code></td><td>Rename Print Preview to QR Designs, inline category icons, UX polish</td></tr>
+            <tr><td><code>e03eccf</code></td><td>Improve disabled forward button visibility in print flow nav</td></tr>
+            <tr><td><code>1548eca</code></td><td>Responsive layout, overflow fix, and unified Design Models viewer</td></tr>
+            <tr><td><code>3f5e094</code></td><td>Fix horizontal scroll: replace 100vw with overflow containment</td></tr>
+            <tr><td><code>878e6f4</code></td><td>Overflow fix, design-models skill update, payment processor comparison</td></tr>
+            <tr><td><code>7c0d4ad</code></td><td>Add PayFast payment integration</td></tr>
+            <tr><td><code>5db07ed</code></td><td>Rename domain to foundthat.app, fix Test the Tag URL, add CI workflow</td></tr>
+            <tr><td><code>b9c1a76</code></td><td>Add Docker build, GHCR push, and Dokploy deploy stages to CI/CD</td></tr>
+            <tr><td><code>2a9b882</code></td><td>Merge pull request #47 from carlheinmostert/feature/payfast-integration</td></tr>
+            <tr><td><code>07f713d</code></td><td>Add staging and production deployment environments to CI/CD</td></tr>
+            <tr><td><code>0e21b01</code></td><td>Merge pull request #48 from carlheinmostert/feature/staging-prod-pipeline</td></tr>
+            <tr><td><code>ec394d7</code></td><td>Fix default filter and category selector dismissal</td></tr>
+            <tr><td><code>cca3a28</code></td><td>Add clear button to category selector</td></tr>
+            <tr><td><code>712db7c</code></td><td>Size category icons proportionally to their tile buttons</td></tr>
+            <tr><td><code>fbeeea1</code></td><td>Narrow item form card and add CTA label</td></tr>
+            <tr><td><code>edc0906</code></td><td>Add interactive QR scan simulator</td></tr>
+            <tr><td><code>4a5efb4</code></td><td>Fix popup blocker: use anchor tag instead of window.open</td></tr>
+            <tr><td><code>166840a</code></td><td>Navigate to Activities tab after QR scan simulation</td></tr>
+            <tr><td><code>8b5830a</code></td><td>Replace test QR icon with iPhone + QR code motif</td></tr>
+            <tr><td><code>c881d8f</code></td><td>Seed dev test user on startup if not exists</td></tr>
+            <tr><td><code>8f30787</code></td><td>Add Credit System story walkthrough to design models</td></tr>
+            <tr><td><code>a97fdf1</code></td><td>Add complete catalogue admin UI</td></tr>
+            <tr><td><code>8b96f20</code></td><td>Fix catalogue admin bugs and restore MudBlazor dropdowns</td></tr>
+            <tr><td><code>53e91b7</code></td><td>Fix admin editor persistence and dropdown issues</td></tr>
+            <tr><td><code>671544c</code></td><td>Fix admin editor create+save flow</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 6 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Sunday, 6 April 2026 <span class="commit-count">13 commits</span></h2>
+      <p class="timeline-summary">A massive feature day: the Tag Variant admin editor shipped with QuestPDF-driven export, a new Entity Standard Form Pattern was defined and applied across all forms, and the full print ordering flow went end-to-end.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Brand &amp; Design</span>
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill secondary">UI &amp; UX</span>
+        <span class="theme-pill secondary">Documentation</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-06', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-06" class="timeline-detail">
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>Brand logo v4 was published as a pure vector SVG export, completing the logo refinement arc that started with v3 the previous day.</li>
+        </ul>
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>A Tag Variant admin editor was introduced with live preview and QuestPDF-driven PDF export featuring rounded corners — giving admins the ability to design, preview, and export physical tag layouts from within the dashboard.</li>
+        </ul>
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>The Entity Standard Form Pattern was codified as a design spec — defining auto-save, immediate create, card-based layout, and no save button as the canonical form behaviour — then systematically applied to every existing entity form, with dead code cleaned up afterwards.</li>
+          <li>The item tag preview was added, family member management was restructured, and general UI polish was applied across the dashboard.</li>
+          <li>The domain model viewer, preview page, and tag variant editor were updated to reflect the new entities and workflows.</li>
+          <li>Print preview gained multi-select support, dimension markers, and a name display fix, evolving it from a simple viewer into an interactive proofing tool.</li>
+          <li>The complete print ordering flow was built end-to-end: Preview, Select Products, Print Order, and Cart — with the <code>PrintFlowNav</code> step indicator, cart gating (preventing checkout with an empty cart), category icons, and UX polish tying it all together.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Nine existing specs were synced against the codebase, with drift flagged and documented so each spec accurately reflects the current implementation state.</li>
+          <li>The Action Bar and Relationship Navigator patterns were added to the form spec, extending the Entity Standard Form Pattern beyond basic CRUD into navigation and bulk actions.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>982a448</code></td><td>Publish brand logo v4 (qrcodedesign) — pure vector SVG export</td></tr>
+            <tr><td><code>61289f6</code></td><td>Add Tag Variant admin editor with live preview and export</td></tr>
+            <tr><td><code>d152d56</code></td><td>QuestPDF-driven preview and PDF export with rounded corners</td></tr>
+            <tr><td><code>8cc9512</code></td><td>Add item tag preview, family member restructure, and UI polish</td></tr>
+            <tr><td><code>3d3ad65</code></td><td>Add Entity Standard Form Pattern design spec</td></tr>
+            <tr><td><code>40020e3</code></td><td>Add Action Bar and Relationship Navigator patterns to form spec</td></tr>
+            <tr><td><code>d8b59b2</code></td><td>Align all entity forms to Entity Standard Form Pattern</td></tr>
+            <tr><td><code>dacbeaa</code></td><td>Remove dead code from ItemForm after form standardization</td></tr>
+            <tr><td><code>9923fb5</code></td><td>Sync specs with codebase — flag drift across 9 specs</td></tr>
+            <tr><td><code>0a37a9c</code></td><td>Update domain model, preview page, and tag variant editor</td></tr>
+            <tr><td><code>665c550</code></td><td>Enhance Print Preview with multi-select, dimension markers, and name fix</td></tr>
+            <tr><td><code>562ee0b</code></td><td>Add print ordering flow: Preview → Select Products → Print Order → Cart</td></tr>
+            <tr><td><code>199a5fd</code></td><td>Add print flow nav, cart gating, category icons, and UX polish</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 5 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Saturday, 5 April 2026 <span class="commit-count">9 commits</span></h2>
+      <p class="timeline-summary">A business strategy day: co-founder agreement drafted, competitive landscape mapped, and the brand logo iterated to v3.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Documentation</span>
+        <span class="theme-pill">Brand &amp; Design</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-05', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-05" class="timeline-detail">
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>A co-founder agreement draft template was created, formalising the partnership between Anya (founder, concept originator) and Carl (technical co-founder) with equity splits, roles, and vesting terms.</li>
+          <li>A competitive landscape analysis for Foundly.app was written and then republished as a self-contained HTML version with inline reference links and a companion PDF export, making it easier to share with advisors outside the repo.</li>
+        </ul>
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>Brand logo v3 was published via the QR code design tool, continuing the iterative logo refinement that would carry into the following day's v4.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>30c6e08</code></td><td>Add co-founder agreement draft template for Foundly</td></tr>
+            <tr><td><code>1a5cda7</code></td><td>Add competitive landscape analysis for Foundly.app</td></tr>
+            <tr><td><code>583b2ee</code></td><td>awesome stuff</td></tr>
+            <tr><td><code>5f7d0b8</code></td><td>Add self-contained HTML version of competitor analysis</td></tr>
+            <tr><td><code>3bbb2a4</code></td><td>dddd</td></tr>
+            <tr><td><code>37d64f5</code></td><td>Merge pull request #45 from carlheinmostert/claude/startup-roles-compensation-HzFAQ</td></tr>
+            <tr><td><code>7d53e6f</code></td><td>Add inline reference links and PDF version of competitor analysis</td></tr>
+            <tr><td><code>1da8b8e</code></td><td>Merge pull request #46 from carlheinmostert/claude/startup-roles-compensation-HzFAQ</td></tr>
+            <tr><td><code>5a46780</code></td><td>Publish brand logo v3 (qrcodedesign)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ No activity 3–4 April (Weekend) ═══════════════ -->
+
+  <!-- ═══════════════ 2 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Wednesday, 2 April 2026 <span class="commit-count">4 commits</span></h2>
+      <p class="timeline-summary">Finalised the Brand Configuration Tool at v7 and introduced the dot-matrix QR Code Brand Concept as a new visual identity direction.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Brand &amp; Design</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-02', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-02" class="timeline-detail">
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>Published Brand Configuration Tool v7, completing the publish-pipeline iteration that ran across the previous day. This was the stabilised release of the export workflow.</li>
+          <li>Introduced the QR Code Brand Concept, bringing dot-matrix typography into the foundthat.app identity for the first time. This established the distinctive visual language that would carry forward into printed tags and brand assets.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>58d7a1f</code></td><td>Publish brand-config-tool v7</td></tr>
+            <tr><td><code>bbb5c1c</code></td><td>BCT V 7</td></tr>
+            <tr><td><code>cf9e129</code></td><td>Lots of cool stuff</td></tr>
+            <tr><td><code>a54e797</code></td><td>Add QR Code Brand Concept — dot-matrix brand assets for foundthat.app</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 1 April 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Tuesday, 1 April 2026 <span class="commit-count">19 commits</span></h2>
+      <p class="timeline-summary">Rapid iteration on the Brand Configuration Tool's publish workflow, debugging the export pipeline across six version bumps, plus minor repo hygiene.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Infrastructure &amp; CI/CD</span>
+        <span class="theme-pill">Brand &amp; Design</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-04-01', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-04-01" class="timeline-detail">
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>Removed tracked <code>.DS_Store</code> files from the repository to clean up OS-specific clutter.</li>
+        </ul>
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>Ran multiple rapid-fire auto-syncs and quick commits while debugging the Brand Configuration Tool's export and publish pipeline. Reorganised project files and refined the publish strategy across versions v2 through v6, stabilising how the tool's output is packaged and synced.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>473a84d</code></td><td>Remove .DS_Store files from repo</td></tr>
+            <tr><td><code>7c3ad2c</code></td><td>Auto-sync 2026-04-01 10:42:15</td></tr>
+            <tr><td><code>25cbe0d</code></td><td>Auto-sync 2026-04-01 10:43:55</td></tr>
+            <tr><td><code>d8379fc</code></td><td>Lates</td></tr>
+            <tr><td><code>17fa52e</code></td><td>ewrw</td></tr>
+            <tr><td><code>c7619fd</code></td><td>reorg</td></tr>
+            <tr><td><code>0e9427a</code></td><td>sybc</td></tr>
+            <tr><td><code>b7cc586</code></td><td>test</td></tr>
+            <tr><td><code>98789c5</code></td><td>t</td></tr>
+            <tr><td><code>0be496e</code></td><td>Publish brand-config-tool v2</td></tr>
+            <tr><td><code>639d81c</code></td><td>Publish brand-config-tool v3</td></tr>
+            <tr><td><code>3b24af9</code></td><td>publish brand config tool</td></tr>
+            <tr><td><code>d7e25b9</code></td><td>updated brand publish strategy</td></tr>
+            <tr><td><code>734b3c4</code></td><td>z</td></tr>
+            <tr><td><code>bb896a8</code></td><td>Publish brand-config-tool v4</td></tr>
+            <tr><td><code>ac7f2bb</code></td><td>Publish brand-config-tool v5</td></tr>
+            <tr><td><code>7ced6f9</code></td><td>Publish brand-config-tool v6</td></tr>
+            <tr><td><code>e9153ea</code></td><td>sync testing</td></tr>
+            <tr><td><code>6b2320a</code></td><td>Auto-sync 2026-04-01 14:28:54</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 31 March 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Monday, 31 March 2026 <span class="commit-count">70 commits</span></h2>
+      <p class="timeline-summary">Full-day sprint that unified the item editing experience, redesigned item cards for visual impact, introduced the "test the tag" QR verification flow, added developer auto-login, and built the Brand Configuration Tool from scratch — a standalone 6-tab HTML editor for designing QR tag visual parameters across four shape variants.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">UI &amp; UX</span>
+        <span class="theme-pill">Brand &amp; Design</span>
+        <span class="theme-pill secondary">Infrastructure &amp; CI/CD</span>
+        <span class="theme-pill secondary">Documentation</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-03-31', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-03-31" class="timeline-detail">
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>Unified the item form with icon-based category selection and standardised QR tag terminology across the entire interface, replacing inconsistent labels and icons.</li>
+          <li>Built a "test the tag" feature that opens the finder page for a real scan, then polls the activity feed every 4 seconds for 60 seconds with a pulsing eye icon to confirm the QR code works end-to-end.</li>
+          <li>Introduced branded QR codes with a live print preview modal, then simplified the modal by removing the separate Privacy and Info sections. The preview now updates in real time when the "Show Name on Tag" toggle changes.</li>
+          <li>Redesigned item cards through multiple iterations: compacted the identity line, moved the category icon and item name into the photo area, added a scan-count overlay, and increased font sizes by 30 percent for readability.</li>
+          <li>Refined the category picker to drop down as an overlay rather than pushing content, and fixed the Sports Equipment icon to match its seed data key.</li>
+          <li>Cleaned up draft item presentation by removing the grey overlay, dashed border, and heavy badge styling in favour of plain text status indicators.</li>
+          <li>Introduced a category-based default image system with a feature toggle for user-uploaded photos, so items always have a meaningful visual even without a photo.</li>
+        </ul>
+
+        <h2>Brand &amp; Design</h2>
+        <ul>
+          <li>Created the Brand Configuration Tool from the ground up as a standalone HTML file with six tabs for controlling every visual parameter of QR tags across four shape variants (square, landscape, portrait, circle).</li>
+          <li><strong>Persistence and save model</strong>: Started with localStorage auto-save, then switched to explicit Save/Discard buttons after auto-save proved confusing, and fixed stale-state migration issues when the schema changed.</li>
+          <li><strong>Shape variants and previews</strong>: Laid out all four shapes side by side with live previews, introduced 8 QR variants showing with/without name, then consolidated to a toggle switch instead of two rows. Fixed re-rendering on tab switch.</li>
+          <li><strong>Zone-based parameter architecture</strong>: Restructured the tool around a zone model (banner, QR code area, name strip) where each zone has global defaults with optional per-shape overrides. Iterated through several override UX approaches — inline dropdowns, checkboxes, and finally a context-driven "click the shape to override" interaction.</li>
+          <li><strong>Override management</strong>: Added visual indicators on zone headers and control labels to show which values differ from global defaults, and ensured overrides are only stored when the value actually differs from the global setting.</li>
+          <li><strong>Banner controls</strong>: Added vertical alignment (top/center/bottom), renamed "Height" to "Size" for clarity, capped banner height at 50 percent, and made the landscape shape fill the full tag height. Fixed rendering issues with min-height vs fixed height.</li>
+          <li><strong>QR code area</strong>: Added QR code size control, centre logo show/hide toggle, and vertical alignment for the QR area. Replaced dropdown-based alignment with X/Y percentage positioning for both the logo and QR code.</li>
+          <li><strong>Name and surname</strong>: Added a "surname below" parameter that splits the name across two lines, and fixed surname formatting in all shape variants including circle QR centering.</li>
+          <li><strong>Logo positioning</strong>: Added logo horizontal and vertical alignment parameters, a position control, and fixed the circle shape's white strip artifact.</li>
+          <li><strong>Aspect ratio system</strong>: Built an aspect ratio slider for rectangular shapes, moved it to the top-level shape control, displayed it as a human-readable W:H ratio, added preset buttons (4:3, 3:4, etc.) with a fine-step slider, and ensured the preview gallery scales naturally within bounding boxes.</li>
+          <li><strong>Final polish</strong>: Removed module colour (unnecessary), fixed logo size and radius calculations, and cleaned up global override propagation.</li>
+        </ul>
+
+        <h2>Infrastructure &amp; CI/CD</h2>
+        <ul>
+          <li>Added developer auto-login that skips the login page in development mode, restoring the session directly in the authentication state provider. Fixed the test account email and resolved a build error from the synchronous auth state method.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Updated TestStrategy.md to cover demo2 additions including print templates, QuestPDF, and new controllers.</li>
+          <li>Marked Phase 4 as complete in WORKFLOW.md after all checkpoints were verified at the second demo.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>3812739</code></td><td>Unified item form, icon-based categories, and layout improvements</td></tr>
+            <tr><td><code>7a3fcf3</code></td><td>Align QR tag terminology and icons across UI</td></tr>
+            <tr><td><code>d44c80b</code></td><td>Add QR tag actions in modal, button consistency, test-the-tag feature</td></tr>
+            <tr><td><code>f89d72c</code></td><td>Fix test-the-tag popup blocker and auto-refresh activity feed</td></tr>
+            <tr><td><code>6cbba20</code></td><td>Poll activity feed every 4s for 60s after test-the-tag</td></tr>
+            <tr><td><code>af401af</code></td><td>Pulse eye icon gray/green during test-the-tag polling</td></tr>
+            <tr><td><code>c3f0e82</code></td><td>Branded QR codes, print preview, tabbed modal, and bug fixes</td></tr>
+            <tr><td><code>5ba72f8</code></td><td>Consolidate modal: eliminate Privacy and Info sections</td></tr>
+            <tr><td><code>26efa74</code></td><td>Refresh QR image and print preview when ShowNameOnTag is toggled</td></tr>
+            <tr><td><code>8322011</code></td><td>Print preview Name badge respects ShowNameOnTag toggle</td></tr>
+            <tr><td><code>40bdbfc</code></td><td>Compact identity line with pipes, merge photos into Item Details</td></tr>
+            <tr><td><code>a9ce316</code></td><td>Category picker drops down as overlay, identity line stays fixed</td></tr>
+            <tr><td><code>07f98f3</code></td><td>Description full-width with border, photo add button with camera icon</td></tr>
+            <tr><td><code>d8c0be1</code></td><td>Swap owner name in item name when family member changes</td></tr>
+            <tr><td><code>1b71abe</code></td><td>Compact card layout - identity line + scan overlay on photo</td></tr>
+            <tr><td><code>c4481d4</code></td><td>Add 12px top margin to card action buttons</td></tr>
+            <tr><td><code>36a6fae</code></td><td>Fix card action button spacing</td></tr>
+            <tr><td><code>383622f</code></td><td>Replace Sports icon with racket</td></tr>
+            <tr><td><code>17972ea</code></td><td>Fix Sports Equipment icon key mismatch</td></tr>
+            <tr><td><code>e38d2c1</code></td><td>Update TestStrategy.md for demo2</td></tr>
+            <tr><td><code>435589b</code></td><td>Mark Phase 4 complete in WORKFLOW.md</td></tr>
+            <tr><td><code>288b088</code></td><td>Add category-based image system with EnableUserPhotos feature toggle</td></tr>
+            <tr><td><code>51b7bfe</code></td><td>Add Brand Configuration Tool - 6-tab standalone HTML editor</td></tr>
+            <tr><td><code>d993532</code></td><td>Brand config tool: localStorage auto-save + Publish button</td></tr>
+            <tr><td><code>74c2de6</code></td><td>Fix brand config localStorage - save on every render</td></tr>
+            <tr><td><code>8f79328</code></td><td>Redesign item card: move icon + name into photo area</td></tr>
+            <tr><td><code>988b98a</code></td><td>Brand config: explicit Save/Discard instead of auto-save</td></tr>
+            <tr><td><code>2fcfbeb</code></td><td>Brand config: 4 shapes side by side + per-shape overrides</td></tr>
+            <tr><td><code>1774e62</code></td><td>Update item card to show category + member name, fix finder icons</td></tr>
+            <tr><td><code>975a131</code></td><td>Fix brand config: migrate stale localStorage</td></tr>
+            <tr><td><code>723e769</code></td><td>Increase card title/subtitle font sizes by 30%</td></tr>
+            <tr><td><code>498d811</code></td><td>Fix report page to show category icon instead of photo placeholder</td></tr>
+            <tr><td><code>d11e9bf</code></td><td>Fix brand config: re-render previews on tab switch</td></tr>
+            <tr><td><code>c550987</code></td><td>Brand config: 8 QR variants - 2 rows (with/without name)</td></tr>
+            <tr><td><code>daa96a6</code></td><td>Brand config: toggle between With/Without Name</td></tr>
+            <tr><td><code>7382b5f</code></td><td>Remove grey overlay and dashed border from draft item cards</td></tr>
+            <tr><td><code>0bece97</code></td><td>Brand config: zone-based QR tag parameters</td></tr>
+            <tr><td><code>d27f7a0</code></td><td>Brand config: inline shape overrides per zone</td></tr>
+            <tr><td><code>04e673f</code></td><td>Brand config: per-shape override dropdowns within each zone</td></tr>
+            <tr><td><code>ecee355</code></td><td>Draft status badge: plain text, no grey background</td></tr>
+            <tr><td><code>1145ac6</code></td><td>Dev auto-login: skip login page in development mode</td></tr>
+            <tr><td><code>066b46c</code></td><td>Brand config: checkbox-based shape overrides per zone</td></tr>
+            <tr><td><code>2e43153</code></td><td>Fix dev auto-login: restore session in GetAuthenticationStateAsync</td></tr>
+            <tr><td><code>67c19f9</code></td><td>Fix dev auto-login email</td></tr>
+            <tr><td><code>c677a50</code></td><td>Brand config: context-driven editing - click shape to override</td></tr>
+            <tr><td><code>5e186ba</code></td><td>Brand config: collapse zones by default, fix banner height slider</td></tr>
+            <tr><td><code>069bd33</code></td><td>Add logo.position parameter and fix circle white strip</td></tr>
+            <tr><td><code>a0ecb51</code></td><td>Brand config: override indicators on zone headers + control labels</td></tr>
+            <tr><td><code>c807ae7</code></td><td>Fix brand config: only create override when value differs from global</td></tr>
+            <tr><td><code>ab53676</code></td><td>Brand config: banner vertical align parameter</td></tr>
+            <tr><td><code>ac0127d</code></td><td>Fix banner vertical align</td></tr>
+            <tr><td><code>5ebb285</code></td><td>Brand config: surname below parameter + fix circle QR centering</td></tr>
+            <tr><td><code>30799b4</code></td><td>Brand config: QR area vertical align parameter</td></tr>
+            <tr><td><code>63035a1</code></td><td>Fix surname formatting + QR area vertical align</td></tr>
+            <tr><td><code>488f174</code></td><td>Brand config: QR code size + show/hide centre logo + fix vertical align</td></tr>
+            <tr><td><code>35e3c29</code></td><td>Fix square and portrait shapes - enforce correct proportions</td></tr>
+            <tr><td><code>1bd08ce</code></td><td>Fix banner height: use fixed height instead of min-height</td></tr>
+            <tr><td><code>6258328</code></td><td>Banner height max 50%, landscape banner fills full tag height</td></tr>
+            <tr><td><code>14d2d69</code></td><td>Brand config: logo horizontal + vertical alignment parameters</td></tr>
+            <tr><td><code>1626737</code></td><td>Brand config: aspect ratio slider for rectangular shapes</td></tr>
+            <tr><td><code>f72bade</code></td><td>Move aspect ratio from QR Code Area to top-level tag shape control</td></tr>
+            <tr><td><code>6514710</code></td><td>Brand config: aspect ratio displayed as W:H, fit previews to bounding box</td></tr>
+            <tr><td><code>928dfe7</code></td><td>Brand config: consistent height gallery, natural width from aspect ratio</td></tr>
+            <tr><td><code>36d39b6</code></td><td>Fix aspect ratio: finer slider, 4:3 / 3:4 defaults</td></tr>
+            <tr><td><code>f0c7c12</code></td><td>Brand config: aspect ratio preset buttons + fine slider</td></tr>
+            <tr><td><code>ca487ba</code></td><td>Replace alignment dropdowns with X/Y percentage positioning</td></tr>
+            <tr><td><code>037ef2a</code></td><td>Fix auto-login and draft badge</td></tr>
+            <tr><td><code>9973206</code></td><td>Fix build: Task.FromResult for sync GetAuthenticationStateAsync</td></tr>
+            <tr><td><code>842deb2</code></td><td>Banner: rename Height to Size, fix landscape to use % of tag width</td></tr>
+            <tr><td><code>7f1aef5</code></td><td>Brand config: remove module colour, fix logo size/radius, fix global overrides</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 30 March 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Sunday, 30 March 2026 <span class="commit-count">15 commits</span></h2>
+      <p class="timeline-summary">Massive implementation sprint that took the project from documentation to a working application, delivering the full API, Finder page, and Dashboard, then hardening everything with demo feedback, code review fixes, and a 51-test suite.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Backend &amp; API</span>
+        <span class="theme-pill">UI &amp; UX</span>
+        <span class="theme-pill secondary">Refactoring</span>
+        <span class="theme-pill secondary">Testing</span>
+        <span class="theme-pill secondary">Documentation</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-03-30', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-03-30" class="timeline-detail">
+
+        <h2>Backend &amp; API</h2>
+        <ul>
+          <li>Built the entire API layer and database foundation in a single pass covering Phases 1 through 4, including the Finder page backend and Dashboard data services.</li>
+          <li>Added catalogue entities with seed data and a system categories endpoint with hierarchical UI support.</li>
+          <li>Made all URLs configurable instead of hard-coded, improving deployment flexibility.</li>
+        </ul>
+
+        <h2>UI &amp; UX</h2>
+        <ul>
+          <li>Implemented the Finder page flow and Dashboard front-end with styling fixes, then iterated on photo handling, delete behaviour, and general UX based on demo feedback.</li>
+          <li>Introduced privacy toggles and removed item locking, aligning the interface with updated product requirements.</li>
+          <li>Added branded QR code rendering and a full-page modal pattern for item detail views.</li>
+          <li>Built a category hierarchy UI with a selector component.</li>
+        </ul>
+
+        <h2>Refactoring</h2>
+        <ul>
+          <li>Resolved all critical, high, and medium issues from a structured code review pass.</li>
+          <li>Fixed remaining review items and logged technical debt as tracked TODOs.</li>
+        </ul>
+
+        <h2>Testing</h2>
+        <ul>
+          <li>Stood up an API integration test project using xUnit and Testcontainers for real database testing.</li>
+          <li>Added database infrastructure tests to catch EF migration drift before it reaches production.</li>
+          <li>Created build freshness tests and source-hash verification to detect stale DLLs and zombie processes during development.</li>
+        </ul>
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Updated requirements, system design, and domain model documents to reflect demo feedback.</li>
+          <li>Added branded QR wireframes and category selector designs.</li>
+          <li>Wrote TestStrategy.md documenting the full 51-test suite and testing infrastructure.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>2ddea69</code></td><td>Implement Phases 1-4: API, Finder, Dashboard with styling fixes</td></tr>
+            <tr><td><code>c0cf410</code></td><td>Phase 4 testing fixes: photos, delete, logging, UX improvements</td></tr>
+            <tr><td><code>96b2051</code></td><td>Add domain model, branded QR wireframes, category selector designs</td></tr>
+            <tr><td><code>3b95346</code></td><td>Update requirements, design, and domain model from demo feedback</td></tr>
+            <tr><td><code>abd499a</code></td><td>Implement Chunk 1: privacy toggles, remove locking, branded QR, UI fixes</td></tr>
+            <tr><td><code>63b3c0e</code></td><td>Add catalogue entities, seed data, fix panel bugs, modal wireframe</td></tr>
+            <tr><td><code>05d90a0</code></td><td>Full-page modal, photo fixes, configurable URLs, design standards</td></tr>
+            <tr><td><code>bf6e24c</code></td><td>Fix all critical, high, and medium code review issues</td></tr>
+            <tr><td><code>c851809</code></td><td>Add API integration test project with xUnit + Testcontainers</td></tr>
+            <tr><td><code>41fa514</code></td><td>Fix remaining review items, log todos</td></tr>
+            <tr><td><code>ef62d55</code></td><td>Add category hierarchy UI, system categories endpoint, and tests</td></tr>
+            <tr><td><code>22067d7</code></td><td>Add database infrastructure tests to catch EF migration drift</td></tr>
+            <tr><td><code>83a2c66</code></td><td>Add build freshness tests to catch stale DLLs and zombie processes</td></tr>
+            <tr><td><code>c119fc1</code></td><td>Add source-hash build verification to catch stale DLLs</td></tr>
+            <tr><td><code>ead5252</code></td><td>Add TestStrategy.md documenting all 51 tests and infrastructure</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 29 March 2026 (Completed) ═══════════════ -->
+  <div class="timeline-entry">
+    <div class="timeline-connector completed"></div>
+    <div class="timeline-circle completed">
+      <svg class="checkmark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="timeline-card">
+      <h2 class="timeline-date">Saturday, 29 March 2026 <span class="commit-count">11 commits</span></h2>
+      <p class="timeline-summary">Project inception day: all foundational documentation written from scratch, covering requirements, system design, visual diagrams, wireframes, and the implementation roadmap.</p>
+      <div class="timeline-themes">
+        <span class="theme-pill">Documentation</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail('2026-03-29', this)">
+        Details <span class="arrow">▼</span>
+      </button>
+      <div id="detail-2026-03-29" class="timeline-detail">
+
+        <h2>Documentation</h2>
+        <ul>
+          <li>Created the initial requirements specification and terms &amp; conditions, establishing the product scope and legal framework for the QR-based lost-and-found system.</li>
+          <li>Produced a full system design document with technology comparison, finalised and exported to PDF alongside the requirements.</li>
+          <li>Added both a Mermaid ERD and a UML class diagram to compare visual modelling approaches for the domain model.</li>
+          <li>Designed a complete set of wireframes covering the finder page flow, landing page, dashboard, item detail, onboarding screens, and item-add panel.</li>
+          <li>Wrote a six-phase implementation workflow to guide development from foundation through to launch.</li>
+        </ul>
+
+        <hr>
+
+        <h2>Commits</h2>
+        <table>
+          <thead><tr><th>Hash</th><th>Message</th></tr></thead>
+          <tbody>
+            <tr><td><code>8cf07ac</code></td><td>Initial commit: requirements specification and terms &amp; conditions</td></tr>
+            <tr><td><code>8e306f2</code></td><td>Add PDF exports of requirements and terms &amp; conditions</td></tr>
+            <tr><td><code>9a7a27a</code></td><td>Add system design, technology comparison, and update requirements</td></tr>
+            <tr><td><code>7872597</code></td><td>Add Mermaid ERD sample for visual review</td></tr>
+            <tr><td><code>fdf7e5d</code></td><td>Add UML class diagram sample for comparison with ERD</td></tr>
+            <tr><td><code>b19a724</code></td><td>Finalise system design document</td></tr>
+            <tr><td><code>315229d</code></td><td>Add PDF export of system design document</td></tr>
+            <tr><td><code>9b38267</code></td><td>Add wireframes: complete finder page flow and landing page</td></tr>
+            <tr><td><code>52b1146</code></td><td>Add dashboard, item detail, and onboarding wireframes</td></tr>
+            <tr><td><code>0860506</code></td><td>Add item-add panel, update dashboard, finalise wireframes before implementation planning</td></tr>
+            <tr><td><code>b8b6db0</code></td><td>Add implementation workflow — 6 phases from foundation to launch</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function toggleDetail(dateId, btn) {
+  const el = document.getElementById('detail-' + dateId);
+  if (!el) return;
+  const isOpen = el.classList.contains('open');
+  el.classList.toggle('open');
+  if (btn) btn.classList.toggle('expanded', !isOpen);
+}
+</script>
+</body>
+</html>

@@ -377,22 +377,14 @@
 
                             <div class="sp-step-preview">
                                 <div class="self-print-preview">
-                                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
-                                        @if (_activeVariant is not null)
-                                        {
-                                            var svg = ActiveVariantSvg();
-                                            if (!string.IsNullOrEmpty(svg))
+                                    <PrintSheet Mode="@_mode" SheetCssVars="@SheetCssVars" CellCount="@StickersPerSheet">
+                                        <CellContent>
+                                            @if (_activeVariant is not null)
                                             {
-                                                var variantMarkup = (MarkupString)svg;
-                                                @for (var i = 0; i < StickersPerSheet; i++)
-                                                {
-                                                    <div class="self-print-cell">
-                                                        @variantMarkup
-                                                    </div>
-                                                }
+                                                @((MarkupString)(ActiveVariantSvg() ?? ""))
                                             }
-                                        }
-                                    </div>
+                                        </CellContent>
+                                    </PrintSheet>
                                 </div>
                             </div>
                         </div>
@@ -426,33 +418,35 @@
                                         <span class="sp-summary-label">Per sheet</span>
                                         <span class="sp-summary-value"><strong>@StickersPerSheet stickers</strong></span>
                                     </div>
-                                    <div class="sp-summary-row">
-                                        <span class="sp-summary-label">Credits</span>
-                                        <span class="sp-summary-value">
-                                            @StickersPerSheet needed · <strong>@_creditsRemaining</strong> available
-                                        </span>
-                                    </div>
+                                    @if (!_testMode)
+                                    {
+                                        <div class="sp-summary-row">
+                                            <span class="sp-summary-label">Credits</span>
+                                            <span class="sp-summary-value">
+                                                @StickersPerSheet needed · <strong>@_creditsRemaining</strong> available
+                                            </span>
+                                        </div>
+                                    }
                                 </div>
+
+                                <label style="display:flex; align-items:center; gap:8px; margin-top:16px; cursor:pointer;">
+                                    <input type="checkbox" @bind="_testMode"
+                                           style="width:18px; height:18px; accent-color:var(--lime);" />
+                                    <span style="font-size:13px; font-weight:600; color:var(--navy);">Test print</span>
+                                    <span style="font-size:11px; color:var(--grey);">alignment only — no credits used</span>
+                                </label>
                             </div>
 
                             <div class="sp-step-preview">
                                 <div class="self-print-preview">
-                                    <div class="self-print-sheet @(_mode == "Plain" ? "plain-mode" : "sheet-mode")" style="@SheetCssVars">
-                                        @if (_activeVariant is not null)
-                                        {
-                                            var svg = ActiveVariantSvg();
-                                            if (!string.IsNullOrEmpty(svg))
+                                    <PrintSheet Mode="@_mode" SheetCssVars="@SheetCssVars" CellCount="@StickersPerSheet" TestMode="@_testMode">
+                                        <CellContent>
+                                            @if (_activeVariant is not null)
                                             {
-                                                var variantMarkup = (MarkupString)svg;
-                                                @for (var i = 0; i < StickersPerSheet; i++)
-                                                {
-                                                    <div class="self-print-cell">
-                                                        @variantMarkup
-                                                    </div>
-                                                }
+                                                @((MarkupString)(ActiveVariantSvg() ?? ""))
                                             }
-                                        }
-                                    </div>
+                                        </CellContent>
+                                    </PrintSheet>
                                 </div>
                             </div>
                         </div>
@@ -667,6 +661,7 @@
     private bool _printing;
     private bool _refundStripVisible;
     private bool _refundBusy;
+    private bool _testMode;
     private Guid? _activeSessionId;
     private DotNetObjectReference<SelfPrintPage>? _dotNetRef;
 
@@ -737,17 +732,20 @@
         WizardStep.Surface => !string.IsNullOrEmpty(_mode),
         WizardStep.Design => _activeVariant is not null && _allEligibleVariants.Count > 0,
         WizardStep.Layout => _activeLayout is not null && StickersPerSheet >= 1 && _customResolveError is null,
-        WizardStep.Print => _activeVariant is not null
-                            && !_printing
-                            && _creditsRemaining >= StickersPerSheet
-                            && StickersPerSheet >= 1,
+        WizardStep.Print => _testMode
+                            ? !_printing && StickersPerSheet >= 1
+                            : _activeVariant is not null
+                              && !_printing
+                              && _creditsRemaining >= StickersPerSheet
+                              && StickersPerSheet >= 1,
         _ => false,
     };
 
     // Label for the action button on the Print step (rendered by PrintFlowNav
     // via OnAction + ActionLabel when CurrentStep is the last step).
     private string PrintButtonLabel =>
-        _printing ? "Reserving..." :
+        _printing ? (_testMode ? "Printing..." : "Reserving...") :
+        _testMode ? $"Test print {StickersPerSheet} cell{(StickersPerSheet != 1 ? "s" : "")}" :
         _activeVariant is null ? "Pick a design first" :
         _creditsRemaining < StickersPerSheet ? "Out of credits" :
         $"Print {StickersPerSheet} sticker{(StickersPerSheet != 1 ? "s" : "")}";
@@ -1016,7 +1014,7 @@
             if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
             {
                 var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
-                _finderUrl = $"{finderBase}/item/{_item.TagOpaqueId}";
+                _finderUrl = $"{finderBase}/t/{_item.TagOpaqueId}";
             }
 
             await LoadAllEligibleVariantsAsync();
@@ -1480,7 +1478,25 @@
 
     private async Task PrintAsync()
     {
-        if (_item?.TagId is null || _printing || _activeVariant is null) return;
+        if (_printing) return;
+
+        if (_testMode)
+        {
+            _printing = true;
+            StateHasChanged();
+            try
+            {
+                await JS.InvokeVoidAsync("window.print");
+            }
+            finally
+            {
+                _printing = false;
+                StateHasChanged();
+            }
+            return;
+        }
+
+        if (_item?.TagId is null || _activeVariant is null) return;
 
         _printing = true;
         _refundStripVisible = false;

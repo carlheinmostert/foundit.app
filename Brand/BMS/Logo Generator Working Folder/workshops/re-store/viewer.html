@@ -69,7 +69,7 @@
   },
   "text": {
     "brandName": "RE.STORE",
-    "tagline": "LOST|FOUND|RETURNED"
+    "tagline": "FIND|SCAN|RETURN"
   },
   "urls": [
     "https://re.store",
@@ -194,6 +194,7 @@ const DOT_FONT = {
     'B': [0b11110,0b10001,0b10001,0b11110,0b10001,0b10001,0b11110],
     'P': [0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000],
     'L': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111],
+    'C': [0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110],
     'S': [0b01111,0b10000,0b10000,0b01110,0b00001,0b00001,0b11110],
     'R': [0b11110,0b10001,0b10001,0b11110,0b10100,0b10010,0b10001],
     'E': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b11111],
@@ -204,6 +205,37 @@ const DOT_FONT = {
     ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
     '|': [0b00000,0b00000,0b01100,0b01100,0b00000,0b00000,0b00000],
 };
+
+// Proportional width helpers — measure ink bounds per glyph
+function glyphBounds(g) {
+    if (!g) return { left: 0, right: CHAR_W - 1, width: CHAR_W };
+    let left = CHAR_W, right = -1;
+    for (let r = 0; r < CHAR_H; r++) {
+        for (let c = 0; c < CHAR_W; c++) {
+            if ((g[r] >> (CHAR_W - 1 - c)) & 1) {
+                if (c < left) left = c;
+                if (c > right) right = c;
+            }
+        }
+    }
+    if (right < 0) return { left: 0, right: 0, width: 2 }; // space
+    return { left, right, width: right - left + 1 };
+}
+
+function textLayout(text) {
+    // Returns array of { char, glyph, xCol, bounds } and totalCols
+    const items = [];
+    let col = 0;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const g = DOT_FONT[ch];
+        const b = glyphBounds(g);
+        items.push({ ch, g, xCol: col, bounds: b });
+        col += b.width + CHAR_GAP;
+    }
+    const totalCols = col - CHAR_GAP; // remove trailing gap
+    return { items, totalCols };
+}
 
 let currentUrlIndex = 0;
 
@@ -267,16 +299,17 @@ function drawRingCheck(ctx, cx, cy, size, dotR) {
 // All coordinates are in 1x logical space (no retina *2 scaling).
 
 function svgDotText(text, dotSize, color, hPad) {
-    const totalCols = text.length*(CHAR_W+CHAR_GAP)-CHAR_GAP;
+    const layout = textLayout(text);
     const px=(hPad!==undefined?hPad:1), py=1;
-    const w=(totalCols+px*2)*dotSize, h=(CHAR_H+py*2)*dotSize;
+    const w=(layout.totalCols+px*2)*dotSize, h=(CHAR_H+py*2)*dotSize;
     const dr=dotSize*0.4;
     let circles='';
-    for(let ci=0;ci<text.length;ci++){
-        const g=DOT_FONT[text[ci]];if(!g)continue;
-        const xOff=(px+ci*(CHAR_W+CHAR_GAP))*dotSize;
-        for(let r=0;r<CHAR_H;r++){const bits=g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){
-            circles+=`<circle cx="${(xOff+(c+0.5)*dotSize).toFixed(2)}" cy="${((py+r+0.5)*dotSize).toFixed(2)}" r="${dr.toFixed(2)}" fill="${color}"/>`;
+    for(const item of layout.items){
+        if(!item.g) continue;
+        const xOff=(px+item.xCol)*dotSize;
+        for(let r=0;r<CHAR_H;r++){const bits=item.g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){
+            const shiftedC = c - item.bounds.left;
+            circles+=`<circle cx="${(xOff+(shiftedC+0.5)*dotSize).toFixed(2)}" cy="${((py+r+0.5)*dotSize).toFixed(2)}" r="${dr.toFixed(2)}" fill="${color}"/>`;
         }}}
     }
     return {svg:circles, width:w, height:h};
@@ -366,19 +399,22 @@ function downloadSVG(svgContent, width, height, filename) {
 }
 
 function renderDotTextCanvas(text, dotSize, color, hPad) {
-    const totalCols = text.length*(CHAR_W+CHAR_GAP)-CHAR_GAP;
+    const layout = textLayout(text);
     const px=(hPad!==undefined?hPad:1), py=1;
-    const cw=(totalCols+px*2)*dotSize, ch=(CHAR_H+py*2)*dotSize;
+    const cw=(layout.totalCols+px*2)*dotSize, ch=(CHAR_H+py*2)*dotSize;
     const canvas=document.createElement('canvas');
     canvas.width=cw*2; canvas.height=ch*2;
     canvas.style.width=cw+'px'; canvas.style.height=ch+'px';
     const ctx=canvas.getContext('2d');
     ctx.fillStyle=color;
     const dr=dotSize*2*0.4;
-    for(let ci=0;ci<text.length;ci++){
-        const g=DOT_FONT[text[ci]];if(!g)continue;
-        const xOff=(px+ci*(CHAR_W+CHAR_GAP))*dotSize*2;
-        for(let r=0;r<CHAR_H;r++){const bits=g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){ctx.beginPath();ctx.arc(xOff+(c+0.5)*dotSize*2,(py+r+0.5)*dotSize*2,dr,0,Math.PI*2);ctx.fill();}}}
+    for(const item of layout.items){
+        if(!item.g) continue;
+        const xOff=(px+item.xCol)*dotSize*2;
+        for(let r=0;r<CHAR_H;r++){const bits=item.g[r];for(let c=0;c<CHAR_W;c++){if((bits>>(CHAR_W-1-c))&1){
+            const shiftedC = c - item.bounds.left;
+            ctx.beginPath();ctx.arc(xOff+(shiftedC+0.5)*dotSize*2,(py+r+0.5)*dotSize*2,dr,0,Math.PI*2);ctx.fill();
+        }}}
     }
     return canvas;
 }
@@ -405,8 +441,8 @@ function drawQR(canvas, qr, sizePx, transparent) {
     drawRingCheck(ctx,cx,cy,ms,mdr);
 }
 
-const TAG_RATIO = 0.6375;
-const TAG_RATIO_SMALL = TAG_RATIO * 0.7; // 30% smaller tagline for inline/poweredby/textonly
+const TAG_RATIO = 0.6375 * 0.85 * 0.85;
+const TAG_RATIO_SMALL = TAG_RATIO; // same ratio across all layouts
 
 // ── Standalone: single QR + text, resizable ──
 function renderStandalone(px) {
@@ -419,7 +455,7 @@ function renderStandalone(px) {
     c.style.width = px+'px'; c.style.height = px+'px';
     drawQR(c, qr, px*2, true);
     wrapper.appendChild(c);
-    const nds = px * 0.0104;
+    const nds = px * 0.0104 * 1.56;
     const gapPull = Math.round(nds * 3);
     const nameWrap = document.createElement('div'); nameWrap.className='dot-text-wrap';
     nameWrap.style.marginTop = '-'+gapPull+'px';
@@ -434,7 +470,7 @@ function renderStandalone(px) {
 function exportStandaloneSVG() {
     const px = parseInt(document.getElementById('standaloneSlider').value);
     const qr = generateQR(CONFIG.urls[currentUrlIndex]);
-    const nds = px*0.0104;
+    const nds = px*0.0104*1.56;
     const gapPull = nds * 3;
     const qrSvg = svgQR(qr, px);
     const nameSvg = svgDotText(CONFIG.text.brandName, nds, C.module);

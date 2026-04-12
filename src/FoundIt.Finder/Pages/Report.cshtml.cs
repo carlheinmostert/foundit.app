@@ -171,7 +171,7 @@ public class ReportModel(AppDbContext db, ILogger<ReportModel> logger, IConfigur
                 location = LocationText.Trim(),
                 message = Message?.Trim(),
                 finderContact = FinderContact?.Trim(),
-                link = $"{finderBaseUrl}/item/{opaqueId}"
+                link = $"{finderBaseUrl}/t/{opaqueId}"
             })),
             IsRead = false,
             CreatedAt = DateTime.UtcNow

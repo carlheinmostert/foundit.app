@@ -154,7 +154,7 @@ public sealed class TagService : ITagService
         if (tag is null)
             return null;
 
-        var url = $"{_finderBaseUrl}/item/{tag.OpaqueId}";
+        var url = $"{_finderBaseUrl}/t/{tag.OpaqueId}";
         var showName = tag.Item?.ShowNameOnTag == true;
         var familyName = showName ? (tag.Item?.FamilyMember?.DisplayName ?? tag.Item?.FamilyMember?.Name) : null;
 
@@ -353,7 +353,7 @@ public sealed class TagService : ITagService
 
     private async Task<string> GenerateAndSaveQrCodeAsync(string opaqueId, Guid tagId)
     {
-        var url = $"{_finderBaseUrl}/item/{opaqueId}";
+        var url = $"{_finderBaseUrl}/t/{opaqueId}";
 
         var qrGenerator = new QRCodeGenerator();
         var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.H);

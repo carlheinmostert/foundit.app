@@ -6,6 +6,7 @@ using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Admin;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
+using Hangfire;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +21,21 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
     private readonly AppDbContext _db;
     private readonly IPrePrintBatchService _service;
     private readonly IConfiguration _config;
+    private readonly IBackgroundJobClient _backgroundJobs;
+    private readonly IWebHostEnvironment _env;
 
-    public AdminPrePrintBatchesController(AppDbContext db, IPrePrintBatchService service, IConfiguration config)
+    public AdminPrePrintBatchesController(
+        AppDbContext db,
+        IPrePrintBatchService service,
+        IConfiguration config,
+        IBackgroundJobClient backgroundJobs,
+        IWebHostEnvironment env)
     {
         _db = db;
         _service = service;
         _config = config;
+        _backgroundJobs = backgroundJobs;
+        _env = env;
     }
 
     [HttpGet]
@@ -85,18 +95,6 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         batch.Quantity = req.Quantity;
         batch.RetailSku = req.RetailSku;
         batch.TagVariantId = req.TagVariantId;
-        batch.Shape = req.Shape;
-        batch.Orientation = req.Orientation;
-        batch.PaperWidthMm = req.PaperWidthMm;
-        batch.PaperHeightMm = req.PaperHeightMm;
-        batch.Cols = req.Cols;
-        batch.Rows = req.Rows;
-        batch.CellWidthMm = req.CellWidthMm;
-        batch.CellHeightMm = req.CellHeightMm;
-        batch.TopMarginMm = req.TopMarginMm;
-        batch.LeftMarginMm = req.LeftMarginMm;
-        batch.HorizontalGapMm = req.HorizontalGapMm;
-        batch.VerticalGapMm = req.VerticalGapMm;
         batch.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
@@ -168,6 +166,46 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         return Ok(tags);
     }
 
+    [HttpPost("{id:guid}/print-media")]
+    public async Task<IActionResult> TriggerPrintMedia(Guid id)
+    {
+        var batch = await _db.PrePrintBatches.FindAsync(id);
+        if (batch is null) return NotFound();
+        if (batch.Status == PrePrintBatchStatus.Draft)
+            return Conflict(new { message = "Mint the batch before generating print media." });
+
+        var finderBaseUrl = _config["FinderBaseUrl"] ?? "https://foundthat.app";
+        // Brand assets live in Resources/ (not wwwroot) to avoid static-asset
+        // conflicts with the Finder project which also has a wwwroot/brand/.
+        var webRootPath = Path.Combine(_env.ContentRootPath, "Resources");
+
+        _backgroundJobs.Enqueue<IPrePrintBatchService>(
+            svc => svc.GeneratePrintMediaAsync(id, finderBaseUrl, webRootPath, CancellationToken.None));
+
+        batch.PrintMediaStatus = "Generating";
+        batch.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return Accepted(new { status = "Generating" });
+    }
+
+    [HttpGet("{id:guid}/print-media")]
+    public async Task<IActionResult> DownloadPrintMedia(Guid id)
+    {
+        var batch = await _db.PrePrintBatches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id);
+        if (batch is null) return NotFound();
+        if (batch.PrintMediaUrl is null || batch.PrintMediaStatus != "Ready")
+            return NotFound(new { message = "Print media not ready yet." });
+
+        var filePath = Path.Combine(Directory.GetCurrentDirectory(), "uploads", batch.PrintMediaUrl);
+        if (!System.IO.File.Exists(filePath))
+            return NotFound(new { message = "Print media file not found on disk." });
+
+        var fileName = $"{batch.Name.Replace(" ", "-")}-print-media.zip";
+        var stream = System.IO.File.OpenRead(filePath);
+        return File(stream, "application/zip", fileName);
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
@@ -196,18 +234,8 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         ClaimedCount = b.ClaimedCount,
         CreatedAt = b.CreatedAt,
         UpdatedAt = b.UpdatedAt,
-        Shape = b.Shape,
-        Orientation = b.Orientation,
-        PaperWidthMm = b.PaperWidthMm,
-        PaperHeightMm = b.PaperHeightMm,
-        Cols = b.Cols,
-        Rows = b.Rows,
-        CellWidthMm = b.CellWidthMm,
-        CellHeightMm = b.CellHeightMm,
-        TopMarginMm = b.TopMarginMm,
-        LeftMarginMm = b.LeftMarginMm,
-        HorizontalGapMm = b.HorizontalGapMm,
-        VerticalGapMm = b.VerticalGapMm,
+        PrintMediaStatus = b.PrintMediaStatus,
+        PrintMediaUrl = b.PrintMediaUrl is not null ? $"/v1/admin/pre-print-batches/{b.Id}/print-media" : null,
     };
 
     private static string EscapeCsv(string value)

@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
+@inject IConfiguration Configuration
 
 <PageTitle>Dashboard - FoundIt</PageTitle>
 
@@ -147,7 +148,7 @@ else
                 </div>
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" />
+                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" OnSimulate="HandleSimulate" />
                 }
             </div>
         }
@@ -368,6 +369,12 @@ else
         {
             Logger.LogError(ex, "Failed to mark item {ItemId} as found", item.Id);
         }
+    }
+
+    private Task HandleSimulate(ItemDto item)
+    {
+        Navigation.NavigateTo($"/items/{item.Id}?simulate=true");
+        return Task.CompletedTask;
     }
 
     private async Task ReloadItems()

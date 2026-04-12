@@ -1,4 +1,4 @@
-@page "/item/{opaqueId}/report"
+@page "/t/{opaqueId}/report"
 @model FoundIt.Finder.Pages.ReportModel
 @using FoundIt.Shared.Helpers
 @{
@@ -6,7 +6,7 @@
 }
 
 @section HeaderExtra {
-    <a href="/item/@Model.OpaqueId" class="back-link">&larr; Back</a>
+    <a href="/t/@Model.OpaqueId" class="back-link">&larr; Back</a>
 }
 
 @section Styles {
@@ -310,7 +310,7 @@ else
     </div>
 
     <!-- Report Form -->
-    <form class="report-form" action="/item/@Model.OpaqueId/report" method="post" enctype="multipart/form-data">
+    <form class="report-form" action="/t/@Model.OpaqueId/report" method="post" enctype="multipart/form-data">
         @Html.AntiForgeryToken()
 
         <!-- Reward banner (visible immediately, motivates but doesn't force) -->
@@ -343,19 +343,6 @@ else
                     @ViewContext.ModelState["LocationText"]!.Errors.FirstOrDefault()?.ErrorMessage
                 </span>
             }
-        </div>
-
-        <!-- Message for the owner (optional) -->
-        <div class="form-group">
-            <label for="finder-message">
-                Message for the owner
-                <span class="optional">(optional)</span>
-            </label>
-            <textarea
-                name="Message"
-                id="finder-message"
-                placeholder="e.g., I found it near the entrance, it looks like it fell out of a bag."
-                rows="3">@Model.Message</textarea>
         </div>
 
         <!-- ===== SUBMIT BUTTON (above optional details) ===== -->

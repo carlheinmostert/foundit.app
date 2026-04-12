@@ -67,7 +67,7 @@ public sealed class PrintAssetService
 
     private byte[] GenerateBrandedQr(Tag tag)
     {
-        var url = $"{_finderBaseUrl}/item/{tag.OpaqueId}";
+        var url = $"{_finderBaseUrl}/t/{tag.OpaqueId}";
         var showName = tag.Item?.ShowNameOnTag == true;
         var familyName = showName ? (tag.Item?.FamilyMember?.DisplayName ?? tag.Item?.FamilyMember?.Name) : null;
         return _brandedQr.Generate(url, familyName, showName);

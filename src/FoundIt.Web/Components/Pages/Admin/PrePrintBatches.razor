@@ -4,6 +4,9 @@
 @inject IApiClient Api
 @inject NavigationManager Navigation
 @inject ILogger<PrePrintBatches> Logger
+@inject IJSRuntime JS
+@inject IConfiguration Config
+@inject ISnackbar Snackbar
 
 @using FoundIt.Shared.Models.DTOs.Admin
 @using FoundIt.Web.Components.Shared
@@ -11,62 +14,121 @@
 <PageTitle>Pre-print batches - Admin - Foundly</PageTitle>
 <Breadcrumb Segments="_crumbs" />
 
-<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
-    <div style="font-size:13px; color:#8a8f9a; line-height:1.5; margin-bottom:16px;">
-        Mint batches of unclaimed pre-print tags for retail distribution. Each batch starts as a draft, becomes a set of <code>Status = Unclaimed</code> tags when minted, and exports a manifest CSV that can be sent to your physical printer. The first scan of any minted tag enters the claim flow on the finder page.
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="font-size:13px; color:#8a8f9a; line-height:1.5; max-width:600px;">
+            Mint batches of unclaimed pre-print tags for retail distribution.
+        </div>
+        <button style="padding:10px 20px; background:var(--navy); color:var(--lime); border:none; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:700; cursor:pointer;"
+                @onclick="@(() => Navigation.NavigateTo("/admin/pre-print-batches/new"))">
+            + New batch
+        </button>
     </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+        @foreach (var status in _statusFilters)
+        {
+            var s = status;
+            <button class="filter-chip status @(_selectedStatus == s ? "active" : "")"
+                    @onclick="@(() => { _selectedStatus = s; })">
+                @s
+            </button>
+        }
+    </div>
+
     @if (_loading)
     {
         <div class="d-flex justify-center pa-8"><MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" /></div>
     }
     else
     {
-        <MudGrid Spacing="3" Class="mt-4">
-            @foreach (var b in _items)
-            {
-                var batch = b;
-                <MudItem xs="12" sm="6">
-                    <MudCard Elevation="1" Style="border-radius:12px;">
-                        <MudCardContent Style="cursor:pointer;" @onclick="@(() => Navigation.NavigateTo($"/admin/pre-print-batches/{batch.Id}"))">
-                            <div class="d-flex justify-space-between align-start">
-                                <div>
-                                    <MudText Typo="Typo.h6">@batch.Name</MudText>
-                                    @if (!string.IsNullOrEmpty(batch.RetailSku))
-                                    {
-                                        <div style="font-size:11px; color:#8a8f9a;">SKU: @batch.RetailSku</div>
-                                    }
-                                </div>
-                                <span class="batch-status batch-status-@batch.Status.ToLowerInvariant()">@batch.Status</span>
-                            </div>
-                            <div style="font-size:13px; color:#555; margin-top:8px; line-height:1.5;">
-                                <div><strong>@batch.Quantity</strong> unique tag@(batch.Quantity != 1 ? "s" : "") · <strong>@batch.ClaimedCount</strong> claimed · @batch.TotalStickers stickers total</div>
-                                @if (batch.TagVariantName is not null)
-                                {
-                                    <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Variant: @batch.TagVariantName</div>
-                                }
-                                <div style="color:#8a8f9a; font-size:11px;">@batch.Cols × @batch.Rows · @batch.SheetsPerRun sheet@(batch.SheetsPerRun != 1 ? "s" : "") · @batch.Orientation</div>
-                                @if (batch.MintedAt is not null)
-                                {
-                                    <div style="color:#8a8f9a; font-size:11px; margin-top:2px;">Minted @batch.MintedAt.Value.ToString("dd MMM yyyy")</div>
-                                }
-                                @if (batch.ManifestExportedAt is not null)
-                                {
-                                    <div style="color:#8a8f9a; font-size:11px;">Manifest exported @batch.ManifestExportedAt.Value.ToString("dd MMM yyyy")</div>
-                                }
-                            </div>
-                        </MudCardContent>
-                    </MudCard>
-                </MudItem>
-            }
-            <MudItem xs="12" sm="6">
-                <MudCard Elevation="0" Style="border-radius:12px; border:2px dashed #d0cdc8; cursor:pointer;" @onclick="@(() => Navigation.NavigateTo("/admin/pre-print-batches/new"))">
-                    <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height:140px;">
-                        <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Medium" Style="color:var(--lime3);opacity:0.8;" />
-                        <MudText Typo="Typo.body2" Style="color:var(--grey);margin-top:4px;">New batch</MudText>
-                    </MudCardContent>
-                </MudCard>
-            </MudItem>
-        </MudGrid>
+        <MudTable Items="@FilteredItems" Hover="true" Dense="true" Elevation="1"
+                  Style="border-radius:12px;" RowStyle="cursor:pointer;"
+                  T="PrePrintBatchDto"
+                  OnRowClick="@(args => Navigation.NavigateTo($"/admin/pre-print-batches/{args.Item.Id}"))">
+            <HeaderContent>
+                <MudTh Style="width:80px;">Batch #</MudTh>
+                <MudTh>Name</MudTh>
+                <MudTh>SKU</MudTh>
+                <MudTh>Status</MudTh>
+                <MudTh Style="text-align:right;">Tags</MudTh>
+                <MudTh Style="text-align:right;">Claimed</MudTh>
+                <MudTh>Minted</MudTh>
+                <MudTh Style="text-align:center;">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Batch #" Style="font-size:11px; font-family:monospace; color:#8a8f9a;">
+                    @context.Id.ToString()[..8].ToUpperInvariant()
+                </MudTd>
+                <MudTd DataLabel="Name">
+                    <span style="font-weight:600; color:var(--navy);">@context.Name</span>
+                </MudTd>
+                <MudTd DataLabel="SKU" Style="font-size:12px; color:#8a8f9a;">
+                    @(context.RetailSku ?? "—")
+                </MudTd>
+                <MudTd DataLabel="Status">
+                    <span class="batch-status batch-status-@context.Status.ToLowerInvariant()">@context.Status</span>
+                </MudTd>
+                <MudTd DataLabel="Tags" Style="text-align:right;">
+                    @context.Quantity
+                </MudTd>
+                <MudTd DataLabel="Claimed" Style="text-align:right;">
+                    @context.ClaimedCount / @context.Quantity
+                </MudTd>
+                <MudTd DataLabel="Minted" Style="font-size:12px; color:#8a8f9a;">
+                    @(context.MintedAt?.ToString("dd MMM yy") ?? "—")
+                </MudTd>
+                <MudTd DataLabel="Actions" Style="text-align:center;">
+                    <div style="display:flex; gap:6px; justify-content:center;" @onclick:stopPropagation="true">
+                        @if (string.Equals(context.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <button class="batch-icon-btn" title="Delete draft"
+                                    style="color:var(--red);"
+                                    @onclick="@(() => DeleteBatch(context))">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+                                    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                                </svg>
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="batch-icon-btn" title="Batch print"
+                                    @onclick="@(() => Navigation.NavigateTo($"/admin/pre-print-batches/{context.Id}/print"))">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+                                    <path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                                </svg>
+                            </button>
+                            @if (context.PrintMediaStatus == "Generating")
+                            {
+                                <span class="batch-icon-btn" title="Generating..." style="opacity:0.4;">
+                                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Style="width:14px;height:14px;" />
+                                </span>
+                            }
+                            else
+                            {
+                                <button class="batch-icon-btn" title="@(context.PrintMediaStatus == "Ready" ? "Regenerate print media" : "Generate print media")"
+                                        @onclick="@(() => TriggerPrintMedia(context))">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+                                        <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+                                    </svg>
+                                </button>
+                            }
+                            <button class="batch-icon-btn @(context.PrintMediaStatus != "Ready" ? "disabled" : "")"
+                                    title="@(context.PrintMediaStatus == "Ready" ? "Download print media ZIP" : "No media available — generate first")"
+                                    disabled="@(context.PrintMediaStatus != "Ready")"
+                                    @onclick="@(() => DownloadPrintMedia(context))">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;">
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                            </button>
+                        }
+                    </div>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Style="color:#8a8f9a; padding:20px;">No batches match the selected filter.</MudText>
+            </NoRecordsContent>
+        </MudTable>
     }
 </MudContainer>
 
@@ -85,6 +147,25 @@
     .batch-status-minted  { background: #e8f0fb; color: #0d1f3c; border: 1px solid rgba(13, 31, 60, 0.18); }
     .batch-status-shipped { background: #0d1f3c; color: #7fff4f; border: 1px solid #0d1f3c; }
     .batch-status-retired { background: #f0eee9; color: #8a8f9a; border: 1px solid #d0cdc8; }
+    .batch-icon-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid #e0ddd8;
+        background: white;
+        cursor: pointer;
+        color: var(--navy);
+        transition: background 0.15s;
+    }
+    .batch-icon-btn:hover { background: var(--cream); }
+    .batch-icon-btn.disabled, .batch-icon-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
 </style>
 
 @code {
@@ -95,13 +176,107 @@
         new("Pre-print batches"),
     };
 
+    private static readonly string[] _statusFilters = ["All", "Draft", "Minted", "Shipped", "Retired"];
+
     private List<PrePrintBatchDto> _items = [];
     private bool _loading = true;
+    private string _selectedStatus = "All";
+
+    private IEnumerable<PrePrintBatchDto> FilteredItems =>
+        _selectedStatus == "All"
+            ? _items
+            : _items.Where(b => string.Equals(b.Status, _selectedStatus, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
         try { _items = await Api.GetAsync<List<PrePrintBatchDto>>("/v1/admin/pre-print-batches") ?? []; }
         catch (Exception ex) { Logger.LogError(ex, "Failed to load pre-print batches"); }
         _loading = false;
+    }
+
+    private async Task TriggerPrintMedia(PrePrintBatchDto batch)
+    {
+        try
+        {
+            batch.PrintMediaStatus = "Generating";
+            StateHasChanged();
+            await Api.PostAsync($"/v1/admin/pre-print-batches/{batch.Id}/print-media");
+            StartPolling(batch.Id);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to trigger print media for batch {BatchId}", batch.Id);
+            batch.PrintMediaStatus = null;
+        }
+    }
+
+    private System.Threading.Timer? _pollTimer;
+
+    private void StartPolling(Guid batchId)
+    {
+        _pollTimer?.Dispose();
+        _pollTimer = new System.Threading.Timer(async _ =>
+        {
+            try
+            {
+                var updated = await Api.GetAsync<PrePrintBatchDto>($"/v1/admin/pre-print-batches/{batchId}");
+                if (updated is not null)
+                {
+                    var existing = _items.FirstOrDefault(b => b.Id == batchId);
+                    if (existing is not null)
+                    {
+                        existing.PrintMediaStatus = updated.PrintMediaStatus;
+                        existing.PrintMediaUrl = updated.PrintMediaUrl;
+                    }
+                    if (updated.PrintMediaStatus == "Ready")
+                    {
+                        _pollTimer?.Dispose();
+                        _pollTimer = null;
+                        await InvokeAsync(() => Snackbar.Add($"Print media ready — {updated.Name}", Severity.Success));
+                    }
+                    else if (updated.PrintMediaStatus == "Failed")
+                    {
+                        _pollTimer?.Dispose();
+                        _pollTimer = null;
+                        await InvokeAsync(() => Snackbar.Add($"Print media failed for {updated.Name}", Severity.Error));
+                    }
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+            catch { /* polling failure is non-critical */ }
+        }, null, 3000, 3000);
+    }
+
+    private async Task DeleteBatch(PrePrintBatchDto batch)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/v1/admin/pre-print-batches/{batch.Id}");
+            _items.Remove(batch);
+            Snackbar.Add($"Batch \"{batch.Name}\" deleted", Severity.Success);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete batch {Id}", batch.Id);
+            Snackbar.Add("Failed to delete batch", Severity.Error);
+        }
+    }
+
+    private async Task DownloadPrintMedia(PrePrintBatchDto batch)
+    {
+        try
+        {
+            var bytes = await Api.GetBytesAsync($"/v1/admin/pre-print-batches/{batch.Id}/print-media");
+            if (bytes is null) return;
+            var base64 = Convert.ToBase64String(bytes);
+            var batchRef = batch.Id.ToString()[..8].ToUpperInvariant();
+            var fileName = $"Re-Store-Pre-Print-Batch-{batchRef}.zip";
+            await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "application/zip");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Print media download failed for batch {Id}", batch.Id);
+        }
     }
 }

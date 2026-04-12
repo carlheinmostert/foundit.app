@@ -875,14 +875,6 @@ h1:focus { outline: none; }
 }
 
 /* ===== TAG VARIANT PREVIEW WIREFRAME ===== */
-.preview-wireframe {
-    filter: grayscale(1) contrast(1.5);
-}
-.preview-wireframe svg {
-    outline: 2px dashed #aaa;
-    outline-offset: 4px;
-}
-
 /* ===== RELATIONSHIP NAVIGATOR ===== */
 .relationship-nav {
     display: flex;
@@ -3207,6 +3199,28 @@ h1:focus { outline: none; }
 .card-action-split > button { flex: 1; min-width: 0; }
 .card-action-split .btn-self-print,
 .card-action-split .btn-order-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.2); }
+
+/* Tag URL pill on active cards */
+.card-tag-url {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 10px;
+    margin-top: 6px;
+    background: var(--navy, #0d1f3c);
+    color: var(--lime, #7fff4f);
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    letter-spacing: 0.3px;
+}
+.card-tag-url span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-tag-url:hover { opacity: 0.85; }
 
 /* Card badges + Mark as Found */
 .card-badges-right { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 1; }

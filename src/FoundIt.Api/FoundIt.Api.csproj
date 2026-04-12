@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
     <PackageReference Include="Hangfire.Core" Version="1.8.23" />
     <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
@@ -52,6 +53,13 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FoundIt.Api.Tests" />
+  </ItemGroup>
+
+  <!-- Brand SVG assets for the TagVariantPdfExporter (Hangfire background jobs).
+       Kept in Resources/ instead of wwwroot/ to avoid static-asset conflicts
+       with the Finder project which has its own wwwroot/brand/ folder. -->
+  <ItemGroup>
+    <Content Include="Resources\brand\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

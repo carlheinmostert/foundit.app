@@ -171,9 +171,41 @@
             </MudCard>
         </MudItem>
     </MudGrid>
+
+    @* ===== TECH OPS ===== *@
+    <div style="display:flex; align-items:center; gap:8px; margin-top:24px; margin-bottom:12px;">
+        <MudIcon Icon="@Icons.Material.Filled.Settings" Style="color:var(--grey, #8a8f9a); font-size:20px;" />
+        <MudText Typo="Typo.h6" Style="font-family:'Fraunces',serif; color:var(--navy, #0d1f3c);">Tech Ops</MudText>
+    </div>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" sm="6">
+            <MudCard Elevation="1" Style="border-radius: 12px;">
+                <MudCardContent Style="cursor:pointer;" @onclick="@(() => OpenHangfire())">
+                    <div class="d-flex align-center gap-3">
+                        <MudAvatar Style="background-color: var(--navy, #0d1f3c); color: var(--lime, #7fff4f);" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Schedule" />
+                        </MudAvatar>
+                        <div>
+                            <MudText Typo="Typo.h6">Background Jobs</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Hangfire dashboard — queued, running, and failed jobs</MudText>
+                        </div>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
 </MudContainer>
 
 @code {
+    [Inject] private IConfiguration Config { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    private async Task OpenHangfire()
+    {
+        var apiBase = Config["ApiBaseUrl"]?.TrimEnd('/') ?? "http://localhost:5100";
+        await JS.InvokeVoidAsync("open", $"{apiBase}/hangfire", "_blank");
+    }
     private static readonly List<Breadcrumb.BreadcrumbSegment> _crumbs = new()
     {
         new("Home", "/"),

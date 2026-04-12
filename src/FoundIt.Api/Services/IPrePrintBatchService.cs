@@ -23,6 +23,12 @@ public interface IPrePrintBatchService
         Guid batchId,
         string finderBaseUrl,
         CancellationToken cancellationToken = default);
+
+    Task GeneratePrintMediaAsync(
+        Guid batchId,
+        string finderBaseUrl,
+        string webRootPath,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record PrePrintManifestRow(int Index, string OpaqueId, string QrUrl, string ShortCode, string BatchName);

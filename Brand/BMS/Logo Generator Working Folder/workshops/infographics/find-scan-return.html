@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infographic Workshop — Find . Scan . Return</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #f5f0e8; color: #0d1f3c; padding: 40px 20px; }
+  h1 { text-align: center; font-size: 1.4rem; margin-bottom: 8px; }
+  .subtitle { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 32px; }
+  .variant-bar { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+  .variant-bar button {
+    padding: 8px 20px; border: 2px solid #0d1f3c; border-radius: 6px; background: transparent;
+    color: #0d1f3c; font-weight: 600; cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+  }
+  .variant-bar button.active { background: #0d1f3c; color: #fff; }
+  .variant-bar button:hover:not(.active) { background: #0d1f3c22; }
+  .preview-area {
+    max-width: 960px; margin: 0 auto 24px; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+  }
+  .controls { max-width: 960px; margin: 0 auto 40px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .control-group { display: flex; align-items: center; gap: 8px; }
+  .control-group label { font-size: 0.85rem; font-weight: 600; }
+  .control-group input[type=range] { width: 140px; }
+  .control-group input[type=checkbox] { width: 16px; height: 16px; }
+  .control-group span { font-size: 0.8rem; color: #666; min-width: 40px; }
+  .export-bar { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+  .export-bar button {
+    padding: 8px 24px; border: 2px solid #ff5f00; border-radius: 20px; background: transparent;
+    color: #ff5f00; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+  }
+  .export-bar button:hover { background: #ff5f00; color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>Infographic Workshop — Find . Scan . Return</h1>
+<p class="subtitle">Iterate on style, format, and layout for in-app and media use</p>
+
+<div class="variant-bar">
+  <button class="active" onclick="setVariant('horizontal')">Horizontal</button>
+  <button onclick="setVariant('vertical')">Vertical</button>
+  <button onclick="setVariant('compact')">Compact Strip</button>
+</div>
+
+<div class="preview-area" id="previewArea"></div>
+
+<div class="controls">
+  <div class="control-group">
+    <label>Width</label>
+    <input type="range" id="widthSlider" min="400" max="1200" value="800" oninput="render()">
+    <span id="widthVal">800</span>
+  </div>
+  <div class="control-group">
+    <label>Icon size</label>
+    <input type="range" id="iconSlider" min="30" max="100" value="56" oninput="render()">
+    <span id="iconVal">56</span>
+  </div>
+  <div class="control-group">
+    <label>Dot size</label>
+    <input type="range" id="dotSlider" min="1" max="6" value="3" step="0.5" oninput="render()">
+    <span id="dotVal">3</span>
+  </div>
+  <div class="control-group">
+    <label>Sub-steps</label>
+    <input type="checkbox" id="subStepToggle" checked oninput="render()">
+  </div>
+  <div class="control-group">
+    <label>Spacing</label>
+    <input type="range" id="spacingSlider" min="20" max="80" value="40" oninput="render()">
+    <span id="spacingVal">40</span>
+  </div>
+</div>
+
+<div class="export-bar">
+  <button onclick="exportSVG()">Download SVG</button>
+  <button onclick="copyEmbed()">Copy Embed Code</button>
+</div>
+
+<script>
+// ── Brand Palette ──
+const C = {
+  bg: '#0d1f3c',
+  accent: '#ff5f00',
+  white: '#ffffff',
+  muted: 'rgba(255,255,255,0.25)',
+  subtext: 'rgba(255,255,255,0.7)',
+  ringDot: '#ffffff',
+};
+
+// ── Steps with sub-steps ──
+const STEPS = [
+  {
+    label: 'FIND', desc: 'SPOT THE TAG', icon: 'eye',
+    substeps: [
+      { text: 'Someone finds your lost item', icon: 'pin' },
+      { text: 'They notice the bright orange tag', icon: 'tag' },
+    ]
+  },
+  {
+    label: 'SCAN', desc: 'SCAN OR TYPE THE CODE', icon: 'scantype',
+    substeps: [
+      { text: 'Scan the QR code with their phone', icon: 'phone' },
+      { text: 'Or type the short code in a browser', icon: 'qrsmall' },
+      { text: 'Report page opens to log the find', icon: 'card' },
+    ]
+  },
+  {
+    label: 'RETURN', desc: 'REUNITE SAFELY', icon: 'handshake',
+    substeps: [
+      { text: 'Owner gets a WhatsApp with details', icon: 'notify' },
+      { text: 'Follows instructions to collect the item', icon: 'check' },
+    ]
+  },
+];
+
+// ── Dot matrix font (subset) ──
+const CHAR_W = 5, CHAR_H = 7, CHAR_GAP = 1;
+const DOT_FONT = {
+  'F': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b10000],
+  'I': [0b01110,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110],
+  'N': [0b10001,0b11001,0b10101,0b10011,0b10001,0b10001,0b10001],
+  'D': [0b11100,0b10010,0b10001,0b10001,0b10001,0b10010,0b11100],
+  'S': [0b01111,0b10000,0b10000,0b01110,0b00001,0b00001,0b11110],
+  'C': [0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110],
+  'A': [0b01110,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
+  'R': [0b11110,0b10001,0b10001,0b11110,0b10100,0b10010,0b10001],
+  'E': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b11111],
+  'T': [0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100],
+  'U': [0b10001,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110],
+  'O': [0b01110,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110],
+  'L': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111],
+  'H': [0b10001,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
+  'W': [0b10001,0b10001,0b10001,0b10101,0b10101,0b11011,0b10001],
+  'P': [0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000],
+  'Y': [0b10001,0b10001,0b01010,0b00100,0b00100,0b00100,0b00100],
+  'B': [0b11110,0b10001,0b10001,0b11110,0b10001,0b10001,0b11110],
+  'G': [0b01110,0b10001,0b10000,0b10111,0b10001,0b10001,0b01110],
+  'K': [0b10001,0b10010,0b10100,0b11000,0b10100,0b10010,0b10001],
+  'M': [0b10001,0b11011,0b10101,0b10101,0b10001,0b10001,0b10001],
+  'Q': [0b01110,0b10001,0b10001,0b10001,0b10101,0b10010,0b01101],
+  '.': [0b00000,0b00000,0b00000,0b00000,0b00000,0b01100,0b01100],
+  ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
+};
+
+function glyphBounds(g) {
+  if (!g) return { left: 0, right: CHAR_W - 1, width: CHAR_W };
+  let left = CHAR_W, right = -1;
+  for (let r = 0; r < CHAR_H; r++) {
+    for (let c = 0; c < CHAR_W; c++) {
+      if ((g[r] >> (CHAR_W - 1 - c)) & 1) { if (c < left) left = c; if (c > right) right = c; }
+    }
+  }
+  if (right < 0) return { left: 0, right: 0, width: 2 };
+  return { left, right, width: right - left + 1 };
+}
+
+function dotText(text, dotSize, color, cx, cy) {
+  const items = [];
+  let col = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], g = DOT_FONT[ch];
+    const b = glyphBounds(g);
+    items.push({ g, xCol: col, bounds: b });
+    col += b.width + CHAR_GAP;
+  }
+  const totalCols = col - CHAR_GAP;
+  const totalW = totalCols * dotSize;
+  const totalH = CHAR_H * dotSize;
+  const startX = cx - totalW / 2;
+  const startY = cy - totalH / 2;
+  const dr = dotSize * 0.4;
+  let els = '';
+  for (const item of items) {
+    if (!item.g) continue;
+    const xOff = startX + item.xCol * dotSize;
+    for (let r = 0; r < CHAR_H; r++) {
+      const bits = item.g[r];
+      for (let c = 0; c < CHAR_W; c++) {
+        if ((bits >> (CHAR_W - 1 - c)) & 1) {
+          const sc = c - item.bounds.left;
+          els += `<circle cx="${(xOff + (sc + 0.5) * dotSize).toFixed(1)}" cy="${(startY + (r + 0.5) * dotSize).toFixed(1)}" r="${dr.toFixed(1)}" fill="${color}"/>`;
+        }
+      }
+    }
+  }
+  return { svg: els, width: totalW, height: totalH };
+}
+
+// Left-aligned variant of dotText (anchor at left edge, vertically centred at cy)
+function dotTextLeft(text, dotSize, color, x, cy) {
+  const items = [];
+  let col = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], g = DOT_FONT[ch];
+    const b = glyphBounds(g);
+    items.push({ g, xCol: col, bounds: b });
+    col += b.width + CHAR_GAP;
+  }
+  const totalCols = col - CHAR_GAP;
+  const totalW = totalCols * dotSize;
+  const totalH = CHAR_H * dotSize;
+  const startY = cy - totalH / 2;
+  const dr = dotSize * 0.4;
+  let els = '';
+  for (const item of items) {
+    if (!item.g) continue;
+    const xOff = x + item.xCol * dotSize;
+    for (let r = 0; r < CHAR_H; r++) {
+      const bits = item.g[r];
+      for (let c = 0; c < CHAR_W; c++) {
+        if ((bits >> (CHAR_W - 1 - c)) & 1) {
+          const sc = c - item.bounds.left;
+          els += `<circle cx="${(xOff + (sc + 0.5) * dotSize).toFixed(1)}" cy="${(startY + (r + 0.5) * dotSize).toFixed(1)}" r="${dr.toFixed(1)}" fill="${color}"/>`;
+        }
+      }
+    }
+  }
+  return { svg: els, width: totalW, height: totalH };
+}
+
+// ── Main Icon SVG builders ──
+function iconEye(cx, cy, r, color) {
+  const w = r * 1.6, h = r * 0.85;
+  let d = `<ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${h}" fill="none" stroke="${color}" stroke-width="${r*0.12}"/>`;
+  d += `<circle cx="${cx}" cy="${cy}" r="${r*0.42}" fill="${color}"/>`;
+  d += `<circle cx="${cx}" cy="${cy}" r="${r*0.18}" fill="${C.bg}"/>`;
+  d += `<path d="M${cx-w*0.8} ${cy-h*0.6} Q${cx} ${cy-h*1.5} ${cx+w*0.8} ${cy-h*0.6}" fill="none" stroke="${color}" stroke-width="${r*0.08}" stroke-linecap="round"/>`;
+  return d;
+}
+
+function iconScanType(cx, cy, r, color) {
+  const s = r * 1.3;
+  const sw = r * 0.08;
+  let d = '';
+  // Phone outline
+  const px = cx - s*0.55, py = cy - s*0.85, pw = s*1.1, ph = s*1.7, pr = s*0.12;
+  d += `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${pr.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}"/>`;
+  // Screen split — top: QR, bottom: text input
+  const screenT = py + ph * 0.12, screenB = py + ph * 0.88;
+  const screenMid = (screenT + screenB) / 2 - s * 0.05;
+  // Mini QR pattern (top half)
+  const qs = s * 0.4, qx = cx - qs/2, qy = screenT + (screenMid - screenT)/2 - qs/2;
+  const qc = qs / 5;
+  const corners = [[0,0],[3,0],[0,3]];
+  for (const [gx,gy] of corners) {
+    d += `<rect x="${(qx+gx*qc).toFixed(1)}" y="${(qy+gy*qc).toFixed(1)}" width="${(qc*2).toFixed(1)}" height="${(qc*2).toFixed(1)}" rx="${(qc*0.15).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(qc*0.25).toFixed(1)}"/>`;
+  }
+  // Divider with "OR" pill
+  const orW = s * 0.3, orH = s * 0.14;
+  d += `<line x1="${(cx-s*0.35).toFixed(1)}" y1="${screenMid.toFixed(1)}" x2="${(cx-orW/2-2).toFixed(1)}" y2="${screenMid.toFixed(1)}" stroke="${color}" stroke-width="1" opacity="0.3"/>`;
+  d += `<line x1="${(cx+orW/2+2).toFixed(1)}" y1="${screenMid.toFixed(1)}" x2="${(cx+s*0.35).toFixed(1)}" y2="${screenMid.toFixed(1)}" stroke="${color}" stroke-width="1" opacity="0.3"/>`;
+  d += `<rect x="${(cx-orW/2).toFixed(1)}" y="${(screenMid-orH/2).toFixed(1)}" width="${orW.toFixed(1)}" height="${orH.toFixed(1)}" rx="${(orH/2).toFixed(1)}" fill="${C.bg}" stroke="${color}" stroke-width="0.8"/>`;
+  d += `<text x="${cx}" y="${screenMid}" text-anchor="middle" dominant-baseline="central" font-family="'Inter',system-ui,sans-serif" font-weight="700" font-size="${(orH*0.65).toFixed(1)}" fill="${color}">OR</text>`;
+  // Text input (bottom half)
+  const tyMid = screenMid + (screenB - screenMid) / 2;
+  const inputW = s * 0.6, inputH = s * 0.13;
+  d += `<rect x="${(cx-inputW/2).toFixed(1)}" y="${(tyMid-inputH/2).toFixed(1)}" width="${inputW.toFixed(1)}" height="${inputH.toFixed(1)}" rx="2" fill="none" stroke="${color}" stroke-width="1" opacity="0.5"/>`;
+  // Cursor blink
+  d += `<line x1="${(cx+inputW*0.15).toFixed(1)}" y1="${(tyMid-inputH*0.35).toFixed(1)}" x2="${(cx+inputW*0.15).toFixed(1)}" y2="${(tyMid+inputH*0.35).toFixed(1)}" stroke="${color}" stroke-width="1.5"/>`;
+  // Tiny dots suggesting typed chars
+  for (let i = 0; i < 3; i++) {
+    d += `<circle cx="${(cx - inputW*0.2 + i*s*0.07).toFixed(1)}" cy="${tyMid.toFixed(1)}" r="${(s*0.02).toFixed(1)}" fill="${color}"/>`;
+  }
+  return d;
+}
+
+function iconHandshake(cx, cy, r, color) {
+  const s = r;
+  const sw = r * 0.1;
+  let d = '';
+  // Open palm — curved fingers pointing up
+  const palmY = cy + s * 0.15;
+  const palmW = s * 0.7, palmH = s * 0.25;
+  // Palm base (curved)
+  d += `<path d="M${(cx-palmW).toFixed(1)} ${palmY.toFixed(1)} Q${cx} ${(palmY+palmH*1.8).toFixed(1)} ${(cx+palmW).toFixed(1)} ${palmY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.3).toFixed(1)}" stroke-linecap="round"/>`;
+  // Fingers — 4 short lines fanning up from palm
+  const fingers = [-0.55, -0.2, 0.15, 0.5];
+  const fingerLen = s * 0.3;
+  for (const fx of fingers) {
+    const bx = cx + palmW * fx;
+    const by = palmY - s * 0.02;
+    const angle = -Math.PI/2 + fx * 0.25;
+    const tx = bx + Math.cos(angle) * fingerLen;
+    const ty = by + Math.sin(angle) * fingerLen;
+    d += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
+  }
+  // Thumb — angled out left
+  const thumbBx = cx - palmW * 0.75, thumbBy = palmY + s * 0.05;
+  d += `<line x1="${thumbBx.toFixed(1)}" y1="${thumbBy.toFixed(1)}" x2="${(thumbBx - s*0.2).toFixed(1)}" y2="${(thumbBy - s*0.2).toFixed(1)}" stroke="${color}" stroke-width="${(sw*1.2).toFixed(1)}" stroke-linecap="round"/>`;
+  // Box sitting on the palm
+  const boxW = s * 0.65, boxH = s * 0.5;
+  const boxX = cx - boxW/2, boxY = palmY - boxH - s*0.35;
+  d += `<rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" rx="${(s*0.06).toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.3).toFixed(1)}"/>`;
+  // Box tape/seal line
+  d += `<line x1="${cx.toFixed(1)}" y1="${boxY.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(boxY+boxH).toFixed(1)}" stroke="${color}" stroke-width="${(sw*0.8).toFixed(1)}" opacity="0.5"/>`;
+  // Box flap — V shape on top
+  d += `<path d="M${boxX.toFixed(1)} ${boxY.toFixed(1)} L${cx.toFixed(1)} ${(boxY - boxH*0.22).toFixed(1)} L${(boxX+boxW).toFixed(1)} ${boxY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${(sw*1.1).toFixed(1)}" stroke-linejoin="round"/>`;
+  return d;
+}
+
+const ICON_FN = { eye: iconEye, qr: iconScanType, scantype: iconScanType, handshake: iconHandshake };
+
+// ── Sub-step mini icons (simple geometric shapes) ──
+const SUB_ICONS = {
+  tag: (x, y, s, c) => {
+    // Price tag
+    const h = s*0.8, w = s*0.6;
+    return `<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(s*0.1).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2"/><circle cx="${(x).toFixed(1)}" cy="${(y-h*0.2).toFixed(1)}" r="${(s*0.1).toFixed(1)}" fill="${c}"/>`;
+  },
+  qrsmall: (x, y, s, c) => {
+    // Tiny QR grid
+    const g = s * 0.25;
+    return `<rect x="${(x-g*2).toFixed(1)}" y="${(y-g*2).toFixed(1)}" width="${(g*1.5).toFixed(1)}" height="${(g*1.5).toFixed(1)}" rx="1" fill="none" stroke="${c}" stroke-width="1"/><rect x="${(x+g*0.5).toFixed(1)}" y="${(y-g*2).toFixed(1)}" width="${(g*1.5).toFixed(1)}" height="${(g*1.5).toFixed(1)}" rx="1" fill="none" stroke="${c}" stroke-width="1"/><rect x="${(x-g*2).toFixed(1)}" y="${(y+g*0.5).toFixed(1)}" width="${(g*1.5).toFixed(1)}" height="${(g*1.5).toFixed(1)}" rx="1" fill="none" stroke="${c}" stroke-width="1"/><rect x="${(x+g*0.8).toFixed(1)}" y="${(y+g*0.8).toFixed(1)}" width="${(g*0.8).toFixed(1)}" height="${(g*0.8).toFixed(1)}" fill="${c}"/>`;
+  },
+  pin: (x, y, s, c) => {
+    // Map pin teardrop
+    const r = s * 0.25;
+    return `<circle cx="${x}" cy="${(y-r*0.3).toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2"/><path d="M${(x-r*0.6).toFixed(1)} ${y.toFixed(1)} L${x} ${(y+r*1.2).toFixed(1)} L${(x+r*0.6).toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  },
+  phone: (x, y, s, c) => {
+    // Phone rectangle
+    const w = s*0.4, h = s*0.7;
+    return `<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(s*0.08).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2"/><line x1="${(x-w*0.25).toFixed(1)}" y1="${(y+h*0.35).toFixed(1)}" x2="${(x+w*0.25).toFixed(1)}" y2="${(y+h*0.35).toFixed(1)}" stroke="${c}" stroke-width="0.8"/>`;
+  },
+  card: (x, y, s, c) => {
+    // Rounded card
+    const w = s*0.7, h = s*0.5;
+    return `<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(s*0.08).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2"/><line x1="${(x-w*0.3).toFixed(1)}" y1="${(y-h*0.1).toFixed(1)}" x2="${(x+w*0.3).toFixed(1)}" y2="${(y-h*0.1).toFixed(1)}" stroke="${c}" stroke-width="0.8" opacity="0.6"/><line x1="${(x-w*0.3).toFixed(1)}" y1="${(y+h*0.2).toFixed(1)}" x2="${(x+w*0.1).toFixed(1)}" y2="${(y+h*0.2).toFixed(1)}" stroke="${c}" stroke-width="0.8" opacity="0.6"/>`;
+  },
+  alert: (x, y, s, c) => {
+    // Exclamation in triangle
+    const h = s * 0.7;
+    return `<path d="M${x} ${(y-h*0.5).toFixed(1)} L${(x+h*0.45).toFixed(1)} ${(y+h*0.35).toFixed(1)} L${(x-h*0.45).toFixed(1)} ${(y+h*0.35).toFixed(1)} Z" fill="none" stroke="${c}" stroke-width="1.2" stroke-linejoin="round"/><line x1="${x}" y1="${(y-h*0.15).toFixed(1)}" x2="${x}" y2="${(y+h*0.1).toFixed(1)}" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/><circle cx="${x}" cy="${(y+h*0.22).toFixed(1)}" r="1" fill="${c}"/>`;
+  },
+  tap: (x, y, s, c) => {
+    // Finger tap (circle with touch ripple)
+    const r = s * 0.2;
+    return `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${(r*1.8).toFixed(1)}" fill="none" stroke="${c}" stroke-width="0.8" opacity="0.4"/><circle cx="${x}" cy="${y}" r="${(r*2.6).toFixed(1)}" fill="none" stroke="${c}" stroke-width="0.6" opacity="0.2"/>`;
+  },
+  location: (x, y, s, c) => {
+    // Crosshair circle
+    const r = s * 0.3;
+    return `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2"/><line x1="${x}" y1="${(y-r*1.5).toFixed(1)}" x2="${x}" y2="${(y+r*1.5).toFixed(1)}" stroke="${c}" stroke-width="0.8"/><line x1="${(x-r*1.5).toFixed(1)}" y1="${y}" x2="${(x+r*1.5).toFixed(1)}" y2="${y}" stroke="${c}" stroke-width="0.8"/><circle cx="${x}" cy="${y}" r="${(r*0.3).toFixed(1)}" fill="${c}"/>`;
+  },
+  details: (x, y, s, c) => {
+    // List lines
+    const w = s * 0.5, gap = s * 0.22;
+    return `<line x1="${(x-w/2).toFixed(1)}" y1="${(y-gap).toFixed(1)}" x2="${(x+w/2).toFixed(1)}" y2="${(y-gap).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/><line x1="${(x-w/2).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+w*0.3).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/><line x1="${(x-w/2).toFixed(1)}" y1="${(y+gap).toFixed(1)}" x2="${(x+w*0.1).toFixed(1)}" y2="${(y+gap).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/>`;
+  },
+  check: (x, y, s, c) => {
+    // Checkmark
+    const sz = s * 0.3;
+    return `<path d="M${(x-sz).toFixed(1)} ${y.toFixed(1)} L${(x-sz*0.2).toFixed(1)} ${(y+sz*0.7).toFixed(1)} L${(x+sz).toFixed(1)} ${(y-sz*0.5).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  },
+  notify: (x, y, s, c) => {
+    // Bell
+    const r = s * 0.28;
+    return `<path d="M${(x-r*1.2).toFixed(1)} ${(y+r*0.3).toFixed(1)} Q${(x-r*1.2).toFixed(1)} ${(y-r*1.5).toFixed(1)} ${x} ${(y-r*1.5).toFixed(1)} Q${(x+r*1.2).toFixed(1)} ${(y-r*1.5).toFixed(1)} ${(x+r*1.2).toFixed(1)} ${(y+r*0.3).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/><line x1="${(x-r*1.5).toFixed(1)}" y1="${(y+r*0.3).toFixed(1)}" x2="${(x+r*1.5).toFixed(1)}" y2="${(y+r*0.3).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/><circle cx="${x}" cy="${(y+r*0.7).toFixed(1)}" r="${(r*0.35).toFixed(1)}" fill="${c}"/>`;
+  },
+};
+
+// ── Connector dots ──
+function dotConnector(x1, y1, x2, y2, dotR, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  if (len < 4) return '';
+  const spacing = dotR * 4;
+  const n = Math.max(3, Math.floor(len / spacing));
+  let els = '';
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = x1 + dx * t, y = y1 + dy * t;
+    const opacity = 0.3 + 0.7 * (i / n);
+    els += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${color}" opacity="${opacity.toFixed(2)}"/>`;
+  }
+  return els;
+}
+
+// ── Sub-step timeline connector ──
+function subStepTimeline(x, y1, steps, stepH, color) {
+  if (steps === 0) return '';
+  const y2 = y1 + (steps - 1) * stepH;
+  let d = '';
+  // Vertical line
+  d += `<line x1="${x}" y1="${y1.toFixed(1)}" x2="${x}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="1.5" opacity="0.15"/>`;
+  // Ticks + dots at each sub-step
+  for (let i = 0; i < steps; i++) {
+    const sy = y1 + i * stepH;
+    d += `<line x1="${x.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${(x+10).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${color}" stroke-width="1.5" opacity="0.15"/>`;
+    d += `<circle cx="${x.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.5" fill="${color}" opacity="0.3"/>`;
+  }
+  return d;
+}
+
+// ── Number ring (dot circle with number) ──
+function numberRing(cx, cy, r, num, dotR, accentColor) {
+  const n = Math.max(10, Math.round(2 * Math.PI * r / (dotR * 3.5)));
+  let els = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    els += `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="${dotR}" fill="${accentColor}"/>`;
+  }
+  els += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="'Inter',system-ui,sans-serif" font-weight="800" font-size="${r*1.1}" fill="${accentColor}">${num}</text>`;
+  return els;
+}
+
+// ── Layout variants ──
+let currentVariant = 'horizontal';
+
+function setVariant(v) {
+  currentVariant = v;
+  document.querySelectorAll('.variant-bar button').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(v)));
+  render();
+}
+
+function render() {
+  const W = parseInt(document.getElementById('widthSlider').value);
+  const iconR = parseInt(document.getElementById('iconSlider').value);
+  const dotR = parseFloat(document.getElementById('dotSlider').value);
+  const showSubs = document.getElementById('subStepToggle').checked;
+  const sectionGap = parseInt(document.getElementById('spacingSlider').value);
+  document.getElementById('widthVal').textContent = W;
+  document.getElementById('iconVal').textContent = iconR;
+  document.getElementById('dotVal').textContent = dotR;
+  document.getElementById('spacingVal').textContent = sectionGap;
+
+  let svg;
+  if (currentVariant === 'horizontal') svg = renderHorizontal(W, iconR, dotR);
+  else if (currentVariant === 'vertical') svg = renderVertical(W, iconR, dotR, showSubs, sectionGap);
+  else svg = renderCompact(W, iconR, dotR);
+
+  document.getElementById('previewArea').innerHTML = svg;
+}
+
+function renderHorizontal(W, iconR, dotR) {
+  const padX = 40, padTop = 50, padBottom = 40;
+  const stepW = (W - padX * 2) / 3;
+  const ringR = iconR * 0.35;
+  const numberY = padTop + 10;
+  const iconY = numberY + ringR * 2 + iconR + 16;
+  const labelY = iconY + iconR + 24;
+  const descY = labelY + dotR * CHAR_H + 16;
+  const H = descY + 40 + padBottom;
+
+  let content = '';
+  content += `<rect width="${W}" height="${H}" rx="16" fill="${C.bg}"/>`;
+
+  for (let i = 0; i < 3; i++) {
+    const cx = padX + stepW * i + stepW / 2;
+    content += numberRing(cx, numberY + ringR, ringR, i + 1, dotR, C.accent);
+    content += `<circle cx="${cx}" cy="${iconY}" r="${iconR}" fill="none" stroke="${C.muted}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    content += ICON_FN[STEPS[i].icon](cx, iconY, iconR * 0.55, C.white);
+    const labelDot = dotText(STEPS[i].label, dotR * 2.2, C.accent, cx, labelY);
+    content += labelDot.svg;
+    const descDot = dotText(STEPS[i].desc.toUpperCase(), dotR * 0.9, C.muted, cx, descY);
+    content += descDot.svg;
+    if (i < 2) {
+      const x1 = cx + iconR + 8;
+      const x2 = padX + stepW * (i + 1) + stepW / 2 - iconR - 8;
+      content += dotConnector(x1, iconY, x2, iconY, dotR, C.accent);
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${content}</svg>`;
+}
+
+function renderVertical(W, iconR, dotR, showSubs, sectionGap) {
+  const padX = 40, padTop = 50, padBottom = 50;
+  const iconX = padX + iconR + 30;
+  const textX = iconX + iconR + 30;
+
+  // Text sizing
+  const labelDotSize = dotR * 2.5;
+  const descDotSize = dotR * 1.0;
+  const labelH = CHAR_H * labelDotSize;
+  const descH = CHAR_H * descDotSize;
+  const labelDescGap = 8;
+  const mainHeaderH = labelH + labelDescGap + descH;
+
+  // Sub-step sizing
+  const subStepLineH = Math.max(24, dotR * 9);
+  const subStepTopPad = 16;
+  const subStepBottomPad = 8;
+  const subStepFontSize = Math.max(11, dotR * 4.5);
+  const subIconSize = Math.max(14, dotR * 5);
+
+  // Pass 1: compute section positions
+  let cursor = padTop;
+  const sections = [];
+  for (let i = 0; i < 3; i++) {
+    const step = STEPS[i];
+    const rowTop = cursor;
+    const headerH = Math.max(iconR * 2, mainHeaderH);
+    const iconCY = rowTop + headerH / 2;
+    const textBlockTop = iconCY - mainHeaderH / 2;
+    const labelCY = textBlockTop + labelH / 2;
+    const descCY = textBlockTop + labelH + labelDescGap + descH / 2;
+
+    let subStartY = rowTop + headerH + subStepTopPad;
+    let sectionBottom = rowTop + headerH;
+
+    if (showSubs && step.substeps) {
+      const subBlockH = subStepTopPad + step.substeps.length * subStepLineH + subStepBottomPad;
+      sectionBottom = rowTop + headerH + subBlockH;
+    }
+
+    sections.push({ rowTop, iconCY, labelCY, descCY, subStartY, sectionBottom, headerH });
+    cursor = sectionBottom + sectionGap;
+  }
+  const H = cursor - sectionGap + padBottom;
+
+  // Pass 2: render
+  let content = '';
+  content += `<rect width="${W}" height="${H}" rx="16" fill="${C.bg}"/>`;
+
+  for (let i = 0; i < 3; i++) {
+    const sec = sections[i];
+    const step = STEPS[i];
+
+    // Number ring (top-left, outside the icon circle)
+    const ringR = iconR * 0.25;
+    const ringCx = iconX - iconR * 0.7;
+    const ringCy = sec.iconCY - iconR * 0.7;
+    content += numberRing(ringCx, ringCy, ringR, i + 1, dotR * 0.8, C.accent);
+
+    // Icon dashed circle
+    content += `<circle cx="${iconX}" cy="${sec.iconCY}" r="${iconR}" fill="none" stroke="${C.muted}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    content += ICON_FN[step.icon](iconX, sec.iconCY, iconR * 0.55, C.white);
+
+    // Label (dot-matrix, left-aligned)
+    const labelDot = dotTextLeft(step.label, labelDotSize, C.accent, textX, sec.labelCY);
+    content += labelDot.svg;
+
+    // Description (dot-matrix, left-aligned)
+    const descDot = dotTextLeft(step.desc, descDotSize, C.muted, textX, sec.descCY);
+    content += descDot.svg;
+
+    // Sub-steps
+    if (showSubs && step.substeps) {
+      const timelineX = textX + 6;
+      const subTextX = timelineX + 26 + subIconSize;
+      const subIconX = timelineX + 18;
+
+      // Timeline connector
+      content += subStepTimeline(timelineX, sec.subStartY, step.substeps.length, subStepLineH, C.white);
+
+      for (let j = 0; j < step.substeps.length; j++) {
+        const sub = step.substeps[j];
+        const sy = sec.subStartY + j * subStepLineH;
+
+        // Mini icon
+        if (SUB_ICONS[sub.icon]) {
+          content += SUB_ICONS[sub.icon](subIconX, sy, subIconSize, C.accent);
+        }
+
+        // Text (sans-serif)
+        content += `<text x="${subTextX}" y="${sy.toFixed(1)}" dominant-baseline="central" font-family="'Inter',system-ui,sans-serif" font-size="${subStepFontSize.toFixed(1)}" fill="${C.subtext}">${sub.text}</text>`;
+      }
+    }
+
+    // Vertical dot connector to next section
+    if (i < 2) {
+      const y1 = sec.sectionBottom - subStepBottomPad + 4;
+      const y2 = sections[i + 1].iconCY - iconR - 6;
+      if (y2 > y1 + 4) {
+        content += dotConnector(iconX, y1, iconX, y2, dotR, C.accent);
+      }
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${content}</svg>`;
+}
+
+function renderCompact(W, iconR, dotR) {
+  const padX = 24, padY = 16;
+  const smallR = iconR * 0.55;
+  const H = padY * 2 + smallR * 2 + 8;
+  const stepW = (W - padX * 2) / 3;
+
+  let content = '';
+  content += `<rect width="${W}" height="${H}" rx="${H/2}" fill="${C.bg}"/>`;
+
+  for (let i = 0; i < 3; i++) {
+    const cx = padX + stepW * i + stepW / 2;
+    const cy = H / 2;
+    content += ICON_FN[STEPS[i].icon](cx - smallR * 1.2, cy, smallR * 0.6, C.white);
+    const labelDot = dotText(STEPS[i].label, dotR * 1.5, C.accent, cx + smallR * 0.6, cy);
+    content += labelDot.svg;
+    if (i < 2) {
+      const sx = padX + stepW * (i + 1);
+      content += `<circle cx="${sx}" cy="${cy}" r="${dotR * 1.5}" fill="${C.accent}"/>`;
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${content}</svg>`;
+}
+
+// ── Export ──
+function exportSVG() {
+  const svg = document.getElementById('previewArea').innerHTML;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `find-scan-return-${currentVariant}.svg`;
+  a.click();
+}
+
+function copyEmbed() {
+  const svg = document.getElementById('previewArea').innerHTML;
+  navigator.clipboard.writeText(svg).then(() => alert('SVG copied to clipboard'));
+}
+
+// ── Init ──
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+# Print Credit Protection
+
+> **Status:** Implemented | **PR:** #60 | **Date:** 2026-04-12
+
+[Back to Specs Index](../INDEX.md)
+
+---
+
+## Contents
+
+- [Problem](#problem)
+- [Threat Model](#threat-model)
+- [Architecture](#architecture)
+- [Watermarked Preview SVGs](#watermarked-preview-svgs)
+- [Hidden Clean Print Container](#hidden-clean-print-container)
+- [Traceability Watermark Token](#traceability-watermark-token)
+- [Session Auto-Expiry](#session-auto-expiry)
+- [Item Ownership Check](#item-ownership-check)
+- [What This Stops vs Doesn't Stop](#what-this-stops-vs-doesnt-stop)
+- [Key Files](#key-files)
+- [Test Checklist](#test-checklist)
+
+---
+
+## Problem
+
+[Back to top](#contents)
+
+Users pay **print credits** to self-print physical QR tag stickers via the browser. The self-print page renders full-quality SVGs (vector, with real QR codes and personal data) directly in the DOM. Without protection, users can:
+
+- **Screenshot** the screen and reprint from the image
+- **File > Save As** the page and extract the SVGs
+- **Print to PDF** instead of a physical printer, keeping a reusable digital copy
+- **Reserve credits, capture content, then refund** — getting the content for free
+
+---
+
+## Threat Model
+
+[Back to top](#contents)
+
+| Threat | Severity | Addressable? |
+|--------|----------|-------------|
+| Screenshot of preview | High (easiest) | Yes — watermark |
+| Right-click > Save As | High | Yes — watermark |
+| Print to PDF | Medium | No — same browser output as physical printer |
+| DevTools inspection | Low | No — accepted loss (not target user) |
+| Reserve > capture > refund | Medium | Partially — session expiry + traceability |
+
+**Design principle:** We cannot distinguish Print-to-PDF from Print-to-Physical-Printer at the browser level. No API exists for this. Instead, we make the **casual** bypass paths (screenshot, save-as) useless, and make the **legitimate** path so smooth that the credit cost isn't worth circumventing.
+
+**Accepted loss:** Anyone able to manipulate browser DevTools can inspect the hidden clean print container. This is acceptable — the target audience is casual users, not developers.
+
+---
+
+## Architecture
+
+[Back to top](#contents)
+
+The system uses a **dual-render model**:
+
+```
+On-screen preview:  Watermarked SVGs ("PREVIEW" overlay baked into SVG markup)
+                    -> screenshot / save-as = useless
+
+Hidden print div:   Clean SVGs in display:none container with class="self-print-printable"
+                    -> @media print CSS reveals this, hides everything else
+                    -> physical printer AND print-to-PDF both get clean output
+```
+
+The existing `@media print` CSS (in `self-print.css`) already implements print isolation:
+- Sets `visibility: hidden` on `<body>`
+- Sets `visibility: visible` on `.self-print-printable` and its children
+- Positions the printable div absolutely at top-left, sized to A4
+
+This was already working for `PrePrintBatchPrint.razor` (admin). The self-print page was missing the `.self-print-printable` wrapper — this change adds it.
+
+---
+
+## Watermarked Preview SVGs
+
+[Back to top](#contents)
+
+`TagVariantSvgRenderer.Render()` now accepts `bool watermark = true` (default). When enabled, three diagonal "PREVIEW" text elements are injected directly into the SVG markup before the closing `</svg>` tag:
+
+- **Opacity 0.13** — visible enough to deter, subtle enough to still preview the design
+- **Rotated -35 degrees** — diagonal across the sticker
+- **Repeated 3 times vertically** — cropping one still leaves others
+- **Generic font-family** (Helvetica/Arial) — no external font dependency
+- **Baked into SVG** — cannot be removed via CSS manipulation in DevTools
+
+The watermark is proportional to the viewBox dimensions, so it scales correctly across all sticker sizes and aspect ratios.
+
+### Where watermarks appear
+
+| Context | Watermarked? | Why |
+|---------|-------------|-----|
+| Design step large preview | Yes | Shows real QR + name |
+| Layout step sheet grid | Yes | Shows real QR + name |
+| Print step sheet grid | Yes | Shows real QR + name |
+| Variant picker chip thumbnails | No | Generic swatches, no real data |
+| Admin batch print | No | In-house production, no credits |
+| Admin batch editor preview | No | Admin-only design tool |
+| Hidden print container | No | This is the actual print output |
+
+---
+
+## Hidden Clean Print Container
+
+[Back to top](#contents)
+
+A `<div class="self-print-printable" style="display:none">` is rendered at the bottom of `SelfPrintPage.razor` whenever a variant and layout are active. It contains a full sheet grid with **unwatermarked** SVGs.
+
+- **On screen:** `display:none` — invisible, not in layout flow
+- **During print:** `@media print` CSS overrides visibility, making this the only visible element
+- **DevTools:** Visible in the DOM tree — accepted trade-off per threat model
+
+The clean SVGs are generated by `ActiveVariantSvgClean()`, which calls `VariantSvg.Render(..., watermark: false, traceId: _activeTraceId)`.
+
+---
+
+## Traceability Watermark Token
+
+[Back to top](#contents)
+
+Each `PrintSession` now carries a real `WatermarkToken` — a 12-character hex string derived from:
+
+```
+SHA256(accountId + ":" + itemId + ":" + timestamp)  →  first 12 hex chars
+```
+
+This token is:
+1. **Stored** on the `PrintSession` row in the database
+2. **Returned** to the client via `PrintSessionDto.WatermarkToken`
+3. **Rendered** as a tiny (2pt, opacity 0.3, monospace) text at the bottom of each clean print SVG via the `traceId` parameter
+
+If a PDF surfaces online or a leaked physical print is found, the trace ID can be matched back to the originating account and session.
+
+---
+
+## Session Auto-Expiry
+
+[Back to top](#contents)
+
+A Hangfire recurring job (`ExpireStaleReservationsJob`) runs **every 2 minutes** and:
+
+1. Finds all `PrintSession` rows where `State == Reserved` and `ReservedAt < UtcNow - 5 minutes`
+2. Sets `State = Expired` (new enum value `PrintSessionState.Expired = 3`)
+3. Refunds credits to each account's `PrintCreditsRemaining`
+
+This closes the loophole where a user reserves credits, captures the print content during the print dialog, then abandons the session (never confirming or refunding). After 5 minutes the credits auto-refund but the `Expired` state is distinct from `Refunded` for analytics.
+
+---
+
+## Item Ownership Check
+
+[Back to top](#contents)
+
+The `PrintSessionsController.Reserve` endpoint previously only checked that the **Tag** belonged to the caller and was linked to the requested Item. It did not independently verify that the **Item** itself was owned by the caller.
+
+Now it checks both:
+1. `Item.AccountId == accountId` (new check)
+2. `Tag.AccountId == accountId` AND `Tag.ItemId == request.ItemId` (existing check)
+
+This closes a theoretical authorization gap if tag ownership were ever transferred independently of item ownership.
+
+---
+
+## What This Stops vs Doesn't Stop
+
+[Back to top](#contents)
+
+| Attack | Stopped? | Mechanism |
+|--------|----------|-----------|
+| Screenshot of screen | Yes | PREVIEW watermark baked into SVG |
+| Right-click > Save As | Yes | Saved HTML contains only watermarked SVGs |
+| Ctrl+P without credits | Yes | Print button reserves credits first |
+| Print to PDF | No | Same output as physical printer (browser limitation) |
+| DevTools inspect hidden div | No | Accepted — not target user |
+| Reserve > capture > refund | Partially | 5-min expiry; trace ID on output |
+| Print for someone else's item | Yes | Item + Tag ownership verified |
+
+---
+
+## Key Files
+
+[Back to top](#contents)
+
+| File | Role |
+|------|------|
+| `src/FoundIt.Web/Services/TagVariantSvgRenderer.cs` | Watermark + traceId injection, cache key |
+| `src/FoundIt.Web/Components/Pages/SelfPrintPage.razor` | Dual-render model, hidden print container |
+| `src/FoundIt.Web/wwwroot/css/self-print.css` | Print isolation CSS (unchanged, already worked) |
+| `src/FoundIt.Api/Services/PrintCreditService.cs` | Watermark token generation, session expiry |
+| `src/FoundIt.Api/Jobs/ExpireStaleReservationsJob.cs` | Hangfire recurring job |
+| `src/FoundIt.Api/Controllers/PrintSessionsController.cs` | Item ownership check |
+| `src/FoundIt.Shared/Models/Enums/PrintSessionState.cs` | Expired = 3 |
+
+---
+
+## Test Checklist
+
+[Back to top](#contents)
+
+### A. Watermarked Preview
+- [ ] Design step large preview shows "PREVIEW" overlays
+- [ ] Layout step sheet grid shows "PREVIEW" on every cell
+- [ ] Print step sheet grid shows "PREVIEW"
+- [ ] Variant picker chip thumbnails do NOT show "PREVIEW"
+- [ ] Screenshot captures watermarked content
+- [ ] File > Save As captures watermarked content only
+
+### B. Clean Print Output
+- [ ] Print dialog shows clean stickers (no PREVIEW)
+- [ ] Tiny trace ID visible at bottom of each sticker in print preview
+- [ ] Physical print comes out clean with subtle trace stamp
+- [ ] Confirm ("Yes, printed") consumes credits
+
+### C. Test Print Mode
+- [ ] Test print checkbox -> prints watermarked output, no credits used
+
+### D. Confirm / Refund
+- [ ] Refund strip appears after print dialog closes
+- [ ] "Yes, printed" -> credits consumed
+- [ ] "No, refund" -> credits restored
+- [ ] Credit balance updates correctly in both cases
+
+### E. Session Expiry
+- [ ] Reserve credits, abandon session, wait 5+ min -> credits auto-refunded
+- [ ] PrintSession.State = 3 (Expired) in DB, not 2 (Refunded)
+- [ ] Trigger manually via Hangfire dashboard at :5100/hangfire
+
+### F. Traceability
+- [ ] PrintSession.WatermarkToken is a 12-char hex string (not empty)
+- [ ] Trace ID on printed sticker matches WatermarkToken
+
+### G. Item Ownership
+- [ ] POST /v1/print-sessions with another user's ItemId -> 404
+- [ ] POST with own item -> 200 (normal flow)
+
+### H. Admin Pages (no regression)
+- [ ] PrePrintBatchEditor preview: no watermarks
+- [ ] PrePrintBatchPrint output: no watermarks

@@ -248,10 +248,10 @@
                                 <div class="qr-info" style="flex:1;">
                                     <div style="display:flex; align-items:center; justify-content:space-between;">
                                         <div>
-                                            <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/item/@_item.TagOpaqueId</div>
+                                            <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/t/@_item.TagOpaqueId</div>
                                             <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
                                         </div>
-                                        <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/item/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
+                                        <button onclick="window.testTag('@(Configuration["FinderBaseUrl"])/t/@_item.TagOpaqueId', window._itemModalRef)" data-tooltip="Test the tag" style="background:none; border:none; cursor:pointer; padding:4px;">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:18px; height:18px;">
                                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                                             </svg>
@@ -1048,7 +1048,7 @@
     private async Task CopyQrUrl()
     {
         if (_item?.TagOpaqueId is null) return;
-        var url = $"http://found.it/item/{_item.TagOpaqueId}";
+        var url = $"http://found.it/t/{_item.TagOpaqueId}";
         try
         {
             var success = await JS.InvokeAsync<bool>("copyToClipboard", url);

@@ -669,23 +669,8 @@ namespace FoundIt.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("CellHeightMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(40m);
-
-                    b.Property<decimal>("CellWidthMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(40m);
-
                     b.Property<int>("ClaimedCount")
                         .HasColumnType("integer");
-
-                    b.Property<int>("Cols")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(4);
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -694,16 +679,6 @@ namespace FoundIt.Api.Data.Migrations
 
                     b.Property<Guid>("CreatedByAccountId")
                         .HasColumnType("uuid");
-
-                    b.Property<decimal>("HorizontalGapMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(0m);
-
-                    b.Property<decimal>("LeftMarginMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(8m);
 
                     b.Property<DateTime?>("ManifestExportedAt")
                         .HasColumnType("timestamp with time zone");
@@ -720,22 +695,11 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
-                    b.Property<string>("Orientation")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasDefaultValue("Portrait");
+                    b.Property<string>("PrintMediaStatus")
+                        .HasColumnType("text");
 
-                    b.Property<decimal>("PaperHeightMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(297m);
-
-                    b.Property<decimal>("PaperWidthMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(210m);
+                    b.Property<string>("PrintMediaUrl")
+                        .HasColumnType("text");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
@@ -744,18 +708,6 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<int>("Rows")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(6);
-
-                    b.Property<string>("Shape")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasDefaultValue("Square");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -763,18 +715,8 @@ namespace FoundIt.Api.Data.Migrations
                     b.Property<Guid?>("TagVariantId")
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("TopMarginMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(8m);
-
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<decimal>("VerticalGapMm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("numeric")
-                        .HasDefaultValue(0m);
 
                     b.HasKey("Id");
 

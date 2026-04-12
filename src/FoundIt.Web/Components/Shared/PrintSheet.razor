@@ -1,0 +1,38 @@
+@* PrintSheet — shared grid component for rendering a sheet of sticker cells.
+   Used by both the self-print wizard (SelfPrintPage) and the admin batch
+   print view (PrePrintBatchPrint). One grid, one CSS path, one print layout. *@
+
+<div class="self-print-sheet @(Mode == "Plain" ? "plain-mode" : "sheet-mode") @CssClass" style="@SheetCssVars">
+    @if (TestMode)
+    {
+        @for (var i = 0; i < CellCount; i++)
+        {
+            <div class="self-print-cell">
+                <svg viewBox="0 0 100 100" style="width:100%;height:100%;">
+                    <rect x="2" y="2" width="96" height="96" rx="4" fill="none" stroke="#bbb" stroke-width="1.5" stroke-dasharray="6 3"/>
+                    <line x1="2" y1="2" x2="98" y2="98" stroke="#ddd" stroke-width="0.5"/>
+                    <line x1="98" y1="2" x2="2" y2="98" stroke="#ddd" stroke-width="0.5"/>
+                    <text x="50" y="52" text-anchor="middle" font-size="8" fill="#aaa" font-family="DM Sans, sans-serif">TEST</text>
+                </svg>
+            </div>
+        }
+    }
+    else
+    {
+        @for (var i = 0; i < CellCount; i++)
+        {
+            <div class="self-print-cell">
+                @CellContent
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string Mode { get; set; } = "Sheet";
+    [Parameter] public string SheetCssVars { get; set; } = "";
+    [Parameter] public int CellCount { get; set; }
+    [Parameter] public RenderFragment? CellContent { get; set; }
+    [Parameter] public bool TestMode { get; set; }
+    [Parameter] public string? CssClass { get; set; }
+}

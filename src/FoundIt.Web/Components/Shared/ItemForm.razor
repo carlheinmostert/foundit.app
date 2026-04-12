@@ -19,7 +19,7 @@
 {
     <QrScanSimulator QrImageUrl="@_qrImageUrl"
                      TagDesignSvg="@_tagDesignSvg"
-                     FinderUrl="@($"{Configuration["FinderBaseUrl"]}/item/{_item?.TagOpaqueId}")"
+                     FinderUrl="@($"{Configuration["FinderBaseUrl"]}/t/{_item?.TagOpaqueId}")"
                      ItemName="@(_item?.DisplayDescription())"
                      OnClose="HandleSimulatorClosed" />
 }
@@ -307,51 +307,6 @@
                                    style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
                         </div>
 
-                        <div class="qr-section" style="padding:0; border:none;">
-                            @if (_item.TagId.HasValue)
-                            {
-                                <div class="qr-mini">
-                                    @if (_qrImageUrl is not null)
-                                    {
-                                        <img src="@_qrImageUrl" alt="QR Code" />
-                                    }
-                                    else
-                                    {
-                                        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><line x1="12" y1="2" x2="12" y2="8"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/><line x1="12" y1="16" x2="12" y2="22"/><rect x="10" y="10" width="4" height="4"/></svg>
-                                    }
-                                </div>
-                                <div class="qr-info" style="flex:1;">
-                                    <div style="display:flex; align-items:center; justify-content:space-between;">
-                                        <div>
-                                            <div class="qr-label">@(Configuration["FinderBaseUrl"]?.Replace("https://", "").Replace("http://", ""))/item/@_item.TagOpaqueId</div>
-                                            <div style="font-size:10px; color:var(--grey);">Tagged @_item.CreatedAt.ToString("dd MMM yyyy")</div>
-                                        </div>
-                                        <button @onclick="OpenScanSimulator" @onclick:preventDefault class="btn-scan-sim" title="Simulate a scan">
-                                            <svg viewBox="0 0 32 48" width="24" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                <rect x="2" y="2" width="28" height="44" rx="6" stroke="#0d1f3c" stroke-width="2.5"/>
-                                                <rect x="5" y="8" width="22" height="28" rx="2" fill="#f0ffe8" stroke="#0d1f3c" stroke-width="1.5"/>
-                                                <line x1="12" y1="4" x2="20" y2="4" stroke="#8a8f9a" stroke-width="1.5" stroke-linecap="round"/>
-                                                <circle cx="16" cy="42" r="2" fill="#8a8f9a"/>
-                                                <rect x="10" y="14" width="12" height="12" rx="1.5" fill="none" stroke="#7fff4f" stroke-width="1.5"/>
-                                                <rect x="12" y="16" width="3" height="3" fill="#0d1f3c"/><rect x="17" y="16" width="3" height="3" fill="#0d1f3c"/>
-                                                <rect x="12" y="21" width="3" height="3" fill="#0d1f3c"/><rect x="17" y="21" width="2" height="2" fill="#0d1f3c"/>
-                                                <line x1="8" y1="30" x2="24" y2="30" stroke="#7fff4f" stroke-width="1" stroke-dasharray="2 1.5"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="qr-mini">
-                                    <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/></svg>
-                                </div>
-                                <div class="qr-info">
-                                    <div class="qr-label">QR Tag</div>
-                                    <div style="font-size:11px; color:var(--grey);">No tag linked to this item</div>
-                                </div>
-                            }
-                        </div>
                     </div>
 
                 }
@@ -361,6 +316,7 @@
 @code {
     [Parameter] public Guid? ItemId { get; set; }
     [Parameter] public EventCallback OnDeleted { get; set; }
+    [Parameter] public bool AutoSimulate { get; set; }
 
     // Feature flags
     private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
@@ -633,6 +589,10 @@
         finally
         {
             _loading = false;
+            if (AutoSimulate && _item?.TagId.HasValue == true)
+            {
+                _showScanSimulator = true;
+            }
         }
     }
 
@@ -953,7 +913,7 @@
     private async Task CopyQrUrl()
     {
         if (_item?.TagOpaqueId is null) return;
-        var url = $"http://found.it/item/{_item.TagOpaqueId}";
+        var url = $"http://found.it/t/{_item.TagOpaqueId}";
         try
         {
             var success = await JS.InvokeAsync<bool>("copyToClipboard", url);

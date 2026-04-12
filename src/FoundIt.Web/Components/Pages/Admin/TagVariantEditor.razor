@@ -81,8 +81,15 @@
     <MudItem xs="12" md="7">
         <MudPaper Class="pa-6" Elevation="1" Style="border-radius: 16px; position: sticky; top: 80px;">
             <MudText Typo="Typo.h6" Style="font-family: 'Fraunces', serif;" Class="mb-4">Preview</MudText>
-            <div id="tag-preview-container" class="@(_wireframe ? "preview-wireframe" : "")" style="display:flex; justify-content:center; align-items:center; min-height:300px;">
-                @((MarkupString)_previewSvg)
+            <div id="tag-preview-container" style="display:flex; justify-content:center; align-items:center; min-height:300px;">
+                @if (_wireframe)
+                {
+                    @((MarkupString)RenderWireframe())
+                }
+                else
+                {
+                    @((MarkupString)_previewSvg)
+                }
             </div>
             <div class="d-flex align-center gap-2 mt-3">
                 <MudIcon Icon="@Icons.Material.Filled.ZoomOut" Size="Size.Small" />
@@ -498,6 +505,55 @@
     }
 
     private void ToggleWireframe() => _wireframe = !_wireframe;
+
+    private string RenderWireframe()
+    {
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        var ratio = _config.AspectRatio > 0 ? _config.AspectRatio : 1.0;
+        var w = 300.0;
+        var h = w / ratio;
+
+        var logoH = _config.Zones.Logo ? h * (_config.Logo.HeightPct / 100.0) : 0;
+        var ctaH = _config.Zones.Cta ? h * (_config.Cta.HeightPct / 100.0) : 0;
+        var nameH = _config.Zones.Name ? h * (_config.Name.HeightPct / 100.0) : 0;
+        var qrH = Math.Max(h - logoH - ctaH - nameH, 10);
+
+        var zones = new List<(string label, double height, string colour)>();
+
+        if (_config.Zones.Logo)
+            zones.Add(("LOGO", logoH, "#e8e5e0"));
+
+        if (_config.Zones.Cta && _config.CtaPosition == "afterBanner")
+            zones.Add(("CTA", ctaH, "#d4e8d0"));
+
+        zones.Add(("QR CODE", qrH, "#dce4f0"));
+
+        if (_config.Zones.Cta && _config.CtaPosition == "afterQr")
+            zones.Add(("CTA", ctaH, "#d4e8d0"));
+
+        if (_config.Zones.Name)
+            zones.Add(("NAME", nameH, "#f0e4d4"));
+
+        if (_config.Zones.Cta && _config.CtaPosition == "afterName")
+            zones.Add(("CTA", ctaH, "#d4e8d0"));
+
+        var svg = new System.Text.StringBuilder();
+        svg.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w.ToString(ic)} {h.ToString(ic)}\" style=\"max-width:300px; width:100%; height:auto;\">");
+
+        var y = 0.0;
+        foreach (var (label, zoneH, colour) in zones)
+        {
+            var pct = (zoneH / h * 100).ToString("F0", ic);
+            svg.Append($"<rect x=\"0\" y=\"{y.ToString(ic)}\" width=\"{w.ToString(ic)}\" height=\"{zoneH.ToString(ic)}\" fill=\"{colour}\" stroke=\"#999\" stroke-width=\"1\" stroke-dasharray=\"4 2\"/>");
+            var textY = (y + zoneH / 2).ToString(ic);
+            svg.Append($"<text x=\"{(w / 2).ToString(ic)}\" y=\"{textY}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-family=\"DM Sans, sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#555\">{label}</text>");
+            svg.Append($"<text x=\"{(w - 8).ToString(ic)}\" y=\"{textY}\" text-anchor=\"end\" dominant-baseline=\"middle\" font-family=\"DM Sans, sans-serif\" font-size=\"10\" fill=\"#999\">{pct}%</text>");
+            y += zoneH;
+        }
+
+        svg.Append("</svg>");
+        return svg.ToString();
+    }
 
     private async Task ExportHtml()
     {

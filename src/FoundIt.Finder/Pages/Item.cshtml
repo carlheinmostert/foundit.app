@@ -1,4 +1,4 @@
-@page "/item/{opaqueId}"
+@page "/t/{opaqueId}"
 @model FoundIt.Finder.Pages.ItemModel
 @using FoundIt.Shared.Helpers
 @{
@@ -470,7 +470,7 @@ else if (Model.IsLost)
         <div class="cta-message">
             Please let the owner know you've found their item. Your kindness makes a difference.
         </div>
-        <a href="/item/@Model.OpaqueId/report" class="btn-primary">I Found This</a>
+        <a href="/t/@Model.OpaqueId/report" class="btn-primary">I Found This</a>
         @if (Model.RewardAmount.HasValue && Model.RewardAmount > 0)
         {
             <div class="contact-note">
@@ -513,6 +513,6 @@ else
         <div class="cta-message">
             If you've found this item, tap below to let the owner know. It only takes a moment.
         </div>
-        <a href="/item/@Model.OpaqueId/report" class="btn-primary">I Found This</a>
+        <a href="/t/@Model.OpaqueId/report" class="btn-primary">I Found This</a>
     </div>
 }

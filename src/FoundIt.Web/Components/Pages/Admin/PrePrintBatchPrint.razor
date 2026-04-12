@@ -9,6 +9,7 @@
 @inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 @using FoundIt.Shared.Models
 @using FoundIt.Shared.Models.DTOs.Admin
+@using FoundIt.Shared.Models.DTOs.TagVariants
 @using FoundIt.Web.Components.Shared
 
 <PageTitle>Print batch - Admin - Foundly</PageTitle>
@@ -33,7 +34,11 @@ else if (_batch is not null)
         <div>
             <div style="font-family:'Fraunces',serif; font-size:22px; font-weight:700; color:var(--navy);">@_batch.Name</div>
             <div style="font-size:12px; color:#8a8f9a;">
-                @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "") · @_batch.Cols × @_batch.Rows per sheet · @_batch.Orientation · variant @(_variantName ?? "—")
+                Batch # <strong style="font-family:monospace;">@_batch.Id.ToString()[..8].ToUpperInvariant()</strong>
+                · @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "")
+                · @_cols × @_rows per sheet
+                · variant @(_variantName ?? "—")
+                · @_passes pass@(_passes != 1 ? "es" : "")
             </div>
         </div>
         <div class="admin-print-toolbar-actions">
@@ -42,34 +47,106 @@ else if (_batch is not null)
                 <input type="number" min="1" max="20" value="@_passes" @onchange="OnPassesChanged"
                        style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
             </label>
+            <label style="font-size:12px; color:var(--navy); display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" @bind="_testMode" style="width:16px; height:16px; accent-color:var(--lime);" />
+                Test print
+            </label>
             <button class="btn-action primary" @onclick="TriggerPrint">
-                Print @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "")
+                @(_testMode ? "Test" : "Print") @_sheetsToRender.Count sheet@(_sheetsToRender.Count != 1 ? "s" : "")
             </button>
         </div>
     </div>
 
-    <div class="self-print-printable admin-print-stack" style="@($"--sp-cols:{_batch.Cols};")">
+    @* Sheet layout controls — chosen at print time, not stored on the batch *@
+    <div class="admin-print-layout no-print">
+        <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; padding:16px 24px; border-bottom:1px solid #e0ddd8; background:white;">
+            <div>
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Cols</div>
+                <input type="number" min="1" max="12" value="@_cols" @onchange="e => { if (int.TryParse(e.Value?.ToString(), out var v)) { _cols = Math.Clamp(v, 1, 12); RebuildSheetList(); } }"
+                       style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+            </div>
+            <div>
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Rows</div>
+                <input type="number" min="1" max="20" value="@_rows" @onchange="e => { if (int.TryParse(e.Value?.ToString(), out var v)) { _rows = Math.Clamp(v, 1, 20); RebuildSheetList(); } }"
+                       style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+            </div>
+            <div>
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Cell mm</div>
+                <div style="display:flex; gap:4px;">
+                    <input type="number" min="5" max="200" value="@((int)_cellWidthMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) { _cellWidthMm = Math.Clamp(v, 5, 200); } }"
+                           style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" placeholder="W" />
+                    <span style="color:#8a8f9a; align-self:center;">×</span>
+                    <input type="number" min="5" max="290" value="@((int)_cellHeightMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) { _cellHeightMm = Math.Clamp(v, 5, 290); } }"
+                           style="width:60px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" placeholder="H" />
+                </div>
+            </div>
+            <div>
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Margins (T / L)</div>
+                <div style="display:flex; gap:4px;">
+                    <input type="number" min="0" max="50" value="@((int)_topMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) _topMm = Math.Clamp(v, 0, 50); }"
+                           style="width:50px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+                    <input type="number" min="0" max="50" value="@((int)_leftMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) _leftMm = Math.Clamp(v, 0, 50); }"
+                           style="width:50px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+                </div>
+            </div>
+            <div>
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#8a8f9a; margin-bottom:4px;">Gaps (H / V)</div>
+                <div style="display:flex; gap:4px;">
+                    <input type="number" min="0" max="30" value="@((int)_hGapMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) _hGapMm = Math.Clamp(v, 0, 30); }"
+                           style="width:50px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+                    <input type="number" min="0" max="30" value="@((int)_vGapMm)" @onchange="e => { if (decimal.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v)) _vGapMm = Math.Clamp(v, 0, 30); }"
+                           style="width:50px; padding:6px 8px; border:1px solid #d0cdc8; border-radius:6px; font-size:13px;" />
+                </div>
+            </div>
+            <div style="font-size:12px; color:var(--navy); font-weight:600; align-self:center;">
+                @CopiesPerSheet per sheet · @_sheetsToRender.Count sheets
+            </div>
+        </div>
+    </div>
+
+    <div class="self-print-printable admin-print-stack" style="@($"--sp-cols:{_cols};")">
         @if (_variant is not null)
         {
-            @for (var s = 0; s < _sheetsToRender.Count; s++)
+            var sheetsToShow = _previewOnly ? _sheetsToRender.Take(PreviewLimit).ToList() : _sheetsToRender;
+            var batchRef = _batch.Id.ToString()[..8].ToUpperInvariant();
+            @for (var s = 0; s < sheetsToShow.Count; s++)
             {
-                var tagUrl = _sheetsToRender[s];
-                <div class="self-print-sheet plain-mode admin-print-sheet" style="@SheetCssVars">
-                    @for (var i = 0; i < CopiesPerSheet; i++)
-                    {
-                        <div class="self-print-cell">
+                var tagUrl = sheetsToShow[s];
+                <div class="sheet-wrapper">
+                    <div class="sheet-header">
+                        <span>Batch: @batchRef · @_batch.Name</span>
+                        <span>@tagUrl</span>
+                        <span>Sheet @(s + 1) of @_sheetsToRender.Count</span>
+                    </div>
+                    <PrintSheet Mode="@SheetMode" SheetCssVars="@SheetCssVars" CellCount="@CopiesPerSheet"
+                                TestMode="@_testMode" CssClass="admin-print-sheet">
+                        <CellContent>
                             @((MarkupString)VariantSvg.Render(
                                 _variant.Config,
-                                (double)_batch!.CellWidthMm,
-                                (double)_batch!.CellHeightMm,
-                                new TagVariantOverrides { QrPayload = tagUrl },
+                                (double)_cellWidthMm,
+                                (double)_cellHeightMm,
+                                new TagVariantOverrides
+                                {
+                                    QrPayload = tagUrl,
+                                    ShowName = false,
+                                    ShowSurname = false,
+                                    FirstName = "",
+                                    Surname = "",
+                                },
                                 watermark: false))
-                        </div>
-                    }
+                        </CellContent>
+                    </PrintSheet>
                 </div>
             }
         }
     </div>
+
+    @if (_previewOnly && _sheetsToRender.Count > PreviewLimit)
+    {
+        <div class="no-print" style="text-align:center; padding:16px; color:#8a8f9a; font-size:13px;">
+            Showing @PreviewLimit of @_sheetsToRender.Count sheets. All @_sheetsToRender.Count sheets will print.
+        </div>
+    }
 }
 
 <style>
@@ -103,23 +180,16 @@ else if (_batch is not null)
         padding: 24px 0;
         gap: 24px;
     }
-    /* Override the negative margin-bottom from self-print.css that pulls the
-       next element up — in the stacked admin print view we want sheets to
-       sit in normal flow with a gap between them for on-screen readability. */
     .admin-print-stack .self-print-sheet {
         margin-bottom: 0 !important;
         transform: scale(0.45);
         transform-origin: top center;
     }
-    /* The scaled sheet would leave a huge empty column below itself because
-       the unscaled bounding box is still full size. Pull the next sheet up to
-       close the gap (height × -0.55 mirrors the scale). */
     .admin-print-stack .self-print-sheet + .self-print-sheet {
         margin-top: calc(var(--sp-sheet-h) * -0.50);
     }
     @@media print {
         html[data-self-print="1"] .admin-print-stack { padding: 0 !important; gap: 0 !important; display:block !important; position: static !important; width: auto !important; }
-        /* Higher specificity than self-print.css's html[data-self-print="1"] .self-print-sheet */
         html[data-self-print="1"] .admin-print-stack .self-print-sheet {
             transform: none !important;
             margin: 0 !important;
@@ -148,6 +218,24 @@ else if (_batch is not null)
     }
     .btn-action.primary { background: var(--navy); color: var(--lime3); border-color: var(--navy); }
     .btn-action.primary:hover { background: #1a3456; }
+    .sheet-wrapper { display: contents; }
+    .sheet-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 8pt;
+        color: #999;
+        font-family: 'DM Mono', monospace, monospace;
+        padding: 0 4px;
+        max-width: 210mm;
+        width: 100%;
+    }
+    @@media print {
+        html[data-self-print="1"] .sheet-header {
+            font-size: 7pt;
+            color: #bbb;
+            margin-bottom: 1mm;
+        }
+    }
 </style>
 
 @code {
@@ -170,27 +258,38 @@ else if (_batch is not null)
     private List<string> _tagUrls = [];
     private int _passes = 1;
     private List<string> _sheetsToRender = [];
+    private bool _testMode;
+    private bool _previewOnly = true;
+    private const int PreviewLimit = 2;
 
-    private int CopiesPerSheet => Math.Max(1, (_batch?.Cols ?? 1) * (_batch?.Rows ?? 1));
+    // Print layout — chosen at print time, not stored on the batch
+    private int _cols = 4;
+    private int _rows = 6;
+    private decimal _cellWidthMm = 35m;
+    private decimal _cellHeightMm = 35m;
+    private decimal _topMm = 8m;
+    private decimal _leftMm = 8m;
+    private decimal _hGapMm = 0m;
+    private decimal _vGapMm = 0m;
+
+    private int CopiesPerSheet => Math.Max(1, _cols * _rows);
+    private string SheetMode => (_hGapMm > 0 || _vGapMm > 0) ? "Sheet" : "Plain";
 
     private string SheetCssVars
     {
         get
         {
-            if (_batch is null) return string.Empty;
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            var w = _batch.PaperWidthMm.ToString(ci);
-            var h = _batch.PaperHeightMm.ToString(ci);
-            return $"width:{w}mm !important;height:{h}mm !important;"
-                + $"--sp-sheet-w:{w}mm;"
-                + $"--sp-sheet-h:{h}mm;"
-                + $"--sp-cell-w:{_batch.CellWidthMm.ToString(ci)}mm;"
-                + $"--sp-cell-h:{_batch.CellHeightMm.ToString(ci)}mm;"
-                + $"--sp-cols:{_batch.Cols};"
-                + $"--sp-top:{_batch.TopMarginMm.ToString(ci)}mm;"
-                + $"--sp-left:{_batch.LeftMarginMm.ToString(ci)}mm;"
-                + $"--sp-hgap:{_batch.HorizontalGapMm.ToString(ci)}mm;"
-                + $"--sp-vgap:{_batch.VerticalGapMm.ToString(ci)}mm;";
+            return $"width:210mm !important;height:297mm !important;"
+                + $"--sp-sheet-w:210mm;"
+                + $"--sp-sheet-h:297mm;"
+                + $"--sp-cell-w:{_cellWidthMm.ToString(ci)}mm;"
+                + $"--sp-cell-h:{_cellHeightMm.ToString(ci)}mm;"
+                + $"--sp-cols:{_cols};"
+                + $"--sp-top:{_topMm.ToString(ci)}mm;"
+                + $"--sp-left:{_leftMm.ToString(ci)}mm;"
+                + $"--sp-hgap:{_hGapMm.ToString(ci)}mm;"
+                + $"--sp-vgap:{_vGapMm.ToString(ci)}mm;";
         }
     }
 
@@ -200,16 +299,17 @@ else if (_batch is not null)
         {
             _batch = await Api.GetAsync<PrePrintBatchDto>($"/v1/admin/pre-print-batches/{Id}");
             if (_batch is null) { _error = "Batch not found."; _loading = false; return; }
-            if (!string.Equals(_batch.Status, "Minted", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(_batch.Status, "Minted", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(_batch.Status, "Shipped", StringComparison.OrdinalIgnoreCase))
             {
-                _error = "Only minted batches can be printed. Mint this batch first.";
+                _error = "Only minted or shipped batches can be printed. Mint this batch first.";
                 _loading = false;
                 return;
             }
 
             var tags = await Api.GetAsync<List<BatchTagRow>>($"/v1/admin/pre-print-batches/{Id}/tags") ?? [];
             var finderBase = (Config["FinderBaseUrl"] ?? "https://foundthat.app").TrimEnd('/');
-            _tagUrls = tags.Select(t => $"{finderBase}/item/{t.OpaqueId}").ToList();
+            _tagUrls = tags.Select(t => $"{finderBase}/t/{t.OpaqueId}").ToList();
 
             if (_batch.TagVariantId.HasValue)
             {
@@ -236,11 +336,12 @@ else if (_batch is not null)
 
     private void RebuildSheetList()
     {
-        _sheetsToRender = [];
-        for (var pass = 0; pass < _passes; pass++)
-        {
-            _sheetsToRender.AddRange(_tagUrls);
-        }
+        // Group by tag so all copies of the same OpaqueID are consecutive.
+        // This lets the handler cut and package all stickers for one tag
+        // together before moving to the next.
+        _sheetsToRender = _tagUrls
+            .SelectMany(url => Enumerable.Repeat(url, _passes))
+            .ToList();
     }
 
     private void OnPassesChanged(ChangeEventArgs e)
@@ -254,8 +355,21 @@ else if (_batch is not null)
 
     private async Task TriggerPrint()
     {
-        try { await JS.InvokeVoidAsync("foundly.adminPrint.trigger"); }
-        catch (Exception ex) { Logger.LogError(ex, "Print trigger failed"); }
+        try
+        {
+            // Expand to full sheet list for printing
+            _previewOnly = false;
+            StateHasChanged();
+            await Task.Delay(100); // allow render to complete
+            await JS.InvokeVoidAsync("foundly.adminPrint.trigger");
+            _previewOnly = true;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Print trigger failed");
+            _previewOnly = true;
+        }
     }
 
     private sealed class BatchTagRow
