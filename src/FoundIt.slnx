@@ -4,4 +4,5 @@
   <Project Path="FoundIt.Finder/FoundIt.Finder.csproj" />
   <Project Path="FoundIt.Shared/FoundIt.Shared.csproj" />
   <Project Path="FoundIt.Web/FoundIt.Web.csproj" />
+  <Project Path="FoundIt.Mcp/FoundIt.Mcp.csproj" />
 </Solution>
