@@ -8,8 +8,10 @@
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
+@inject FoundIt.Web.Services.TagVariantSvgRenderer VariantSvg
 
 @using FoundIt.Shared.Models
+@using FoundIt.Shared.Models.DTOs.TagVariants
 
 @implements IAsyncDisposable
 
@@ -76,12 +78,20 @@
         @if (_item.TagId.HasValue && !string.IsNullOrEmpty(_item.TagOpaqueId))
         {
             <button class="btn-action"
-                    @onclick="ToggleFinderPreview">
+                    @onclick="ToggleFinderPreview"
+                    title="Opens the public finder page in a preview panel. Simulates what happens when someone scans your QR tag — a scan event is recorded and appears on the Scans tab.">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 @(_showFinderPreview ? "Close test" : "Test scan")
             </button>
         }
     </div>
+    </div>
+}
+
+@if (_item is not null && !_showFinderPreview)
+{
+    <div style="padding:8px 24px; font-size:12px; color:var(--grey); line-height:1.5;">
+        Manage your item's details, privacy settings and QR tag options. Changes save automatically.
     </div>
 }
 
@@ -212,15 +222,6 @@ else
                                   placeholder="@DescriptionFallback"
                                   @oninput="e => OnDescriptionEdit(e.Value?.ToString())">@_editDescription</textarea>
 
-                        <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
-                            <label class="ios-toggle">
-                                <input type="checkbox" checked="@_editShowNameOnFinder"
-                                       @onchange="e => TogglePrivacy(false, (bool)e.Value!)" />
-                                <span class="ios-toggle-slider"></span>
-                            </label>
-                            <span style="font-size:12px; color:var(--navy);">Show name to finders</span>
-                            <span style="font-size:9px; color:var(--grey);">when QR is scanned</span>
-                        </div>
 
                         @* Photos — inline, no separate section *@
                         @if (_enableUserPhotos)
@@ -262,47 +263,69 @@ else
                         }
                     </div>
 
-                    @* QR Tag *@
+                    @* QR Tag Options *@
                     <div class="item-modal-section">
-                        <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">QR Tag</div>
-
-                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
-                            <label class="ios-toggle">
-                                <input type="checkbox" checked="@_editShowNameOnTag"
-                                       @onchange="e => TogglePrivacy(true, (bool)e.Value!)" />
-                                <span class="ios-toggle-slider"></span>
-                            </label>
-                            <span style="font-size:12px; color:var(--navy);">Show name on QR tag</span>
-                            <span style="font-size:9px; color:var(--grey);">printed labels</span>
-                        </div>
-                        @if (_editShowNameOnTag)
-                        {
-                            <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; margin-left:46px;">
-                                <label class="ios-toggle">
-                                    <input type="checkbox" checked="@_editShowSurnameOnTag"
-                                           @onchange="e => { _editShowSurnameOnTag = (bool)e.Value!; _ = TogglePrivacy(true, _editShowNameOnTag); }" />
-                                    <span class="ios-toggle-slider"></span>
-                                </label>
-                                <span style="font-size:12px; color:var(--navy);">Show surname on QR tag</span>
+                        <div style="display:grid; grid-template-columns:1fr 245px; gap:20px; align-items:start;">
+                            @* Left column: heading + toggles *@
+                            <div>
+                                <div style="font-size:12px; font-weight:600; color:var(--grey); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">QR Tag Options</div>
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                                    <label class="ios-toggle">
+                                        <input type="checkbox" checked="@_editShowNameOnTag"
+                                               @onchange="e => TogglePrivacy(true, (bool)e.Value!)" />
+                                        <span class="ios-toggle-slider"></span>
+                                    </label>
+                                    <span style="font-size:12px; color:var(--navy);">Show name</span>
+                                </div>
+                                @if (_editShowNameOnTag)
+                                {
+                                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; margin-left:46px;">
+                                        <label class="ios-toggle">
+                                            <input type="checkbox" checked="@_editShowSurnameOnTag"
+                                                   @onchange="e => { _editShowSurnameOnTag = (bool)e.Value!; _ = TogglePrivacy(true, _editShowNameOnTag); }" />
+                                            <span class="ios-toggle-slider"></span>
+                                        </label>
+                                        <span style="font-size:12px; color:var(--navy);">Show surname</span>
+                                    </div>
+                                }
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                                    <label class="ios-toggle">
+                                        <input type="checkbox" checked="@_editShowCtaOnTag"
+                                               @onchange="e => ToggleCta((bool)e.Value!)" />
+                                        <span class="ios-toggle-slider"></span>
+                                    </label>
+                                    <span style="font-size:12px; color:var(--navy);">Show tag message</span>
+                                </div>
+                                @if (_editShowCtaOnTag)
+                                {
+                                    <div style="margin-bottom:8px; margin-left:46px; max-width:180px;">
+                                        <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
+                                               placeholder="Scan me I am lost!"
+                                               style="width:100%; padding:5px 8px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:11px;" />
+                                    </div>
+                                }
+                                <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                                    <label class="ios-toggle">
+                                        <input type="checkbox" checked="@_editShowNameOnFinder"
+                                               @onchange="e => TogglePrivacy(false, (bool)e.Value!)" />
+                                        <span class="ios-toggle-slider"></span>
+                                    </label>
+                                    <span style="font-size:12px; color:var(--navy);">Show name to finders</span>
+                                </div>
                             </div>
-                        }
-                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
-                            <label class="ios-toggle">
-                                <input type="checkbox" checked="@_editShowCtaOnTag"
-                                       @onchange="e => ToggleCta((bool)e.Value!)" />
-                                <span class="ios-toggle-slider"></span>
-                            </label>
-                            <span style="font-size:12px; color:var(--navy);">Show tag message</span>
-                        </div>
-                        @if (_editShowCtaOnTag)
-                        {
-                            <div style="margin-bottom:10px; margin-left:46px;">
-                                <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
-                                       placeholder="Scan me I am lost!"
-                                       style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
-                            </div>
-                        }
 
+                            @* Right column: live QR tag preview *@
+                            @if (_previewVariant is not null)
+                            {
+                                <div class="qr-live-preview" style="margin-top:-8px;">
+                                    @((MarkupString)RenderTagPreview())
+                                </div>
+                            }
+                            else
+                            {
+                                <div></div>
+                            }
+                        </div>
                     </div>
 
                 }
@@ -364,6 +387,7 @@ else
     private bool _editShowSurnameOnTag;
     private bool _editShowNameOnFinder = true;
     private bool _editShowCtaOnTag = true;
+    private TagVariantDto? _previewVariant;
     private string _editCustomCtaText = "Scan me I am lost!";
 
     // Reference data
@@ -516,6 +540,7 @@ else
                 ? allVariants.Where(v => v.Config.Zones.Name == _item.ShowNameOnTag).ToList()
                 : allVariants;
             _variantCount = matchingVariants.Count;
+            _previewVariant = allVariants.FirstOrDefault(v => v.IsActive);
 
             if (_item is not null)
             {
@@ -809,6 +834,25 @@ else
             return;
         }
         _showFinderPreview = true;
+    }
+
+    private string RenderTagPreview()
+    {
+        if (_previewVariant is null || _item is null) return "";
+        try
+        {
+            var overrides = new TagVariantOverrides
+            {
+                FirstName = _item.FamilyMemberName,
+                Surname = _item.FamilyMemberSurname,
+                ShowName = _editShowNameOnTag,
+                ShowSurname = _editShowSurnameOnTag,
+                ShowCta = _editShowCtaOnTag,
+                CtaText = _editShowCtaOnTag ? _editCustomCtaText : null,
+            };
+            return VariantSvg.Render(_previewVariant.Config, 40, 40, overrides, watermark: false);
+        }
+        catch { return ""; }
     }
 
     private async Task ViewFinderPage()

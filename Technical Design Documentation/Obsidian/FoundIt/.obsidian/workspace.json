@@ -200,6 +200,8 @@
   },
   "active": "104d68c0472c05c9",
   "lastOpenFiles": [
+    "Specs/Features/Contextual Guidance.md",
+    "Specs/Design/Contextual Guidance.md",
     "Specs/Design/Technical Debt.md",
     "Specs/Design/Print Credit Protection.md",
     "Specs/Design/Foundly Dot Matrix Font.md",
@@ -236,8 +238,6 @@
     "Specs/Planned/Self-Print Brand Compliance.md",
     "Specs/Planned/Security Hardening.md",
     "Specs/Planned/SMS and WhatsApp Notifications.md",
-    "Specs/Planned/Print Orders and Fulfillment.md",
-    "Specs/Planned/PayFast Payment Integration.md",
     "Specs/Planned",
     "Specs/Features",
     "Specs/Design",

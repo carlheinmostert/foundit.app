@@ -82,6 +82,17 @@ html, body {
     width: 100%;
 }
 
+html {
+    overflow-y: overlay;
+    scrollbar-gutter: stable;
+}
+
+/* Thin, unobtrusive scrollbar — auto-hides on macOS */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.3); }
+
 body {
     font-family: 'DM Sans', sans-serif;
     background: var(--cream);
@@ -327,7 +338,8 @@ h1:focus { outline: none; }
     align-items: center;
     gap: 11px;
     font-size: 24px;
-    overflow: visible; /* was hidden — allow highlighter ::before to bleed a few px */
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    overflow: visible;
 }
 
 /* Non-current crumbs (links to earlier segments) are muted grey. Hovering
@@ -382,8 +394,8 @@ h1:focus { outline: none; }
 .breadcrumb-category-icon {
     display: inline-flex;
     align-items: center;
-    width: 18px;
-    height: 18px;
+    width: 36px;
+    height: 36px;
     margin-left: 8px;
     vertical-align: middle;
     opacity: 0.5;
@@ -778,6 +790,17 @@ h1:focus { outline: none; }
 .batch-status-minted  { background: #e8f0fb; color: #0d1f3c; border: 1px solid rgba(13, 31, 60, 0.18); }
 .batch-status-shipped { background: #0d1f3c; color: #7fff4f; border: 1px solid #0d1f3c; }
 .batch-status-retired { background: #f0eee9; color: #8a8f9a; border: 1px solid #d0cdc8; }
+
+/* Live QR tag preview — force SVG to scale to container */
+.qr-live-preview {
+    border-radius: 8px;
+    overflow: hidden;
+}
+.qr-live-preview svg {
+    width: 100% !important;
+    height: auto !important;
+    display: block;
+}
 
 /* ===== iOS TOGGLE SWITCH ===== */
 .ios-toggle {
@@ -1351,10 +1374,24 @@ h1:focus { outline: none; }
     font-weight: 600;
     cursor: pointer;
     text-align: center;
+    white-space: nowrap;
+    position: relative;
+    isolation: isolate;
 }
 
-.btn-order-prints:hover {
-    background: #f5ffe6;
+.btn-order-prints:hover::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: 15%;
+    height: 75%;
+    background: rgba(127, 255, 79, 0.55);
+    border-radius: 2px 4px 3px 2px;
+    transform: rotate(-1deg);
+    filter: url(#hl);
+    z-index: -1;
+    pointer-events: none;
 }
 
 @keyframes cardPulse {
@@ -3082,32 +3119,11 @@ h1:focus { outline: none; }
 }
 
 /* Card action split — two buttons (Print + Order Prints) side by side */
-.card-action-split { display: flex; gap: 6px; }
-.card-action-split > button { flex: 1; min-width: 0; }
+.card-action-split { display: flex; gap: 4px; }
+.card-action-split > button { flex: 1; min-width: 0; padding: 8px 4px; font-size: 11px; }
 .card-action-split .btn-self-print,
 .card-action-split .btn-order-custom { background: var(--cream); color: var(--navy); border: 1px solid rgba(13, 31, 60, 0.2); }
 
-/* Tag URL pill on active cards */
-.card-tag-url {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 6px 10px;
-    margin-top: 6px;
-    background: var(--navy, #0d1f3c);
-    color: var(--lime, #7fff4f);
-    border: none;
-    border-radius: 8px;
-    font-family: 'DM Mono', monospace, monospace;
-    font-size: 10px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: opacity 0.2s;
-    letter-spacing: 0.3px;
-}
-.card-tag-url span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-tag-url:hover { opacity: 0.85; }
 
 /* Card badges + Mark as Found */
 .card-badges-right { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 1; }

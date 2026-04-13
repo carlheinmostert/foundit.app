@@ -5,7 +5,7 @@
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
 
-<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;" data-tooltip="@Item.DisplayDescription()">
+<div class="item-card @CardClasses" @onclick="HandleClick" style="display:flex; flex-direction:column;">
     <div class="card-visual">
         @if (EnableUserPhotos && Item.Photos.Count > 0)
         {
@@ -100,18 +100,6 @@
             </div>
         }
 
-        @if (IsActive && Item.TagOpaqueId is not null)
-        {
-            <button class="card-tag-url" @onclick="HandleSimulate" @onclick:stopPropagation="true" title="Simulate a scan">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;flex-shrink:0;">
-                    <rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/>
-                </svg>
-                <span>foundly.app/t/@Item.TagOpaqueId</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:10px;height:10px;flex-shrink:0;opacity:0.5;">
-                    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-            </button>
-        }
     </div>
 </div>
 
