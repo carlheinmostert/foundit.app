@@ -14,6 +14,7 @@ public sealed class ItemDto
     public bool ShowNameOnTag { get; set; }
     public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; }
+    public bool ShowCtaOnTag { get; set; }
     public string? CustomCtaText { get; set; }
     public Guid? FamilyMemberId { get; set; }
     public string? FamilyMemberDisplayName { get; set; }

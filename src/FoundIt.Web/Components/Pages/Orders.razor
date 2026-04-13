@@ -8,6 +8,7 @@
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
 @inject ILogger<Orders> Logger
+@inject IJSRuntime JS
 
 <PageTitle>Order History - Foundly</PageTitle>
 
@@ -80,12 +81,12 @@
                                 <span class="order-invoice-number">@order.InvoiceNumber</span>
                                 @if (isPaid && !string.IsNullOrEmpty(order.InvoicePdfUrl))
                                 {
-                                    <a href="@ResolveUrl(order.InvoicePdfUrl)" target="_blank" class="order-invoice-download">
+                                    <button class="order-invoice-download" @onclick="@(() => DownloadInvoice(order.InvoicePdfUrl!))">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;">
                                             <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                                         </svg>
                                         Download PDF
-                                    </a>
+                                    </button>
                                 }
                             </div>
                         }
@@ -163,8 +164,21 @@
         }
     }
 
-    private string ResolveUrl(string url) =>
-        url.StartsWith("http") ? url : $"{Configuration["ApiBaseUrl"]}{url}";
+    private async Task DownloadInvoice(string pdfUrl)
+    {
+        try
+        {
+            var bytes = await Api.GetBytesAsync(pdfUrl);
+            if (bytes is null) return;
+            var base64 = Convert.ToBase64String(bytes);
+            var fileName = pdfUrl.Split('/').Last();
+            await JS.InvokeVoidAsync("downloadFileFromBase64", base64, fileName, "application/pdf");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Invoice download failed");
+        }
+    }
 
     private static DateTime ToLocal(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(

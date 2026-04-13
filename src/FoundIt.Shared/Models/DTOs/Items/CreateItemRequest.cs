@@ -14,5 +14,6 @@ public sealed class CreateItemRequest
     public bool ShowNameOnTag { get; set; } = true;
     public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; } = true;
+    public bool ShowCtaOnTag { get; set; } = true;
     public string? CustomCtaText { get; set; }
 }

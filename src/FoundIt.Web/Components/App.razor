@@ -21,6 +21,20 @@
         <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     </CascadingAuthenticationState>
     <ReconnectModal />
+    <script>
+        // External URL handler — must load before blazor.web.js to intercept
+        // clicks on [data-external-url] elements before Blazor swallows them.
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('[data-external-url]');
+            if (btn) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                window.open(btn.getAttribute('data-external-url'), '_blank');
+                return false;
+            }
+        }, true);
+    </script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
     <script src="@Assets["js/app.js"]"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=@(Configuration["GoogleMaps:ApiKey"])&v=weekly&libraries=places&loading=async"></script>

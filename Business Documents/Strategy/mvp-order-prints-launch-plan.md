@@ -110,9 +110,85 @@ Note: courier cost dominates at low volumes. Consider offering free shipping abo
 
 - [ ] **Bob Go API integration** — auto-generate waybills from the admin dashboard, auto-book collections, push tracking numbers to customers.
 - [ ] **Custom branded rigid mailers** — order at 500+ qty from a packaging supplier for a branded unboxing experience.
-- [ ] **Combo packs with clothing labels** — add stick-on care-tag labels as a second product line (see separate strategy doc when ready).
 - [ ] **Silhouette Cameo cutter** — if you move to custom shapes/sizes beyond the standard die-cut, invest in a cutting machine (~R8,000).
 - [ ] **Outsource fulfilment** — when volume exceeds what one person can handle (~200+ orders/month), contract a fulfilment house or dedicated employee.
+
+---
+
+## Iron-On School Uniform Labels — For Discussion with Anya
+
+**Status:** Under consideration — not yet committed to MVP scope.
+
+### Why iron-on in addition to BOPP
+
+BOPP stick-on labels work perfectly on smooth hard surfaces (lunchboxes, water bottles, devices). But for school uniforms specifically, two problems make iron-on necessary:
+
+1. **Cut-tag problem** — Many parents cut out the neck/care tag entirely. With no tag to stick a BOPP label onto, there is no smooth surface available. Iron-on bonds directly to the fabric.
+2. **Tiny URL problem** — On a 35mm label stuck inside a garment, the short URL is small and hard to read. A finder needs to type it manually if they can't scan (bad angle, poor lighting inside a collar). Iron-on labels can be placed in more visible, scannable positions (e.g., inside the collar area, hem, or sleeve cuff) rather than being constrained to a care tag.
+
+**Bottom line:** Parents will arrive at "this is how I've done it" — some will stick, some will iron. We need both options or we lose the uniform market entirely.
+
+### Product concept
+
+| SKU | Labels per sheet | Transfer type | Target price |
+|---|---|---|---|
+| **Uniform Pack — Light (12)** | 12 iron-on labels on 1x A4 | Light fabric (white/light shirts) | TBD |
+| **Uniform Pack — Dark (12)** | 12 iron-on labels on 1x A4 | Dark fabric (navy jerseys, dark bags) | TBD |
+
+- **Sheet size:** A4 (iron-on transfer paper is standard A4, not A5)
+- **Label size:** 35x35mm (same QR size as BOPP) — customer cuts along printed guidelines
+- **Material cost per label:** ~R0.25–R0.50 (roughly 2× BOPP)
+
+### QR design consideration
+
+The branded lime-on-navy QR won't work reliably on fabric — texture softens module edges and contrast degrades with washing. Iron-on labels need a **high-contrast variant**:
+
+- **Black modules on white background**, FoundIt logo in centre quiet zone
+- Error Correction Level H (30% damage tolerance)
+- Reserve the branded lime-on-navy colourway for BOPP stickers where print fidelity is pixel-perfect
+
+This means the software needs to support generating a second QR colour variant per tag.
+
+### Durability expectations
+
+- **20–30 washes** with household iron application
+- **40–50+ washes** with a heat press (better heat/pressure consistency)
+- Pigment ink (L6570) is the correct ink type — waterproof, UV-resistant, transfers well
+- Must be clearly communicated to customers: iron-on labels are consumable, not permanent. Budget 1–2 packs per school year.
+
+### Production differences from BOPP
+
+| | BOPP stick-on | Iron-on |
+|---|---|---|
+| Paper source | Custom die-cut from label house | Off-the-shelf transfer paper (SA Inkjet Media, Takealot) |
+| Pre-cutting | Kiss-cut by supplier | Customer cuts along printed guidelines, OR pre-cut with Silhouette/Cricut (~R2,000–R8,000) |
+| Two variants needed? | No (one paper type) | Yes — light fabric + dark fabric are different products |
+| Print mode | Normal | Light: mirrored. Dark: normal with overlay |
+| Customer skill required | Peel and stick | Iron at 1400W+, 30–45 seconds, correct positioning |
+
+### Supplier shortlist (SA)
+
+| Supplier | What they carry | Notes |
+|---|---|---|
+| **SA Inkjet Media** (sa-inkjetmedia.co.za) | A4 light + dark transfer paper | Best bet for bulk/trade pricing |
+| **Takealot** | TRIBE, Mecolour branded sheets | Retail pricing, good for initial test stock |
+
+### Open questions for Anya discussion
+
+1. **Do we pre-cut or let customers cut?** Pre-cutting adds equipment cost and a production step, but dramatically improves customer experience. Could start with printed cut-lines and upgrade to pre-cut later.
+2. **Do we include application instructions in-box?** Almost certainly yes — with a clear "how to iron" card. Botched applications will generate support tickets.
+3. **Do we bundle or sell separately?** A "Back to School" combo (BOPP pack for lunchbox + iron-on pack for uniform) could be compelling. Or keep them as separate SKUs.
+4. **Woven label alternative?** Outsourced woven QR labels (Wunderlabel, Dutch Label Shop) survive hundreds of washes and look premium. R5–R15/label in small runs. Could be a future premium tier — no in-house production needed, but longer lead times and higher unit cost.
+5. **Pricing?** Higher material cost + customer support overhead suggests iron-on should be priced above BOPP per-label, but needs to stay accessible for the school-parent market.
+
+### Risks specific to iron-on
+
+| Risk | Mitigation |
+|---|---|
+| Customer botches application → support load | Clear instruction card + video tutorial link on website |
+| QR degrades after 15–20 washes | Set expectations: "lasts one school term, reorder for next term" — turns into recurring revenue |
+| Light vs dark confusion (customer buys wrong type) | Clear product naming + fabric-colour selector in order flow |
+| Scannability on fabric is marginal | Test extensively on real uniforms before launch; high-contrast QR variant; 35mm + Level H error correction |
 
 ---
 
@@ -153,6 +229,7 @@ Once everything is set up, each order follows this process:
 | 2026-04-12 | Polypropylene (BOPP), not paper | Waterproof without lamination; dishwasher-safe claim |
 | 2026-04-12 | Epson L6570 (pigment ink) | Waterproof prints on synthetic substrates without spray/laminate step |
 | 2026-04-12 | Bob Go courier aggregator | Single account, multiple couriers, best-rate selection, future API integration |
-| 2026-04-12 | Skip iron-on at launch | Adds heat press step + fabric compatibility complexity; stick-on is market default |
+| 2026-04-12 | ~~Skip iron-on at launch~~ | ~~Adds heat press step + fabric compatibility complexity; stick-on is market default~~ |
+| 2026-04-13 | Reconsider iron-on for uniforms | Parents cut neck tags (no BOPP surface); tiny URLs hard to read inside garments; need both options. Under discussion with Anya |
 | 2026-04-12 | Skip clothing labels at launch | Care-tag labels can't fit a QR code; add as a complementary name-only product later |
 | 2026-04-12 | In-house fulfilment to start | Low volume doesn't justify third-party fulfilment; outsource at ~200 orders/month |

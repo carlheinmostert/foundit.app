@@ -25,7 +25,7 @@
     <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
     {
         new("Details", $"/items/{ItemIdStr}"),
-        new("Activities", $"/items/{ItemIdStr}/activities"),
+        new("Scans", $"/items/{ItemIdStr}/scans"),
         new("Print", $"/items/{ItemIdStr}/print", IsActive: true),
         new("Order Prints", $"/items/{ItemIdStr}/preview"),
     })" />
@@ -145,10 +145,55 @@
                         <div class="sp-step-grid">
                             <div class="sp-step-controls">
                                 <div class="sp-step-header">
-                                    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Pick a design</MudText>
+                                    <MudText Typo="Typo.h5" Style="font-family:'Fraunces',serif;">Personalise &amp; pick a design</MudText>
                                     <MudText Typo="Typo.body2" Style="color:#8a8f9a;">
-                                        Self-print eligible tag variants from the catalogue.
+                                        Configure what appears on your tag, then choose a layout.
                                     </MudText>
+                                </div>
+
+                                @* Personalization controls *@
+                                <div style="margin-bottom:16px; padding:12px 14px; background:var(--cream); border-radius:10px;">
+                                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--grey); letter-spacing:0.5px; margin-bottom:8px;">Tag content</div>
+
+                                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                                        <label class="ios-toggle">
+                                            <input type="checkbox" checked="@_showNameOnTag"
+                                                   @onchange="e => OnPersonalizationToggle(nameof(_showNameOnTag), (bool)e.Value!)" />
+                                            <span class="ios-toggle-slider"></span>
+                                        </label>
+                                        <span style="font-size:12px; color:var(--navy);">Show name</span>
+                                    </div>
+
+                                    @if (_showNameOnTag)
+                                    {
+                                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; margin-left:46px;">
+                                            <label class="ios-toggle">
+                                                <input type="checkbox" checked="@_showSurnameOnTag"
+                                                       @onchange="e => OnPersonalizationToggle(nameof(_showSurnameOnTag), (bool)e.Value!)" />
+                                                <span class="ios-toggle-slider"></span>
+                                            </label>
+                                            <span style="font-size:12px; color:var(--navy);">Show surname</span>
+                                        </div>
+                                    }
+
+                                    <div style="display:flex; align-items:center; gap:10px; margin-top:8px; margin-bottom:8px;">
+                                        <label class="ios-toggle">
+                                            <input type="checkbox" checked="@_showCtaOnTag"
+                                                   @onchange="e => OnPersonalizationToggle(nameof(_showCtaOnTag), (bool)e.Value!)" />
+                                            <span class="ios-toggle-slider"></span>
+                                        </label>
+                                        <span style="font-size:12px; color:var(--navy);">Show tag message</span>
+                                    </div>
+
+                                    @if (_showCtaOnTag)
+                                    {
+                                        <div style="margin-left:46px;">
+                                            <input type="text" value="@_customCtaText"
+                                                   @oninput="e => OnCtaChanged(e.Value?.ToString())"
+                                                   placeholder="Scan me I am lost!"
+                                                   style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px; color:var(--navy);" />
+                                        </div>
+                                    }
                                 </div>
 
                                 @if (_loadingVariants)
@@ -594,13 +639,21 @@
     // Per-item override bundle shared by the chip thumbnails and the printable
     // cell. The renderer caches internally, so calling this on every render is
     // cheap once the first invocation materialises the SVG.
+    // Personalization — local state defaults from item, user can tweak in Design step
+    private bool _showNameOnTag = true;
+    private bool _showSurnameOnTag;
+    private bool _showCtaOnTag = true;
+    private string _customCtaText = "Scan me I am lost!";
+
     private TagVariantOverrides ItemOverrides => new()
     {
         QrPayload = string.IsNullOrWhiteSpace(_finderUrl) ? null : _finderUrl,
         FirstName = _item?.FamilyMemberName,
         Surname = _item?.FamilyMemberSurname,
-        ShowName = _item?.ShowNameOnTag ?? true,
-        ShowSurname = _item?.ShowSurnameOnTag ?? false,
+        ShowName = _showNameOnTag,
+        ShowSurname = _showSurnameOnTag,
+        ShowCta = _showCtaOnTag,
+        CtaText = _customCtaText,
     };
 
     // SVG for the currently-active variant at the currently-active cell size.
@@ -1024,6 +1077,14 @@
             Logger.LogInformation("Self-print LoadAsync: item loaded={ItemLoaded} credits={Credits}",
                 _item is not null, _creditsRemaining);
 
+            if (_item is not null)
+            {
+                _showNameOnTag = _item.ShowNameOnTag;
+                _showSurnameOnTag = _item.ShowSurnameOnTag;
+                _showCtaOnTag = _item.ShowCtaOnTag;
+                _customCtaText = _item.CustomCtaText ?? "Scan me I am lost!";
+            }
+
             if (!string.IsNullOrEmpty(_item?.TagOpaqueId))
             {
                 var finderBase = Config["FinderBaseUrl"]?.TrimEnd('/') ?? "https://foundthat.app";
@@ -1183,6 +1244,60 @@
     }
 
     // ── Plain paper mode ──────────────────────────────────────────────────
+
+    // ── Personalization handlers ─────────────────────────────────────
+
+    private async Task OnPersonalizationToggle(string field, bool value)
+    {
+        if (field == nameof(_showNameOnTag)) _showNameOnTag = value;
+        else if (field == nameof(_showSurnameOnTag)) _showSurnameOnTag = value;
+        else if (field == nameof(_showCtaOnTag)) _showCtaOnTag = value;
+
+        if (!_showNameOnTag) _showSurnameOnTag = false;
+        StateHasChanged();
+
+        if (_item is not null)
+        {
+            try
+            {
+                await Api.PatchAsync<UpdateItemRequest, ItemDto>(
+                    $"/v1/items/{_itemId}",
+                    new UpdateItemRequest
+                    {
+                        ShowNameOnTag = _showNameOnTag,
+                        ShowSurnameOnTag = _showSurnameOnTag,
+                        ShowCtaOnTag = _showCtaOnTag,
+                    });
+            }
+            catch (Exception ex) { Logger.LogWarning(ex, "Failed to persist tag personalization"); }
+        }
+    }
+
+    private System.Threading.Timer? _ctaDebounceTimer;
+
+    private void OnCtaChanged(string? value)
+    {
+        _customCtaText = value ?? "";
+        StateHasChanged();
+
+        _ctaDebounceTimer?.Dispose();
+        _ctaDebounceTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_item is not null)
+                {
+                    try
+                    {
+                        await Api.PatchAsync<UpdateItemRequest, ItemDto>(
+                            $"/v1/items/{_itemId}",
+                            new UpdateItemRequest { CustomCtaText = string.IsNullOrWhiteSpace(_customCtaText) ? "" : _customCtaText.Trim() });
+                    }
+                    catch (Exception ex) { Logger.LogWarning(ex, "Failed to persist CTA text"); }
+                }
+            });
+        }, null, 1500, System.Threading.Timeout.Infinite);
+    }
 
     private void SelectPlainVariant(TagVariantDto variant)
     {
@@ -1614,6 +1729,7 @@
     public void Dispose()
     {
         _dotNetRef?.Dispose();
+        _ctaDebounceTimer?.Dispose();
     }
 
     // ── Preference persistence ────────────────────────────────────────────

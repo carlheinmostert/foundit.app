@@ -241,6 +241,15 @@ try
         app.MapOpenApi();
     }
 
+    // Serve uploaded files (invoices, QR codes, print media) from the uploads directory
+    var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+    Directory.CreateDirectory(uploadsPath);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsPath),
+        RequestPath = "/uploads"
+    });
+
     app.UseHangfireDashboard("/hangfire");
 
     RecurringJob.AddOrUpdate<ExpireStaleReservationsJob>(

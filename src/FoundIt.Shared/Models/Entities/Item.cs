@@ -18,6 +18,7 @@ public class Item
     public bool ShowNameOnTag { get; set; } = true;
     public bool ShowSurnameOnTag { get; set; }
     public bool ShowNameOnFinder { get; set; } = true;
+    public bool ShowCtaOnTag { get; set; } = true;
     public string? CustomCtaText { get; set; }
     [Obsolete("Kept for EF/DB compatibility. Items are no longer locked.")]
     public DateTime? LockedAt { get; set; }

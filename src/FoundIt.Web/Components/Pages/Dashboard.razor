@@ -373,7 +373,7 @@ else
 
     private Task HandleSimulate(ItemDto item)
     {
-        Navigation.NavigateTo($"/items/{item.Id}?simulate=true");
+        Navigation.NavigateTo($"/items/{item.Id}");
         return Task.CompletedTask;
     }
 

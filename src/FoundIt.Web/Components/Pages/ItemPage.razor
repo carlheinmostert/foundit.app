@@ -36,8 +36,7 @@
     {
         <ItemForm @ref="_itemForm"
                   ItemId="@_itemId"
-                  OnDeleted="HandleDeleted"
-                  AutoSimulate="@(AutoSimulate == "true")" />
+                  OnDeleted="HandleDeleted" />
     }
 </div>
 
@@ -46,9 +45,6 @@
 
     [SupplyParameterFromQuery(Name = "claim")]
     public string? ClaimOpaqueId { get; set; }
-
-    [SupplyParameterFromQuery(Name = "simulate")]
-    public string? AutoSimulate { get; set; }
 
     private List<Breadcrumb.BreadcrumbSegment> Crumbs => new()
     {

@@ -109,12 +109,38 @@
                           Immediate="true" HelperText="Unique name for this tag design, e.g. 'Kiora' or 'Tanga'" />
             <MudTextField @bind-Value="_description" Label="Description" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Immediate="true" HelperText="Optional internal description — not shown to users" />
-            <MudCheckBox T="bool" @bind-Value="_isSelfPrintEligible"
-                         Label="Self-print eligible"
-                         Class="mt-2"
-                         Dense="true" />
+        </MudPaper>
+
+        @* Applicability *@
+        <MudPaper Class="pa-4 mb-3" Elevation="1" Style="border-radius: 12px;">
+            <MudText Typo="Typo.subtitle2" Style="font-weight:700; margin-bottom:4px;">Applicability</MudText>
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-bottom:12px;">
+                Controls which production channels this variant is eligible for. A variant can be eligible for multiple channels.
+            </MudText>
+
+            <MudCheckBox T="bool" @bind-Value="_isSelfPrintEligible" Label="Self-print" Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px; margin-bottom:8px;">
+                Scales cleanly to home-printer BOPP sheets. The self-print page filters its variant picker on this flag.
+            </MudText>
+
+            <MudCheckBox T="bool" @bind-Value="_isPrePrintEligible" Label="Pre-print batches" Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px; margin-bottom:8px;">
+                Can be used in admin-minted pre-print batches for in-house fulfilment and promo packs.
+            </MudText>
+
+            <MudCheckBox T="bool" @bind-Value="_isOrderPrintEligible" Label="Order prints" Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px; margin-bottom:8px;">
+                Appears in the Order Prints product catalogue for customers to purchase printed sticker sheets.
+            </MudText>
+
+            <MudCheckBox T="bool" @bind-Value="_isIronOnEligible" Label="Iron-on transfer" Dense="true" />
+            <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px; margin-bottom:8px;">
+                Works on iron-on transfer paper for fabric (school uniforms). Requires high-contrast QR — branded colourways typically fail on textured fabric.
+            </MudText>
+
+            <MudCheckBox T="bool" @bind-Value="_isClothingLabelEligible" Label="Clothing label" Dense="true" />
             <MudText Typo="Typo.caption" Style="color:#8a8f9a; line-height:1.4; display:block; margin-left:36px;">
-                Tick this when the design scales cleanly to home-printer paper. The self-print page filters its variant picker on this flag plus the cell shape of the user's chosen sheet.
+                Works at the tiny size needed for woven or adhesive care-tag labels (30×15mm or smaller). Only ultra-minimal variants with maximum QR area qualify.
             </MudText>
         </MudPaper>
 
@@ -360,6 +386,10 @@
     private string _name = "";
     private string? _description;
     private bool _isSelfPrintEligible;
+    private bool _isPrePrintEligible;
+    private bool _isOrderPrintEligible;
+    private bool _isIronOnEligible;
+    private bool _isClothingLabelEligible;
     private bool _wireframe;
     private bool _layoutExpanded;
     private string _previewSvg = "";
@@ -410,7 +440,7 @@
 
     private string GetFullHash()
     {
-        return $"{_name}_{_description}_{_isSelfPrintEligible}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
+        return $"{_name}_{_description}_{_isSelfPrintEligible}_{_isPrePrintEligible}_{_isOrderPrintEligible}_{_isIronOnEligible}_{_isClothingLabelEligible}_{System.Text.Json.JsonSerializer.Serialize(_config).GetHashCode()}_{_previewSize}";
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -454,6 +484,10 @@
                 _description = dto.Description;
                 _config = dto.Config;
                 _isSelfPrintEligible = dto.IsSelfPrintEligible;
+                _isPrePrintEligible = dto.IsPrePrintEligible;
+                _isOrderPrintEligible = dto.IsOrderPrintEligible;
+                _isIronOnEligible = dto.IsIronOnEligible;
+                _isClothingLabelEligible = dto.IsClothingLabelEligible;
                 _lastSavedHash = GetFullHash();
             }
             else
@@ -481,6 +515,10 @@
                 Config = _config,
                 IsActive = true,
                 IsSelfPrintEligible = _isSelfPrintEligible,
+                IsPrePrintEligible = _isPrePrintEligible,
+                IsOrderPrintEligible = _isOrderPrintEligible,
+                IsIronOnEligible = _isIronOnEligible,
+                IsClothingLabelEligible = _isClothingLabelEligible,
                 SortOrder = 0
             };
 
@@ -612,6 +650,10 @@
                 Config = _config,
                 IsActive = true,
                 IsSelfPrintEligible = _isSelfPrintEligible,
+                IsPrePrintEligible = _isPrePrintEligible,
+                IsOrderPrintEligible = _isOrderPrintEligible,
+                IsIronOnEligible = _isIronOnEligible,
+                IsClothingLabelEligible = _isClothingLabelEligible,
                 SortOrder = 0
             };
 
@@ -637,6 +679,10 @@
             Config = _config,
             IsActive = true,
             IsSelfPrintEligible = _isSelfPrintEligible,
+            IsPrePrintEligible = _isPrePrintEligible,
+            IsOrderPrintEligible = _isOrderPrintEligible,
+            IsIronOnEligible = _isIronOnEligible,
+            IsClothingLabelEligible = _isClothingLabelEligible,
             SortOrder = 0
         };
 

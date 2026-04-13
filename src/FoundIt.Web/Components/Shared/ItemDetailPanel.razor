@@ -324,7 +324,7 @@
                         <div class="qr-info" style="flex:1;">
                             <div class="qr-label">QR Tag</div>
                             <div class="qr-url" style="display:flex; align-items:center; gap:6px;">
-                                <span>found.it/t/@_item.TagOpaqueId</span>
+                                <span>foundly.app/t/@_item.TagOpaqueId</span>
                                 <button @onclick="CopyQrUrl" data-tooltip="Copy link" style="background:none; border:none; cursor:pointer; padding:2px; opacity:0.5; transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px; height:16px;">
                                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
@@ -720,7 +720,7 @@
     private async Task CopyQrUrl()
     {
         if (_item?.TagOpaqueId is null) return;
-        var url = $"http://found.it/t/{_item.TagOpaqueId}";
+        var url = $"{Configuration["FinderBaseUrl"]?.TrimEnd('/')}/t/{_item.TagOpaqueId}";
         try
         {
             await JS.InvokeVoidAsync("copyToClipboard", url);

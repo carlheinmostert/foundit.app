@@ -26,7 +26,7 @@
         @* Scan overlay — top left *@
         @if (!IsDraft)
         {
-            <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")">
+            <span class="card-scan-overlay @(Item.UnreadScanCount > 0 ? "has-new" : "")" @onclick="HandleScanClick" @onclick:stopPropagation="true" style="cursor:pointer;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                 </svg>
@@ -106,7 +106,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:12px;height:12px;flex-shrink:0;">
                     <rect x="2" y="2" width="6" height="6"/><rect x="16" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/>
                 </svg>
-                <span>re.store/t/@Item.TagOpaqueId</span>
+                <span>foundly.app/t/@Item.TagOpaqueId</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:10px;height:10px;flex-shrink:0;opacity:0.5;">
                     <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
                 </svg>
@@ -217,6 +217,10 @@
         await OnSimulate.InvokeAsync(Item);
     }
 
+    private void HandleScanClick()
+    {
+        Navigation.NavigateTo($"/items/{Item.Id}/scans");
+    }
 
     private void NavigateToCredits()
     {

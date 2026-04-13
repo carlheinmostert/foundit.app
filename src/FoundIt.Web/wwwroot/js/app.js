@@ -210,6 +210,20 @@ window.exportSvgToPng = function (svgBase64, fileName, scale) {
     img.src = url;
 };
 
+// Open external URLs in a new tab. Uses a delegated click listener on
+// [data-external-url] elements, registered BEFORE Blazor's event system
+// loads, so the click fires as a synchronous user gesture (Safari requires
+// this for window.open to not be blocked).
+document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-external-url]');
+    if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        window.open(btn.getAttribute('data-external-url'), '_blank');
+    }
+}, true); // capture phase — fires before Blazor's listener
+
 window.downloadFileFromBase64 = function (base64, fileName, mimeType) {
     const byteCharacters = atob(base64);
     const byteArrays = [];

@@ -320,6 +320,7 @@ public static class TagVariantPdfExporter
 
         merged.Zones.Name = overrides.ShowName;
         merged.Name.ShowSurname = overrides.ShowSurname;
+        merged.Zones.Cta = overrides.ShowCta;
 
         if (!string.IsNullOrWhiteSpace(overrides.CtaText))
             merged.Cta.Text = overrides.CtaText;

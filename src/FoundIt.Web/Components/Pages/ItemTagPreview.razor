@@ -9,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject IWebHostEnvironment Env
+@inject ILogger<ItemTagPreview> Logger
 
 <PageTitle>Order Prints - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
@@ -18,7 +19,7 @@
     <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
     {
         new("Details", $"/items/{ItemIdStr}"),
-        new("Activities", $"/items/{ItemIdStr}/activities"),
+        new("Scans", $"/items/{ItemIdStr}/scans"),
         new("Print", $"/items/{ItemIdStr}/print"),
         new("Order Prints", $"/items/{ItemIdStr}/preview", IsActive: true),
     })" />
@@ -48,6 +49,51 @@
     }
     else
     {
+        @* Personalization controls *@
+        <div style="margin-bottom:20px; padding:14px 16px; background:var(--cream); border-radius:10px; max-width:500px;">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--grey); letter-spacing:0.5px; margin-bottom:8px;">Tag content</div>
+
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <label class="ios-toggle">
+                    <input type="checkbox" checked="@_showNameOnTag"
+                           @onchange="e => OnPersonalizationToggle(nameof(_showNameOnTag), (bool)e.Value!)" />
+                    <span class="ios-toggle-slider"></span>
+                </label>
+                <span style="font-size:12px; color:var(--navy);">Show name</span>
+            </div>
+
+            @if (_showNameOnTag)
+            {
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; margin-left:46px;">
+                    <label class="ios-toggle">
+                        <input type="checkbox" checked="@_showSurnameOnTag"
+                               @onchange="e => OnPersonalizationToggle(nameof(_showSurnameOnTag), (bool)e.Value!)" />
+                        <span class="ios-toggle-slider"></span>
+                    </label>
+                    <span style="font-size:12px; color:var(--navy);">Show surname</span>
+                </div>
+            }
+
+            <div style="display:flex; align-items:center; gap:10px; margin-top:8px; margin-bottom:8px;">
+                <label class="ios-toggle">
+                    <input type="checkbox" checked="@_showCtaOnTag"
+                           @onchange="e => OnPersonalizationToggle(nameof(_showCtaOnTag), (bool)e.Value!)" />
+                    <span class="ios-toggle-slider"></span>
+                </label>
+                <span style="font-size:12px; color:var(--navy);">Show tag message</span>
+            </div>
+
+            @if (_showCtaOnTag)
+            {
+                <div style="margin-left:46px;">
+                    <input type="text" value="@_customCtaText"
+                           @oninput="e => OnCtaChanged(e.Value?.ToString())"
+                           placeholder="Scan me I am lost!"
+                           style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px; color:var(--navy);" />
+                </div>
+            }
+        </div>
+
         <MudGrid Spacing="4">
             @foreach (var variant in _variants)
             {
@@ -147,13 +193,21 @@
     };
 
     private Guid? _itemId;
+    private ItemDto? _item;
     private string? _itemDescription;
     private bool _loading = true;
+    private List<TagVariantDto> _allVariants = [];
     private List<TagVariantDto> _variants = [];
     private List<PrintTemplateDto> _templates = [];
     private TagVariantOverrides _overrides = new();
     private HashSet<Guid> _selectedVariantIds = [];
     private Dictionary<Guid, Guid> _selectedTemplatePerVariant = [];
+
+    // Personalization — local state defaults from item
+    private bool _showNameOnTag = true;
+    private bool _showSurnameOnTag;
+    private bool _showCtaOnTag = true;
+    private string _customCtaText = "Scan me I am lost!";
 
     private const double AspectRatioTolerance = 0.15;
 
@@ -162,28 +216,23 @@
         if (!Guid.TryParse(ItemIdStr, out var id)) { Navigation.NavigateTo("/"); return; }
         _itemId = id;
 
-        var item = await Api.GetAsync<ItemDto>($"v1/items/{id}");
-        if (item is null) { Snackbar.Add("Item not found", Severity.Error); Navigation.NavigateTo("/"); return; }
+        _item = await Api.GetAsync<ItemDto>($"v1/items/{id}");
+        if (_item is null) { Snackbar.Add("Item not found", Severity.Error); Navigation.NavigateTo("/"); return; }
 
-        _itemDescription = item.DisplayDescription();
-        _overrides = new TagVariantOverrides
-        {
-            FirstName = item.FamilyMemberName ?? item.FamilyMemberDisplayName,
-            Surname = item.FamilyMemberSurname ?? "",
-            ShowName = item.ShowNameOnTag,
-            ShowSurname = item.ShowSurnameOnTag,
-            CtaText = item.CustomCtaText ?? "Scan me I am lost!"
-        };
+        _itemDescription = _item.DisplayDescription();
+        _showNameOnTag = _item.ShowNameOnTag;
+        _showSurnameOnTag = _item.ShowSurnameOnTag;
+        _showCtaOnTag = _item.ShowCtaOnTag;
+        _customCtaText = _item.CustomCtaText ?? "Scan me I am lost!";
+        RebuildOverrides();
 
         var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
         var templatesTask = Api.GetAsync<List<PrintTemplateDto>>("v1/print-templates");
 
-        var allVariants = await variantsTask ?? [];
+        _allVariants = await variantsTask ?? [];
         _templates = await templatesTask ?? [];
 
-        _variants = allVariants
-            .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
-            .ToList();
+        FilterVariants();
 
         foreach (var v in _variants)
         {
@@ -244,6 +293,83 @@
     private void SelectTemplate(Guid variantId, Guid templateId)
     {
         _selectedTemplatePerVariant[variantId] = templateId;
+    }
+
+    private void RebuildOverrides()
+    {
+        _overrides = new TagVariantOverrides
+        {
+            FirstName = _item?.FamilyMemberName ?? _item?.FamilyMemberDisplayName,
+            Surname = _item?.FamilyMemberSurname ?? "",
+            ShowName = _showNameOnTag,
+            ShowSurname = _showSurnameOnTag,
+            ShowCta = _showCtaOnTag,
+            CtaText = _customCtaText,
+        };
+    }
+
+    private void FilterVariants()
+    {
+        _variants = _allVariants
+            .Where(v => v.Config.Zones.Name == _showNameOnTag)
+            .ToList();
+    }
+
+    private async Task OnPersonalizationToggle(string field, bool value)
+    {
+        if (field == nameof(_showNameOnTag)) _showNameOnTag = value;
+        else if (field == nameof(_showSurnameOnTag)) _showSurnameOnTag = value;
+        else if (field == nameof(_showCtaOnTag)) _showCtaOnTag = value;
+
+        if (!_showNameOnTag) _showSurnameOnTag = false;
+
+        RebuildOverrides();
+        FilterVariants();
+        _selectedVariantIds.IntersectWith(_variants.Select(v => v.Id));
+        StateHasChanged();
+
+        if (_item is not null)
+        {
+            try
+            {
+                await Api.PatchAsync<UpdateItemRequest, ItemDto>(
+                    $"/v1/items/{_itemId}",
+                    new UpdateItemRequest
+                    {
+                        ShowNameOnTag = _showNameOnTag,
+                        ShowSurnameOnTag = _showSurnameOnTag,
+                        ShowCtaOnTag = _showCtaOnTag,
+                    });
+            }
+            catch (Exception ex) { Logger.LogWarning(ex, "Failed to persist tag personalization"); }
+        }
+    }
+
+    private System.Threading.Timer? _ctaDebounceTimer;
+
+    private void OnCtaChanged(string? value)
+    {
+        _customCtaText = value ?? "";
+        RebuildOverrides();
+        StateHasChanged();
+
+        _ctaDebounceTimer?.Dispose();
+        _ctaDebounceTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_item is not null)
+                {
+                    try
+                    {
+                        await Api.PatchAsync<UpdateItemRequest, ItemDto>(
+                            $"/v1/items/{_itemId}",
+                            new UpdateItemRequest { CustomCtaText = string.IsNullOrWhiteSpace(_customCtaText) ? "" : _customCtaText.Trim() });
+                    }
+                    catch (Exception ex) { Logger.LogWarning(ex, "Failed to persist CTA text"); }
+                }
+            });
+        }, null, 1500, System.Threading.Timeout.Infinite);
     }
 
     private async Task ContinueToPrintOrder()

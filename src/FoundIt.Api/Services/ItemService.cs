@@ -38,6 +38,7 @@ public sealed class ItemService : IItemService
             FoundAt = i.FoundAt,
             ShowNameOnTag = i.ShowNameOnTag,
             ShowSurnameOnTag = i.ShowSurnameOnTag,
+            ShowCtaOnTag = i.ShowCtaOnTag,
             ShowNameOnFinder = i.ShowNameOnFinder,
             CustomCtaText = i.CustomCtaText,
             FamilyMemberId = i.FamilyMemberId,
@@ -161,6 +162,7 @@ public sealed class ItemService : IItemService
             Status = ItemStatus.Draft,
             ShowNameOnTag = request.ShowNameOnTag,
             ShowSurnameOnTag = request.ShowSurnameOnTag,
+            ShowCtaOnTag = request.ShowCtaOnTag,
             ShowNameOnFinder = request.ShowNameOnFinder,
             CustomCtaText = request.CustomCtaText,
             CreatedAt = now,
@@ -246,6 +248,7 @@ public sealed class ItemService : IItemService
                 ShowNameOnTag = req.ShowNameOnTag,
                 ShowSurnameOnTag = req.ShowSurnameOnTag,
                 ShowNameOnFinder = req.ShowNameOnFinder,
+                ShowCtaOnTag = req.ShowCtaOnTag,
                 CustomCtaText = req.CustomCtaText,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -326,6 +329,11 @@ public sealed class ItemService : IItemService
         if (request.ShowSurnameOnTag.HasValue)
         {
             item.ShowSurnameOnTag = request.ShowSurnameOnTag.Value;
+        }
+
+        if (request.ShowCtaOnTag.HasValue)
+        {
+            item.ShowCtaOnTag = request.ShowCtaOnTag.Value;
         }
 
         if (request.CustomCtaText is not null)

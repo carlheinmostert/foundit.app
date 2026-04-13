@@ -8,6 +8,7 @@
 @inject IConfiguration Config
 @inject ISnackbar Snackbar
 
+@implements IDisposable
 @using FoundIt.Shared.Models.DTOs.Admin
 @using FoundIt.Web.Components.Shared
 
@@ -133,20 +134,6 @@
 </MudContainer>
 
 <style>
-    .batch-status {
-        font-family: 'DM Sans', sans-serif;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        padding: 3px 9px;
-        border-radius: 10px;
-        white-space: nowrap;
-    }
-    .batch-status-draft   { background: #fef6e4; color: #725c2f; border: 1px solid #e9d8a6; }
-    .batch-status-minted  { background: #e8f0fb; color: #0d1f3c; border: 1px solid rgba(13, 31, 60, 0.18); }
-    .batch-status-shipped { background: #0d1f3c; color: #7fff4f; border: 1px solid #0d1f3c; }
-    .batch-status-retired { background: #f0eee9; color: #8a8f9a; border: 1px solid #d0cdc8; }
     .batch-icon-btn {
         display: flex;
         align-items: center;
@@ -278,5 +265,11 @@
         {
             Logger.LogError(ex, "Print media download failed for batch {Id}", batch.Id);
         }
+    }
+
+    public void Dispose()
+    {
+        _pollTimer?.Dispose();
+        _pollTimer = null;
     }
 }

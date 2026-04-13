@@ -17,6 +17,9 @@ public class TagVariantOverrides
     /// <summary>Item.ShowSurnameOnTag → controls whether surname appears.</summary>
     public bool ShowSurname { get; set; }
 
+    /// <summary>Item.ShowCtaOnTag → controls whether CTA zone is visible.</summary>
+    public bool ShowCta { get; set; } = true;
+
     /// <summary>Item.CustomCtaText → overrides variant's default CTA. Null = use variant default.</summary>
     public string? CtaText { get; set; }
 

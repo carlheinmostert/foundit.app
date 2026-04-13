@@ -8,21 +8,10 @@
 @inject Microsoft.Extensions.Options.IOptions<FoundIt.Web.Services.FeatureFlags> FeatureFlagsOptions
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
-@inject IWebHostEnvironment Env
 
 @using FoundIt.Shared.Models
 
 @implements IAsyncDisposable
-
-@* QR Scan Simulator *@
-@if (_showScanSimulator)
-{
-    <QrScanSimulator QrImageUrl="@_qrImageUrl"
-                     TagDesignSvg="@_tagDesignSvg"
-                     FinderUrl="@($"{Configuration["FinderBaseUrl"]}/t/{_item?.TagOpaqueId}")"
-                     ItemName="@(_item?.DisplayDescription())"
-                     OnClose="HandleSimulatorClosed" />
-}
 
 @* Inline toast *@
 @if (_toastVisible)
@@ -37,13 +26,20 @@
 {
     <div class="toolbar-dock">
     @* Relationship Navigator — locked to top, outside the form card *@
-    <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
-    {
-        new("Details", $"/items/{ItemId}", IsActive: true),
-        new("Activities", $"/items/{ItemId}/activities", ScanEventCount),
-        new("Print", $"/items/{ItemId}/print"),
-        new("Order Prints", $"/items/{ItemId}/preview", _variantCount),
-    })" />
+    @{
+        var navItems = new List<RelationshipNav.RelNavItem>
+        {
+            new("Details", $"/items/{ItemId}", IsActive: !_showFinderPreview),
+            new("Scans", $"/items/{ItemId}/scans", ScanEventCount),
+        };
+        if (_showFinderPreview)
+        {
+            navItems.Add(new("Test Scan", "#", IsActive: true));
+        }
+        navItems.Add(new("Print", $"/items/{ItemId}/print"));
+        navItems.Add(new("Order Prints", $"/items/{ItemId}/preview", _variantCount));
+    }
+    <RelationshipNav Items="navItems" />
 
     @* Action toolbar *@
     <div class="item-modal-actions">
@@ -62,20 +58,7 @@
             </button>
         }
 
-        <button class="btn-action" @onclick="TogglePin">
-            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z"/></svg>
-            @(_item.IsPinned ? "Pinned" : "Pin")
-        </button>
-
-        <button class="btn-action">
-            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-            Reassign
-        </button>
-
-        <button class="btn-action">
-            <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            Transfer
-        </button>
+        @* Pin, Reassign, Transfer — hidden for now, future features *@
 
         @if (IsDraft && !_item.TagId.HasValue)
         {
@@ -89,10 +72,29 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
             Delete
         </button>
+
+        @if (_item.TagId.HasValue && !string.IsNullOrEmpty(_item.TagOpaqueId))
+        {
+            <button class="btn-action"
+                    @onclick="ToggleFinderPreview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                @(_showFinderPreview ? "Close test" : "Test scan")
+            </button>
+        }
     </div>
     </div>
 }
 
+@if (_showFinderPreview && _item is not null && !string.IsNullOrEmpty(_item.TagOpaqueId))
+{
+    <div style="padding:0; max-width:600px; margin:24px auto;">
+        <iframe src="@($"{Configuration["FinderBaseUrl"]}/t/{_item.TagOpaqueId}")"
+                style="width:100%; height:calc(100vh - 280px); border:1px solid #e8e5e0; border-radius:12px; display:block;"
+                title="Finder page preview"></iframe>
+    </div>
+}
+else
+{
 <div class="item-form-card">
 
             @* ── Body ── *@
@@ -284,24 +286,33 @@
                                 <span style="font-size:12px; color:var(--navy);">Show surname on QR tag</span>
                             </div>
                         }
-                        <div style="margin-bottom:10px;">
-                            <label style="display:block; font-size:11px; font-weight:600; color:var(--grey); margin-bottom:4px;">Tag message</label>
-                            <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
-                                   placeholder="Scan me I am lost!"
-                                   style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                            <label class="ios-toggle">
+                                <input type="checkbox" checked="@_editShowCtaOnTag"
+                                       @onchange="e => ToggleCta((bool)e.Value!)" />
+                                <span class="ios-toggle-slider"></span>
+                            </label>
+                            <span style="font-size:12px; color:var(--navy);">Show tag message</span>
                         </div>
+                        @if (_editShowCtaOnTag)
+                        {
+                            <div style="margin-bottom:10px; margin-left:46px;">
+                                <input type="text" @bind="_editCustomCtaText" @bind:event="oninput" @onblur="SaveCtaAsync"
+                                       placeholder="Scan me I am lost!"
+                                       style="width:100%; padding:6px 10px; border:1.5px solid #e0ddd8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px;" />
+                            </div>
+                        }
 
                     </div>
 
                 }
             </div>
         </div>
+}
 
 @code {
     [Parameter] public Guid? ItemId { get; set; }
     [Parameter] public EventCallback OnDeleted { get; set; }
-    [Parameter] public bool AutoSimulate { get; set; }
-
     // Feature flags
     private bool _enableUserPhotos => FeatureFlagsOptions.Value.EnableUserPhotos;
 
@@ -338,8 +349,6 @@
     private List<ScanEventDto> _scanEvents = [];
     public int ScanEventCount => _scanEvents.Count;
     private int _variantCount;
-    private bool _showScanSimulator;
-    private string? _tagDesignSvg;
     private string? _qrImageUrl;
     private bool _showDeleteConfirm;
     private bool _showLostPanel;
@@ -354,6 +363,7 @@
     private bool _editShowNameOnTag = true;
     private bool _editShowSurnameOnTag;
     private bool _editShowNameOnFinder = true;
+    private bool _editShowCtaOnTag = true;
     private string _editCustomCtaText = "Scan me I am lost!";
 
     // Reference data
@@ -507,25 +517,6 @@
                 : allVariants;
             _variantCount = matchingVariants.Count;
 
-            // Render first matching variant for scan simulator
-            if (matchingVariants.Count > 0 && _item is not null)
-            {
-                try
-                {
-                    var overrides = new TagVariantOverrides
-                    {
-                        FirstName = _item.FamilyMemberName ?? _item.FamilyMemberDisplayName,
-                        Surname = _item.FamilyMemberSurname ?? "",
-                        ShowName = _item.ShowNameOnTag,
-                        ShowSurname = _item.ShowSurnameOnTag,
-                        CtaText = _item.CustomCtaText ?? "Scan me I am lost!",
-                    };
-                    _tagDesignSvg = TagVariantPdfExporter.RenderToSvg(
-                        matchingVariants[0].Config, Env.WebRootPath, 60, overrides);
-                }
-                catch { /* preview not critical */ }
-            }
-
             if (_item is not null)
             {
                 _editDescription = _item.Description ?? string.Empty;
@@ -533,6 +524,7 @@
                 _editShowNameOnTag = _item.ShowNameOnTag;
                 _editShowSurnameOnTag = _item.ShowSurnameOnTag;
                 _editShowNameOnFinder = _item.ShowNameOnFinder;
+                _editShowCtaOnTag = _item.ShowCtaOnTag;
                 _editCustomCtaText = _item.CustomCtaText ?? "Scan me I am lost!";
                 _editCategoryId = _item.CategoryId;
                 _descriptionTouchedByUser = !string.IsNullOrWhiteSpace(_item.Description);
@@ -573,10 +565,6 @@
         finally
         {
             _loading = false;
-            if (AutoSimulate && _item?.TagId.HasValue == true)
-            {
-                _showScanSimulator = true;
-            }
         }
     }
 
@@ -645,6 +633,23 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Auto-save failed for item {ItemId}", ItemId);
+        }
+    }
+
+    private async Task ToggleCta(bool value)
+    {
+        _editShowCtaOnTag = value;
+        if (_item is null || !ItemId.HasValue) return;
+        try
+        {
+            await Api.PatchAsync<UpdateItemRequest, ItemDto>(
+                $"/v1/items/{ItemId.Value}",
+                new UpdateItemRequest { ShowCtaOnTag = _editShowCtaOnTag });
+            ShowToast("Tag message visibility updated");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update ShowCtaOnTag");
         }
     }
 
@@ -793,15 +798,24 @@
         }
     }
 
-    private void OpenScanSimulator() => _showScanSimulator = true;
+    private bool _showFinderPreview;
 
-    private void HandleSimulatorClosed(bool finderOpened)
+    private void ToggleFinderPreview()
     {
-        _showScanSimulator = false;
-        if (finderOpened)
+        if (_showFinderPreview)
         {
-            Navigation.NavigateTo($"/items/{ItemId}/activities");
+            _showFinderPreview = false;
+            Navigation.NavigateTo($"/items/{ItemId}/scans");
+            return;
         }
+        _showFinderPreview = true;
+    }
+
+    private async Task ViewFinderPage()
+    {
+        if (_item?.TagOpaqueId is null) return;
+        var finderUrl = $"{Configuration["FinderBaseUrl"]?.TrimEnd('/')}/t/{_item.TagOpaqueId}";
+        await JS.InvokeVoidAsync("openExternalUrl", finderUrl);
     }
 
     private async Task TogglePin()
@@ -897,7 +911,7 @@
     private async Task CopyQrUrl()
     {
         if (_item?.TagOpaqueId is null) return;
-        var url = $"http://found.it/t/{_item.TagOpaqueId}";
+        var url = $"{Configuration["FinderBaseUrl"]?.TrimEnd('/')}/t/{_item.TagOpaqueId}";
         try
         {
             var success = await JS.InvokeAsync<bool>("copyToClipboard", url);

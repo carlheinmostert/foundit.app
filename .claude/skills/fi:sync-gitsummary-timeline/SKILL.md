@@ -1,6 +1,6 @@
 ---
 name: fi:sync-gitsummary-timeline
-description: Generate a visual timeline of daily git activity summaries. Reads git log from last run date to today, writes narrative Summary markdown per day grouped by theme, and maintains an index.html vertical timeline viewer styled with FoundIt brand tokens. Use when asked to update the git timeline, sync summaries, or generate git history reports.
+description: Generate a visual timeline of daily git activity summaries and maintain a functional overview document. Reads git log from last run date to today, writes narrative Summary markdown per day grouped by theme, maintains an index.html vertical timeline viewer, and updates "What FoundIt Can Do.md" when new features land. Use when asked to update the git timeline, sync summaries, or generate git history reports.
 ---
 
 # Sync Git Summary Timeline
@@ -11,6 +11,7 @@ description: Generate a visual timeline of daily git activity summaries. Reads g
 ```
 Business Documents/Dev GitTimeline Summary/
 ├── index.html                          # Vertical timeline viewer
+├── What FoundIt Can Do.md              # Functional overview for Anya (by role)
 ├── summaries/
 │   └── Summary YYYY-MM-DD.md           # One per day with commits
 └── .last-run                           # ISO date of last run
@@ -130,13 +131,32 @@ Regenerate `Business Documents/Dev GitTimeline Summary/index.html` from scratch 
 - Subtitle: "Daily development summaries" in DM Sans
 - Last updated badge showing the most recent summary date
 
-### Step 5 — Update .last-run
+### Step 5 — Update "What FoundIt Can Do"
+If any of the new summaries describe **new user-facing features, removed features, or changed workflows**, update `Business Documents/Dev GitTimeline Summary/What FoundIt Can Do.md`.
+
+This document is written for Anya (non-technical co-founder). It describes every feature the system supports today, organised by role:
+
+- **The Parent** — registering items, printing tags, managing family, getting notified
+- **The Finder** — scanning a QR tag, reporting a found item (no signup)
+- **The Admin** — catalogue management, order fulfilment, pre-print batch distribution
+
+**Rules for this document:**
+- Plain language — no code references, no technical jargon
+- Describe what each role **can do**, not how it's implemented
+- User journeys are told as numbered steps a person would follow
+- Keep it succinct — one screen per role section, not exhaustive
+- Update the "Last updated" date in the header
+- If a feature was removed, delete it. If a feature changed, rewrite the description. Don't leave stale content.
+- Only update sections affected by the new commits — don't rewrite the whole document each time
+
+### Step 6 — Update .last-run
 Write the current date (YYYY-MM-DD) to `Business Documents/Dev GitTimeline Summary/.last-run`.
 
-### Step 6 — Report
+### Step 7 — Report
 Print:
 - Date range processed
 - Number of days with commits
 - Number of summary files created or updated
+- Whether "What FoundIt Can Do" was updated (and what changed)
 - Path to `index.html`
 - Open the viewer in the system browser: `open "Business Documents/Dev GitTimeline Summary/index.html"`

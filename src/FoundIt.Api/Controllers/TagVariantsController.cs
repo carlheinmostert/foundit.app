@@ -75,6 +75,10 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
             ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions),
             IsActive = request.IsActive,
             IsSelfPrintEligible = request.IsSelfPrintEligible,
+            IsPrePrintEligible = request.IsPrePrintEligible,
+            IsOrderPrintEligible = request.IsOrderPrintEligible,
+            IsIronOnEligible = request.IsIronOnEligible,
+            IsClothingLabelEligible = request.IsClothingLabelEligible,
             SortOrder = request.SortOrder,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -99,6 +103,10 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         variant.ConfigJson = JsonSerializer.Serialize(request.Config, JsonOptions);
         variant.IsActive = request.IsActive;
         variant.IsSelfPrintEligible = request.IsSelfPrintEligible;
+        variant.IsPrePrintEligible = request.IsPrePrintEligible;
+        variant.IsOrderPrintEligible = request.IsOrderPrintEligible;
+        variant.IsIronOnEligible = request.IsIronOnEligible;
+        variant.IsClothingLabelEligible = request.IsClothingLabelEligible;
         variant.SortOrder = request.SortOrder;
         variant.UpdatedAt = DateTime.UtcNow;
 
@@ -130,6 +138,10 @@ public sealed class TagVariantsController(AppDbContext db) : ControllerBase
         Config = JsonSerializer.Deserialize<TagVariantConfig>(v.ConfigJson, JsonOptions) ?? new(),
         IsActive = v.IsActive,
         IsSelfPrintEligible = v.IsSelfPrintEligible,
+        IsPrePrintEligible = v.IsPrePrintEligible,
+        IsOrderPrintEligible = v.IsOrderPrintEligible,
+        IsIronOnEligible = v.IsIronOnEligible,
+        IsClothingLabelEligible = v.IsClothingLabelEligible,
         SortOrder = v.SortOrder
     };
 }

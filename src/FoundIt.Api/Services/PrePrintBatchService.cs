@@ -14,12 +14,14 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
     private readonly AppDbContext _db;
     private readonly ITagService _tagService;
     private readonly IFileStorageService _fileStorage;
+    private readonly ILogger<PrePrintBatchService> _logger;
 
-    public PrePrintBatchService(AppDbContext db, ITagService tagService, IFileStorageService fileStorage)
+    public PrePrintBatchService(AppDbContext db, ITagService tagService, IFileStorageService fileStorage, ILogger<PrePrintBatchService> logger)
     {
         _db = db;
         _tagService = tagService;
         _fileStorage = fileStorage;
+        _logger = logger;
     }
 
     public async Task<PrePrintBatch> CreateBatchAsync(
@@ -210,7 +212,7 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
                                 await svgWriter.WriteAsync(svg);
                             }
                         }
-                        catch { /* skip failed renders */ }
+                        catch (Exception ex) { _logger.LogWarning(ex, "SVG render failed for tag {OpaqueId}", t.OpaqueId); }
 
                         try
                         {
@@ -221,7 +223,7 @@ public sealed class PrePrintBatchService : IPrePrintBatchService
                                 await pdfStream.WriteAsync(pdfBytes, cancellationToken);
                             }
                         }
-                        catch { /* skip failed renders */ }
+                        catch (Exception ex) { _logger.LogWarning(ex, "PDF render failed for tag {OpaqueId}", t.OpaqueId); }
                     }
                 }
             }

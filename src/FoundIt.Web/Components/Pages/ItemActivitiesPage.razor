@@ -1,4 +1,4 @@
-@page "/items/{ItemIdStr}/activities"
+@page "/items/{ItemIdStr}/scans"
 @attribute [Authorize]
 @rendermode InteractiveServer
 
@@ -8,7 +8,7 @@
 @inject NavigationManager Navigation
 @inject ILogger<ItemActivitiesPage> Logger
 
-<PageTitle>Activities - @(_itemDescription ?? "Item") - Foundly</PageTitle>
+<PageTitle>Scans - @(_itemDescription ?? "Item") - Foundly</PageTitle>
 
 <Breadcrumb Segments="Crumbs" />
 
@@ -16,7 +16,7 @@
     <RelationshipNav Items="@(new List<RelationshipNav.RelNavItem>
     {
         new("Details", $"/items/{ItemIdStr}"),
-        new("Activities", $"/items/{ItemIdStr}/activities", _scanEvents.Count, IsActive: true),
+        new("Scans", $"/items/{ItemIdStr}/scans", _scanEvents.Count, IsActive: true),
         new("Print", $"/items/{ItemIdStr}/print"),
         new("Order Prints", $"/items/{ItemIdStr}/preview"),
     })" />
@@ -32,7 +32,7 @@
     else
     {
         <div class="activity-header">
-            <h3>Activity</h3>
+            <h3>Scans</h3>
             @if (_scanEvents.Count > 0)
             {
                 var scanCount = _scanEvents.Count(e => !IsReportEvent(e));
@@ -390,7 +390,7 @@
     {
         new("Home", "/"),
         new(_itemDescription ?? "Item", $"/items/{ItemIdStr}"),
-        new("Activities"),
+        new("Scans"),
     };
 
     private List<ScanEventDto> _scanEvents = [];

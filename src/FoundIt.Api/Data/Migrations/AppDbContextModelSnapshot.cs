@@ -391,6 +391,9 @@ namespace FoundIt.Api.Data.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
 
+                    b.Property<bool>("ShowCtaOnTag")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("ShowNameOnFinder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1221,6 +1224,18 @@ namespace FoundIt.Api.Data.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsClothingLabelEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsIronOnEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsOrderPrintEligible")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPrePrintEligible")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsSelfPrintEligible")
