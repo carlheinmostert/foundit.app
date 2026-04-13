@@ -1,0 +1,162 @@
+@using FoundIt.Web.Services
+@inject IAssistantService Assistant
+@inject IJSRuntime JS
+@inject ILogger<GuidanceCallouts> Logger
+@implements IDisposable
+
+@if (_active is not null)
+{
+    <CalloutTooltip Request="_active"
+                    Position="_position"
+                    OnDismiss="DismissActiveAsync"
+                    OnAction="HandleActionAsync" />
+}
+
+@code {
+    private readonly Queue<CalloutRequest> _pending = new();
+    private CalloutRequest? _active;
+    private CalloutPosition _position = new();
+    private System.Threading.Timer? _autoDismissTimer;
+
+    protected override void OnInitialized()
+    {
+        Assistant.OnCalloutRequested += HandleRequested;
+    }
+
+    private async void HandleRequested(CalloutRequest request)
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_active is null)
+                {
+                    await ShowAsync(request);
+                }
+                else if (_active.Id != request.Id && !_pending.Any(p => p.Id == request.Id))
+                {
+                    _pending.Enqueue(request);
+                }
+            });
+        }
+        catch
+        {
+            // ignore — circuit may be torn down
+        }
+    }
+
+    private async Task ShowAsync(CalloutRequest request)
+    {
+        _active = request;
+        _position = await LocateAsync(request.TargetId);
+
+        if (!_position.Found)
+        {
+            // The target element isn't in the DOM (yet, or at all). Skip this
+            // callout silently rather than rendering it floating in the corner.
+            Logger.LogWarning("Callout target not found: {Target} (callout {Id} skipped)", request.TargetId, request.Id);
+            await Assistant.DismissMomentAsync(request.Id);
+            _active = null;
+            if (_pending.TryDequeue(out var next))
+                await ShowAsync(next);
+            else
+                StateHasChanged();
+            return;
+        }
+
+        StateHasChanged();
+        StartAutoDismiss();
+    }
+
+    private async Task<CalloutPosition> LocateAsync(string targetId)
+    {
+        try
+        {
+            // Retry up to 5 times with a short delay — the DOM may still be
+            // catching up to a Blazor render when the callout fires.
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                var rect = await JS.InvokeAsync<JsRect?>("guidanceCallouts.locate", targetId);
+                if (rect is not null)
+                {
+                    return new CalloutPosition
+                    {
+                        Top = rect.Top + rect.Height + 12,
+                        Left = Math.Max(16, rect.Left),
+                        Found = true
+                    };
+                }
+                await Task.Delay(100);
+            }
+            return new CalloutPosition { Top = 100, Left = 100, Found = false };
+        }
+        catch
+        {
+            return new CalloutPosition { Top = 100, Left = 100, Found = false };
+        }
+    }
+
+    private void StartAutoDismiss()
+    {
+        _autoDismissTimer?.Dispose();
+        _autoDismissTimer = new System.Threading.Timer(_ =>
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await DismissActiveAsync();
+            });
+        }, null, 15000, System.Threading.Timeout.Infinite);
+    }
+
+    private async Task DismissActiveAsync()
+    {
+        _autoDismissTimer?.Dispose();
+
+        var dismissed = _active;
+        _active = null;
+
+        if (dismissed is not null)
+        {
+            await Assistant.DismissMomentAsync(dismissed.Id);
+        }
+
+        // Pop the next pending callout, if any
+        if (_pending.TryDequeue(out var next))
+        {
+            await ShowAsync(next);
+        }
+        else
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleActionAsync()
+    {
+        // Action navigation is handled by the anchor href in the tooltip;
+        // we just dismiss the current callout (which marks it as seen).
+        await DismissActiveAsync();
+    }
+
+    public void Dispose()
+    {
+        _autoDismissTimer?.Dispose();
+        Assistant.OnCalloutRequested -= HandleRequested;
+    }
+
+    public sealed class CalloutPosition
+    {
+        public double Top { get; set; }
+        public double Left { get; set; }
+        public bool Found { get; set; }
+    }
+
+    private sealed class JsRect
+    {
+        public double Top { get; set; }
+        public double Left { get; set; }
+        public double Width { get; set; }
+        public double Height { get; set; }
+        public bool InViewport { get; set; }
+    }
+}

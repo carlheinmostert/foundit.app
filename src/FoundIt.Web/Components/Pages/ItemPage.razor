@@ -96,45 +96,11 @@
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        if (!_isNewItem || _deleted || !_itemId.HasValue) return;
-
-        // Only cleanup if navigating OUTSIDE this item's context
-        var itemPrefix = $"/items/{_itemId}";
-        var newPath = new Uri(e.Location).AbsolutePath;
-        if (newPath.StartsWith(itemPrefix, StringComparison.OrdinalIgnoreCase)) return;
-
-        // Navigating away from item context — cleanup if no edits
-        if (_itemForm is { HasUserEdits: false })
-        {
-            var itemId = _itemId.Value;
-            _ = Task.Run(async () =>
-            {
-                try { await Api.DeleteAsync($"/v1/items/{itemId}"); }
-                catch { /* best effort */ }
-            });
-        }
+        // Auto-delete of unedited new items removed: we want users to see
+        // that the item is now there and tweak it from the dashboard.
     }
 
-    private async Task HandleGoHome()
-    {
-        await CleanupAbandonedItemAsync();
-        Navigation.NavigateTo("/");
-    }
-
-    private async Task CleanupAbandonedItemAsync()
-    {
-        if (_isNewItem && !_deleted && _itemId.HasValue)
-        {
-            var hasEdits = _itemForm?.HasUserEdits ?? false;
-            if (!hasEdits)
-            {
-                Logger.LogInformation("Cleaning up abandoned new item {ItemId}", _itemId.Value);
-                try { await Api.DeleteAsync($"/v1/items/{_itemId.Value}"); }
-                catch (Exception ex) { Logger.LogWarning(ex, "Failed to cleanup abandoned item"); }
-                _itemId = null;
-            }
-        }
-    }
+    private void HandleGoHome() => Navigation.NavigateTo("/");
 
     private async Task CreateNewItem()
     {

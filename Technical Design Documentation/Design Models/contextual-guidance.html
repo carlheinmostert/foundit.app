@@ -1245,6 +1245,183 @@
             line-height: 1.5;
         }
 
+        /* ===== EXPIRY BADGE ===== */
+        .mock-expiry-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 8px;
+        }
+        .mock-expiry-badge.normal {
+            background: rgba(138,143,154,0.12);
+            color: var(--grey);
+        }
+        .mock-expiry-badge.warning {
+            background: rgba(255,199,0,0.15);
+            color: #b8930a;
+        }
+        .mock-expiry-badge.expired {
+            background: rgba(255,85,85,0.12);
+            color: var(--red);
+        }
+        .mock-expiry-badge svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+            fill: none;
+        }
+
+        /* ===== PRINT AT HOME ===== */
+        .mock-print-home {
+            text-align: center;
+            padding: 24px;
+            background: var(--white);
+            border-radius: 14px;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .mock-qr-large {
+            width: 180px;
+            height: 180px;
+            background: var(--navy);
+            border-radius: 16px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mock-qr-large svg {
+            width: 100px;
+            height: 100px;
+            stroke: var(--lime);
+            fill: none;
+        }
+        .mock-print-home h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            color: var(--navy);
+            margin-bottom: 6px;
+        }
+        .mock-print-home p {
+            font-size: 13px;
+            color: var(--grey);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .mock-print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            background: var(--lime);
+            color: var(--navy);
+            border: none;
+            margin-bottom: 8px;
+        }
+        .mock-print-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--navy);
+            fill: none;
+        }
+        .mock-print-alt {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 16px;
+        }
+        .mock-print-trial {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(127,255,79,0.08);
+            color: var(--lime3);
+            display: inline-block;
+        }
+        .mock-print-upsell {
+            font-size: 12px;
+            color: var(--grey);
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #e8e5e0;
+        }
+        .mock-print-upsell a {
+            color: var(--lime3);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* Inline hint red variant */
+        .mock-inline-hint.urgent {
+            background: #fff5f5;
+            border-left: 3px solid var(--red);
+            border-top: 1px solid #ffe0e0;
+            border-right: 1px solid #ffe0e0;
+            border-bottom: 1px solid #ffe0e0;
+        }
+        .mock-inline-hint.urgent .hint-icon {
+            background: rgba(255,85,85,0.12);
+        }
+        .mock-inline-hint.urgent .hint-icon svg {
+            stroke: var(--red);
+        }
+
+        /* Upgrade pricing card */
+        .mock-upgrade-card {
+            background: var(--white);
+            border: 2px solid var(--lime);
+            border-radius: 14px;
+            padding: 20px;
+            max-width: 400px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .mock-upgrade-card h3 {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+        .mock-upgrade-card .price {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--navy);
+            margin: 8px 0;
+        }
+        .mock-upgrade-card .price-note {
+            font-size: 12px;
+            color: var(--grey);
+            margin-bottom: 12px;
+        }
+        .mock-upgrade-card ul {
+            text-align: left;
+            list-style: none;
+            padding: 0;
+            margin: 0 0 16px;
+        }
+        .mock-upgrade-card li {
+            font-size: 13px;
+            color: var(--navy);
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mock-upgrade-card li svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--lime3);
+            fill: none;
+            flex-shrink: 0;
+        }
+
         /* ===== RESPONSIVE ===== */
         @media (max-width: 700px) {
             .catalog { grid-template-columns: 1fr; }
@@ -1259,7 +1436,7 @@
 <div class="top-bar">
     <div style="display:flex;align-items:baseline;">
         <h1>Contextual Guidance</h1>
-        <span class="subtitle">Non-intrusive guidance that reveals itself as the user progresses</span>
+        <span class="subtitle">Trial tag model — free for 90 days, then upgrade to permanent</span>
     </div>
 </div>
 
@@ -1267,44 +1444,45 @@
 <div class="journey-flow" id="journeyFlow">
     <div class="journey-node active" onclick="setStage('brand-new')">
         Brand New
-        <div class="node-sub">0 items, 5 credits</div>
+        <div class="node-sub">0 items, just registered</div>
     </div>
     <span class="journey-arrow">&rarr;</span>
-    <div class="journey-node" onclick="setStage('first-draft')">
-        First Draft
-        <div class="node-sub">1 draft, 0 active</div>
+    <div class="journey-node" onclick="setStage('first-item')">
+        First Item
+        <div class="node-sub">trial tag issued, print at home</div>
     </div>
     <span class="journey-arrow">&rarr;</span>
-    <div class="journey-node" onclick="setStage('first-active')">
-        First Active
-        <div class="node-sub">1 active item</div>
+    <div class="journey-node" onclick="setStage('protected')">
+        Protected
+        <div class="node-sub">tag working, scans coming in</div>
     </div>
     <span class="journey-arrow">&rarr;</span>
-    <div class="journey-node" onclick="setStage('first-print')">
-        First Print
-        <div class="node-sub">ordering physical tags</div>
+    <div class="journey-node" onclick="setStage('expiry-warning')">
+        Expiry Warning
+        <div class="node-sub">14 days left, upgrade nudge</div>
     </div>
     <span class="journey-arrow">&rarr;</span>
-    <div class="journey-node" onclick="setStage('growing')">
-        Growing
-        <div class="node-sub">2+ items, family</div>
+    <div class="journey-node" onclick="setStage('upgraded')">
+        Upgraded
+        <div class="node-sub">permanent tag, order prints</div>
     </div>
     <span class="journey-arrow">&rarr;</span>
     <div class="journey-node" onclick="setStage('power-user')">
         Power User
-        <div class="node-sub">5+ items, prints ordered</div>
+        <div class="node-sub">multiple items, prints ordered</div>
     </div>
 </div>
 
-<div class="stage-desc" id="stageDesc">The user has just registered. Dashboard is completely empty. 5 free credits waiting to be used.</div>
+<div class="stage-desc" id="stageDesc">The user has just registered. Dashboard is empty. One free trial tag waiting to be claimed.</div>
 
 <!-- Page Selector -->
 <div class="page-selector" id="pageSelector">
     <button class="page-btn active" onclick="setPage('dashboard')">Dashboard<span class="dot" id="dot-dashboard"></span></button>
     <button class="page-btn" onclick="setPage('item')">Item Page<span class="dot hidden" id="dot-item"></span></button>
+    <button class="page-btn" onclick="setPage('printathome')">Print at Home<span class="dot hidden" id="dot-printathome"></span></button>
     <button class="page-btn" onclick="setPage('printflow')">Print Flow<span class="dot hidden" id="dot-printflow"></span></button>
     <button class="page-btn" onclick="setPage('family')">Family<span class="dot hidden" id="dot-family"></span></button>
-    <button class="page-btn" onclick="setPage('credits')">Credits<span class="dot hidden" id="dot-credits"></span></button>
+    <button class="page-btn" onclick="setPage('pricing')">Tags &amp; Pricing<span class="dot hidden" id="dot-pricing"></span></button>
     <button class="page-btn" onclick="setPage('activities')">Activities<span class="dot hidden" id="dot-activities"></span></button>
     <button class="page-btn" onclick="setPage('components')">Component Catalog</button>
     <button class="page-btn" onclick="setPage('map')">Guidance Map</button>
@@ -1317,26 +1495,26 @@
 <script>
 let currentStage = 'brand-new';
 let currentPage = 'dashboard';
+/* === TRIAL TAG MODEL — full rewrite === */
 
-const stages = ['brand-new', 'first-draft', 'first-active', 'first-print', 'growing', 'power-user'];
+const stages = ['brand-new', 'first-item', 'protected', 'expiry-warning', 'upgraded', 'power-user'];
 
 const stageDescriptions = {
-    'brand-new': 'The user has just registered. Dashboard is completely empty. 5 free credits waiting to be used.',
-    'first-draft': 'User created their first item. It sits in Draft status — needs a QR credit allocated to become active.',
-    'first-active': 'First item is now active with a QR tag. Guidance now steers the user toward ordering physical printed tags — that\'s where revenue happens.',
-    'first-print': 'User is in the print ordering flow for the first time. Step-by-step guidance through QR Designs → Products → Order → Checkout. This is the revenue-critical path.',
-    'growing': 'Has ordered prints, multiple active items, possibly family members. User understands the full flow. Light nudges only.',
-    'power-user': '5+ active items, family set up, has ordered prints. No guidance needed — clean workspace.'
+    'brand-new': 'The user has just registered. Dashboard is empty. One free trial tag waiting to be claimed.',
+    'first-item': 'User created their first item. A trial tag was auto-issued — no "allocate credit" step. Now they need to print the QR code at home and stick it on the item.',
+    'protected': 'Tag is working. Scans are coming in. The user is getting full value from the system. 72 days remaining on trial.',
+    'expiry-warning': 'Trial tag expires in 14 days. Upgrade nudges appear. This is the key conversion moment — the user knows the system works and now needs to commit.',
+    'upgraded': 'User bought a permanent tag. Now we guide them toward ordering professional printed tags (stickers, keyrings, iron-ons). This is the revenue path.',
+    'power-user': 'Multiple items, family set up, prints ordered. No guidance needed — clean workspace.'
 };
 
-// Which pages have guidance at each stage (for green dots)
 const pageGuidance = {
-    'brand-new':    { dashboard: true, item: false, printflow: false, family: true, credits: true, activities: false },
-    'first-draft':  { dashboard: true, item: true, printflow: false, family: true, credits: false, activities: false },
-    'first-active': { dashboard: true, item: true, printflow: true, family: true, credits: false, activities: true },
-    'first-print':  { dashboard: false, item: false, printflow: true, family: false, credits: false, activities: false },
-    'growing':      { dashboard: true, item: false, printflow: false, family: false, credits: false, activities: false },
-    'power-user':   { dashboard: false, item: false, printflow: false, family: false, credits: false, activities: false }
+    'brand-new':       { dashboard: true, item: false, printathome: false, printflow: false, family: true, pricing: false, activities: false },
+    'first-item':      { dashboard: true, item: true, printathome: true, printflow: false, family: false, pricing: false, activities: false },
+    'protected':       { dashboard: true, item: true, printathome: false, printflow: false, family: true, pricing: false, activities: true },
+    'expiry-warning':  { dashboard: true, item: true, printathome: false, printflow: false, family: false, pricing: true, activities: false },
+    'upgraded':        { dashboard: true, item: true, printathome: false, printflow: true, family: true, pricing: false, activities: false },
+    'power-user':      { dashboard: false, item: false, printathome: false, printflow: false, family: false, pricing: false, activities: false }
 };
 
 const SVG = {
@@ -1353,6 +1531,9 @@ const SVG = {
     alert: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
     search: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    star: '<svg viewBox="0 0 24 24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     backpack: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M4 10a4 4 0 014-4h8a4 4 0 014 4v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8z"/><path d="M9 6V4a3 3 0 016 0v2"/><line x1="8" y1="14" x2="16" y2="14"/></svg>',
     bottle: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M8 2h8v3H8V2z"/><path d="M7 5h10l1 4v11a2 2 0 01-2 2H8a2 2 0 01-2-2V9l1-4z"/></svg>',
     sticker: '<svg viewBox="0 0 24 24" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v6a3 3 0 003 3h3"/></svg>',
@@ -1362,69 +1543,61 @@ const SVG = {
     package: '<svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
 };
 
-function makeScreenHeader(credits) {
+function makeScreenHeader(trialInfo) {
+    const trialBadge = trialInfo ? `<span class="mock-expiry-badge ${trialInfo.cls}">${SVG.clock} ${trialInfo.text}</span>` : '';
     return `
         <div class="screen-header">
             <span class="screen-logo">foundly</span>
             <div class="screen-header-spacer"></div>
+            ${trialBadge}
             <div class="screen-header-item" title="Notifications"></div>
-            <span class="screen-header-credits">${credits} credits</span>
             <div class="screen-header-item" style="background:var(--lime);" title="User"></div>
         </div>`;
 }
 
 function makeToolbar(status) {
-    const statuses = ['Attention', 'All', 'Active', 'Lost', 'Draft'];
+    const statuses = ['Attention', 'All', 'Active', 'Lost'];
     return `
         <div class="mock-toolbar">
             ${statuses.map(s => `<span class="mock-chip ${s === status ? 'active' : ''}">${s}</span>`).join('')}
         </div>`;
 }
 
-// ===== RENDER FUNCTIONS PER PAGE × STAGE =====
+function getTrialInfo() {
+    return {
+        'brand-new': null,
+        'first-item': { cls: 'normal', text: 'Trial \u00b7 90 days' },
+        'protected': { cls: 'normal', text: 'Trial \u00b7 72 days' },
+        'expiry-warning': { cls: 'warning', text: 'Trial \u00b7 14 days' },
+        'upgraded': null,
+        'power-user': null
+    }[currentStage];
+}
+
+// ===== RENDER FUNCTIONS — TRIAL TAG MODEL =====
 
 function renderDashboard() {
-    const credits = { 'brand-new': 5, 'first-draft': 5, 'first-active': 4, 'first-print': 4, 'growing': 2, 'power-user': 0 }[currentStage];
+    const trial = getTrialInfo();
     let content = '';
 
     if (currentStage === 'brand-new') {
         content = `
             <div class="mock-smart-empty">
                 <div class="empty-icon">${SVG.shield}</div>
-                <h2>Let's protect something</h2>
-                <p>Add your first item — a lunchbox, school bag, or favourite toy. Each item gets a unique QR tag that helps it find its way home.</p>
+                <h2>Protect your first item</h2>
+                <p>Add a lunchbox, school bag, or any item your child carries. You'll get a free QR tag that works for 90 days — print it at home and stick it on. Done.</p>
                 <button class="cta-btn">${SVG.plus} Add Your First Item</button>
-                <div class="credit-note">You have 5 free QR tag credits to get started</div>
+                <div class="credit-note">Free for 90 days \u00b7 no card required</div>
             </div>`;
-    } else if (currentStage === 'first-draft') {
-        content = `
-            <div class="mock-inline-hint accent">
-                <div class="hint-icon">${SVG.zap}</div>
-                <div class="hint-body">
-                    <div class="hint-text">You have 1 draft item waiting for a QR tag. Allocate a credit to activate it and make it findable.</div>
-                </div>
-                <button class="hint-dismiss">&times;</button>
-            </div>
-            <div class="mock-grid">
-                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
-                <div class="mock-card draft">
-                    <div class="card-top">${SVG.backpack}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">School Bag</div>
-                        <div class="card-cat">School Supplies</div>
-                        <div class="card-btn">Allocate QR tag credit</div>
-                    </div>
-                </div>
-            </div>`;
-    } else if (currentStage === 'first-active') {
+    } else if (currentStage === 'first-item') {
         content = `
             <div class="mock-celebration">
                 <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
-                <div class="celeb-icon">${SVG.check}</div>
+                <div class="celeb-icon">${SVG.shield}</div>
                 <div class="celeb-body">
-                    <div class="celeb-headline">Tag activated!</div>
-                    <div class="celeb-detail">Anyone who scans this QR code can now help return it.</div>
-                    <div class="celeb-next">Order a printed tag &rarr;</div>
+                    <div class="celeb-headline">Your item is protected!</div>
+                    <div class="celeb-detail">Print the QR code and stick it on the item. Anyone who scans it can help return it.</div>
+                    <div class="celeb-next">Print your QR code &rarr;</div>
                 </div>
             </div>
             <div class="mock-grid">
@@ -1434,41 +1607,18 @@ function renderDashboard() {
                     <div class="card-bottom">
                         <div class="card-name">School Bag</div>
                         <div class="card-cat">School Supplies</div>
-                        <div class="card-btn">Order Prints</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge normal" style="font-size:9px;">${SVG.clock} Trial \u00b7 90 days</span>
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="mock-nudge">
-                <div class="nudge-text">Your item is protected digitally. Want a physical tag too?</div>
-                <span class="nudge-action">${SVG.chevron} Order printed QR tags</span>
+                <div class="nudge-text">Print the QR code from the item page — any printer or screenshot works</div>
+                <span class="nudge-action">${SVG.chevron} Go to item to print</span>
                 <button class="nudge-dismiss">&times;</button>
             </div>`;
-    } else if (currentStage === 'first-print') {
-        content = `
-            <div class="mock-inline-hint accent">
-                <div class="hint-icon">${SVG.printer}</div>
-                <div class="hint-body">
-                    <div class="hint-text">Your item is protected digitally. Order a physical printed tag so it works even without a phone nearby.</div>
-                    <div class="hint-action">Order printed tags &rarr;</div>
-                </div>
-            </div>
-            <div class="mock-grid">
-                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
-                <div class="mock-card">
-                    <div class="card-top">${SVG.backpack}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">School Bag</div>
-                        <div class="card-cat">School Supplies</div>
-                        <div class="card-btn">Order Prints</div>
-                    </div>
-                </div>
-            </div>
-            <div class="mock-nudge">
-                <div class="nudge-text">A sticker, keyring, or iron-on label means anyone can scan it — no app needed</div>
-                <span class="nudge-action">${SVG.chevron} Browse print products</span>
-                <button class="nudge-dismiss">&times;</button>
-            </div>`;
-    } else if (currentStage === 'growing') {
+    } else if (currentStage === 'protected') {
         content = `
             <div class="mock-inline-hint subtle">
                 <div class="hint-icon">${SVG.users}</div>
@@ -1485,29 +1635,47 @@ function renderDashboard() {
                     <div class="card-bottom">
                         <div class="card-name">School Bag</div>
                         <div class="card-cat">School Supplies</div>
-                        <div class="card-btn">Order Prints</div>
-                    </div>
-                </div>
-                <div class="mock-card">
-                    <div class="card-top">${SVG.bottle}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Water Bottle</div>
-                        <div class="card-cat">Drinkware</div>
-                        <div class="card-btn">Order Prints</div>
-                    </div>
-                </div>
-                <div class="mock-card draft">
-                    <div class="card-top">${SVG.tag}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Lunchbox</div>
-                        <div class="card-cat">Lunchware</div>
-                        <div class="card-btn">Allocate QR tag credit</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge normal" style="font-size:9px;">${SVG.clock} Trial \u00b7 72 days</span>
+                            <span style="font-size:9px;color:var(--lime3);">3 scans</span>
+                        </div>
                     </div>
                 </div>
             </div>`;
-    } else {
-        // power-user - clean, no guidance
+    } else if (currentStage === 'expiry-warning') {
         content = `
+            <div class="mock-inline-hint accent">
+                <div class="hint-icon">${SVG.clock}</div>
+                <div class="hint-body">
+                    <div class="hint-text">Your trial tag expires in <strong>14 days</strong>. Upgrade to a permanent tag to keep your item protected forever.</div>
+                    <div class="hint-action">Upgrade now &rarr;</div>
+                </div>
+            </div>
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card">
+                    <div class="card-top">${SVG.backpack}</div>
+                    <div class="card-bottom">
+                        <div class="card-name">School Bag</div>
+                        <div class="card-cat">School Supplies</div>
+                        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                            <span class="mock-expiry-badge warning" style="font-size:9px;">${SVG.clock} 14 days left</span>
+                            <span style="font-size:9px;color:var(--lime3);">12 scans</span>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+    } else if (currentStage === 'upgraded') {
+        content = `
+            <div class="mock-celebration">
+                <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                <div class="celeb-icon">${SVG.star}</div>
+                <div class="celeb-body">
+                    <div class="celeb-headline">Tag upgraded!</div>
+                    <div class="celeb-detail">Your item is now permanently protected. All scan history has been preserved.</div>
+                    <div class="celeb-next">Order a professional printed tag &rarr;</div>
+                </div>
+            </div>
             <div class="mock-grid">
                 <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
                 <div class="mock-card">
@@ -1517,64 +1685,52 @@ function renderDashboard() {
                         <div class="card-cat">School Supplies</div>
                     </div>
                 </div>
-                <div class="mock-card">
-                    <div class="card-top">${SVG.bottle}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Water Bottle</div>
-                        <div class="card-cat">Drinkware</div>
-                    </div>
-                </div>
-                <div class="mock-card lost">
-                    <div class="card-top">${SVG.tag}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Lunchbox</div>
-                        <div class="card-cat">Lunchware</div>
-                    </div>
-                </div>
-                <div class="mock-card">
-                    <div class="card-top">${SVG.tag}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Pencil Case</div>
-                        <div class="card-cat">School Supplies</div>
-                    </div>
-                </div>
-                <div class="mock-card">
-                    <div class="card-top">${SVG.tag}</div>
-                    <div class="card-bottom">
-                        <div class="card-name">Cricket Bat</div>
-                        <div class="card-cat">Sports</div>
-                    </div>
-                </div>
+            </div>
+            <div class="mock-nudge">
+                <div class="nudge-text">Your home-printed QR works great. Want a waterproof, professional tag?</div>
+                <span class="nudge-action">${SVG.chevron} Order printed QR tags</span>
+                <button class="nudge-dismiss">&times;</button>
+            </div>`;
+    } else {
+        content = `
+            <div class="mock-grid">
+                <div class="mock-ghost">${SVG.plus}<span>Add Item</span></div>
+                <div class="mock-card"><div class="card-top">${SVG.backpack}</div><div class="card-bottom"><div class="card-name">School Bag</div><div class="card-cat">School Supplies</div></div></div>
+                <div class="mock-card"><div class="card-top">${SVG.bottle}</div><div class="card-bottom"><div class="card-name">Water Bottle</div><div class="card-cat">Drinkware</div></div></div>
+                <div class="mock-card lost"><div class="card-top">${SVG.tag}</div><div class="card-bottom"><div class="card-name">Lunchbox</div><div class="card-cat">Lunchware</div></div></div>
+                <div class="mock-card"><div class="card-top">${SVG.tag}</div><div class="card-bottom"><div class="card-name">Pencil Case</div><div class="card-cat">School Supplies</div></div></div>
             </div>
             <div style="text-align:center;margin-top:24px;font-size:12px;color:var(--grey);font-style:italic;">
-                No guidance shown — the power user has a clean workspace
+                No guidance — power user has a clean workspace
             </div>`;
     }
 
-    const statusMap = { 'brand-new': 'All', 'first-draft': 'Draft', 'first-active': 'All', 'first-print': 'All', 'growing': 'All', 'power-user': 'All' };
-
     return `
         <div class="screen-frame">
-            ${makeScreenHeader(credits)}
-            ${makeToolbar(statusMap[currentStage])}
+            ${makeScreenHeader(trial)}
+            ${makeToolbar('All')}
             <div class="mock-content">${content}</div>
         </div>`;
 }
 
 function renderItem() {
+    const trial = getTrialInfo();
     let content = '';
 
-    if (currentStage === 'first-draft') {
+    if (currentStage === 'first-item') {
         content = `
             <div class="mock-breadcrumb">
                 <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
-                <span style="background:var(--grey);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">DRAFT</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge normal" style="margin-left:6px;">${SVG.clock} Trial \u00b7 90 days</span>
             </div>
             <div class="mock-content">
-                <div class="mock-inline-hint accent">
-                    <div class="hint-icon">${SVG.tag}</div>
-                    <div class="hint-body">
-                        <div class="hint-text">Fill in the details, then head back to the dashboard to allocate a QR credit.</div>
+                <div class="mock-celebration">
+                    <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                    <div class="celeb-icon">${SVG.shield}</div>
+                    <div class="celeb-body">
+                        <div class="celeb-headline">Protected for 90 days!</div>
+                        <div class="celeb-detail">Print the QR code below and stick it on the item. That's it — you're done.</div>
                     </div>
                 </div>
                 <div class="mock-form-card">
@@ -1582,28 +1738,36 @@ function renderItem() {
                     <div class="mock-field"><label>Family Member</label><div class="field-box"></div></div>
                     <div class="mock-field"><label>Category</label><div class="field-box"></div></div>
                     <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
-                    <div class="mock-field"><label>Description</label><div class="field-box" style="height:60px;"></div></div>
+                    <div style="border-top:1px solid #e8e5e0;padding-top:14px;margin-top:14px;">
+                        <div class="section-label" style="color:var(--navy)">QR Tag</div>
+                        <div class="mock-inline-hint accent" style="margin-top:8px;">
+                            <div class="hint-icon">${SVG.printer}</div>
+                            <div class="hint-body">
+                                <div class="hint-text">Print this QR code and stick it on the item. Any printer or screenshot works. When someone scans it, you'll be notified instantly.</div>
+                                <div class="hint-action">Print QR code &rarr;</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>`;
-    } else if (currentStage === 'first-active') {
+    } else if (currentStage === 'protected') {
         content = `
             <div class="mock-breadcrumb">
                 <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
                 <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge normal" style="margin-left:6px;">${SVG.clock} Trial \u00b7 72 days</span>
             </div>
             <div class="mock-content">
                 <div class="mock-form-card">
                     <div class="mock-hero">${SVG.backpack}</div>
                     <div class="mock-field"><label>Family Member</label><div class="field-box"></div></div>
-                    <div class="mock-field"><label>Category</label><div class="field-box"></div></div>
                     <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
-                    <div class="mock-field"><label>Description</label><div class="field-box" style="height:60px;"></div></div>
                     <div style="border-top:1px solid #e8e5e0;padding-top:14px;margin-top:14px;">
                         <div class="section-label" style="color:var(--navy)">QR Tag</div>
                         <div class="mock-inline-hint subtle" style="margin-top:8px;">
                             <div class="hint-icon">${SVG.eye}</div>
                             <div class="hint-body">
-                                <div class="hint-text">Your QR tag is live. When someone scans it, you'll see activity here.</div>
+                                <div class="hint-text">3 scans so far. When someone scans this tag, you'll see their location and any message they leave.</div>
                                 <div class="hint-action">View Activities &rarr;</div>
                             </div>
                             <button class="hint-dismiss">&times;</button>
@@ -1611,24 +1775,92 @@ function renderItem() {
                     </div>
                 </div>
             </div>`;
-    } else {
+    } else if (currentStage === 'expiry-warning') {
         content = `
-            <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                No guidance shown at this stage — the item form works as normal.
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+                <span class="mock-expiry-badge warning" style="margin-left:6px;">${SVG.clock} 14 days left</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-inline-hint accent">
+                    <div class="hint-icon">${SVG.clock}</div>
+                    <div class="hint-body">
+                        <div class="hint-text">This trial tag expires in <strong>14 days</strong>. Upgrade to keep it active forever — your scan history carries over.</div>
+                        <div class="hint-action">Upgrade to permanent &rarr;</div>
+                    </div>
+                </div>
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                </div>
             </div>`;
+    } else if (currentStage === 'upgraded') {
+        content = `
+            <div class="mock-breadcrumb">
+                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">School Bag</span>
+                <span style="background:var(--lime3);color:white;font-size:10px;padding:2px 8px;border-radius:4px;margin-left:8px;">ACTIVE</span>
+            </div>
+            <div class="mock-content">
+                <div class="mock-celebration">
+                    <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
+                    <div class="celeb-icon">${SVG.star}</div>
+                    <div class="celeb-body">
+                        <div class="celeb-headline">Tag upgraded!</div>
+                        <div class="celeb-detail">This tag now works permanently. All 12 scans in your history are preserved.</div>
+                        <div class="celeb-next">Order a professional printed tag &rarr;</div>
+                    </div>
+                </div>
+                <div class="mock-form-card">
+                    <div class="mock-hero">${SVG.backpack}</div>
+                    <div class="mock-field"><label>Item Name</label><div class="field-box"></div></div>
+                </div>
+            </div>`;
+    } else {
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">No guidance at this stage.</div>`;
     }
 
-    return `<div class="screen-frame">${makeScreenHeader(currentStage === 'first-draft' ? 5 : 4)}${content}</div>`;
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
+}
+
+function renderPrintAtHome() {
+    const trial = getTrialInfo();
+
+    if (currentStage === 'first-item') {
+        return `
+            <div class="screen-frame">
+                ${makeScreenHeader(trial)}
+                <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Print QR Code</span></div>
+                <div class="mock-content">
+                    <div class="mock-print-home">
+                        <div class="mock-qr-large">${SVG.qr}</div>
+                        <h3>Print this QR code</h3>
+                        <p>Stick it on the item. When someone finds and scans it, you'll be notified with their location and message.</p>
+                        <button class="mock-print-btn">${SVG.printer} Print QR Code</button>
+                        <div class="mock-print-alt">Or screenshot it — any method works</div>
+                        <div class="mock-print-trial">${SVG.clock} Active for 90 days</div>
+                        <div class="mock-print-upsell">For a waterproof, professional tag — <a href="#">order prints</a> anytime</div>
+                    </div>
+                </div>
+            </div>`;
+    } else {
+        return `
+            <div class="screen-frame">
+                ${makeScreenHeader(trial)}
+                <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
+                    Print at Home is shown when a trial tag is first created. The QR code is always available on the Item Page.
+                </div>
+            </div>`;
+    }
 }
 
 function renderFamily() {
+    const trial = getTrialInfo();
     let content = '';
 
-    if (currentStage === 'brand-new' || currentStage === 'first-draft' || currentStage === 'first-active' || currentStage === 'first-print') {
+    if (currentStage === 'brand-new' || currentStage === 'first-item') {
         content = `
-            <div class="mock-breadcrumb">
-                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span>
-            </div>
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span></div>
             <div class="mock-content">
                 <div class="mock-smart-empty">
                     <div class="empty-icon">${SVG.users}</div>
@@ -1637,117 +1869,84 @@ function renderFamily() {
                     <button class="cta-btn">${SVG.plus} Add First Family Member</button>
                 </div>
             </div>`;
-    } else if (currentStage === 'growing') {
+    } else if (currentStage === 'protected' || currentStage === 'upgraded') {
         content = `
-            <div class="mock-breadcrumb">
-                <span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span>
-            </div>
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Family</span></div>
             <div class="mock-content">
-                <div class="mock-family-grid">
-                    <div class="mock-family-card">
-                        <div class="avatar">E</div>
-                        <div class="name">Emma</div>
-                        <div class="relation">Daughter</div>
-                    </div>
-                    <div class="mock-family-card">
-                        <div class="avatar">J</div>
-                        <div class="name">Jake</div>
-                        <div class="relation">Son</div>
-                    </div>
-                    <div class="mock-ghost" style="min-height:100px;">${SVG.plus}<span>Add Member</span></div>
+                <div class="mock-smart-empty">
+                    <div class="empty-icon">${SVG.users}</div>
+                    <h2>Who are you protecting items for?</h2>
+                    <p>Add your kids, partner, or anyone whose stuff you want to keep track of.</p>
+                    <button class="cta-btn">${SVG.plus} Add First Family Member</button>
                 </div>
             </div>`;
     } else {
-        content = `
-            <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                No guidance — family page works as normal with members listed.
-            </div>`;
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">No guidance — family page works as normal.</div>`;
     }
 
-    const credits = { 'brand-new': 5, 'first-draft': 5, 'first-active': 4, 'first-print': 4, 'growing': 2, 'power-user': 0 }[currentStage];
-    return `<div class="screen-frame">${makeScreenHeader(credits)}${content}</div>`;
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
 }
 
-function renderCredits() {
+function renderPricing() {
+    const trial = getTrialInfo();
     let content = '';
-    const credits = { 'brand-new': 5, 'first-draft': 5, 'first-active': 4, 'first-print': 4, 'growing': 2, 'power-user': 0 }[currentStage];
 
-    if (currentStage === 'brand-new') {
+    if (currentStage === 'expiry-warning') {
         content = `
             <div class="mock-content">
                 <div class="mock-credits-header">
-                    <h2>QR Tag Credits</h2>
-                    <p>Each credit activates one item with a unique QR tag</p>
-                    <div class="mock-credits-badge">${SVG.qr} 5 credits</div>
+                    <h2>Tags &amp; Pricing</h2>
+                    <p>Upgrade your trial tag or buy permanent tags for new items</p>
                 </div>
                 <div class="mock-inline-hint accent" style="max-width:480px;margin:0 auto 20px;">
-                    <div class="hint-icon">${SVG.zap}</div>
+                    <div class="hint-icon">${SVG.clock}</div>
                     <div class="hint-body">
-                        <div class="hint-text">You have 5 free credits to get started. Each credit activates one item with a unique QR tag — no expiry.</div>
+                        <div class="hint-text"><strong>14 days left</strong> on your trial. Upgrade now — your 12 scans and full history carry over to the permanent tag.</div>
+                        <div class="hint-action">Upgrade now &rarr;</div>
                     </div>
                 </div>
-                <div class="mock-bundle-grid">
-                    <div class="mock-bundle">
-                        <div class="mock-bundle-header">
-                            <div class="mock-bundle-credits">5</div>
-                            <div class="mock-bundle-label">credits</div>
-                        </div>
-                        <div class="mock-bundle-body">
-                            <div class="mock-bundle-price">R49</div>
-                        </div>
-                    </div>
-                    <div class="mock-bundle">
-                        <div class="mock-bundle-header">
-                            <div class="mock-bundle-credits">10</div>
-                            <div class="mock-bundle-label">credits</div>
-                        </div>
-                        <div class="mock-bundle-body">
-                            <div class="mock-bundle-price">R89</div>
-                        </div>
-                    </div>
-                    <div class="mock-bundle">
-                        <div class="mock-bundle-header">
-                            <div class="mock-bundle-credits">25</div>
-                            <div class="mock-bundle-label">credits</div>
-                        </div>
-                        <div class="mock-bundle-body">
-                            <div class="mock-bundle-price">R199</div>
-                        </div>
-                    </div>
+                <div class="mock-upgrade-card">
+                    <h3>Permanent Tag</h3>
+                    <div class="price">R29</div>
+                    <div class="price-note">per tag \u00b7 one-time \u00b7 never expires</div>
+                    <ul>
+                        <li>${SVG.check} Works forever — no expiry</li>
+                        <li>${SVG.check} All scan history preserved</li>
+                        <li>${SVG.check} Order professional printed tags</li>
+                        <li>${SVG.check} Lost item alerts with location</li>
+                    </ul>
+                    <button class="mock-print-btn">${SVG.star} Upgrade Tag</button>
                 </div>
             </div>`;
     } else {
-        content = `
-            <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                No guidance shown — credits page displays balance and bundles normally.
-            </div>`;
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
+            ${currentStage === 'brand-new' ? 'Tags & Pricing becomes relevant after the user creates their first item and uses their trial tag.' :
+              currentStage === 'first-item' || currentStage === 'protected' ? 'No pricing guidance yet — trial tag is still active with plenty of time remaining.' :
+              'No guidance — user has already upgraded.'}
+        </div>`;
     }
 
-    return `<div class="screen-frame">${makeScreenHeader(credits)}${content}</div>`;
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
 }
 
 function renderActivities() {
+    const trial = getTrialInfo();
     let content = '';
-    const credits = { 'brand-new': 5, 'first-draft': 5, 'first-active': 4, 'first-print': 4, 'growing': 2, 'power-user': 0 }[currentStage];
 
-    if (currentStage === 'first-active' || currentStage === 'first-print') {
+    if (currentStage === 'first-item') {
         content = `
-            <div class="mock-breadcrumb">
-                <span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span>
-            </div>
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span></div>
             <div class="mock-content">
                 <div class="mock-smart-empty">
                     <div class="empty-icon">${SVG.eye}</div>
                     <h2>No scans yet</h2>
-                    <p>When someone finds and scans this item's QR tag, the details will appear here — including their location and any message they leave.</p>
+                    <p>Print your QR tag and stick it on the item. When someone finds and scans it, the details will appear here — including their location and any message they leave.</p>
                     <div class="credit-note">Scans are tracked automatically, 24/7</div>
                 </div>
             </div>`;
-    } else if (currentStage === 'growing' || currentStage === 'power-user') {
+    } else if (currentStage === 'protected' || currentStage === 'expiry-warning' || currentStage === 'upgraded' || currentStage === 'power-user') {
         content = `
-            <div class="mock-breadcrumb">
-                <span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span>
-            </div>
+            <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Activities</span></div>
             <div class="mock-content">
                 <h3 style="color:var(--navy);font-size:16px;margin-bottom:16px;">Activity <span style="font-size:12px;color:var(--grey);font-weight:400;">3 scans</span></h3>
                 <div class="mock-activity-item">
@@ -1768,17 +1967,14 @@ function renderActivities() {
                 </div>
             </div>`;
     } else {
-        content = `
-            <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                Activities page not yet relevant — item needs to be active first.
-            </div>`;
+        content = `<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">Activities not yet relevant — create an item first.</div>`;
     }
 
-    return `<div class="screen-frame">${makeScreenHeader(credits)}${content}</div>`;
+    return `<div class="screen-frame">${makeScreenHeader(trial)}${content}</div>`;
 }
 
 function renderPrintFlow() {
-    const credits = { 'brand-new': 5, 'first-draft': 5, 'first-active': 4, 'first-print': 4, 'growing': 2, 'power-user': 0 }[currentStage];
+    const trial = getTrialInfo();
 
     function makeFlowNav(activeStep, info) {
         const steps = ['QR Designs', 'Products', 'Order', 'Checkout'];
@@ -1797,8 +1993,7 @@ function renderPrintFlow() {
         return html;
     }
 
-    if (currentStage === 'first-active' || currentStage === 'first-print') {
-        // Show all 4 steps as sub-tabs within print flow
+    if (currentStage === 'upgraded') {
         return `
         <div style="margin-bottom:16px;">
             <div style="display:flex;gap:6px;justify-content:center;margin-bottom:16px;">
@@ -1808,176 +2003,75 @@ function renderPrintFlow() {
                 <button class="stage-btn" onclick="this.parentElement.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');showPrintStep(3);" style="font-size:11px;padding:6px 12px;">Step 4: Cart</button>
             </div>
         </div>
-
         <div id="print-step-0" class="screen-frame">
-            ${makeScreenHeader(credits)}
+            ${makeScreenHeader(null)}
             <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">QR Designs</span></div>
-            ${makeFlowNav(0, 'Select the QR code design and size.')}
+            ${makeFlowNav(0, 'Pick a design for your professional printed tag.')}
             <div class="mock-content">
                 <div class="mock-inline-hint accent">
                     <div class="hint-icon">${SVG.qr}</div>
                     <div class="hint-body">
-                        <div class="hint-text">Pick a design for your tag. Each design can be printed on different products — stickers, keyrings, iron-on labels, and more.</div>
+                        <div class="hint-text">Choose a design for your printed tag. Each design can be printed on different products — stickers, keyrings, iron-on labels, and more.</div>
                     </div>
                 </div>
                 <div class="mock-variant-grid">
-                    <div class="mock-variant-card selected">
-                        <div class="v-header">
-                            <span class="v-name">Square Tag</span>
-                            <span class="v-check"></span>
-                        </div>
-                        <div class="v-preview">${SVG.qr}</div>
-                        <div class="v-sizes">
-                            <span class="v-size selected">40mm</span>
-                            <span class="v-size">60mm</span>
-                            <span class="v-size">80mm</span>
-                        </div>
-                    </div>
-                    <div class="mock-variant-card">
-                        <div class="v-header">
-                            <span class="v-name">Landscape Tag</span>
-                            <span class="v-check"></span>
-                        </div>
-                        <div class="v-preview">${SVG.qr}</div>
-                        <div class="v-sizes">
-                            <span class="v-size">60&times;30mm</span>
-                            <span class="v-size">80&times;40mm</span>
-                        </div>
-                    </div>
+                    <div class="mock-variant-card selected"><div class="v-header"><span class="v-name">Square Tag</span><span class="v-check"></span></div><div class="v-preview">${SVG.qr}</div><div class="v-sizes"><span class="v-size selected">40mm</span><span class="v-size">60mm</span></div></div>
+                    <div class="mock-variant-card"><div class="v-header"><span class="v-name">Landscape Tag</span><span class="v-check"></span></div><div class="v-preview">${SVG.qr}</div><div class="v-sizes"><span class="v-size">60\u00d730mm</span><span class="v-size">80\u00d740mm</span></div></div>
                 </div>
             </div>
         </div>
-
         <div id="print-step-1" class="screen-frame hidden">
-            ${makeScreenHeader(credits)}
+            ${makeScreenHeader(null)}
             <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Products</span></div>
-            ${makeFlowNav(1, 'Select the physical products on which the QR Code Designs will be printed.')}
+            ${makeFlowNav(1, 'Choose the physical product for your QR tag.')}
             <div class="mock-content">
                 <div class="mock-inline-hint accent">
                     <div class="hint-icon">${SVG.package}</div>
                     <div class="hint-body">
-                        <div class="hint-text">Choose how you want your QR tag printed. The most popular choice for school items is a vinyl sticker — waterproof and durable.</div>
+                        <div class="hint-text">Vinyl stickers are the most popular choice — waterproof, UV-resistant, and they stick to any smooth surface.</div>
                     </div>
                 </div>
-                <div class="section-label" style="color:var(--navy);margin-bottom:10px;">Available products for Square Tag (40mm)</div>
                 <div class="mock-product-grid">
-                    <div class="mock-product-card selected">
-                        <div class="mock-product-img">${SVG.sticker}</div>
-                        <div class="mock-product-info">
-                            <div class="mock-product-name">Vinyl Sticker</div>
-                            <div class="mock-product-desc">Waterproof, UV-resistant. Sticks to any smooth surface.</div>
-                            <div class="mock-product-price">R29</div>
-                        </div>
-                    </div>
-                    <div class="mock-product-card">
-                        <div class="mock-product-img">${SVG.iron}</div>
-                        <div class="mock-product-info">
-                            <div class="mock-product-name">Iron-on Transfer</div>
-                            <div class="mock-product-desc">Heat press onto fabric. Machine washable.</div>
-                            <div class="mock-product-price">R39</div>
-                        </div>
-                    </div>
-                    <div class="mock-product-card">
-                        <div class="mock-product-img">${SVG.keyring}</div>
-                        <div class="mock-product-info">
-                            <div class="mock-product-name">Keyring Tag</div>
-                            <div class="mock-product-desc">Clip-on acrylic tag with metal ring.</div>
-                            <div class="mock-product-price">R49</div>
-                        </div>
-                    </div>
+                    <div class="mock-product-card selected"><div class="mock-product-img">${SVG.sticker}</div><div class="mock-product-info"><div class="mock-product-name">Vinyl Sticker</div><div class="mock-product-desc">Waterproof, UV-resistant.</div><div class="mock-product-price">R29</div></div></div>
+                    <div class="mock-product-card"><div class="mock-product-img">${SVG.iron}</div><div class="mock-product-info"><div class="mock-product-name">Iron-on Transfer</div><div class="mock-product-desc">Heat press onto fabric.</div><div class="mock-product-price">R39</div></div></div>
+                    <div class="mock-product-card"><div class="mock-product-img">${SVG.keyring}</div><div class="mock-product-info"><div class="mock-product-name">Keyring Tag</div><div class="mock-product-desc">Clip-on acrylic tag.</div><div class="mock-product-price">R49</div></div></div>
                 </div>
             </div>
         </div>
-
         <div id="print-step-2" class="screen-frame hidden">
-            ${makeScreenHeader(credits)}
+            ${makeScreenHeader(null)}
             <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-link">School Bag</span> &rsaquo; <span class="bc-current">Order</span></div>
             ${makeFlowNav(2, 'Review your order and add to cart.')}
             <div class="mock-content">
                 <div class="mock-inline-hint accent">
                     <div class="hint-icon">${SVG.cart}</div>
-                    <div class="hint-body">
-                        <div class="hint-text">Check your quantities and add to cart. You can order tags for multiple items before checking out.</div>
-                    </div>
+                    <div class="hint-body"><div class="hint-text">Check quantities. You can order tags for multiple items before checking out.</div></div>
                 </div>
                 <div style="background:var(--white);border-radius:12px;padding:16px;max-width:500px;margin:0 auto;">
-                    <div class="mock-order-line">
-                        <div class="ol-img">${SVG.sticker}</div>
-                        <div class="ol-details">
-                            <div class="ol-name">Vinyl Sticker</div>
-                            <div class="ol-variant">Square Tag &middot; 40mm</div>
-                        </div>
-                        <span class="ol-qty">1</span>
-                        <span class="ol-price">R29</span>
-                    </div>
-                    <div class="mock-totals">
-                        <div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div>
-                        <div class="mock-total-row"><span>VAT (15%)</span><span>R4.35</span></div>
-                        <div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div>
-                    </div>
+                    <div class="mock-order-line"><div class="ol-img">${SVG.sticker}</div><div class="ol-details"><div class="ol-name">Vinyl Sticker</div><div class="ol-variant">Square Tag \u00b7 40mm</div></div><span class="ol-qty">1</span><span class="ol-price">R29</span></div>
+                    <div class="mock-totals"><div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div><div class="mock-total-row"><span>VAT (15%)</span><span>R4.35</span></div><div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div></div>
                 </div>
             </div>
         </div>
-
         <div id="print-step-3" class="screen-frame hidden">
-            ${makeScreenHeader(credits)}
+            ${makeScreenHeader(null)}
             <div class="mock-breadcrumb"><span class="bc-link">Home</span> &rsaquo; <span class="bc-current">Cart</span></div>
             ${makeFlowNav(3, 'Finalize your order and checkout.')}
             <div class="mock-content">
-                <div class="mock-celebration">
-                    <div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div>
-                    <div class="celeb-icon">${SVG.cart}</div>
-                    <div class="celeb-body">
-                        <div class="celeb-headline">Almost there!</div>
-                        <div class="celeb-detail">Your printed tags will be on their way soon. Checkout takes under a minute.</div>
-                    </div>
-                </div>
+                <div class="mock-celebration"><div class="confetti-dot"></div><div class="confetti-dot"></div><div class="confetti-dot"></div><div class="celeb-icon">${SVG.cart}</div><div class="celeb-body"><div class="celeb-headline">Almost there!</div><div class="celeb-detail">Your professional printed tags will be on their way soon.</div></div></div>
                 <div style="background:var(--white);border-radius:12px;padding:16px;max-width:500px;margin:0 auto;">
-                    <div style="background:var(--navy);padding:10px 16px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;">
-                        <span style="color:white;font-size:12px;font-weight:600;">School Bag</span>
-                        <span style="color:var(--grey);font-size:10px;">1 item</span>
-                    </div>
-                    <div class="mock-order-line">
-                        <div class="ol-img">${SVG.sticker}</div>
-                        <div class="ol-details">
-                            <div class="ol-name">Vinyl Sticker</div>
-                            <div class="ol-variant">Square Tag &middot; 40mm</div>
-                        </div>
-                        <span class="ol-qty">1</span>
-                        <span class="ol-price">R29</span>
-                    </div>
-                    <div class="mock-totals">
-                        <div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div>
-                        <div class="mock-total-row"><span>VAT (15%)</span><span>R4.35</span></div>
-                        <div class="mock-total-row"><span>Shipping</span><span style="font-style:italic;">Calculated at checkout</span></div>
-                        <div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div>
-                    </div>
-                    <div style="text-align:center;">
-                        <button class="mock-checkout-btn">${SVG.check} Checkout</button>
-                    </div>
+                    <div style="background:var(--navy);padding:10px 16px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;"><span style="color:white;font-size:12px;font-weight:600;">School Bag</span><span style="color:var(--grey);font-size:10px;">1 item</span></div>
+                    <div class="mock-order-line"><div class="ol-img">${SVG.sticker}</div><div class="ol-details"><div class="ol-name">Vinyl Sticker</div><div class="ol-variant">Square Tag \u00b7 40mm</div></div><span class="ol-qty">1</span><span class="ol-price">R29</span></div>
+                    <div class="mock-totals"><div class="mock-total-row"><span>Subtotal</span><span>R29.00</span></div><div class="mock-total-row"><span>VAT</span><span>R4.35</span></div><div class="mock-total-row"><span>Shipping</span><span style="font-style:italic;">At checkout</span></div><div class="mock-total-row grand"><span>Total</span><span>R33.35</span></div></div>
+                    <div style="text-align:center;"><button class="mock-checkout-btn">${SVG.check} Checkout</button></div>
                 </div>
-                <div class="mock-nudge" style="margin-top:20px;">
-                    <div class="nudge-text">Want to add tags for more items? You can order for everything in one go.</div>
-                    <span class="nudge-action">${SVG.chevron} Back to Items</span>
-                </div>
+                <div class="mock-nudge" style="margin-top:20px;"><div class="nudge-text">Add tags for more items? Order everything in one go.</div><span class="nudge-action">${SVG.chevron} Back to Items</span></div>
             </div>
         </div>`;
-    } else if (currentStage === 'growing' || currentStage === 'power-user') {
-        return `
-            <div class="screen-frame">
-                ${makeScreenHeader(credits)}
-                <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                    No print flow guidance needed — user has been through the flow before. The existing step labels and info text in PrintFlowNav are sufficient.
-                </div>
-            </div>`;
     } else {
-        return `
-            <div class="screen-frame">
-                ${makeScreenHeader(credits)}
-                <div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">
-                    Print flow not yet relevant — user needs to activate an item first.
-                </div>
-            </div>`;
+        const msg = currentStage === 'power-user' ? 'No guidance — user knows the print flow.'
+            : 'Print flow becomes available after upgrading to a permanent tag. During trial, users print at home.';
+        return `<div class="screen-frame">${makeScreenHeader(trial)}<div style="text-align:center;padding:60px;color:var(--grey);font-size:13px;font-style:italic;">${msg}</div></div>`;
     }
 }
 
@@ -2072,9 +2166,28 @@ function renderComponents() {
                 <div class="card-desc">Subtle suggestion below main content. Dashed border matching the ghost card pattern. Points the user to the next logical action.</div>
                 <div style="background:var(--cream);border-radius:10px;padding:16px;">
                     <div class="mock-nudge" style="margin-top:0;">
-                        <div class="nudge-text">Your item is protected digitally. Want a physical tag too?</div>
+                        <div class="nudge-text">Your home-printed QR works great. Want a waterproof, professional tag?</div>
                         <span class="nudge-action">${SVG.chevron} Order printed QR tags</span>
                         <button class="nudge-dismiss">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-card">
+                <h3>ExpiryBadge</h3>
+                <div class="card-desc">Trial countdown indicator on item cards. Three states: normal (grey), warning (amber at ≤14 days), and expired (red during grace period).</div>
+                <div style="background:var(--cream);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge normal">${SVG.clock} Trial \u00b7 72 days</span>
+                        <span style="font-size:11px;color:var(--grey);">Normal (>14 days)</span>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge warning">${SVG.clock} Trial \u00b7 14 days</span>
+                        <span style="font-size:11px;color:var(--grey);">Warning (\u226414 days)</span>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="mock-expiry-badge expired">${SVG.clock} Trial expired</span>
+                        <span style="font-size:11px;color:var(--grey);">Expired (grace period)</span>
                     </div>
                 </div>
             </div>
@@ -2084,144 +2197,34 @@ function renderComponents() {
 function renderMap() {
     return `
         <div class="info-panel">
-            <h3>Guidance Moments by Page and Stage</h3>
-            <p style="font-size:12px;color:var(--grey);margin-bottom:16px;">Green dots in the page tabs indicate which pages have active guidance at the selected journey stage.</p>
+            <h3>Guidance Moments — Trial Tag Model</h3>
+            <p style="font-size:12px;color:var(--grey);margin-bottom:16px;">Green dots in page tabs show which pages have active guidance. The trial tag model: free for 90 days, then upgrade to permanent.</p>
             <table class="guidance-map">
-                <thead>
-                    <tr>
-                        <th>Page</th>
-                        <th>Condition</th>
-                        <th>Component</th>
-                        <th>Content</th>
-                        <th>Disappears When</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Page</th><th>Condition</th><th>Component</th><th>Content</th><th>Disappears When</th></tr></thead>
                 <tbody>
-                    <tr>
-                        <td rowspan="5"><strong>Dashboard</strong></td>
-                        <td>0 items</td>
-                        <td><span class="badge empty-state">Empty State</span></td>
-                        <td>"Let's protect something" + CTA</td>
-                        <td>First item created</td>
-                    </tr>
-                    <tr>
-                        <td>1+ drafts, 0 active</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"N drafts waiting for QR tags"</td>
-                        <td>All drafts activated</td>
-                    </tr>
-                    <tr>
-                        <td>After tag allocation</td>
-                        <td><span class="badge celebration">Celebration</span></td>
-                        <td>"Tag activated!"</td>
-                        <td>Auto-dismiss 4s</td>
-                    </tr>
-                    <tr>
-                        <td>1 active, no prints</td>
-                        <td><span class="badge nudge">Nudge</span></td>
-                        <td>"Want a physical tag?"</td>
-                        <td>Print flow visited or dismissed</td>
-                    </tr>
-                    <tr>
-                        <td>0 family, 2+ items</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Add family members"</td>
-                        <td>Member added or dismissed</td>
-                    </tr>
+                    <tr><td rowspan="6"><strong>Dashboard</strong></td><td>0 items</td><td><span class="badge empty-state">Empty State</span></td><td>"Protect your first item — free for 90 days"</td><td>First item created</td></tr>
+                    <tr><td>First item created</td><td><span class="badge celebration">Celebration</span></td><td>"Your item is protected! Print the QR code."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Trial active</td><td><span class="badge hint">Expiry Badge</span></td><td>"Trial \u00b7 X days left" on item card</td><td>Tag upgraded or expired</td></tr>
+                    <tr><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"Trial expires in X days — upgrade to permanent"</td><td>Tag upgraded</td></tr>
+                    <tr><td>Just upgraded</td><td><span class="badge celebration">Celebration</span></td><td>"Tag upgraded!" + order prints</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Upgraded, no prints</td><td><span class="badge nudge">Nudge</span></td><td>"Want a waterproof, professional tag?"</td><td>Print flow visited or dismissed</td></tr>
 
-                    <tr>
-                        <td rowspan="4"><strong>Item Page</strong></td>
-                        <td>New draft</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Fill in details, then allocate QR credit"</td>
-                        <td>Item activated</td>
-                    </tr>
-                    <tr>
-                        <td>Active, 0 scans</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"QR tag is live. Scans appear in Activities."</td>
-                        <td>First scan or dismissed</td>
-                    </tr>
-                    <tr>
-                        <td>Just activated</td>
-                        <td><span class="badge celebration">Celebration</span></td>
-                        <td>"Tag activated!" + next: order prints</td>
-                        <td>Auto-dismiss 4s</td>
-                    </tr>
-                    <tr>
-                        <td>Just marked lost</td>
-                        <td><span class="badge celebration">Celebration</span></td>
-                        <td>"We're on it" (somber)</td>
-                        <td>Auto-dismiss 4s</td>
-                    </tr>
+                    <tr><td rowspan="4"><strong>Item Page</strong></td><td>Trial, just created</td><td><span class="badge celebration">Celebration</span></td><td>"Protected for 90 days! Print the QR code."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Trial, 0 scans</td><td><span class="badge hint">Inline Hint</span></td><td>"Print this QR code and stick it on the item"</td><td>First scan or dismissed</td></tr>
+                    <tr><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"Trial expires in X days — upgrade"</td><td>Tag upgraded</td></tr>
+                    <tr><td>Just upgraded</td><td><span class="badge celebration">Celebration</span></td><td>"Tag upgraded! Order professional prints."</td><td>Auto-dismiss 4s</td></tr>
 
-                    <tr>
-                        <td rowspan="5"><strong>Print Flow</strong></td>
-                        <td>First time on QR Designs</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Pick a design — each can be printed on stickers, keyrings..."</td>
-                        <td>Variant selected</td>
-                    </tr>
-                    <tr>
-                        <td>First time on Products</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Choose how you want your QR tag printed. Vinyl stickers are most popular."</td>
-                        <td>Product selected</td>
-                    </tr>
-                    <tr>
-                        <td>First time on Order</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Check quantities and add to cart. Order for multiple items at once."</td>
-                        <td>Added to cart</td>
-                    </tr>
-                    <tr>
-                        <td>First time at Cart</td>
-                        <td><span class="badge celebration">Celebration</span></td>
-                        <td>"Almost there! Checkout takes under a minute."</td>
-                        <td>Auto-dismiss 4s</td>
-                    </tr>
-                    <tr>
-                        <td>Cart with items</td>
-                        <td><span class="badge nudge">Nudge</span></td>
-                        <td>"Want to add tags for more items? Order everything in one go."</td>
-                        <td>Checkout completed or dismissed</td>
-                    </tr>
+                    <tr><td><strong>Print at Home</strong></td><td>Trial tag created</td><td><span class="badge empty-state">Full Page</span></td><td>Large QR + "Print this" + "Active for 90 days"</td><td>Always accessible on item page</td></tr>
 
-                    <tr>
-                        <td rowspan="2"><strong>Family</strong></td>
-                        <td>0 members</td>
-                        <td><span class="badge empty-state">Empty State</span></td>
-                        <td>"Who are you protecting items for?"</td>
-                        <td>First member added</td>
-                    </tr>
-                    <tr>
-                        <td>Members exist, 0 assigned</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"Assign items to members"</td>
-                        <td>Item assigned or dismissed</td>
-                    </tr>
+                    <tr><td rowspan="3"><strong>Print Flow</strong></td><td>After upgrade</td><td><span class="badge hint">Inline Hint</span></td><td>Step-by-step hints through each stage</td><td>Each dismissed on action</td></tr>
+                    <tr><td>Cart</td><td><span class="badge celebration">Celebration</span></td><td>"Almost there! Checkout under a minute."</td><td>Auto-dismiss 4s</td></tr>
+                    <tr><td>Cart</td><td><span class="badge nudge">Nudge</span></td><td>"Add tags for more items in one go"</td><td>Checkout or dismissed</td></tr>
 
-                    <tr>
-                        <td rowspan="2"><strong>Credits</strong></td>
-                        <td>5 free, 0 items</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"5 free credits — each activates one item"</td>
-                        <td>Credit used</td>
-                    </tr>
-                    <tr>
-                        <td>0 credits, has drafts</td>
-                        <td><span class="badge hint">Inline Hint</span></td>
-                        <td>"N items waiting — purchase credits"</td>
-                        <td>Credits purchased</td>
-                    </tr>
+                    <tr><td><strong>Tags &amp; Pricing</strong></td><td>Trial \u226414 days</td><td><span class="badge hint">Inline Hint</span></td><td>"X days left — scan history carries over"</td><td>Tag upgraded</td></tr>
 
-                    <tr>
-                        <td><strong>Activities</strong></td>
-                        <td>0 scans</td>
-                        <td><span class="badge empty-state">Empty State</span></td>
-                        <td>"When someone scans this QR tag..."</td>
-                        <td>First scan</td>
-                    </tr>
+                    <tr><td><strong>Family</strong></td><td>0 members</td><td><span class="badge empty-state">Empty State</span></td><td>"Who are you protecting items for?"</td><td>First member added</td></tr>
+
+                    <tr><td><strong>Activities</strong></td><td>0 scans</td><td><span class="badge empty-state">Empty State</span></td><td>"Print your tag. Scans appear here."</td><td>First scan</td></tr>
                 </tbody>
             </table>
         </div>`;
@@ -2235,9 +2238,10 @@ function render() {
     switch (currentPage) {
         case 'dashboard': html = renderDashboard(); break;
         case 'item': html = renderItem(); break;
+        case 'printathome': html = renderPrintAtHome(); break;
         case 'printflow': html = renderPrintFlow(); break;
         case 'family': html = renderFamily(); break;
-        case 'credits': html = renderCredits(); break;
+        case 'pricing': html = renderPricing(); break;
         case 'activities': html = renderActivities(); break;
         case 'components': html = renderComponents(); break;
         case 'map': html = renderMap(); break;
@@ -2247,7 +2251,7 @@ function render() {
 
     // Update dots
     const guidance = pageGuidance[currentStage] || {};
-    ['dashboard', 'item', 'printflow', 'family', 'credits', 'activities'].forEach(p => {
+    ['dashboard', 'item', 'printathome', 'printflow', 'family', 'pricing', 'activities'].forEach(p => {
         const dot = document.getElementById('dot-' + p);
         if (dot) dot.classList.toggle('hidden', !guidance[p]);
     });

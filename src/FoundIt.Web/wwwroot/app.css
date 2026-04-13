@@ -1097,6 +1097,17 @@ h1:focus { outline: none; }
     display: block;
     position: relative;
     isolation: isolate;
+    z-index: 1;
+}
+
+.item-card-ghost {
+    position: relative;
+    z-index: 1;
+}
+
+.items-grid {
+    position: relative;
+    z-index: 1;
 }
 
 /* Rough chalk-highlighter on hover — same pattern as the filter chips:
@@ -1314,10 +1325,18 @@ h1:focus { outline: none; }
 }
 
 /* Scan overlay on photo */
-.card-scan-overlay {
+.card-badges-left {
     position: absolute;
     top: 6px;
     left: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    z-index: 1;
+}
+
+.card-scan-overlay {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -2634,6 +2653,16 @@ h1:focus { outline: none; }
 @keyframes toastSlideUp {
     from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
     to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ===== Contextual Guidance Animations ===== */
+@keyframes guidanceFadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes guidanceFadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
 }
 
 .item-modal-body {

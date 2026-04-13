@@ -1,0 +1,193 @@
+@page "/items/{ItemIdStr}/print"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using FoundIt.Shared.Helpers
+@using FoundIt.Web.Components.Shared
+
+@inject IApiClient Api
+@inject NavigationManager Navigation
+@inject ILogger<ItemPrintPage> Logger
+@inject IWebHostEnvironment Env
+@inject IJSRuntime JS
+
+<PageTitle>@(_itemName ?? "Item") - FoundIt</PageTitle>
+
+<style>
+    .printable-area {
+        max-width: 720px;
+        margin: 24px auto;
+        padding: 0 16px;
+    }
+    .print-tag-frame {
+        background: #fff;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 4px 18px rgba(13, 31, 60, 0.08);
+        text-align: center;
+    }
+    .print-tag-frame svg, .print-tag-frame img {
+        display: inline-block;
+        width: 100%;
+        max-width: 320px;
+        height: auto;
+    }
+    .print-status {
+        text-align: center;
+        font-size: 12px;
+        color: var(--grey, #8a8f9a);
+        margin-top: 14px;
+    }
+
+    /* Print view: hide everything except the tag, centred on the printed page. */
+    @@media print {
+        body * { visibility: hidden !important; }
+        .print-tag-frame, .print-tag-frame * { visibility: visible !important; }
+        .print-tag-frame {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+        .print-tag-frame svg, .print-tag-frame img {
+            max-width: 80mm !important;
+        }
+    }
+</style>
+
+<div class="breadcrumb-bar">
+    <a href="/" class="breadcrumb-link">Home</a>
+    <span class="breadcrumb-sep">&raquo;</span>
+    <a href="/items/@ItemIdStr" class="breadcrumb-link">@(_itemName ?? "Item")</a>
+    <button class="breadcrumb-close" @onclick="GoBack" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+    </button>
+</div>
+
+<div class="content">
+    <div class="printable-area">
+        @if (_loading)
+        {
+            <div class="loading-center">
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+            </div>
+        }
+        else if (_error)
+        {
+            <div class="print-status" style="color:var(--red);">Could not prepare the QR for printing.</div>
+        }
+        else
+        {
+            <div class="print-tag-frame">
+                @if (_tagDesignSvg is not null)
+                {
+                    @((MarkupString)_tagDesignSvg)
+                }
+                else if (_qrImageUrl is not null)
+                {
+                    <img src="@_qrImageUrl" alt="QR Code" />
+                }
+            </div>
+            <div class="print-status">Opening your print dialog...</div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? ItemIdStr { get; set; }
+
+    private string? _itemName;
+    private string? _qrImageUrl;
+    private string? _tagDesignSvg;
+    private bool _loading = true;
+    private bool _error;
+    private bool _printed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Guid.TryParse(ItemIdStr, out var itemId)) { Navigation.NavigateTo("/"); return; }
+
+        try
+        {
+            var itemTask = Api.GetAsync<ItemDto>($"/v1/items/{itemId}");
+            var variantsTask = Api.GetAsync<List<TagVariantDto>>("v1/tag-variants");
+
+            await Task.WhenAll(itemTask, variantsTask);
+
+            var item = await itemTask;
+            if (item is null) { Navigation.NavigateTo("/"); return; }
+
+            _itemName = item.DisplayDescription();
+
+            var allVariants = await variantsTask ?? [];
+            var matchingVariants = allVariants
+                .Where(v => v.Config.Zones.Name == item.ShowNameOnTag)
+                .ToList();
+
+            if (matchingVariants.Count > 0)
+            {
+                try
+                {
+                    var overrides = new TagVariantOverrides
+                    {
+                        FirstName = item.FamilyMemberName ?? item.FamilyMemberDisplayName,
+                        Surname = item.FamilyMemberSurname ?? "",
+                        ShowName = item.ShowNameOnTag,
+                        ShowSurname = item.ShowSurnameOnTag,
+                        CtaText = item.CustomCtaText ?? "Scan me I am lost!",
+                    };
+                    _tagDesignSvg = TagVariantPdfExporter.RenderToSvg(
+                        matchingVariants[0].Config, Env.WebRootPath, 80, overrides);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(ex, "Failed to render tag variant SVG");
+                }
+            }
+
+            if (_tagDesignSvg is null && item.TagId.HasValue)
+            {
+                var qrBytes = await Api.GetBytesAsync($"/v1/tags/{item.TagId.Value}/qr");
+                if (qrBytes is not null)
+                    _qrImageUrl = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+            }
+
+            if (_tagDesignSvg is null && _qrImageUrl is null) _error = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load item for print page");
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loading || _error || _printed) return;
+        _printed = true;
+
+        // Give the browser a moment to paint the QR before opening the dialog.
+        await Task.Delay(400);
+
+        try
+        {
+            // Native window.print() — same window, no popup, browser-controlled dialog.
+            await JS.InvokeVoidAsync("guidanceCallouts.printCurrent");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to trigger print");
+        }
+    }
+
+    private void GoBack() => Navigation.NavigateTo($"/items/{ItemIdStr}");
+}

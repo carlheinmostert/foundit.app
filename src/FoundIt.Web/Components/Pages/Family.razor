@@ -5,6 +5,7 @@
 @using FoundIt.Web.Components.Shared
 
 @inject IApiClient Api
+@inject IAuthService AuthService
 @inject ILogger<Family> Logger
 @inject NavigationManager Navigation
 
@@ -22,6 +23,31 @@
     else
     {
         <MudGrid Spacing="3" Class="mt-4">
+            @* Account holder — always first, non-editable *@
+            @if (_account is not null)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudCard Elevation="1" Style="border-radius: 12px; border: 1px solid rgba(200,230,74,0.3);">
+                        <MudCardContent>
+                            <div class="d-flex align-center gap-3">
+                                <MudAvatar Style="background-color: var(--navy, #1a1a1a); color: var(--lime, #c8e64a);"
+                                           Size="Size.Large">
+                                    @GetInitials(_account.DisplayName)
+                                </MudAvatar>
+                                <div class="flex-grow-1">
+                                    <MudText Typo="Typo.h6">@_account.DisplayName</MudText>
+                                    <MudText Typo="Typo.caption" Style="color: var(--grey);">Account holder</MudText>
+                                </div>
+                                <MudChip T="string" Size="Size.Small"
+                                         Style="background-color: var(--lime, #c8e64a); color: var(--navy, #1a1a1a); font-weight: 600;">
+                                    You
+                                </MudChip>
+                            </div>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+
             @foreach (var member in _familyMembers)
             {
                 <MudItem xs="12" sm="6">
@@ -54,7 +80,7 @@
 
             @* Add Member card *@
             <MudItem xs="12" sm="6">
-                <MudCard Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
+                <MudCard data-guidance="add-family-btn" Elevation="0" Style="border-radius: 12px; border: 2px dashed #d0cdc8; cursor: pointer;"
                          @onclick="@(() => Navigation.NavigateTo("/family/new"))">
                     <MudCardContent Class="d-flex flex-column align-center justify-center" Style="min-height: 88px;">
                         <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Size="Size.Medium"
@@ -75,6 +101,7 @@
     };
 
     private List<FamilyMemberDto> _familyMembers = [];
+    private AccountDto? _account;
     private bool _isLoading = true;
 
     protected override async Task OnInitializedAsync()
@@ -88,6 +115,7 @@
 
         try
         {
+            _account = AuthService.CurrentAccount;
             _familyMembers = await Api.GetAsync<List<FamilyMemberDto>>("/v1/family-members") ?? [];
         }
         catch (Exception ex)

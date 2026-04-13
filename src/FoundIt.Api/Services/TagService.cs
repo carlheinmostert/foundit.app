@@ -88,6 +88,8 @@ public sealed class TagService : ITagService
                 AccountId = tag.AccountId!.Value,
                 Status = tag.Status.ToString(),
                 QrCodeUrl = _fileStorage.GetUrl(tag.QrCodeUrl),
+                IsTrialTag = tag.IsTrialTag,
+                ExpiresAt = tag.ExpiresAt,
                 TransferredAt = tag.TransferredAt,
                 CreatedAt = tag.CreatedAt,
             };
@@ -191,6 +193,95 @@ public sealed class TagService : ITagService
         var now = DateTime.UtcNow;
         tag.AccountId = targetAccount.Id;
         tag.TransferredAt = now;
+        tag.UpdatedAt = now;
+
+        await _db.SaveChangesAsync();
+
+        return ToDto(tag);
+    }
+
+    public async Task<TagDto> CreateTrialTagAsync(Guid accountId, Guid itemId)
+    {
+        var item = await _db.Items
+            .Include(i => i.FamilyMember)
+            .Include(i => i.Categories).ThenInclude(c => c.Parent)
+            .FirstOrDefaultAsync(i => i.Id == itemId && i.AccountId == accountId)
+            ?? throw new InvalidOperationException("Item not found or does not belong to this account.");
+
+        var account = await _db.Users.FindAsync(accountId)
+            ?? throw new InvalidOperationException("Account not found.");
+
+        if (account.HasUsedTrialTag)
+            throw new InvalidOperationException("Trial tag already used for this account.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        try
+        {
+            var opaqueId = await NanoidDotNet.Nanoid.GenerateAsync(alphabet: OpaqueIdAlphabet, size: OpaqueIdLength);
+            var now = DateTime.UtcNow;
+
+            var tag = new Tag
+            {
+                Id = Guid.NewGuid(),
+                AccountId = accountId,
+                ItemId = item.Id,
+                OpaqueId = opaqueId,
+                Status = TagStatus.Active,
+                IsTrialTag = true,
+                ExpiresAt = now.AddDays(90),
+                GracePeriodEndsAt = now.AddDays(97),
+                TrialScanLimit = 50,
+                TrialReportLimit = 10,
+                ActivatedAt = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+
+            _db.Tags.Add(tag);
+
+            item.Status = ItemStatus.Active;
+            item.UpdatedAt = now;
+
+            account.HasUsedTrialTag = true;
+            account.UpdatedAt = now;
+
+            await _db.SaveChangesAsync();
+
+            var qrCodeUrl = await GenerateAndSaveQrCodeAsync(opaqueId, tag.Id);
+            tag.QrCodeUrl = qrCodeUrl;
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return ToDto(tag);
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task<TagDto?> UpgradeTagAsync(Guid accountId, Guid tagId)
+    {
+        var tag = await _db.Tags
+            .Include(t => t.Item).ThenInclude(i => i!.FamilyMember)
+            .Include(t => t.Item).ThenInclude(i => i!.Categories).ThenInclude(c => c.Parent)
+            .FirstOrDefaultAsync(t => t.Id == tagId && t.AccountId == accountId);
+
+        if (tag is null)
+            return null;
+
+        if (!tag.IsTrialTag)
+            throw new InvalidOperationException("Tag is already a permanent tag.");
+
+        var now = DateTime.UtcNow;
+        tag.IsTrialTag = false;
+        tag.ExpiresAt = null;
+        tag.GracePeriodEndsAt = null;
+        tag.TrialScanLimit = null;
+        tag.TrialReportLimit = null;
         tag.UpdatedAt = now;
 
         await _db.SaveChangesAsync();

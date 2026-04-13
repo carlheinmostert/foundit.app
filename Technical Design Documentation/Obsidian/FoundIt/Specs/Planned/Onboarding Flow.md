@@ -2,7 +2,7 @@
 
 **GitHub Issue**: #34 — Feature: Onboarding flow
 **Phase**: 6 — Launch Readiness
-**Status**: Planned
+**Status**: Superseded by [[Features/Contextual Guidance]]
 
 ## What It's Meant to Do
 

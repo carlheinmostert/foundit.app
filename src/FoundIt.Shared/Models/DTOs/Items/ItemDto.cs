@@ -29,6 +29,8 @@ public sealed class ItemDto
     public int UnreadScanCount { get; set; }
     public Guid? TagId { get; set; }
     public string? TagOpaqueId { get; set; }
+    public bool TagIsTrialTag { get; set; }
+    public DateTime? TagExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

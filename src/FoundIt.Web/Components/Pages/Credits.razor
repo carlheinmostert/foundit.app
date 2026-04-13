@@ -56,11 +56,12 @@
     else
     {
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:20px; max-width:800px; margin:0 auto;">
+            @{ var bundleIdx = 0; }
             @foreach (var bundle in _bundles)
             {
                 var b = bundle;
                 var perCredit = b.Credits > 0 ? b.Price / b.Credits : 0;
-                <div style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
+                <div data-guidance="@(bundleIdx++ == 0 ? "upgrade-btn" : null)" style="border-radius:16px; border:2px solid #e8e5e0; overflow:hidden; transition:all 0.2s; display:flex; flex-direction:column;">
                     <div style="background:var(--navy); color:white; padding:20px 24px; text-align:center;">
                         <div style="font-family:'Fraunces',serif; font-size:28px; font-weight:700; color:var(--lime);">@b.Credits</div>
                         <div style="font-size:13px; color:#c0c0c0; margin-top:2px;">print credit@(b.Credits != 1 ? "s" : "")</div>

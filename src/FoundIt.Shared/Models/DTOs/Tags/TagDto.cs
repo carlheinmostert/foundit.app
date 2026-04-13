@@ -9,6 +9,8 @@ public sealed class TagDto
     public Guid AccountId { get; init; }
     public string Status { get; init; } = string.Empty;
     public string? QrCodeUrl { get; init; }
+    public bool IsTrialTag { get; init; }
+    public DateTime? ExpiresAt { get; init; }
     public DateTime? TransferredAt { get; init; }
     public DateTime CreatedAt { get; init; }
 }

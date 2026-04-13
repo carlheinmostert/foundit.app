@@ -51,6 +51,12 @@ public static class ServiceCollectionExtensions
         });
         services.AddScoped<IWhatsAppService, WhatsAppService>();
 
+        // Anthropic Claude assistant
+        services.AddHttpClient<IClaudeClient, ClaudeClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+
         return services;
     }
 }

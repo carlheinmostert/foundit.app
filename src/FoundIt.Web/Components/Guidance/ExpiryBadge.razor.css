@@ -1,0 +1,27 @@
+.expiry-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+}
+.expiry-badge.normal {
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--lime, #c8e64a);
+}
+.expiry-badge.warning {
+    background: rgba(0, 0, 0, 0.6);
+    color: #ffc700;
+}
+.expiry-badge.expired {
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--red, #ff5555);
+}
+::deep .expiry-badge svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+}

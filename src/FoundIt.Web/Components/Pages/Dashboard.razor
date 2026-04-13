@@ -8,6 +8,9 @@
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
 @inject IConfiguration Configuration
+@inject IGuidanceService Guidance
+@inject IAssistantService Assistant
+@using FoundIt.Web.Components.Guidance
 
 <PageTitle>Dashboard - FoundIt</PageTitle>
 
@@ -128,7 +131,7 @@ else
     </div>
 
     @* Content *@
-    <div class="content has-watermark">
+    <div class="content @(_items.Count > 0 ? "has-watermark" : "")">
         @if (FilteredItems.Count == 0 && _items.Count > 0)
         {
             <div class="empty-state">
@@ -140,15 +143,23 @@ else
         else
         {
             <div class="items-grid">
-                <div class="item-card-ghost" @onclick="NavigateToNewItem">
+                <div class="item-card-ghost" data-guidance="add-item-btn" @onclick="NavigateToNewItem">
                     <div class="ghost-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     </div>
                     <div class="ghost-label">Add Item</div>
                 </div>
+                @{
+                    var firstTrialId = FilteredItems.FirstOrDefault(i => i.TagIsTrialTag)?.Id;
+                    var firstDraftId = FilteredItems.FirstOrDefault(i => string.Equals(i.Status, "Draft", StringComparison.OrdinalIgnoreCase))?.Id;
+                    var firstAnyId = FilteredItems.FirstOrDefault()?.Id;
+                }
                 @foreach (var item in FilteredItems)
                 {
-                    <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" OnSimulate="HandleSimulate" />
+                    var guidance = ResolveGuidance(item.Id, firstAnyId, firstTrialId, firstDraftId);
+                    <div data-guidance="@guidance">
+                        <ItemCard Item="@item" CreditsRemaining="@_creditsRemaining" OnClick="OpenItemDetail" OnAllocateCredit="HandleAllocateCredit" OnPrint="HandlePrint" OnOrderPrints="HandleOrderPrints" OnMarkAsFound="HandleMarkAsFound" OnSimulate="HandleSimulate" />
+                    </div>
                 }
             </div>
         }
@@ -160,12 +171,24 @@ else
     [CascadingParameter(Name = "MainLayout")]
     private MainLayout? Layout { get; set; }
 
+    private static string? ResolveGuidance(Guid itemId, Guid? firstAnyId, Guid? firstTrialId, Guid? firstDraftId)
+    {
+        // Stack multiple data-guidance values into a space-separated list
+        // so a single card can be the target for several callouts.
+        var tags = new List<string>();
+        if (itemId == firstAnyId) tags.Add("item-card-first");
+        if (itemId == firstTrialId) tags.Add("trial-item-card");
+        if (itemId == firstDraftId) tags.Add("draft-item-card");
+        return tags.Count == 0 ? null : string.Join(" ", tags);
+    }
+
     private bool _loading = true;
     private List<ItemDto> _items = [];
     private List<SystemCategoryDto> _systemCategories = [];
     private List<FamilyMemberDto> _familyMembers = [];
 
     private int _creditsRemaining => AuthService.CurrentAccount?.PrintCreditsRemaining ?? 0;
+    private GuidanceSnapshot? _guidanceSnapshot;
 
     // Filter state
     private string _selectedStatus = "all";
@@ -232,6 +255,21 @@ else
         }
     }
 
+    private bool _guidanceEvaluated;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Defer proactive guidance evaluation until after the DOM has rendered
+        // the item cards (so the data-guidance anchors actually exist for JS interop).
+        if (!_loading && !_guidanceEvaluated && _guidanceSnapshot is not null)
+        {
+            _guidanceEvaluated = true;
+            // Tiny yield gives Blazor a tick to commit DOM changes before JS locates them
+            await Task.Delay(50);
+            await Assistant.EvaluateProactiveAsync(_guidanceSnapshot);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         if (Layout is not null)
@@ -250,6 +288,11 @@ else
             _items = (await itemsTask) ?? [];
             _systemCategories = (await categoriesTask) ?? [];
             _familyMembers = (await membersTask) ?? [];
+
+            _guidanceSnapshot = Guidance.BuildSnapshot(_items, _familyMembers);
+            // EvaluateProactiveAsync is fired in OnAfterRenderAsync, after the
+            // DOM contains the data-guidance targets. Firing it here would
+            // race with the render and the JS locator would return null.
 
             UpdateFilterCounts();
 

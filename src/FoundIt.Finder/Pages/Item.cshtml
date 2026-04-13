@@ -411,6 +411,12 @@ else if (Model.IsAccountDeleted)
 @* ===== State 3: Item IS lost ===== *@
 else if (Model.IsLost)
 {
+    @if (Model.IsTrialGracePeriod)
+    {
+        <div style="background:#f5f0e8;text-align:center;padding:8px 16px;font-size:12px;color:#8a8f9a;border-bottom:1px solid #e0ddd8;">
+            This item is registered on a trial account.
+        </div>
+    }
     <!-- Urgency Banner -->
     <div class="urgency-banner">
         <span class="missing-label">Missing Item</span>
@@ -482,6 +488,12 @@ else if (Model.IsLost)
 @* ===== State 4: Item NOT lost (active) ===== *@
 else
 {
+    @if (Model.IsTrialGracePeriod)
+    {
+        <div style="background:#f5f0e8;text-align:center;padding:8px 16px;font-size:12px;color:#8a8f9a;border-bottom:1px solid #e0ddd8;">
+            This item is registered on a trial account.
+        </div>
+    }
     <!-- Status Banner -->
     <div class="status-banner">
         The owner <strong>may not know</strong> this item is missing.<br>

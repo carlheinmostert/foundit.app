@@ -63,6 +63,8 @@ public sealed class ItemService : IItemService
             UnreadScanCount = i.Tag?.ScanEvents.Count(e => !e.IsRead) ?? 0,
             TagId = i.Tag?.Id,
             TagOpaqueId = i.Tag?.OpaqueId,
+            TagIsTrialTag = i.Tag?.IsTrialTag ?? false,
+            TagExpiresAt = i.Tag?.ExpiresAt,
             CreatedAt = i.CreatedAt,
             UpdatedAt = i.UpdatedAt,
         };
@@ -204,14 +206,36 @@ public sealed class ItemService : IItemService
         // unique index on Tag.ItemId would otherwise reject the claim.
         if (!skipAutoTag)
         {
-            try
+            // If this is the first item and the account hasn't used a trial tag yet,
+            // create a trial tag instead of a regular one.
+            var account = await _db.Users.FindAsync(accountId);
+            if (account is not null && !account.HasUsedTrialTag)
             {
-                await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
+                try
+                {
+                    await _tagService.CreateTrialTagAsync(accountId, item.Id);
+                }
+                catch (Exception)
+                {
+                    // Fall back to regular tag creation if trial fails
+                    try
+                    {
+                        await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
+                    }
+                    catch (Exception) { }
+                }
             }
-            catch (Exception)
+            else
             {
-                // Item exists; user can re-trigger tag creation manually if needed.
-                // Better to return a usable item than to fail the whole creation.
+                try
+                {
+                    await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
+                }
+                catch (Exception)
+                {
+                    // Item exists; user can re-trigger tag creation manually if needed.
+                    // Better to return a usable item than to fail the whole creation.
+                }
             }
         }
 
