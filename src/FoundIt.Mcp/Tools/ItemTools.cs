@@ -13,7 +13,7 @@ public static class ItemTools
         "List items tracked in FoundIt. Optionally filter by status (Active, Lost, Found, Archived), " +
         "family member ID, category ID, or limit the number of results.")]
     public static async Task<string> list_items(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("Filter by item status: Active, Lost, Found, or Archived")] string? status = null,
         [Description("Filter by family member ID (GUID)")] string? familyMemberId = null,
         [Description("Filter by category ID (GUID)")] string? categoryId = null,
@@ -43,7 +43,7 @@ public static class ItemTools
     [McpServerTool, Description(
         "Get full details for a single FoundIt item by its ID.")]
     public static async Task<string> get_item(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The item ID (GUID)")] string id)
     {
         var json = await apiClient.GetStringAsync($"v1/items/{Uri.EscapeDataString(id)}");
@@ -55,7 +55,7 @@ public static class ItemTools
         "Create a new item in FoundIt. Provide at minimum a name; " +
         "optionally set a description, family member, and category.")]
     public static async Task<string> create_item(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("Name of the item")] string name,
         [Description("Optional description of the item")] string? description = null,
         [Description("Optional family member ID to assign the item to (GUID)")] string? familyMemberId = null,
@@ -78,7 +78,7 @@ public static class ItemTools
         "Update an existing FoundIt item. Provide the item ID and any fields to change " +
         "(name, description, family member, or category).")]
     public static async Task<string> update_item(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The item ID to update (GUID)")] string id,
         [Description("New name for the item")] string? name = null,
         [Description("New description for the item")] string? description = null,
@@ -104,7 +104,7 @@ public static class ItemTools
     [McpServerTool, Description(
         "Delete an item from FoundIt permanently. This cannot be undone.")]
     public static async Task<string> delete_item(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The item ID to delete (GUID)")] string id)
     {
         await apiClient.DeleteAsync($"v1/items/{Uri.EscapeDataString(id)}");
@@ -115,7 +115,7 @@ public static class ItemTools
         "Mark a FoundIt item as lost. Optionally attach a message and reward details " +
         "that will be shown on the item's public lost page.")]
     public static async Task<string> mark_item_lost(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The item ID to mark as lost (GUID)")] string id,
         [Description("Optional message to display on the lost item page")] string? lostMessage = null,
         [Description("Optional reward amount for returning the item")] decimal? rewardAmount = null,
@@ -138,7 +138,7 @@ public static class ItemTools
     [McpServerTool, Description(
         "Mark a FoundIt item as found, indicating it has been recovered.")]
     public static async Task<string> mark_item_found(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The item ID to mark as found (GUID)")] string id)
     {
         var result = await apiClient.PostAsync<JsonElement>(

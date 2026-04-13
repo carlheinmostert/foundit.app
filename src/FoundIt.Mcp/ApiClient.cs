@@ -8,7 +8,7 @@ namespace FoundIt.Mcp;
 /// HTTP client wrapper for the FoundIt API. Handles JWT auth and JSON serialization.
 /// Configured via FOUNDIT_API_URL and FOUNDIT_API_TOKEN environment variables.
 /// </summary>
-public sealed class ApiClient : IDisposable
+public sealed class ApiClient : IApiClient, IDisposable
 {
     private readonly HttpClient _http;
     private static readonly JsonSerializerOptions JsonOptions = new()

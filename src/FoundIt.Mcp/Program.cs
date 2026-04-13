@@ -14,7 +14,7 @@ builder.Logging.AddConsole(opts =>
 });
 
 // Register the API client as a singleton (reused across tool calls)
-builder.Services.AddSingleton<ApiClient>();
+builder.Services.AddSingleton<IApiClient, ApiClient>();
 
 // Register MCP server with stdio transport and auto-discover all [McpServerToolType] classes
 builder.Services

@@ -5,4 +5,5 @@
   <Project Path="FoundIt.Shared/FoundIt.Shared.csproj" />
   <Project Path="FoundIt.Web/FoundIt.Web.csproj" />
   <Project Path="FoundIt.Mcp/FoundIt.Mcp.csproj" />
+  <Project Path="FoundIt.Mcp.Tests/FoundIt.Mcp.Tests.csproj" />
 </Solution>

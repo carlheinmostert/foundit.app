@@ -13,7 +13,7 @@ public static class TagTools
         "Tags are physical QR codes that can be attached to personal items (keys, luggage, devices, etc.). " +
         "When scanned by a finder, the tag links to the item's lost-and-found profile so the owner can be contacted. " +
         "Returns a JSON array of tag objects.")]
-    public static async Task<string> ListTags(ApiClient apiClient)
+    public static async Task<string> ListTags(IApiClient apiClient)
     {
         return await apiClient.GetStringAsync("v1/tags");
     }
@@ -24,7 +24,7 @@ public static class TagTools
         "Returns full tag details including its linked item, activation status, and scan history metadata. " +
         "Use list_tags first if you need to find a tag's ID.")]
     public static async Task<string> GetTag(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The unique identifier of the tag (GUID format, e.g. '3fa85f64-5717-4562-b3fc-2c963f66afa6').")] string id)
     {
         return await apiClient.GetStringAsync($"v1/tags/{id}");
@@ -37,7 +37,7 @@ public static class TagTools
         "Once created, the tag's QR code can be printed and attached to the physical item for lost-and-found recovery. " +
         "The item must already exist — use create_item first if needed.")]
     public static async Task<string> CreateTag(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The unique identifier of the item to attach the tag to (GUID format). The item must already exist.")] string itemId)
     {
         var result = await apiClient.PostAsync<JsonElement>("v1/tags", new { itemId });
@@ -51,7 +51,7 @@ public static class TagTools
         "and its linked item so they can manage their own lost-and-found settings. " +
         "The recipient must have a FoundIt account associated with the given email.")]
     public static async Task<string> TransferTag(
-        ApiClient apiClient,
+        IApiClient apiClient,
         [Description("The unique identifier of the tag to transfer (GUID format).")] string id,
         [Description("The email address of the user to transfer the tag to. They must have an existing FoundIt account.")] string email)
     {
