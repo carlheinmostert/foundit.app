@@ -64,6 +64,7 @@ public class PrintSessionTests : TestBase
             email: "ps-zerostickers@example.com");
 
         var itemRes = await client.PostAsJsonAsync("/v1/items", new { description = "Print zero item" });
+        itemRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var item = await itemRes.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = item.GetProperty("id").GetString();
 
