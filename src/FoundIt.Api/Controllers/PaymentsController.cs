@@ -41,9 +41,16 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
 
         logger.LogInformation("ITN received from {Ip}, body length {Length}", remoteIp, rawBody.Length);
 
-        await payFastService.ProcessItnAsync(rawBody, remoteIp);
+        try
+        {
+            await payFastService.ProcessItnAsync(rawBody, remoteIp);
+        }
+        catch (Exception ex)
+        {
+            // PayFast retries on non-200 — always return 200 and log the failure
+            logger.LogError(ex, "ITN processing failed for body length {Length}", rawBody.Length);
+        }
 
-        // PayFast expects 200 OK regardless of processing result
         return Ok();
     }
 
