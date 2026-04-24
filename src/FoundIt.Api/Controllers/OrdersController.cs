@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Data;
 using FoundIt.Shared.Models.DTOs.Orders;
 using FoundIt.Shared.Models.Entities;
@@ -13,7 +11,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/orders")]
-public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> logger) : ControllerBase
+public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> logger) : ApiControllerBase
 {
     [HttpGet("cart")]
     public async Task<IActionResult> GetCart()
@@ -251,9 +249,4 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         };
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return userId is not null ? Guid.Parse(userId) : null;
-    }
 }

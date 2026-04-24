@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items/{itemId:guid}/photos")]
-public sealed class PhotosController : ControllerBase
+public sealed class PhotosController : ApiControllerBase
 {
     private readonly IPhotoService _photoService;
 
@@ -113,15 +111,6 @@ public sealed class PhotosController : ControllerBase
         return NoContent();
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
-    }
 }
 
 public class ReorderPhotosRequest

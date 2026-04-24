@@ -91,15 +91,7 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope (scoped DbContext can't outlive the request)
-        var notificationId = notification.Id;
-        _ = Task.Run(async () =>
-        {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendScanAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp scan alert failed for notification {Id}", notificationId); }
-        });
+        FireAndForgetWhatsApp(notification.Id, (svc, id) => svc.SendScanAlertAsync(id), "scan");
     }
 
     public async Task CreateReportNotificationAsync(
@@ -129,14 +121,22 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope
-        var notificationId = notification.Id;
+        FireAndForgetWhatsApp(notification.Id, (svc, id) => svc.SendReportAlertAsync(id), "report");
+    }
+
+    // Runs the WhatsApp call on the thread pool with its own DI scope.
+    // Errors are logged but do not affect the calling request.
+    private void FireAndForgetWhatsApp(Guid notificationId, Func<IWhatsAppService, Guid, Task> action, string alertType)
+    {
         _ = Task.Run(async () =>
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendReportAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp report alert failed for notification {Id}", notificationId); }
+            try { await action(whatsApp, notificationId); }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "WhatsApp {AlertType} alert failed for notification {Id}", alertType, notificationId);
+            }
         });
     }
 
