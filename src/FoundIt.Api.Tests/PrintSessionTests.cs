@@ -30,11 +30,13 @@ public class PrintSessionTests : TestBase
         var item = await itemRes.Content.ReadFromJsonAsync<JsonElement>();
         var itemId = item.GetProperty("id").GetString();
 
-        // Reserve without any purchased credits → 402
+        // Reserve more stickers than the default account credit balance → 402.
+        // New accounts start with PrintCreditsRemaining = 5 (entity default);
+        // requesting 1000 stickers will always exceed any reasonable default balance.
         var reserveRes = await client.PostAsJsonAsync("/v1/print-sessions", new
         {
             itemId,
-            stickerCount = 1
+            stickerCount = 1000
         });
 
         reserveRes.StatusCode.Should().Be(HttpStatusCode.PaymentRequired);
