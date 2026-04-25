@@ -35,6 +35,9 @@ jobs:
         run: dotnet build --no-restore
         working-directory: src
 
+      - name: Install system fonts
+        run: sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+
       - name: Test
         run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=normal"
         working-directory: src

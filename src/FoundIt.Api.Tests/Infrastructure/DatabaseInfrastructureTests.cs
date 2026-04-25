@@ -317,15 +317,23 @@ public class DatabaseInfrastructureTests : TestBase
 
         // Recompute using the exact same shell command as the MSBuild target.
         // This avoids locale/sort-order mismatches between C# and macOS find+sort.
-        var psi = new System.Diagnostics.ProcessStartInfo("bash", "-c \"find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | python3 -c 'import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])'\"")
+        // Use ArgumentList (not Arguments string) to avoid nested-quote parsing issues.
+        var psi = new System.Diagnostics.ProcessStartInfo("bash")
         {
             WorkingDirectory = projectDir,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false,
         };
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add("find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | python3 -c 'import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])'");
         using var proc = System.Diagnostics.Process.Start(psi)!;
         var currentHash = proc.StandardOutput.ReadToEnd().Trim();
+        var stderr = proc.StandardError.ReadToEnd();
         proc.WaitForExit();
+
+        proc.ExitCode.Should().Be(0,
+            $"bash hash command for {projectName} failed (exit {proc.ExitCode}). stderr: {stderr}");
 
         currentHash.Should().Be(embeddedHash,
             $"the {projectName} DLL was built from source with hash '{embeddedHash}' " +

@@ -129,25 +129,31 @@ public sealed class BrandedQrService
 
     private static Font ResolveFont(string familyName, float size, FontStyle style)
     {
-        try
-        {
-            if (SystemFonts.Collection.TryGet(familyName, out var family))
-                return family.CreateFont(size, style);
-        }
-        catch { /* font not available */ }
-
-        // Fallback chain
-        foreach (var fallback in new[] { "Helvetica", "Arial", "DejaVu Sans" })
+        foreach (var name in new[] { familyName, "Helvetica", "Arial", "DejaVu Sans" })
         {
             try
             {
-                if (SystemFonts.Collection.TryGet(fallback, out var fb))
-                    return fb.CreateFont(size, style);
+                if (!SystemFonts.Collection.TryGet(name, out var family))
+                    continue;
+                // Requested style first; fall back to the family's default style if not available
+                try { return family.CreateFont(size, style); }
+                catch { return family.CreateFont(size); }
             }
             catch { }
         }
 
-        // Last resort: first available system font
-        return SystemFonts.Collection.Families.First().CreateFont(size, style);
+        // Last resort: iterate all installed families and accept any usable style
+        foreach (var family in SystemFonts.Collection.Families)
+        {
+            try { return family.CreateFont(size, style); }
+            catch
+            {
+                try { return family.CreateFont(size); }
+                catch { }
+            }
+        }
+
+        throw new InvalidOperationException(
+            "No usable system fonts found. Install fonts-dejavu-core or similar.");
     }
 }
