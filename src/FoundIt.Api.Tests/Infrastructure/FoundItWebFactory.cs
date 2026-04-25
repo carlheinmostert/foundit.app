@@ -8,8 +8,26 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using FoundIt.Api.Data;
+using FoundIt.Api.Services;
 
 namespace FoundIt.Api.Tests.Infrastructure;
+
+/// <summary>
+/// No-op file storage that avoids disk I/O in tests.
+/// Tag creation calls GenerateAndSaveQrCodeAsync which writes files; replacing
+/// the real LocalFileStorageService eliminates the filesystem dependency and
+/// prevents test failures caused by content-root detection differences in CI.
+/// </summary>
+file sealed class NoOpFileStorageService : IFileStorageService
+{
+    public Task<string> SaveAsync(Stream stream, string fileName, string contentType, CancellationToken ct = default)
+        => Task.FromResult($"test/{Guid.NewGuid():N}_{fileName.Replace('/', '_')}");
+
+    public Task DeleteAsync(string path, CancellationToken ct = default)
+        => Task.CompletedTask;
+
+    public string GetUrl(string path) => $"/uploads/{path}";
+}
 
 public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -40,6 +58,13 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // Add test DbContext pointing at the Testcontainers instance
             services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(_postgres.GetConnectionString()));
+
+            // Replace real file storage with a no-op stub so tag creation
+            // (which writes QR-code PNGs) succeeds without disk I/O in CI.
+            var fsDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IFileStorageService));
+            if (fsDescriptor != null) services.Remove(fsDescriptor);
+            services.AddSingleton<IFileStorageService, NoOpFileStorageService>();
         });
     }
 
