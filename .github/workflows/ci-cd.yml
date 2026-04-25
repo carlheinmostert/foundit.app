@@ -36,8 +36,15 @@ jobs:
         working-directory: src
 
       - name: Test
-        run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx"
+        run: dotnet test --no-build --logger "trx;LogFileName=test-results.trx" --logger "console;verbosity=normal"
         working-directory: src
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: src/**/*.trx
 
   # ─── Stage 4: Gate — PRs stop after build-and-test ───
   # ─── Stages 5-6: Docker build & push to GHCR (main only) ───
