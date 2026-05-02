@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Categories;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/categories")]
-public sealed class CategoriesController : ControllerBase
+public sealed class CategoriesController : BaseAuthController
 {
     private readonly ICategoryService _categoryService;
 
@@ -65,13 +63,5 @@ public sealed class CategoriesController : ControllerBase
         }
 
         return NoContent();
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }

@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Data;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.PrintSessions;
@@ -12,7 +10,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/print-sessions")]
-public sealed class PrintSessionsController : ControllerBase
+public sealed class PrintSessionsController : BaseAuthController
 {
     private readonly AppDbContext _db;
     private readonly IPrintCreditService _credits;
@@ -27,7 +25,6 @@ public sealed class PrintSessionsController : ControllerBase
     public async Task<IActionResult> Reserve([FromBody] CreatePrintSessionRequest request, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         if (request.StickerCount <= 0)
             return BadRequest(new { message = "stickerCount must be positive." });
@@ -35,14 +32,14 @@ public sealed class PrintSessionsController : ControllerBase
         // Both the item AND its tag must belong to the caller.
         var itemOwned = await _db.Items
             .AsNoTracking()
-            .AnyAsync(i => i.Id == request.ItemId && i.AccountId == accountId.Value, ct);
+            .AnyAsync(i => i.Id == request.ItemId && i.AccountId == accountId, ct);
 
         if (!itemOwned)
             return NotFound(new { message = "Item not found." });
 
         var tag = await _db.Tags
             .AsNoTracking()
-            .Where(t => t.ItemId == request.ItemId && t.AccountId == accountId.Value)
+            .Where(t => t.ItemId == request.ItemId && t.AccountId == accountId)
             .Select(t => new { t.Id, t.ItemId })
             .FirstOrDefaultAsync(ct);
 
@@ -50,7 +47,7 @@ public sealed class PrintSessionsController : ControllerBase
             return NotFound(new { message = "Item or associated tag not found." });
 
         var session = await _credits.TryReserveAsync(
-            accountId.Value,
+            accountId,
             tag.Id,
             tag.ItemId.Value,
             request.StickerCount,
@@ -59,7 +56,7 @@ public sealed class PrintSessionsController : ControllerBase
         if (session is null)
             return StatusCode(402, new { message = "Not enough print credits." });
 
-        var balance = await _credits.GetBalanceAsync(accountId.Value, ct);
+        var balance = await _credits.GetBalanceAsync(accountId, ct);
 
         return Ok(new PrintSessionDto
         {
@@ -78,12 +75,10 @@ public sealed class PrintSessionsController : ControllerBase
     public async Task<IActionResult> Confirm(Guid sessionId, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var ok = await _credits.ConfirmAsync(sessionId, accountId.Value, ct);
+        var ok = await _credits.ConfirmAsync(sessionId, accountId, ct);
         if (!ok) return NotFound(new { message = "Reserved print session not found." });
 
-        var balance = await _credits.GetBalanceAsync(accountId.Value, ct);
+        var balance = await _credits.GetBalanceAsync(accountId, ct);
         return Ok(new { balance });
     }
 
@@ -91,20 +86,10 @@ public sealed class PrintSessionsController : ControllerBase
     public async Task<IActionResult> Refund(Guid sessionId, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var ok = await _credits.RefundAsync(sessionId, accountId.Value, ct);
+        var ok = await _credits.RefundAsync(sessionId, accountId, ct);
         if (!ok) return NotFound(new { message = "Reserved print session not found." });
 
-        var balance = await _credits.GetBalanceAsync(accountId.Value, ct);
+        var balance = await _credits.GetBalanceAsync(accountId, ct);
         return Ok(new { balance });
-    }
-
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return userId is not null && Guid.TryParse(userId, out var id) ? id : null;
     }
 }
