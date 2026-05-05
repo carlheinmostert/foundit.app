@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 using FoundIt.Api.Data;
 
@@ -40,6 +41,17 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
             services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(_postgres.GetConnectionString()));
+
+            // Remove Hangfire's background job server: tests don't need job processing,
+            // and the server would otherwise try to connect to localhost:5433 which
+            // doesn't exist in CI. The IHostedService for Hangfire is identified by
+            // its assembly name so this stays resilient across Hangfire version bumps.
+            var hangfireHostedServices = services
+                .Where(d => d.ServiceType == typeof(IHostedService) &&
+                            d.ImplementationType?.Assembly.GetName().Name?.StartsWith("Hangfire") == true)
+                .ToList();
+            foreach (var s in hangfireHostedServices)
+                services.Remove(s);
         });
     }
 
