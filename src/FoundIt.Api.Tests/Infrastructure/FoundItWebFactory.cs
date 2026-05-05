@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using FoundIt.Api.Data;
@@ -19,14 +20,24 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
 
+        // Override DefaultConnection before services are registered so that
+        // AddFoundItServices picks up the test container for Hangfire too.
+        // Without this, Hangfire tries to connect to localhost:5433 which
+        // doesn't exist in CI, causing BackgroundJobServer.StartAsync to fail.
+        builder.ConfigureAppConfiguration(config =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = _postgres.GetConnectionString()
+            }));
+
         builder.ConfigureServices(services =>
         {
-            // Remove the real DbContext registration
+            // Replace the real DbContext registration (belt-and-suspenders over
+            // the config override above — ensures EF Core uses the test container).
             var descriptor = services.SingleOrDefault(
                 d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
             if (descriptor != null) services.Remove(descriptor);
 
-            // Add test DbContext pointing at the Testcontainers instance
             services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(_postgres.GetConnectionString()));
         });
