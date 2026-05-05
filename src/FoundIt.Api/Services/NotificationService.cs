@@ -91,15 +91,7 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope (scoped DbContext can't outlive the request)
-        var notificationId = notification.Id;
-        _ = Task.Run(async () =>
-        {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendScanAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp scan alert failed for notification {Id}", notificationId); }
-        });
+        FireAndForgetWhatsApp(notification.Id, wa => wa.SendScanAlertAsync(notification.Id), "scan");
     }
 
     public async Task CreateReportNotificationAsync(
@@ -129,14 +121,17 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope
-        var notificationId = notification.Id;
+        FireAndForgetWhatsApp(notification.Id, wa => wa.SendReportAlertAsync(notification.Id), "report");
+    }
+
+    private void FireAndForgetWhatsApp(Guid notificationId, Func<IWhatsAppService, Task> sendAlert, string context)
+    {
         _ = Task.Run(async () =>
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendReportAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp report alert failed for notification {Id}", notificationId); }
+            try { await sendAlert(whatsApp); }
+            catch (Exception ex) { _logger.LogError(ex, "WhatsApp {Context} alert failed for notification {Id}", context, notificationId); }
         });
     }
 

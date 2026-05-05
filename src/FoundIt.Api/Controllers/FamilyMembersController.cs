@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.FamilyMembers;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/family-members")]
-public sealed class FamilyMembersController : ControllerBase
+public sealed class FamilyMembersController : BaseAuthController
 {
     private readonly IFamilyMemberService _familyMemberService;
 
@@ -23,9 +21,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var members = await _familyMemberService.GetAllAsync(accountId.Value);
+        var members = await _familyMemberService.GetAllAsync(accountId);
         return Ok(members);
     }
 
@@ -33,9 +29,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var member = await _familyMemberService.GetByIdAsync(accountId.Value, id);
+        var member = await _familyMemberService.GetByIdAsync(accountId, id);
 
         if (member is null)
         {
@@ -54,10 +48,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateFamilyMemberRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var member = await _familyMemberService.CreateAsync(accountId.Value, request);
-
+        var member = await _familyMemberService.CreateAsync(accountId, request);
         return CreatedAtAction(nameof(GetById), new { id = member.Id }, member);
     }
 
@@ -65,9 +56,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateFamilyMemberRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var member = await _familyMemberService.UpdateAsync(accountId.Value, id, request);
+        var member = await _familyMemberService.UpdateAsync(accountId, id, request);
 
         if (member is null)
         {
@@ -86,9 +75,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> Delete(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var deleted = await _familyMemberService.DeleteAsync(accountId.Value, id);
+        var deleted = await _familyMemberService.DeleteAsync(accountId, id);
 
         if (!deleted)
         {
@@ -107,9 +94,7 @@ public sealed class FamilyMembersController : ControllerBase
     public async Task<IActionResult> ReassignItems(Guid id, Guid toMemberId)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var reassigned = await _familyMemberService.ReassignItemsAsync(accountId.Value, id, toMemberId);
+        var reassigned = await _familyMemberService.ReassignItemsAsync(accountId, id, toMemberId);
 
         if (!reassigned)
         {
@@ -122,15 +107,5 @@ public sealed class FamilyMembersController : ControllerBase
         }
 
         return NoContent();
-    }
-
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
     }
 }

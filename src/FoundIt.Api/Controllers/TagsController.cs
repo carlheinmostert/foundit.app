@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Tags;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +9,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/tags")]
-public sealed class TagsController : ControllerBase
+public sealed class TagsController : BaseAuthController
 {
     private readonly ITagService _tagService;
 
@@ -24,11 +22,10 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateTagRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         try
         {
-            var tag = await _tagService.CreateAsync(accountId.Value, request);
+            var tag = await _tagService.CreateAsync(accountId, request);
             return CreatedAtAction(nameof(GetById), new { id = tag.Id }, tag);
         }
         catch (InvalidOperationException ex) when (ex.Message.StartsWith("CONFLICT:"))
@@ -64,9 +61,7 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var tags = await _tagService.GetByAccountAsync(accountId.Value);
+        var tags = await _tagService.GetByAccountAsync(accountId);
         return Ok(tags);
     }
 
@@ -74,9 +69,7 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var tag = await _tagService.GetByIdAsync(accountId.Value, id);
+        var tag = await _tagService.GetByIdAsync(accountId, id);
 
         if (tag is null)
         {
@@ -95,9 +88,7 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> GetQrCode(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var result = await _tagService.GetQrCodeAsync(accountId.Value, id);
+        var result = await _tagService.GetQrCodeAsync(accountId, id);
 
         if (result is null)
         {
@@ -116,9 +107,7 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> DownloadQrCode(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var result = await _tagService.GetQrCodeAsync(accountId.Value, id);
+        var result = await _tagService.GetQrCodeAsync(accountId, id);
 
         if (result is null)
         {
@@ -137,11 +126,10 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> Upgrade(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         try
         {
-            var tag = await _tagService.UpgradeTagAsync(accountId.Value, id);
+            var tag = await _tagService.UpgradeTagAsync(accountId, id);
 
             if (tag is null)
                 return NotFound(new ProblemDetails
@@ -168,11 +156,10 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> InitiateTransfer(Guid id, [FromBody] InitiateTransferRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         try
         {
-            var tag = await _tagService.InitiateTransferAsync(accountId.Value, id, request);
+            var tag = await _tagService.InitiateTransferAsync(accountId, id, request);
 
             if (tag is null)
             {
@@ -205,15 +192,14 @@ public sealed class TagsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         // Two-step: create the item without an auto-tag, then claim the
         // pre-print tag onto it. If the claim fails the orphan item stays
         // so the user can retry from the editor; cleanup is best-effort.
-        var item = await itemService.CreateAsync(accountId.Value, req, skipAutoTag: true);
+        var item = await itemService.CreateAsync(accountId, req, skipAutoTag: true);
         try
         {
-            var tag = await _tagService.ClaimPrePrintTagAsync(opaqueId, accountId.Value, item.Id, cancellationToken);
+            var tag = await _tagService.ClaimPrePrintTagAsync(opaqueId, accountId, item.Id, cancellationToken);
             if (tag is null)
             {
                 return Conflict(new ProblemDetails
@@ -271,9 +257,7 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> GetPrintPdf(Guid id, Guid templateId, [FromServices] PrintAssetService printService)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var pdf = await printService.GeneratePdfAsync(accountId.Value, id, templateId);
+        var pdf = await printService.GeneratePdfAsync(accountId, id, templateId);
         if (pdf is null) return NotFound();
 
         return File(pdf, "application/pdf", $"FoundIt-Print-{templateId}.pdf");
@@ -283,21 +267,9 @@ public sealed class TagsController : ControllerBase
     public async Task<IActionResult> GetAllPrintPdfs(Guid id, [FromServices] PrintAssetService printService)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var zip = await printService.GenerateAllPdfsZipAsync(accountId.Value, id);
+        var zip = await printService.GenerateAllPdfsZipAsync(accountId, id);
         if (zip is null) return NotFound();
 
         return File(zip, "application/zip", "FoundIt-Print-Templates.zip");
-    }
-
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
     }
 }
