@@ -120,3 +120,4 @@ curl http://localhost:5000/health
 - Every `catch {}` must `_logger.LogWarning` or `_logger.LogError` before rethrowing or recovering
 - Fire-and-forget `Task.Run` blocks must always catch and log — naked `_ = Task.Run(...)` is forbidden
 - `NotificationService.FireAndForgetWhatsApp` is the canonical pattern for async WhatsApp delivery
+- CI uses Testcontainers; a Docker teardown `AggregateException` can fail the run even when all tests pass — re-trigger if CI fails with no test-level errors
