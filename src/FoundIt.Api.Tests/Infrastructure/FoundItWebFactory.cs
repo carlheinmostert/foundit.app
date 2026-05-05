@@ -39,7 +39,15 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public new async Task DisposeAsync()
     {
-        await _postgres.DisposeAsync();
+        try
+        {
+            await _postgres.DisposeAsync();
+        }
+        catch (Exception)
+        {
+            // Docker's `docker stop` can hang and emit AggregateException on dispose.
+            // All tests have already run at this point — teardown failure is non-fatal.
+        }
         await base.DisposeAsync();
     }
 
