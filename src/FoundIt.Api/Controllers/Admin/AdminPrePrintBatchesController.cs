@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using System.Text;
 using FoundIt.Api.Data;
 using FoundIt.Api.Services;
@@ -16,7 +14,7 @@ namespace FoundIt.Api.Controllers.Admin;
 [ApiController]
 [Authorize]
 [Route("v1/admin/pre-print-batches")]
-public sealed class AdminPrePrintBatchesController : ControllerBase
+public sealed class AdminPrePrintBatchesController : ApiControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IPrePrintBatchService _service;
@@ -64,16 +62,13 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SavePrePrintBatchRequest req)
     {
-        var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
         var batch = await _service.CreateBatchAsync(
             req.Name,
             req.Quantity,
             req.Notes,
             req.RetailSku,
             req.TagVariantId,
-            accountId.Value);
+            AccountId);
 
         var fresh = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
@@ -117,9 +112,9 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
                 .FirstAsync(b => b.Id == id, cancellationToken);
             return Ok(new { mintedCount = minted, batch = ToDto(fresh) });
         }
-        catch (InvalidOperationException ex) when (ex.Message.StartsWith("CONFLICT:"))
+        catch (TagConflictException ex)
         {
-            return Conflict(new { message = ex.Message.Replace("CONFLICT:", string.Empty) });
+            return Conflict(new { message = ex.Message });
         }
     }
 
@@ -248,10 +243,4 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         return value;
     }
 
-    private Guid? GetAccountId()
-    {
-        var raw = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return raw is not null && Guid.TryParse(raw, out var id) ? id : null;
-    }
 }

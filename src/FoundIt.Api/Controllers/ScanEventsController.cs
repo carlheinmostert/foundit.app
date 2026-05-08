@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items/{itemId:guid}/scan-events")]
-public sealed class ItemScanEventsController : ControllerBase
+public sealed class ItemScanEventsController : ApiControllerBase
 {
     private readonly IScanEventService _scanEventService;
 
@@ -21,32 +19,22 @@ public sealed class ItemScanEventsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetByItem(Guid itemId)
     {
-        var accountId = GetAccountId();
-        var events = await _scanEventService.GetByItemAsync(accountId, itemId);
+        var events = await _scanEventService.GetByItemAsync(AccountId, itemId);
         return Ok(events);
     }
 
     [HttpPost("mark-read")]
     public async Task<IActionResult> MarkAsRead(Guid itemId)
     {
-        var accountId = GetAccountId();
-        await _scanEventService.MarkAsReadAsync(accountId, itemId);
+        await _scanEventService.MarkAsReadAsync(AccountId, itemId);
         return NoContent();
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }
 
 [ApiController]
 [Authorize]
 [Route("v1/tags/{tagId:guid}/scan-events")]
-public sealed class TagScanEventsController : ControllerBase
+public sealed class TagScanEventsController : ApiControllerBase
 {
     private readonly IScanEventService _scanEventService;
 
@@ -58,16 +46,7 @@ public sealed class TagScanEventsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetByTag(Guid tagId)
     {
-        var accountId = GetAccountId();
-        var events = await _scanEventService.GetByTagAsync(accountId, tagId);
+        var events = await _scanEventService.GetByTagAsync(AccountId, tagId);
         return Ok(events);
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }

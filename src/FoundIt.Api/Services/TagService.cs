@@ -1,5 +1,6 @@
 using FoundIt.Api.Data;
 using FoundIt.Shared.Helpers;
+using FoundIt.Api;
 using FoundIt.Shared.Models.DTOs.Tags;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
@@ -40,7 +41,7 @@ public sealed class TagService : ITagService
 
         var existingTag = await _db.Tags.AnyAsync(t => t.ItemId == request.ItemId);
         if (existingTag)
-            throw new InvalidOperationException("CONFLICT:Item already has a tag assigned.");
+            throw new TagConflictException("Item already has a tag assigned.");
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
@@ -309,7 +310,7 @@ public sealed class TagService : ITagService
             ?? throw new InvalidOperationException("Pre-print batch not found.");
 
         if (batch.Status != PrePrintBatchStatus.Draft)
-            throw new InvalidOperationException("CONFLICT:Batch has already been minted or is not in Draft state.");
+            throw new TagConflictException("Batch has already been minted or is not in Draft state.");
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 

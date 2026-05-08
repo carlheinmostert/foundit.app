@@ -4,6 +4,7 @@ using FoundIt.Api.Hubs;
 using FoundIt.Shared.Models.DTOs.Notifications;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
+using Hangfire;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +14,15 @@ public sealed class NotificationService : INotificationService
 {
     private readonly AppDbContext _db;
     private readonly IHubContext<NotificationHub> _hubContext;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IBackgroundJobClient _backgroundJobs;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(AppDbContext db, IHubContext<NotificationHub> hubContext,
-        IServiceScopeFactory scopeFactory, ILogger<NotificationService> logger)
+        IBackgroundJobClient backgroundJobs, ILogger<NotificationService> logger)
     {
         _db = db;
         _hubContext = hubContext;
-        _scopeFactory = scopeFactory;
+        _backgroundJobs = backgroundJobs;
         _logger = logger;
     }
 
@@ -91,15 +92,7 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope (scoped DbContext can't outlive the request)
-        var notificationId = notification.Id;
-        _ = Task.Run(async () =>
-        {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendScanAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp scan alert failed for notification {Id}", notificationId); }
-        });
+        _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendScanAlertAsync(notification.Id));
     }
 
     public async Task CreateReportNotificationAsync(
@@ -129,15 +122,7 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        // Fire-and-forget WhatsApp alert in a new scope
-        var notificationId = notification.Id;
-        _ = Task.Run(async () =>
-        {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var whatsApp = scope.ServiceProvider.GetRequiredService<IWhatsAppService>();
-            try { await whatsApp.SendReportAlertAsync(notificationId); }
-            catch (Exception ex) { _logger.LogError(ex, "WhatsApp report alert failed for notification {Id}", notificationId); }
-        });
+        _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendReportAlertAsync(notification.Id));
     }
 
     private static NotificationDto MapToDto(Notification notification)
