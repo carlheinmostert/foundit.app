@@ -92,7 +92,14 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendScanAlertAsync(notification.Id));
+        try
+        {
+            _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendScanAlertAsync(notification.Id));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not enqueue WhatsApp scan alert for notification {Id}", notification.Id);
+        }
     }
 
     public async Task CreateReportNotificationAsync(
@@ -122,7 +129,14 @@ public sealed class NotificationService : INotificationService
         var dto = MapToDto(notification);
         await _hubContext.Clients.Group(accountId.ToString()).SendAsync("ReceiveNotification", dto);
 
-        _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendReportAlertAsync(notification.Id));
+        try
+        {
+            _backgroundJobs.Enqueue<IWhatsAppService>(s => s.SendReportAlertAsync(notification.Id));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not enqueue WhatsApp report alert for notification {Id}", notification.Id);
+        }
     }
 
     private static NotificationDto MapToDto(Notification notification)
