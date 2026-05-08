@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Controllers.Admin;
 
-[ApiController, Authorize, Route("v1/admin/credit-bundles")]
+[ApiController, Authorize(Roles = "Admin"), Route("v1/admin/credit-bundles")]
 public sealed class AdminCreditBundlesController(AppDbContext db) : ControllerBase
 {
     [HttpGet]

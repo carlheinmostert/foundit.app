@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoundIt.Api.Controllers.Admin;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = "Admin")]
 [Route("v1/admin/pre-print-batches")]
 public sealed class AdminPrePrintBatchesController : ApiControllerBase
 {

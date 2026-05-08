@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Controllers.Admin;
 
-[ApiController, Authorize, Route("v1/admin/categories")]
+[ApiController, Authorize(Roles = "Admin"), Route("v1/admin/categories")]
 public sealed class AdminCategoriesController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
