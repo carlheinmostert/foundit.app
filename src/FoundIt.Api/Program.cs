@@ -11,8 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using FoundIt.Api.Extensions;
 using FoundIt.Api.Hubs;
 using FoundIt.Api.Jobs;
+using FoundIt.Api.Mcp;
 using Hangfire;
 using Microsoft.IdentityModel.Tokens;
+using ModelContextProtocol.Protocol;
 using QuestPDF.Infrastructure;
 using Serilog;
 
@@ -173,6 +175,22 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 
 // ---------------------------------------------------------------------------
+// MCP (Model Context Protocol) server
+// ---------------------------------------------------------------------------
+builder.Services.AddScoped<McpAccountContext>();
+builder.Services
+    .AddMcpServer(options =>
+    {
+        options.ServerInfo = new Implementation
+        {
+            Name = "Foundly Analytics",
+            Version = "1.0.0",
+        };
+    })
+    .WithTools<FoundItMcpTools>()
+    .WithHttpTransport();
+
+// ---------------------------------------------------------------------------
 // Application services
 // ---------------------------------------------------------------------------
 builder.Services.AddFoundItServices(builder.Configuration);
@@ -259,6 +277,12 @@ try
 
     app.MapControllers();
     app.MapHub<NotificationHub>("/hubs/notifications");
+
+    // MCP endpoint — API key auth applied via middleware on /mcp path only
+    app.UseWhen(
+        context => context.Request.Path.StartsWithSegments("/mcp"),
+        branch => branch.UseMiddleware<McpApiKeyMiddleware>());
+    app.MapMcp("/mcp");
 
     app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
         .ExcludeFromDescription();
