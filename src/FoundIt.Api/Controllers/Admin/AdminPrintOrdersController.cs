@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoundIt.Api.Controllers.Admin;
 
-[ApiController, Authorize, Route("v1/admin/print-orders")]
+[ApiController, Authorize(Roles = "Admin"), Route("v1/admin/print-orders")]
 public sealed class AdminPrintOrdersController(AppDbContext db) : ControllerBase
 {
     private static string? ResolveItemDescription(FoundIt.Shared.Models.Entities.Item? item)

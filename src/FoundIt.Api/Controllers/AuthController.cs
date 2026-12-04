@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Auth;
 using FoundIt.Shared.Models.Entities;
@@ -12,7 +10,7 @@ namespace FoundIt.Api.Controllers;
 
 [ApiController]
 [Route("v1/auth")]
-public sealed class AuthController : ControllerBase
+public sealed class AuthController : ApiControllerBase
 {
     private readonly UserManager<Account> _userManager;
     private readonly ITokenService _tokenService;
@@ -229,15 +227,7 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Me()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
-
-        var account = await _userManager.FindByIdAsync(userId);
+        var account = await _userManager.FindByIdAsync(AccountId.ToString());
 
         if (account is null)
         {
@@ -257,15 +247,7 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateMe([FromBody] UpdateAccountRequest request)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
-
-        var account = await _userManager.FindByIdAsync(userId);
+        var account = await _userManager.FindByIdAsync(AccountId.ToString());
 
         if (account is null)
         {
@@ -323,11 +305,7 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> SendWhatsAppVerification()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        if (userId is null) return Unauthorized();
-
-        var account = await _userManager.FindByIdAsync(userId);
+        var account = await _userManager.FindByIdAsync(AccountId.ToString());
         if (account is null) return NotFound();
 
         if (string.IsNullOrWhiteSpace(account.WhatsAppNumber))
@@ -348,11 +326,7 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> VerifyWhatsApp([FromBody] VerifyWhatsAppRequest request)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        if (userId is null) return Unauthorized();
-
-        var account = await _userManager.FindByIdAsync(userId);
+        var account = await _userManager.FindByIdAsync(AccountId.ToString());
         if (account is null) return NotFound();
 
         var success = await _whatsAppService.VerifyCodeAsync(account.Id, request.Code);
@@ -375,15 +349,7 @@ public sealed class AuthController : ControllerBase
     [Authorize]
     public async Task<IActionResult> DeleteMe()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
-
-        var account = await _userManager.FindByIdAsync(userId);
+        var account = await _userManager.FindByIdAsync(AccountId.ToString());
 
         if (account is null)
         {
