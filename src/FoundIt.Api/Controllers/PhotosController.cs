@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items/{itemId:guid}/photos")]
-public sealed class PhotosController : ControllerBase
+public sealed class PhotosController : BaseAuthController
 {
     private readonly IPhotoService _photoService;
 
@@ -23,7 +21,6 @@ public sealed class PhotosController : ControllerBase
     public async Task<IActionResult> Upload(Guid itemId, IFormFile file, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         if (file.Length == 0)
         {
@@ -38,7 +35,7 @@ public sealed class PhotosController : ControllerBase
         try
         {
             await using var stream = file.OpenReadStream();
-            var dto = await _photoService.UploadAsync(accountId.Value, itemId, stream, file.FileName, file.ContentType, ct);
+            var dto = await _photoService.UploadAsync(accountId, itemId, stream, file.FileName, file.ContentType, ct);
 
             return CreatedAtAction(null, new { itemId, photoId = dto.Id }, dto);
         }
@@ -75,9 +72,7 @@ public sealed class PhotosController : ControllerBase
     public async Task<IActionResult> Delete(Guid itemId, Guid photoId, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var deleted = await _photoService.DeleteAsync(accountId.Value, itemId, photoId, ct);
+        var deleted = await _photoService.DeleteAsync(accountId, itemId, photoId, ct);
 
         if (!deleted)
         {
@@ -96,9 +91,7 @@ public sealed class PhotosController : ControllerBase
     public async Task<IActionResult> Reorder(Guid itemId, [FromBody] ReorderPhotosRequest request, CancellationToken ct)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
-
-        var reordered = await _photoService.ReorderAsync(accountId.Value, itemId, request.PhotoIds, ct);
+        var reordered = await _photoService.ReorderAsync(accountId, itemId, request.PhotoIds, ct);
 
         if (!reordered)
         {
@@ -111,16 +104,6 @@ public sealed class PhotosController : ControllerBase
         }
 
         return NoContent();
-    }
-
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
     }
 }
 

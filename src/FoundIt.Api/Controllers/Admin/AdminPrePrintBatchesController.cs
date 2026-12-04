@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using System.Text;
 using FoundIt.Api.Data;
 using FoundIt.Api.Services;
@@ -16,7 +14,7 @@ namespace FoundIt.Api.Controllers.Admin;
 [ApiController]
 [Authorize]
 [Route("v1/admin/pre-print-batches")]
-public sealed class AdminPrePrintBatchesController : ControllerBase
+public sealed class AdminPrePrintBatchesController : BaseAuthController
 {
     private readonly AppDbContext _db;
     private readonly IPrePrintBatchService _service;
@@ -65,7 +63,6 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
     public async Task<IActionResult> Create([FromBody] SavePrePrintBatchRequest req)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         var batch = await _service.CreateBatchAsync(
             req.Name,
@@ -73,7 +70,7 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
             req.Notes,
             req.RetailSku,
             req.TagVariantId,
-            accountId.Value);
+            accountId);
 
         var fresh = await _db.PrePrintBatches
             .Include(b => b.TagVariant)
@@ -248,10 +245,4 @@ public sealed class AdminPrePrintBatchesController : ControllerBase
         return value;
     }
 
-    private Guid? GetAccountId()
-    {
-        var raw = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return raw is not null && Guid.TryParse(raw, out var id) ? id : null;
-    }
 }

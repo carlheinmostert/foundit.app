@@ -4,7 +4,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 using FoundIt.Api.Data;
 
@@ -19,16 +21,37 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
 
+        // Override DefaultConnection before services are registered so that
+        // AddFoundItServices picks up the test container for Hangfire too.
+        // Without this, Hangfire tries to connect to localhost:5433 which
+        // doesn't exist in CI, causing BackgroundJobServer.StartAsync to fail.
+        builder.ConfigureAppConfiguration(config =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = _postgres.GetConnectionString()
+            }));
+
         builder.ConfigureServices(services =>
         {
-            // Remove the real DbContext registration
+            // Replace the real DbContext registration (belt-and-suspenders over
+            // the config override above — ensures EF Core uses the test container).
             var descriptor = services.SingleOrDefault(
                 d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
             if (descriptor != null) services.Remove(descriptor);
 
-            // Add test DbContext pointing at the Testcontainers instance
             services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(_postgres.GetConnectionString()));
+
+            // Remove Hangfire's background job server: tests don't need job processing,
+            // and the server would otherwise try to connect to localhost:5433 which
+            // doesn't exist in CI. The IHostedService for Hangfire is identified by
+            // its assembly name so this stays resilient across Hangfire version bumps.
+            var hangfireHostedServices = services
+                .Where(d => d.ServiceType == typeof(IHostedService) &&
+                            d.ImplementationType?.Assembly.GetName().Name?.StartsWith("Hangfire") == true)
+                .ToList();
+            foreach (var s in hangfireHostedServices)
+                services.Remove(s);
         });
     }
 
@@ -39,7 +62,15 @@ public class FoundItWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public new async Task DisposeAsync()
     {
-        await _postgres.DisposeAsync();
+        try
+        {
+            await _postgres.DisposeAsync();
+        }
+        catch (Exception)
+        {
+            // Docker's `docker stop` can hang and emit AggregateException on dispose.
+            // All tests have already run at this point — teardown failure is non-fatal.
+        }
         await base.DisposeAsync();
     }
 

@@ -317,7 +317,7 @@ public class DatabaseInfrastructureTests : TestBase
 
         // Recompute using the exact same shell command as the MSBuild target.
         // This avoids locale/sort-order mismatches between C# and macOS find+sort.
-        var psi = new System.Diagnostics.ProcessStartInfo("bash", "-c \"find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16\"")
+        var psi = new System.Diagnostics.ProcessStartInfo("bash", "-c \"find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | (sha256sum 2>/dev/null || shasum -a 256) | cut -c1-16\"")
         {
             WorkingDirectory = projectDir,
             RedirectStandardOutput = true,

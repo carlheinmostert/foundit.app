@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Data;
 using FoundIt.Shared.Models.DTOs.Orders;
 using FoundIt.Shared.Models.Entities;
@@ -13,13 +11,13 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/orders")]
-public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> logger) : ControllerBase
+public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> logger) : BaseAuthController
 {
     [HttpGet("cart")]
     public async Task<IActionResult> GetCart()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var order = await db.Orders.Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft)
             .Include(o => o.OrderItems).AsNoTracking().FirstOrDefaultAsync();
         if (order is null) return Ok((OrderDto?)null);
@@ -30,7 +28,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> GetCartForItem(Guid itemId)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var order = await db.Orders.Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft)
             .Include(o => o.OrderItems.Where(oi => oi.ItemId == itemId)).AsNoTracking().FirstOrDefaultAsync();
         if (order is null || order.OrderItems.Count == 0) return NotFound();
@@ -41,7 +39,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> GetCartCount()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var count = await db.OrderItems.Where(oi => oi.Order.AccountId == accountId && oi.Order.Status == OrderStatus.Draft).CountAsync();
         return Ok(new { count });
     }
@@ -50,13 +48,13 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> AddPrintItems([FromBody] CreateDraftOrderRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var item = await db.Items.Where(i => i.Id == request.ItemId && i.AccountId == accountId)
             .Select(i => new { i.Id, TagId = db.Tags.Where(t => t.ItemId == i.Id).Select(t => (Guid?)t.Id).FirstOrDefault() })
             .FirstOrDefaultAsync();
         if (item is null) return NotFound("Item not found");
 
-        var cart = await GetOrCreateCartAsync(accountId.Value);
+        var cart = await GetOrCreateCartAsync(accountId);
 
         // Remove existing items for this ItemId, then save to flush deletes
         var existing = cart.OrderItems.Where(oi => oi.ItemId == request.ItemId).ToList();
@@ -86,11 +84,11 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> AddCreditBundleToCart([FromBody] AddCreditBundleRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var bundle = await db.CreditBundles.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.CreditBundleId && b.IsActive);
         if (bundle is null) return NotFound("Credit bundle not found");
 
-        var cart = await GetOrCreateCartAsync(accountId.Value);
+        var cart = await GetOrCreateCartAsync(accountId);
         db.OrderItems.Add(new OrderItem { Id = Guid.NewGuid(), OrderId = cart.Id, CreditBundleId = bundle.Id,
             Type = OrderItemType.CreditBundle, Quantity = request.Quantity, UnitPrice = bundle.Price, CreatedAt = DateTime.UtcNow });
         cart.UpdatedAt = DateTime.UtcNow;
@@ -103,7 +101,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> UpdateOrderItem(Guid orderId, Guid itemId, [FromBody] UpdateOrderItemRequest request)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var oi = await db.OrderItems.Where(x => x.Id == itemId && x.Order.AccountId == accountId && x.Order.Status == OrderStatus.Draft).FirstOrDefaultAsync();
         if (oi is null) return NotFound();
         if (request.Quantity.HasValue) oi.Quantity = request.Quantity.Value;
@@ -118,7 +116,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> DeleteOrderItem(Guid orderId, Guid itemId)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var oi = await db.OrderItems.Where(x => x.Id == itemId && x.OrderId == orderId && x.Order.AccountId == accountId && x.Order.Status == OrderStatus.Draft).FirstOrDefaultAsync();
         if (oi is null) return NotFound();
         db.OrderItems.Remove(oi);
@@ -132,7 +130,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> Delete(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var order = await db.Orders.Where(o => o.Id == id && o.AccountId == accountId && o.Status == OrderStatus.Draft).FirstOrDefaultAsync();
         if (order is null) return NotFound();
         db.Orders.Remove(order);
@@ -144,7 +142,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> Get(Guid id)
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var order = await db.Orders.Where(o => o.Id == id && o.AccountId == accountId).Include(o => o.OrderItems).AsNoTracking().FirstOrDefaultAsync();
         if (order is null) return NotFound();
         return Ok(await MapToDto(order));
@@ -154,7 +152,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> GetHistory()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var orders = await db.Orders.Where(o => o.AccountId == accountId && o.Status != OrderStatus.Draft && o.Status != OrderStatus.Pending)
             .Include(o => o.OrderItems).Include(o => o.Invoice).OrderByDescending(o => o.UpdatedAt).AsNoTracking().ToListAsync();
 
@@ -175,7 +173,7 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
     public async Task<IActionResult> GetDrafts()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
+
         var order = await db.Orders.Where(o => o.AccountId == accountId && o.Status == OrderStatus.Draft)
             .Include(o => o.OrderItems).AsNoTracking().FirstOrDefaultAsync();
         return Ok(order is null ? new List<OrderDto>() : new List<OrderDto> { await MapToDto(order) });
@@ -251,9 +249,4 @@ public sealed class OrdersController(AppDbContext db, ILogger<OrdersController> 
         };
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return userId is not null ? Guid.Parse(userId) : null;
-    }
 }
