@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Items;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items")]
-public sealed class ItemsController : ControllerBase
+public sealed class ItemsController : BaseAuthController
 {
     private readonly IItemService _itemService;
 
@@ -239,14 +237,6 @@ public sealed class ItemsController : ControllerBase
                 Status = StatusCodes.Status400BadRequest,
             });
         }
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }
 

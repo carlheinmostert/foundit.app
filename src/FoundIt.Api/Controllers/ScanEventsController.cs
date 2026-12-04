@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items/{itemId:guid}/scan-events")]
-public sealed class ItemScanEventsController : ControllerBase
+public sealed class ItemScanEventsController : BaseAuthController
 {
     private readonly IScanEventService _scanEventService;
 
@@ -33,20 +31,12 @@ public sealed class ItemScanEventsController : ControllerBase
         await _scanEventService.MarkAsReadAsync(accountId, itemId);
         return NoContent();
     }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
-    }
 }
 
 [ApiController]
 [Authorize]
 [Route("v1/tags/{tagId:guid}/scan-events")]
-public sealed class TagScanEventsController : ControllerBase
+public sealed class TagScanEventsController : BaseAuthController
 {
     private readonly IScanEventService _scanEventService;
 
@@ -61,13 +51,5 @@ public sealed class TagScanEventsController : ControllerBase
         var accountId = GetAccountId();
         var events = await _scanEventService.GetByTagAsync(accountId, tagId);
         return Ok(events);
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }

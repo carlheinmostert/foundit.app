@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Payments;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 
 [ApiController]
 [Route("v1/payments")]
-public sealed class PaymentsController(IPayFastService payFastService, ILogger<PaymentsController> logger) : ControllerBase
+public sealed class PaymentsController(IPayFastService payFastService, ILogger<PaymentsController> logger) : BaseAuthController
 {
     /// <summary>Initiate checkout for all cart orders. Returns PayFast redirect URL and form fields.</summary>
     [HttpPost("checkout")]
@@ -17,11 +15,10 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
     public async Task<IActionResult> Checkout()
     {
         var accountId = GetAccountId();
-        if (accountId is null) return Unauthorized();
 
         try
         {
-            var result = await payFastService.InitiateCheckoutAsync(accountId.Value);
+            var result = await payFastService.InitiateCheckoutAsync(accountId);
             return Ok(result);
         }
         catch (InvalidOperationException ex)
@@ -56,12 +53,5 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
     {
         var result = await payFastService.CancelPaymentAsync(paymentId);
         return result ? Ok() : NotFound();
-    }
-
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return userId is not null ? Guid.Parse(userId) : null;
     }
 }
