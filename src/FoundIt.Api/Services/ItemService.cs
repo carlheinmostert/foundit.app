@@ -217,7 +217,11 @@ public sealed class ItemService : IItemService
                 }
                 catch (Exception)
                 {
-                    // Fall back to regular tag creation if trial fails
+                    // Fall back to regular tag creation if trial fails.
+                    // The trial tag transaction may have modified tracked entities (item.Status,
+                    // account.HasUsedTrialTag) before rolling back. Detach those entities so
+                    // CreateAsync re-loads them from the DB and sees the rolled-back Draft status.
+                    _db.ChangeTracker.Clear();
                     try
                     {
                         await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });

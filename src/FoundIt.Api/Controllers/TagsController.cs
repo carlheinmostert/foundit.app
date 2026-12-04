@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Tags;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +9,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/tags")]
-public sealed class TagsController : ControllerBase
+public sealed class TagsController : ApiControllerBase
 {
     private readonly ITagService _tagService;
 
@@ -291,13 +289,4 @@ public sealed class TagsController : ControllerBase
         return File(zip, "application/zip", "FoundIt-Print-Templates.zip");
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
-    }
 }

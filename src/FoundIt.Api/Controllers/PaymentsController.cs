@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Payments;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +7,7 @@ namespace FoundIt.Api.Controllers;
 
 [ApiController]
 [Route("v1/payments")]
-public sealed class PaymentsController(IPayFastService payFastService, ILogger<PaymentsController> logger) : ControllerBase
+public sealed class PaymentsController(IPayFastService payFastService, ILogger<PaymentsController> logger) : ApiControllerBase
 {
     /// <summary>Initiate checkout for all cart orders. Returns PayFast redirect URL and form fields.</summary>
     [HttpPost("checkout")]
@@ -43,9 +41,16 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
 
         logger.LogInformation("ITN received from {Ip}, body length {Length}", remoteIp, rawBody.Length);
 
-        await payFastService.ProcessItnAsync(rawBody, remoteIp);
+        try
+        {
+            await payFastService.ProcessItnAsync(rawBody, remoteIp);
+        }
+        catch (Exception ex)
+        {
+            // PayFast retries on non-200 — always return 200 and log the failure
+            logger.LogError(ex, "ITN processing failed for body length {Length}", rawBody.Length);
+        }
 
-        // PayFast expects 200 OK regardless of processing result
         return Ok();
     }
 
@@ -58,10 +63,4 @@ public sealed class PaymentsController(IPayFastService payFastService, ILogger<P
         return result ? Ok() : NotFound();
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        return userId is not null ? Guid.Parse(userId) : null;
-    }
 }

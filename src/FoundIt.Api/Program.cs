@@ -270,10 +270,20 @@ try
 
     app.UseHangfireDashboard("/hangfire");
 
-    RecurringJob.AddOrUpdate<ExpireStaleReservationsJob>(
-        "expire-stale-print-reservations",
-        job => job.ExecuteAsync(CancellationToken.None),
-        "*/2 * * * *");
+    try
+    {
+        RecurringJob.AddOrUpdate<ExpireStaleReservationsJob>(
+            "expire-stale-print-reservations",
+            job => job.ExecuteAsync(CancellationToken.None),
+            "*/2 * * * *");
+    }
+    catch (Exception ex)
+    {
+        // Hangfire storage may be unavailable during startup (e.g. test environments
+        // where the storage connection string differs from the test DB).
+        // The job will be registered on next successful startup.
+        Log.Warning(ex, "Could not register recurring job — Hangfire storage may not be ready");
+    }
 
     app.MapControllers();
     app.MapHub<NotificationHub>("/hubs/notifications");

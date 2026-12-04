@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Items;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/items")]
-public sealed class ItemsController : ControllerBase
+public sealed class ItemsController : ApiControllerBase
 {
     private readonly IItemService _itemService;
 
@@ -23,7 +21,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> GetAll([FromQuery] ItemListRequest filter)
     {
         var accountId = GetAccountId();
-        var items = await _itemService.GetAllAsync(accountId, filter);
+        if (accountId is null) return Unauthorized();
+
+        var items = await _itemService.GetAllAsync(accountId.Value, filter);
         return Ok(items);
     }
 
@@ -31,7 +31,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> GetById(Guid id)
     {
         var accountId = GetAccountId();
-        var item = await _itemService.GetByIdAsync(accountId, id);
+        if (accountId is null) return Unauthorized();
+
+        var item = await _itemService.GetByIdAsync(accountId.Value, id);
 
         if (item is null)
         {
@@ -50,7 +52,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateItemRequest request)
     {
         var accountId = GetAccountId();
-        var item = await _itemService.CreateAsync(accountId, request);
+        if (accountId is null) return Unauthorized();
+
+        var item = await _itemService.CreateAsync(accountId.Value, request);
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
     }
 
@@ -58,7 +62,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> BulkCreate([FromBody] BulkCreateItemRequest request)
     {
         var accountId = GetAccountId();
-        var items = await _itemService.BulkCreateAsync(accountId, request);
+        if (accountId is null) return Unauthorized();
+
+        var items = await _itemService.BulkCreateAsync(accountId.Value, request);
         return StatusCode(StatusCodes.Status201Created, items);
     }
 
@@ -66,8 +72,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateItemRequest request)
     {
         var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
 
-        var item = await _itemService.UpdateAsync(accountId, id, request);
+        var item = await _itemService.UpdateAsync(accountId.Value, id, request);
 
         if (item is null)
         {
@@ -86,7 +93,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Delete(Guid id)
     {
         var accountId = GetAccountId();
-        var deleted = await _itemService.DeleteAsync(accountId, id);
+        if (accountId is null) return Unauthorized();
+
+        var deleted = await _itemService.DeleteAsync(accountId.Value, id);
 
         if (!deleted)
         {
@@ -105,7 +114,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Pin(Guid id)
     {
         var accountId = GetAccountId();
-        var pinned = await _itemService.PinAsync(accountId, id);
+        if (accountId is null) return Unauthorized();
+
+        var pinned = await _itemService.PinAsync(accountId.Value, id);
 
         if (!pinned)
         {
@@ -124,7 +135,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Unpin(Guid id)
     {
         var accountId = GetAccountId();
-        var unpinned = await _itemService.UnpinAsync(accountId, id);
+        if (accountId is null) return Unauthorized();
+
+        var unpinned = await _itemService.UnpinAsync(accountId.Value, id);
 
         if (!unpinned)
         {
@@ -143,7 +156,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> MarkAsLost(Guid id, [FromBody] MarkAsLostRequest? request)
     {
         var accountId = GetAccountId();
-        var item = await _itemService.MarkAsLostAsync(accountId, id, request?.LostMessage, request?.RewardAmount, request?.RewardCurrency);
+        if (accountId is null) return Unauthorized();
+
+        var item = await _itemService.MarkAsLostAsync(accountId.Value, id, request?.LostMessage, request?.RewardAmount, request?.RewardCurrency);
 
         if (item is null)
         {
@@ -162,7 +177,9 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> MarkAsFound(Guid id)
     {
         var accountId = GetAccountId();
-        var item = await _itemService.MarkAsFoundAsync(accountId, id);
+        if (accountId is null) return Unauthorized();
+
+        var item = await _itemService.MarkAsFoundAsync(accountId.Value, id);
 
         if (item is null)
         {
@@ -181,10 +198,11 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> UpdateReward(Guid id, [FromBody] UpdateRewardRequest request)
     {
         var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
 
         try
         {
-            var item = await _itemService.UpdateRewardAsync(accountId, id, request.Amount, request.Currency);
+            var item = await _itemService.UpdateRewardAsync(accountId.Value, id, request.Amount, request.Currency);
 
             if (item is null)
             {
@@ -213,10 +231,11 @@ public sealed class ItemsController : ControllerBase
     public async Task<IActionResult> Reassign(Guid id, [FromBody] ReassignRequest request)
     {
         var accountId = GetAccountId();
+        if (accountId is null) return Unauthorized();
 
         try
         {
-            var item = await _itemService.ReassignAsync(accountId, id, request.FamilyMemberId);
+            var item = await _itemService.ReassignAsync(accountId.Value, id, request.FamilyMemberId);
 
             if (item is null)
             {
@@ -239,14 +258,6 @@ public sealed class ItemsController : ControllerBase
                 Status = StatusCodes.Status400BadRequest,
             });
         }
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }
 

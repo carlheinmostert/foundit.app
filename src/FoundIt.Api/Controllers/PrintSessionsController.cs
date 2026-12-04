@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Data;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.PrintSessions;
@@ -12,7 +10,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/print-sessions")]
-public sealed class PrintSessionsController : ControllerBase
+public sealed class PrintSessionsController : ApiControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IPrintCreditService _credits;
@@ -100,11 +98,4 @@ public sealed class PrintSessionsController : ControllerBase
         return Ok(new { balance });
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return userId is not null && Guid.TryParse(userId, out var id) ? id : null;
-    }
 }

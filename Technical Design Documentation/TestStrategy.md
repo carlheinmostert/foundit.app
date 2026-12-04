@@ -6,6 +6,7 @@
 |---------|------------|------------------------------------------------------|
 | 1.0     | 2026-03-30 | Initial document — 51 tests across 6 suites          |
 | 1.1     | 2026-03-31 | Added print template endpoint, updated controller/entity lists |
+| 1.2     | 2026-04-24 | Added PrintSessionTests (6) and PaymentTests (6); extracted GetAccountId to ApiControllerBase; refactored NotificationService fire-and-forget |
 
 ## Table of Contents
 
@@ -21,6 +22,8 @@
   - [3.4 Category Tests (8 tests)](#34-category-tests-8-tests)
   - [3.5 Tag Tests (5 tests)](#35-tag-tests-5-tests)
   - [3.6 Family Member Tests (5 tests)](#36-family-member-tests-5-tests)
+- [3.7 Print Session Tests (6 tests)](#37-print-session-tests-6-tests)
+- [3.8 Payment Tests (6 tests)](#38-payment-tests-6-tests)
 - [4. Running Tests](#4-running-tests)
   - [4.1 Full Suite](#41-full-suite)
   - [4.2 Filtered Runs](#42-filtered-runs)
@@ -45,7 +48,7 @@ All tests are API integration tests running against a real PostgreSQL database v
 | PDF generation| QuestPDF                                     |
 | Image processing | SixLabors.ImageSharp.Drawing              |
 | Project       | `src/FoundIt.Api.Tests`                      |
-| Total tests   | 51 (new controllers and endpoints added; test count stable) |
+| Total tests   | 63 (51 existing + 6 PrintSession + 6 Payment) |
 | Typical run   | ~2–3 seconds                                 |
 
 ---
@@ -248,6 +251,36 @@ These are guardrails against the EF Core and build issues we've encountered. The
 | `DeleteFamilyMember_ReturnsNoContent` | `DELETE /v1/family-members/{id}` | 204 |
 | `DeleteFamilyMember_NonexistentId_ReturnsNotFound` | `DELETE /v1/family-members/{id}` | Random GUID → 404 |
 
+### 3.7 Print Session Tests (6 tests)
+
+[Back to Table of Contents](#table-of-contents)
+
+**File:** `PrintSessionTests.cs`
+
+| Test | Endpoint | Verifies |
+|------|----------|----------|
+| `Reserve_WithoutCredits_Returns402` | `POST /v1/print-sessions` | No credits → 402 Payment Required |
+| `Reserve_UnknownItem_Returns404` | `POST /v1/print-sessions` | Unknown item ID → 404 |
+| `Reserve_ZeroStickerCount_ReturnsBadRequest` | `POST /v1/print-sessions` | Zero stickers → 400 |
+| `Confirm_UnknownSession_Returns404` | `POST /v1/print-sessions/{id}/confirm` | Unknown session → 404 |
+| `Refund_UnknownSession_Returns404` | `POST /v1/print-sessions/{id}/refund` | Unknown session → 404 |
+| `Reserve_Unauthenticated_Returns401` | `POST /v1/print-sessions` | No token → 401 |
+
+### 3.8 Payment Tests (6 tests)
+
+[Back to Table of Contents](#table-of-contents)
+
+**File:** `PaymentTests.cs`
+
+| Test | Endpoint | Verifies |
+|------|----------|----------|
+| `Checkout_Unauthenticated_Returns401` | `POST /v1/payments/checkout` | No token → 401 |
+| `Checkout_EmptyCart_ReturnsBadRequest` | `POST /v1/payments/checkout` | No cart → 400 |
+| `Notify_EmptyBody_Returns200` | `POST /v1/payments/notify` | ITN always returns 200 (PayFast spec) |
+| `Notify_MalformedBody_Returns200` | `POST /v1/payments/notify` | Malformed ITN body → 200 (not 500) |
+| `Cancel_UnknownPayment_ReturnsNotFound` | `POST /v1/payments/{id}/cancel` | Unknown payment → 404 |
+| `GetCart_EmptyCart_ReturnsNullOk` | `GET /v1/orders/cart` | Empty cart returns 200 with null body |
+
 ---
 
 ## 4. Running Tests
@@ -367,4 +400,6 @@ When adding a new migration:
 | No notification hub tests | Low | SignalR `NotificationHub` untested. Requires SignalR test client. |
 | No scan event tests | Medium | `ItemScanEventsController` and `TagScanEventsController` lack dedicated test suites. |
 | No print template tests | Medium | `PrintTemplatesController` covered by infrastructure routability but lacks dedicated CRUD test suite. PrintAssetService (QuestPDF) and BrandedQrService (ImageSharp.Drawing) untested in isolation. |
-| Source hash is macOS-only | Low | The `find | sort | shasum` command is POSIX but untested on Windows. CI would need adaptation. |
+| No full PayFast payment-complete test | High | ITN with a valid signature and a real payment in the DB is untested. Requires a test fixture that creates Payment rows and generates a valid PayFast HMAC signature. |
+| No PrintSession confirm/refund with real credit | High | Happy-path tests (reserve → confirm, reserve → refund) require a credit bundle purchase, which depends on PayFast ITN. Consider a seed helper that grants credits directly in the test database. |
+| Source hash is macOS-only | Low | The `find \| sort \| shasum` command is POSIX but untested on Windows. CI would need adaptation. |

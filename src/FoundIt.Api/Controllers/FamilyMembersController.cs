@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.FamilyMembers;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/family-members")]
-public sealed class FamilyMembersController : ControllerBase
+public sealed class FamilyMembersController : ApiControllerBase
 {
     private readonly IFamilyMemberService _familyMemberService;
 
@@ -124,13 +122,4 @@ public sealed class FamilyMembersController : ControllerBase
         return NoContent();
     }
 
-    private Guid? GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        if (userId is null) return null;
-
-        return Guid.Parse(userId);
-    }
 }

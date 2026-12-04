@@ -8,7 +8,7 @@
 
   <!-- Embed a hash of all .cs source files so tests can detect stale DLLs -->
   <Target Name="ComputeSourceHash" BeforeTargets="BeforeCompile;CoreCompile">
-    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16"
+    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | python3 -c 'import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])'"
           ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_SourceHash" />
     </Exec>
