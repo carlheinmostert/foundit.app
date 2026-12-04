@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using FoundIt.Api.Services;
 using FoundIt.Shared.Models.DTOs.Categories;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +8,7 @@ namespace FoundIt.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("v1/categories")]
-public sealed class CategoriesController : ControllerBase
+public sealed class CategoriesController : ApiControllerBase
 {
     private readonly ICategoryService _categoryService;
 
@@ -22,19 +20,16 @@ public sealed class CategoriesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var accountId = GetAccountId();
-        var categories = await _categoryService.GetAllAsync(accountId);
+        var categories = await _categoryService.GetAllAsync(AccountId);
         return Ok(categories);
     }
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request)
     {
-        var accountId = GetAccountId();
-
         try
         {
-            var category = await _categoryService.CreateAsync(accountId, request);
+            var category = await _categoryService.CreateAsync(AccountId, request);
             return StatusCode(StatusCodes.Status201Created, category);
         }
         catch (InvalidOperationException ex)
@@ -51,8 +46,7 @@ public sealed class CategoriesController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var accountId = GetAccountId();
-        var deleted = await _categoryService.DeleteAsync(accountId, id);
+        var deleted = await _categoryService.DeleteAsync(AccountId, id);
 
         if (!deleted)
         {
@@ -65,13 +59,5 @@ public sealed class CategoriesController : ControllerBase
         }
 
         return NoContent();
-    }
-
-    private Guid GetAccountId()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.Parse(userId!);
     }
 }

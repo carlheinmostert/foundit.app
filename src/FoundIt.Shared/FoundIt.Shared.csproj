@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,7 +8,7 @@
 
   <!-- Embed a hash of all .cs source files so tests can detect stale DLLs -->
   <Target Name="ComputeSourceHash" BeforeTargets="BeforeCompile;CoreCompile">
-    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | shasum -a 256 | cut -c1-16"
+    <Exec Command="find . -name '*.cs' ! -path './obj/*' ! -path './bin/*' -print0 | sort -z | xargs -0 cat | (shasum -a 256 2>/dev/null || sha256sum) | cut -c1-16"
           ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_SourceHash" />
     </Exec>
@@ -24,7 +24,7 @@
   </Target>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.0-preview.3.25171.1" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.5" />
   </ItemGroup>
 
 </Project>

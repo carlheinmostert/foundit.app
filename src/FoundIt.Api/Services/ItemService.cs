@@ -3,6 +3,7 @@ using FoundIt.Shared.Models.DTOs.Items;
 using FoundIt.Shared.Models.Entities;
 using FoundIt.Shared.Models.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FoundIt.Api.Services;
 
@@ -10,6 +11,7 @@ public sealed class ItemService : IItemService
 {
     private readonly AppDbContext _db;
     private readonly ITagService _tagService;
+    private readonly ILogger<ItemService> _logger;
 
     private static ItemDto MapToDto(Item i)
     {
@@ -70,10 +72,11 @@ public sealed class ItemService : IItemService
         };
     }
 
-    public ItemService(AppDbContext db, ITagService tagService)
+    public ItemService(AppDbContext db, ITagService tagService, ILogger<ItemService> logger)
     {
         _db = db;
         _tagService = tagService;
+        _logger = logger;
     }
 
     public async Task<List<ItemDto>> GetAllAsync(Guid accountId, ItemListRequest filter)
@@ -215,14 +218,17 @@ public sealed class ItemService : IItemService
                 {
                     await _tagService.CreateTrialTagAsync(accountId, item.Id);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Fall back to regular tag creation if trial fails
+                    _logger.LogWarning(ex, "Trial tag creation failed for item {ItemId}, falling back to regular tag", item.Id);
                     try
                     {
                         await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
                     }
-                    catch (Exception) { }
+                    catch (Exception fallbackEx)
+                    {
+                        _logger.LogWarning(fallbackEx, "Fallback tag creation also failed for item {ItemId}", item.Id);
+                    }
                 }
             }
             else
@@ -231,10 +237,9 @@ public sealed class ItemService : IItemService
                 {
                     await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = item.Id });
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // Item exists; user can re-trigger tag creation manually if needed.
-                    // Better to return a usable item than to fail the whole creation.
+                    _logger.LogWarning(ex, "Auto-tag creation failed for item {ItemId}; item was still created", item.Id);
                 }
             }
         }
@@ -299,10 +304,9 @@ public sealed class ItemService : IItemService
             {
                 await _tagService.CreateAsync(accountId, new FoundIt.Shared.Models.DTOs.Tags.CreateTagRequest { ItemId = newId });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Skip on failure - item is already created and the user can
-                // retry tag creation manually for the affected item.
+                _logger.LogWarning(ex, "Auto-tag creation failed for bulk item {ItemId}", newId);
             }
         }
 
@@ -555,5 +559,4 @@ public sealed class ItemService : IItemService
 
         return await GetByIdAsync(accountId, itemId);
     }
-
 }
